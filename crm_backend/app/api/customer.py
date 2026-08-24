@@ -204,8 +204,9 @@ def create_customer(
     # Create customer
     customer_dict = customer_data.dict(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
     
-    # Auto-create Price List based on customer name
-    if customer_dict.get('customer_name'):
+    # Auto-create Price List based on customer name (only if separate pricing)
+    auto_create = customer_dict.pop('auto_create_price_list', True)
+    if auto_create and customer_dict.get('customer_name'):
         from app.models import PriceList
         pl_name = customer_dict['customer_name']
         existing_pl = db.query(PriceList).filter(PriceList.price_list_name == pl_name).first()
@@ -213,7 +214,8 @@ def create_customer(
             new_pl = PriceList(
                 price_list_name=pl_name, 
                 currency=customer_dict.get('currency', 'INR'), 
-                is_default=False
+                is_default=False,
+                selling=True
             )
             db.add(new_pl)
             db.flush()
@@ -221,6 +223,7 @@ def create_customer(
         # Always assign this price list if the user didn't explicitly select one
         if not customer_dict.get('price_list'):
             customer_dict['price_list'] = pl_name
+
 
     customer_dict['customer_code'] = generate_customer_code(db)
     customer_dict['created_by'] = current_user.get("email")

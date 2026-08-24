@@ -555,6 +555,110 @@ export default function PriceListDetail() {
               )}
             </div>
           </div>
+
+          {/* Items Table */}
+          <div className="info-card">
+            <div className="card-header">
+              <Tag size={18} color="#0e8a66" />
+              Price List Items
+            </div>
+            <div className="card-body" style={{ padding: '24px', overflowX: 'auto' }}>
+              <style>{`
+                .pl-input {
+                    width: 100%;
+                    height: 34px !important;
+                    padding: 0 12px !important;
+                    border: 1px solid #cbd5e1 !important;
+                    border-radius: 6px;
+                    font-size: 13px;
+                    color: #334155;
+                    background-color: #ffffff;
+                    outline: none;
+                    box-sizing: border-box;
+                    transition: border-color 0.2s, box-shadow 0.2s;
+                }
+                .pl-input[readonly] {
+                    background-color: #f8fafc !important;
+                    color: #64748b !important;
+                    cursor: not-allowed;
+                    border: 1px solid #e2e8f0 !important;
+                }
+                .pl-items-table {
+                    border-collapse: separate;
+                    border-spacing: 12px 8px;
+                }
+                .pl-items-table th {
+                    background: #f8fafc;
+                    padding: 12px 16px;
+                    text-align: left;
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: #475569;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    border-radius: 6px;
+                }
+              `}</style>
+              {priceList.items && priceList.items.length > 0 ? (
+                <table className="pl-items-table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Price</th>
+                      <th>Proposed %</th>
+                      <th>Actual Price</th>
+                      <th>Suggested Price</th>
+                      <th>Margin %</th>
+                      <th>Price History</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {priceList.items.map((item, index) => (
+                      <tr key={index}>
+                        <td>
+                          <input type="text" className="pl-input" value={item.item || ""} readOnly />
+                        </td>
+                        <td>
+                          <input type="text" className="pl-input" value={item.price || ""} readOnly />
+                        </td>
+                        <td>
+                          <input type="text" className="pl-input" value={item.proposed_percentage || ""} readOnly />
+                        </td>
+                        <td>
+                          <input type="text" className="pl-input" value={item.actual_price || ""} readOnly />
+                        </td>
+                        <td>
+                          <input type="text" className="pl-input" value={item.suggested_price || ""} readOnly />
+                        </td>
+                        <td>
+                          <input type="text" className="pl-input" value={item.margin || ""} readOnly />
+                        </td>
+                        <td>
+                          <textarea 
+                            className="pl-input" 
+                            value={item.price_history || ""} 
+                            readOnly 
+                            style={{ height: '34px', padding: '4px 12px', resize: 'vertical', fontSize: '12px' }}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div style={{ 
+                  padding: '40px', 
+                  textAlign: 'center', 
+                  color: '#94a3b8',
+                  border: '1px dashed #e2e8f0',
+                  borderRadius: '12px'
+                }}>
+                  <Tag size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.5 }} />
+                  No items in this price list
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

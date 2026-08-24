@@ -11,8 +11,10 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import CustomerModal from "../customer/CustomerModal";
 import SearchableSelect from "../common/SearchableSelect";
+import ClickToCopy from "../common/ClickToCopy";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
+import { getExchangeRate } from "../../services/exchangeRateService";
 
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
@@ -52,7 +54,13 @@ const DetailsSalesInvoice = () => {
         discount_approval: "",
         cost_center: "",
         project: "",
+        company: localStorage.getItem("setup_company_name") || "",
         currency: "",
+        exchange_rate: 1,
+        base_currency: "",
+        base_amount: 0.00,
+        rate_date: "",
+        rate_source: "",
         price_list: "",
         scan_barcode: "",
         update_stock: false,
@@ -374,11 +382,12 @@ const DetailsSalesInvoice = () => {
             total_aed: tSubtotal.toFixed(2),
             total_taxes: tTaxes.toFixed(2),
             grand_total: grandTotal.toFixed(2),
+            base_amount: (grandTotal * (Number(prev.exchange_rate) || 1)).toFixed(2),
             rounded_total: rounded.toFixed(2),
             rounding_adjustment: roundingAdj.toFixed(2),
             additional_discount_amount: discount.toFixed(2)
         }));
-    }, [items, taxes, formData.additional_discount_percentage, formData.apply_additional_discount_on, formData.use_default_cost_center]);
+    }, [items, taxes, formData.additional_discount_percentage, formData.apply_additional_discount_on, formData.use_default_cost_center, formData.exchange_rate]);
     const handleNavClick = (section) => setActiveSection(section);
 
     const handleAddTag = () => {
@@ -405,6 +414,50 @@ const DetailsSalesInvoice = () => {
         }
     };
 
+    const fetchExchangeRate = async (selectedCurrency) => {
+        if (!companyCurrency) {
+            alert("Company Currency is not set. Please set it in System Settings.");
+            return;
+        }
+        let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+        
+        let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+        if (!targetCode || targetCode === baseCompanyCurrency) {
+            setFormData(prev => ({ 
+                ...prev, 
+                exchange_rate: 1, 
+                base_currency: baseCompanyCurrency, 
+                rate_source: "System Default", 
+                rate_date: new Date().toISOString().split("T")[0] 
+            }));
+            return;
+        }
+
+        try {
+            const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+            if (data.rate) {
+                setFormData(prev => ({ 
+                    ...prev, 
+                    exchange_rate: data.rate,
+                    base_currency: data.from_currency,
+                    rate_date: data.rate_date || new Date().toISOString().split("T")[0],
+                    rate_source: data.source || "System"
+                }));
+            }
+        } catch (error) {
+            console.error("Error fetching exchange rate:", error);
+            alert(`Could not fetch live exchange rate: ${error.message}.`);
+        }
+    };
+
+    useEffect(() => {
+        if (formData.currency && companyCurrency && !formData.base_currency) {
+            fetchExchangeRate(formData.currency);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formData.currency, companyCurrency, formData.base_currency]);
+
     // Handlers
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -419,6 +472,11 @@ const DetailsSalesInvoice = () => {
             }
             return newData;
         });
+
+        if (name === "currency" && value) {
+            fetchExchangeRate(value);
+        }
+
         setIsDirty(true);
     };
 
@@ -1232,21 +1290,25 @@ const DetailsSalesInvoice = () => {
                                             <div className="so-two-col">
                                                 <div className="so-fg so-span2">
                                                     <label className="so-label">Customer <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={formData.customer}
-                                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                        options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
-                                                        placeholder="Select a customer..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-customer")}
-                                                        createNewText="+ Create a new Customer"
-                                                    />
+                                                    <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                                        <SearchableSelect
+                                                            value={formData.customer}
+                                                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                            options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
+                                                            placeholder="Select a customer..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate("/create-customer")}
+                                                            createNewText="+ Create a new Customer"
+                                                        />
+                                                    </ClickToCopy>
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
+                                                    <ClickToCopy text={formData.date} disabled={isReadOnly}>
+                                                        <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
+                                                    </ClickToCopy>
                                                 </div>
 
                                                 <div className="so-fg">
@@ -1266,7 +1328,9 @@ const DetailsSalesInvoice = () => {
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
+                                                    <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                                        <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
+                                                    </ClickToCopy>
                                                 </div>
                                             </div>
                                         </div>
@@ -1321,26 +1385,64 @@ const DetailsSalesInvoice = () => {
                                                     <div className="so-two-col">
                                                         <div className="so-fg">
                                                             <label className="so-label">Currency</label>
-                                                            <select
-                                                                className="so-select"
-                                                                name="currency"
+                                                            <SearchableSelect
                                                                 value={formData.currency}
-                                                                onChange={(e) => {
-                                                                    if (e.target.value === "CREATE_NEW") {
+                                                                onChange={(val) => {
+                                                                    if (val === "CREATE_NEW") {
                                                                         navigate("/create-currency", { state: { returnUrl: location.pathname } });
                                                                     } else {
-                                                                        handleChange(e);
+                                                                        handleChange({ target: { name: "currency", value: val } });
                                                                     }
                                                                 }}
-                                                            >
-                                                                <option value="" disabled>Select Currency...</option>
-                                                                {currencies.map((item, index) => (
-                                                                    <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                                                        {item.name || item.currency_name}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
+                                                                options={currencies.map((item) => ({
+                                                                    value: item.name || item.currency_name || item.id,
+                                                                    label: item.name || item.currency_name
+                                                                }))}
+                                                                placeholder="Select Currency..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create New Currency"
+                                                            />
                                                         </div>
+                                                        {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                                            <>
+                                                                <div className="so-fg">
+                                                                    <label className="so-label">Exchange Rate</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        className="so-input"
+                                                                        name="exchange_rate"
+                                                                        value={formData.exchange_rate ?? ''}
+                                                                        onChange={handleChange}
+                                                                        readOnly={isReadOnly}
+                                                                    />
+                                                                    <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                                                        1 = {formData.currency || '[?]'} {companyCurrency || ''}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="so-fg">
+                                                                    <label className="so-label">Base Currency</label>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="so-input bg-gray-50"
+                                                                        name="base_currency"
+                                                                        value={formData.base_currency}
+                                                                        readOnly
+                                                                    />
+                                                                </div>
+                                                                <div className="so-fg">
+                                                                    <label className="so-label">Base Amount</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        className="so-input"
+                                                                        name="base_amount"
+                                                                        value={formData.base_amount ?? ''}
+                                                                        onChange={handleChange}
+                                                                        readOnly={isReadOnly}
+                                                                    />
+                                                                </div>
+                                                            </>
+                                                        )}
                                                         <div className="so-fg">
                                                             <label className="so-label">Price List</label>
                                                             <SearchableSelect
@@ -1569,11 +1671,40 @@ const DetailsSalesInvoice = () => {
                                                     </tbody>
                                                 </table>
                                             </div>
-                                            <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }}>Add Row</button>
+                                            <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }} disabled={isReadOnly}>Add Row</button>
+                                            </div>
 
-
-                                        </div>
-                                    </fieldset>
+                                            <div className="so-card">
+                                                <div className="so-card-header" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+                                                    <span className="so-card-title" style={{ fontSize: '15px' }}>Loyalty Points Redemption </span>
+                                                    <span style={{color: '#94a3b8', fontSize: '12px', marginLeft: 8}}>&#x2303;</span>
+                                                </div>
+                                                <div style={{ padding: '0 20px 20px' }}>
+                                                    <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
+                                                        <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} disabled={isReadOnly} />
+                                                        <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>Redeem Loyalty Points</label>
+                                                    </div>
+                                                    
+                                                    {formData.redeem_loyalty_points && (
+                                                        <div className="so-two-col">
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Loyalty Points</label>
+                                                                <input className="so-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Redemption Account</label>
+                                                                <input className="so-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                            <div className="so-fg"></div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Redemption Cost Center</label>
+                                                                <input className="so-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </fieldset>
                                 )}
                                 {/* ══ ADDRESS TAB ══ */}
                                 {activeSection === "Address" && (
@@ -1720,9 +1851,47 @@ const DetailsSalesInvoice = () => {
                                 {/* ══ MORE INFO TAB ══ */}
                                 {activeSection === "More Info" && (
                                     <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
+                                        {/* Accounting Details */}
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">9</div>
+                                                <span className="so-card-title">Accounting Details</span>
+                                            </div>
+                                            <div className="so-two-col">
+                                                <div className="so-fg">
+                                                    <label className="so-label">Debit To <span className="so-star">*</span></label>
+                                                    <SearchableSelect
+                                                        value={formData.debit_to || formData.receivable_account || ''}
+                                                        onChange={(val) => {
+                                                            handleChange({ target: { name: "debit_to", value: val } });
+                                                            handleChange({ target: { name: "receivable_account", value: val } });
+                                                        }}
+                                                        options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                        placeholder="Select Account..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: `/sales-invoices/${id}` } })}
+                                                        createNewText="+ Create a new Account"
+                                                    />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Is Opening Entry</label>
+                                                    <select 
+                                                        className="so-select" 
+                                                        name="is_opening_entry" 
+                                                        value={formData.is_opening_entry || 'No'} 
+                                                        onChange={handleChange}
+                                                        disabled={isReadOnly}
+                                                    >
+                                                        <option value="No">No</option>
+                                                        <option value="Yes">Yes</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="so-card">
+                                            <div className="so-card-header">
+                                                <div className="so-section-badge">10</div>
                                                 <span className="so-card-title">Sales Team</span>
                                             </div>
 

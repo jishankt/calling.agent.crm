@@ -972,6 +972,8 @@ class CustomerBase(BaseModel):
     disabled: Optional[bool] = None
     
 class CustomerCreate(CustomerBase):
+    currency: str = Field(..., min_length=1)
+    auto_create_price_list: Optional[bool] = True
     addresses: Optional[List[CustomerAddressCreate]] = []
     contacts: Optional[List[CustomerContactCreate]] = []
     documents: Optional[List[CustomerDocumentCreate]] = []
@@ -1107,6 +1109,23 @@ class CustomerGroupResponse(CustomerGroupBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PriceListItemBase(BaseModel):
+    item: Optional[str] = None
+    price: Optional[float] = None
+    proposed_percentage: Optional[float] = None
+    actual_price: Optional[float] = None
+    suggested_price: Optional[float] = None
+    margin: Optional[str] = None
+    price_history: Optional[str] = None
+
+class PriceListItemCreate(PriceListItemBase):
+    pass
+
+class PriceListItemResponse(PriceListItemBase):
+    id: int
+    price_list_id: int
+    model_config = ConfigDict(from_attributes=True)
+
 class PriceListBase(BaseModel):
     price_list_name: str
     currency: Optional[str] = "INR"
@@ -1121,16 +1140,17 @@ class PriceListBase(BaseModel):
     applicable_for_countries: Optional[List[str]] = []
 
 class PriceListCreate(PriceListBase):
-    pass
+    items: Optional[List[PriceListItemCreate]] = []
 
 class PriceListUpdate(PriceListBase):
-    pass
+    items: Optional[List[PriceListItemCreate]] = []
 
 class PriceListResponse(PriceListBase):
     id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
     created_by: Optional[str] = None
+    items: Optional[List[PriceListItemResponse]] = []
     
     class Config:
         from_attributes = True
@@ -3752,6 +3772,7 @@ class SystemSettingsBase(BaseModel):
     smtp_port: int
     smtp_username: str
     smtp_password: str
+    exchange_rate_api_key: Optional[str] = None
 
 class SystemSettingsCreate(SystemSettingsBase):
     pass
@@ -3805,12 +3826,12 @@ class SalesInvoiceCreate(BaseModel):
     date: Union[date, str]
     posting_time: Optional[str] = None
     company_tax_id: Optional[str] = None
-    edit_posting_date: bool = False
+    edit_posting_date: Optional[bool] = False
     payment_due_date: Optional[Union[date, str]] = None
     against_issue: Optional[str] = None
-    include_payment_pos: bool = False
-    is_return: bool = False
-    is_rate_adjustment: bool = False
+    include_payment_pos: Optional[bool] = False
+    is_return: Optional[bool] = False
+    is_rate_adjustment: Optional[bool] = False
     discount_approval: Optional[str] = None
     series: Optional[str] = None
     sales_order: Optional[str] = None
@@ -3818,32 +3839,42 @@ class SalesInvoiceCreate(BaseModel):
     cost_center: Optional[str] = None
     project: Optional[str] = None
     currency: Optional[str] = None
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = None
+    base_amount: Optional[float] = 0.0
+    debit_to: Optional[str] = None
+    is_opening_entry: Optional[str] = "No"
     price_list: Optional[str] = None
     scan_barcode: Optional[str] = None
-    update_stock: bool = False
-    total_quantity: float = 0.0
-    total_aed: float = 0.0
+    update_stock: Optional[bool] = False
+    total_quantity: Optional[float] = 0.0
+    total_aed: Optional[float] = 0.0
     tax_category: Optional[str] = None
     shipping_rule: Optional[str] = None
     incoterm: Optional[str] = None
     sales_taxes_template: Optional[str] = None
-    delivery_charges: float = 0.0
-    total_taxes: float = 0.0
-    grand_total: float = 0.0
-    rounding_adjustment: float = 0.0
-    use_default_cost_center: bool = False
-    rounded_total: float = 0.0
-    total_advance: float = 0.0
-    outstanding_amount: float = 0.0
+    delivery_charges: Optional[float] = 0.0
+    total_taxes: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    rounding_adjustment: Optional[float] = 0.0
+    use_default_cost_center: Optional[bool] = False
+    redeem_loyalty_points: Optional[bool] = False
+    loyalty_points: Optional[int] = 0
+    loyalty_amount: Optional[float] = 0.0
+    redemption_account: Optional[str] = None
+    redemption_cost_center: Optional[str] = None
+    rounded_total: Optional[float] = 0.0
+    total_advance: Optional[float] = 0.0
+    outstanding_amount: Optional[float] = 0.0
     apply_additional_discount_on: Optional[str] = None
-    additional_discount_percentage: float = 0.0
-    is_cash_or_non_trade: bool = False
-    additional_discount_amount: float = 0.0
+    additional_discount_percentage: Optional[float] = 0.0
+    is_cash_or_non_trade: Optional[bool] = False
+    additional_discount_amount: Optional[float] = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
     tc_details: Optional[str] = None
     letter_head: Optional[str] = None
-    group_same_items: bool = False
+    group_same_items: Optional[bool] = False
     
     customer_address: Optional[str] = None
     contact_person: Optional[str] = None
@@ -3862,6 +3893,7 @@ class SalesInvoiceCreate(BaseModel):
     sales_team: List[SalesInvoiceTeamSchema] = []
     advances: List[SalesInvoiceAdvanceSchema] = []
     addresses: Optional[List[dict]] = None
+    
 
 class SalesInvoice(SalesInvoiceCreate):
     id: int
@@ -5293,6 +5325,31 @@ class ReportRoleSchema(BaseModel):
         from_attributes = True
 
 
+class ReportFilterSchema(BaseModel):
+    id: Optional[int] = None
+    label: str
+    fieldname: str
+    fieldtype: str
+    options: Optional[str] = None
+    mandatory: Optional[bool] = False
+    idx: Optional[int] = 0
+
+    class Config:
+        from_attributes = True
+
+
+class ReportColumnSchema(BaseModel):
+    id: Optional[int] = None
+    label: str
+    fieldname: str
+    fieldtype: str
+    width: Optional[str] = None
+    idx: Optional[int] = 0
+
+    class Config:
+        from_attributes = True
+
+
 class ReportCreate(BaseModel):
     report_name: str
     report_type: Optional[str] = "Report Builder"
@@ -5309,6 +5366,8 @@ class ReportCreate(BaseModel):
     tags: Optional[str] = None
     doc_status: Optional[str] = "Draft"
     roles: List[ReportRoleSchema] = []
+    filters: List[ReportFilterSchema] = []
+    columns: List[ReportColumnSchema] = []
 
     class Config:
         from_attributes = True

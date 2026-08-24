@@ -1470,6 +1470,11 @@ export default function CustomerDetailScreen() {
   };
 
   const handleSave = async () => {
+    if (!form.currency || form.currency.trim() === "") {
+      setError("Please select a Currency");
+      return;
+    }
+
     setSaving(true);
     setError("");
 

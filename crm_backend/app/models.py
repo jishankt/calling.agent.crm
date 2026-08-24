@@ -84,6 +84,19 @@ class User(Base):
 
 
 
+
+class ExchangeRate(Base):
+    __tablename__ = "exchange_rates"
+    id = Column(Integer, primary_key=True, index=True)
+    from_currency = Column(String(10), nullable=False, index=True)
+    to_currency = Column(String(10), nullable=False, index=True)
+    rate = Column(Float, nullable=False)
+    rate_date = Column(Date, nullable=False, index=True)
+    source = Column(String(50), nullable=True)
+    last_updated = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+
 class Lead(Base):
     __tablename__ = "leads"
     __table_args__ = {'extend_existing': True}
@@ -807,6 +820,21 @@ class PriceList(Base):
     created_by = Column(String(100), nullable=True)
     # Relationships
     parent = relationship("PriceList", remote_side=[id], backref="children")
+    items = relationship("PriceListItem", back_populates="price_list", cascade="all, delete-orphan")
+
+class PriceListItem(Base):
+    __tablename__ = "price_list_items"
+    id = Column(Integer, primary_key=True, index=True)
+    price_list_id = Column(Integer, ForeignKey("price_lists.id", ondelete="CASCADE"), nullable=False, index=True)
+    item = Column(String(255), nullable=True)
+    price = Column(Numeric(15, 2), nullable=True)
+    proposed_percentage = Column(Numeric(5, 2), nullable=True)
+    actual_price = Column(Numeric(15, 2), nullable=True)
+    suggested_price = Column(Numeric(15, 2), nullable=True)
+    margin = Column(String(255), nullable=True)
+    price_history = Column(Text, nullable=True)
+    
+    price_list = relationship("PriceList", back_populates="items")
 
 class TaxCategory(Base):
     __tablename__ = "tax_categories"
@@ -2879,6 +2907,7 @@ class SalesInvoice(Base):
     id = Column(Integer, primary_key=True, index=True)
     doc_status = Column(String, default="Draft")
     assigned_to = Column(String, nullable=True)
+    owner = Column(String, nullable=True)
     tags = Column(String(500), nullable=True)
     customer = Column(String, index=True, nullable=False)
     date = Column(Date, nullable=False)
@@ -2897,6 +2926,11 @@ class SalesInvoice(Base):
     cost_center = Column(String)
     project = Column(String)
     currency = Column(String, nullable=True)
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, nullable=True)
+    base_amount = Column(Float, default=0.0)
+    debit_to = Column(String, nullable=True)
+    is_opening_entry = Column(String, default="No")
     price_list = Column(String, nullable=True)
     scan_barcode = Column(String)
     update_stock = Column(Boolean, default=False)
@@ -2914,6 +2948,11 @@ class SalesInvoice(Base):
     rounded_total = Column(Float, default=0.0)
     total_advance = Column(Float, default=0.0)
     outstanding_amount = Column(Float, default=0.0)
+    redeem_loyalty_points = Column(Boolean, default=False)
+    loyalty_points = Column(Integer, default=0)
+    loyalty_amount = Column(Float, default=0.0)
+    redemption_account = Column(String, nullable=True)
+    redemption_cost_center = Column(String, nullable=True)
     apply_additional_discount_on = Column(String)
     additional_discount_percentage = Column(Float, default=0.0)
     is_cash_or_non_trade = Column(Boolean, default=False)
@@ -2934,6 +2973,10 @@ class SalesInvoice(Base):
     company_trn = Column(String)
     company_address_display = Column(Text)
     amended_from = Column(String)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     items = relationship('ItemTableDetails', back_populates='sales_invoice', cascade='all, delete')
     sales_taxes = relationship('SalesInvoiceTax', back_populates='sales_invoice', cascade='all, delete-orphan')
@@ -2941,6 +2984,7 @@ class SalesInvoice(Base):
     sales_team = relationship('SalesInvoiceTeam', back_populates='sales_invoice', cascade='all, delete-orphan')
     advances = relationship('SalesInvoiceAdvance', back_populates='sales_invoice', cascade='all, delete-orphan')
 
+    
 class SalesInvoicePaymentSchedule(Base):
     __tablename__ = 'sales_invoice_payment_schedules'
     id = Column(Integer, primary_key=True, index=True)
@@ -4189,6 +4233,8 @@ class Report(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     roles = relationship("ReportRole", back_populates="report", cascade="all, delete-orphan")
+    filters = relationship("ReportFilter", back_populates="report", cascade="all, delete-orphan")
+    columns = relationship("ReportColumn", back_populates="report", cascade="all, delete-orphan")
 
 
 class ReportRole(Base):
@@ -4199,3 +4245,32 @@ class ReportRole(Base):
     role = Column(String, nullable=False)
 
     report = relationship("Report", back_populates="roles")
+
+
+class ReportFilter(Base):
+    __tablename__ = "report_filters"
+
+    id = Column(Integer, primary_key=True, index=True)
+    report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    label = Column(String, nullable=False)
+    fieldname = Column(String, nullable=False)
+    fieldtype = Column(String, nullable=False)
+    options = Column(String, nullable=True)
+    mandatory = Column(Boolean, default=False)
+    idx = Column(Integer, default=0)
+
+    report = relationship("Report", back_populates="filters")
+
+
+class ReportColumn(Base):
+    __tablename__ = "report_columns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    label = Column(String, nullable=False)
+    fieldname = Column(String, nullable=False)
+    fieldtype = Column(String, nullable=False)
+    width = Column(String, nullable=True)
+    idx = Column(Integer, default=0)
+
+    report = relationship("Report", back_populates="columns")

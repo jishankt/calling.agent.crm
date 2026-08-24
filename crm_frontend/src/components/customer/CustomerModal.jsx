@@ -954,6 +954,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     credit_limit: "",
     payment_terms_template: "",
     price_list: "",
+    auto_create_price_list: true,
     is_tax_payer: true,
     lead_source: initState.lead_source || "",
     sales_person: initState.sales_person || "",
@@ -1948,6 +1949,11 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       return;
     }
 
+    if (!formData.currency || formData.currency.trim() === "") {
+      setError("Please select a Currency");
+      return;
+    }
+
 
 
 
@@ -2531,26 +2537,44 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   label="Currency"
                 />
 
-                <SearchableSelect
-                  options={meta.price_lists}
-                  value={formData.price_list}
-                  onChange={(val) => handleChange("price_list", val)}
-                  placeholder="Select price list..."
-                  entityName="Price List"
-                  onCreateNew={() => openSubModal('new-price-list')}
-                  onAdvancedSearch={() => openAdvSearch("price_list")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.price_list && priceListsData.length > 0) {
-                      const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/price-lists/${found.id}`);
+                <div className="customer-group">
+                  <label className="customer-label">Pricing Type</label>
+                  <label className="customer-checkbox" style={{ width: 'auto', display: 'inline-flex', marginTop: '4px', marginBottom: '8px' }}>
+                    <input
+                      type="checkbox"
+                      checked={formData.auto_create_price_list}
+                      onChange={e => {
+                        const isAuto = e.target.checked;
+                        handleChange("auto_create_price_list", isAuto);
+                        if (isAuto) handleChange("price_list", ""); // Clear manual selection when auto is enabled
+                      }}
+                    />
+                    <span>Auto-create separate price list for this customer</span>
+                  </label>
+                </div>
+
+                {!formData.auto_create_price_list && (
+                  <SearchableSelect
+                    options={meta.price_lists}
+                    value={formData.price_list}
+                    onChange={(val) => handleChange("price_list", val)}
+                    placeholder="Select price list..."
+                    entityName="Price List"
+                    onCreateNew={() => openSubModal('new-price-list')}
+                    onAdvancedSearch={() => openAdvSearch("price_list")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.price_list && priceListsData.length > 0) {
+                        const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/price-lists/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Price List"
-                />
+                    }}
+                    label="Price List"
+                  />
+                )}
 
                 <SearchableSelect
                   options={meta.payment_terms_templates}

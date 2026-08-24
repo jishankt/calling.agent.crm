@@ -18,7 +18,9 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const fetchFields = () => {
         setLoading(true);
-        fetch(`${API_BASE_URL}/docfields/by_doctype/${doctype.id}`)
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        fetch(`${API_BASE_URL}/docfields/by_doctype/${doctype.id}`, { headers })
             .then(res => res.json())
             .then(data => {
                 setFields(data);
@@ -38,9 +40,13 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const handleSaveField = (e) => {
         e.preventDefault();
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         fetch(`${API_BASE_URL}/docfields/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                ...(token && { 'Authorization': `Bearer ${token}` })
+            },
             body: JSON.stringify(newField)
         })
         .then(res => res.json())
@@ -61,7 +67,9 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const handleDelete = (fieldId) => {
         if(window.confirm("Are you sure you want to delete this field?")) {
-            fetch(`${API_BASE_URL}/docfields/${fieldId}`, { method: 'DELETE' })
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            fetch(`${API_BASE_URL}/docfields/${fieldId}`, { method: 'DELETE', headers })
                 .then(() => fetchFields())
                 .catch(err => console.error(err));
         }

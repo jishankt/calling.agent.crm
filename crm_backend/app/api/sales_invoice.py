@@ -4,6 +4,7 @@ from sqlalchemy import exc
 from typing import List, Optional
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
 from app.utils import log_activity
 from app.api.naming_series import make_autoname
 import logging
@@ -64,11 +65,18 @@ def validate_invoice_submission(db: Session, invoice_data: dict, customer_record
         )
 
 @router.post("/", response_model=schemas.SalesInvoice)
-def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db)):
+def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
         # Separate related fields from main invoice data
         invoice_data = sales_invoice.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances', 'addresses'})
         
+        invoice_data['owner'] = current_user.get('email')
+
+        # Calculate outstanding amount
+        grand_total = float(invoice_data.get('grand_total') or 0.0)
+        total_advance = float(invoice_data.get('total_advance') or 0.0)
+        invoice_data['outstanding_amount'] = grand_total - total_advance
+
         # Handle empty strings that should be null for Date/Float fields if necessary
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
@@ -260,6 +268,11 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
         invoice_data = payload.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances', 'addresses'})
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
+        
+        # Calculate outstanding amount
+        grand_total = float(invoice_data.get('grand_total') or getattr(db_invoice, 'grand_total', 0.0))
+        total_advance = float(invoice_data.get('total_advance') or getattr(db_invoice, 'total_advance', 0.0))
+        invoice_data['outstanding_amount'] = grand_total - total_advance
         
         if 'series' in invoice_data:
             del invoice_data['series']

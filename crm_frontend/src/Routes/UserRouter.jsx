@@ -240,7 +240,8 @@ import DetailsUserGroup from '../components/userGroup/DetailsUserGroup'
 import CreateReport from '../components/report/CreateReport'
 import ListReport from '../components/report/ListReport'
 import DetailsReport from '../components/report/DetailsReport'
-
+import ReportViewer from '../components/report/ReportViewer'
+import DoctypeList from '../components/doctypes/DoctypeList'
 
 // ... Keep all your existing imports exactly as they are ...
 
@@ -638,6 +639,11 @@ function UserRouter() {
         <Route path="/reports/new" element={<CreateReport />} />
         <Route path="/reports" element={<ListReport />} />
         <Route path="/reports/:id" element={<DetailsReport />} />
+
+        <Route path="/reports/view/:reportName" element={<ReportViewer />} />
+        <Route path="/doctypes" element={<DoctypeList />} />
+        
+        <Route path="/admin/settings" element={<AdminSettings />} />
 
       </Route>
     </Routes>

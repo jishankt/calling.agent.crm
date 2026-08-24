@@ -602,6 +602,9 @@ const PAGES = [
   { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimations", "quotes", "estimates"] },
   { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on", "based on", "estimation types"] },
   { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "reports", "report builder", "analytics"] },
+  { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings", "admin settings"] },
+  { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
+  
 ];
 
 const STORAGE_KEY = "search_history";
@@ -711,6 +714,7 @@ export default function Navbar() {
   const [searchHistory, setSearchHistory] = useState([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [user, setUser] = useState(null);
+  const [dynamicPages, setDynamicPages] = useState([]);
   const searchRef = useRef(null);
   const userRef = useRef(null);
   const navigate = useNavigate();
@@ -807,6 +811,32 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    const fetchDynamicDoctypes = async () => {
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        if (!token) return;
+        const res = await axios.get(`${API_BASE_URL}/system/doctypes`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.data && res.data.doctypes) {
+           const newPages = res.data.doctypes
+             .filter(dt => !PAGES.some(p => p.title.toLowerCase() === dt.toLowerCase() || p.title.toLowerCase() === dt.toLowerCase() + "s" || p.title.toLowerCase() === dt.toLowerCase() + " list"))
+             .map(dt => ({
+              title: dt,
+              path: `/app/dynamic/${dt.replace(/\s+/g, '').toLowerCase()}`,
+              icon: dt.charAt(0).toUpperCase(),
+              keywords: [dt.toLowerCase(), "custom", "doctype", "list", dt]
+           }));
+           setDynamicPages(newPages);
+        }
+      } catch (err) {
+        console.error("Error fetching doctypes for search:", err);
+      }
+    };
+    fetchDynamicDoctypes();
+  }, []);
+
+  useEffect(() => {
     const handleKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "g") {
         e.preventDefault();
@@ -821,7 +851,8 @@ export default function Navbar() {
   const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
   if (isAuthPage) return null;
 
-  const filteredPages = PAGES.filter(page => {
+  const allPages = [...PAGES, ...dynamicPages];
+  const filteredPages = allPages.filter(page => {
     const term = searchTerm.toLowerCase();
     return (
       page.title.toLowerCase().includes(term) ||

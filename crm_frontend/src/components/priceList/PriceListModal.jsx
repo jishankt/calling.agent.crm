@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from 'react-router-dom';
 import {
     X,
@@ -24,7 +25,9 @@ const INITIAL_FORM = {
     buying: false,
     selling: false,
     price_not_uom_dependent: false,
-    applicable_for_countries: []
+    applicable_for_countries: [],
+    parent_price_list_id: null,
+    parent_price_list_name: ""
 };
 
 // SearchableSelect component - same as CustomerModal
@@ -45,10 +48,35 @@ function SearchableSelect({
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const dropdownRef = useRef(null);
+    const inputRef = useRef(null);
+    const [dropdownStyle, setDropdownStyle] = useState({});
+
+    useEffect(() => {
+        if (isOpen && inputRef.current) {
+            const rect = inputRef.current.getBoundingClientRect();
+            setDropdownStyle({
+                position: 'fixed',
+                top: rect.bottom + 4,
+                left: rect.left,
+                width: rect.width,
+                zIndex: 999999,
+                background: '#ffffff',
+                border: '1.5px solid #e2e8f0',
+                borderRadius: '12px',
+                boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+                maxHeight: '280px',
+                overflowY: 'auto',
+                minWidth: '200px',
+            });
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+            if (
+                dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+                inputRef.current && !inputRef.current.contains(event.target)
+            ) {
                 setIsOpen(false);
             }
         };
@@ -63,6 +91,67 @@ function SearchableSelect({
         return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
     });
 
+    const dropdownContent = isOpen && !loading ? createPortal(
+        <div style={dropdownStyle} ref={dropdownRef}>
+            <input
+                type="text"
+                className="customer-input"
+                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
+                placeholder="Search..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                autoFocus
+            />
+            {filteredOptions.length > 0 ? (
+                filteredOptions.slice(0, 20).map(opt => (
+                    <div
+                        key={opt}
+                        className="dropdown-item"
+                        onMouseDown={(e) => {
+                            e.preventDefault();
+                            onChange(opt);
+                            setIsOpen(false);
+                            setSearchTerm("");
+                        }}
+                    >
+                        {opt}
+                    </div>
+                ))
+            ) : (
+                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
+                    No results found
+                </div>
+            )}
+            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+            {onCreateNew && (
+                <div
+                    className="dropdown-item"
+                    style={{ color: "#099268", fontWeight: 600 }}
+                    onMouseDown={(e) => {
+                        e.preventDefault();
+                        onCreateNew?.();
+                        setIsOpen(false);
+                    }}
+                >
+                    + Create New {entityName}
+                </div>
+            )}
+            <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600 }}
+                onMouseDown={(e) => {
+                    e.preventDefault();
+                    onAdvancedSearch?.();
+                    setIsOpen(false);
+                }}
+            >
+                🔍 Advanced Search
+            </div>
+        </div>,
+        document.body
+    ) : null;
+
     return (
         <div className="customer-group">
             {label && (
@@ -71,8 +160,9 @@ function SearchableSelect({
                 </label>
             )}
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
+                <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
                     <input
+                        ref={inputRef}
                         type="text"
                         className="customer-input"
                         value={displayValue}
@@ -85,59 +175,7 @@ function SearchableSelect({
                         placeholder={loading ? `Loading ${entityName}...` : placeholder}
                         disabled={loading}
                     />
-                    {isOpen && !loading && (
-                        <div className="dropdown-list">
-                            <input
-                                type="text"
-                                className="customer-input"
-                                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
-                                placeholder="Search..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                onClick={(e) => e.stopPropagation()}
-                            />
-                            {filteredOptions.length > 0 ? (
-                                filteredOptions.slice(0, 20).map(opt => (
-                                    <div
-                                        key={opt}
-                                        className="dropdown-item"
-                                        onClick={() => {
-                                            onChange(opt);
-                                            setIsOpen(false);
-                                            setSearchTerm("");
-                                        }}
-                                    >
-                                        {opt}
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                                    No results found
-                                </div>
-                            )}
-                            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-                            <div
-                                className="dropdown-item"
-                                style={{ color: "#099268", fontWeight: 600 }}
-                                onClick={() => {
-                                    onCreateNew?.();
-                                    setIsOpen(false);
-                                }}
-                            >
-                                + Create New {entityName}
-                            </div>
-                            <div
-                                className="dropdown-item"
-                                style={{ color: "#099268", fontWeight: 600 }}
-                                onClick={() => {
-                                    onAdvancedSearch?.();
-                                    setIsOpen(false);
-                                }}
-                            >
-                                🔍 Advanced Search
-                            </div>
-                        </div>
-                    )}
+                    {dropdownContent}
                 </div>
                 {canNavigate && onNavigateToDetail && value && (
                     <button
@@ -172,6 +210,9 @@ function SearchableSelect({
         </div>
     );
 }
+
+
+
 
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
     const [pattern, setPattern] = useState("");
@@ -318,6 +359,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const [advSearchOptions, setAdvSearchOptions] = useState([]);
     const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
     const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
+    const [parentPriceLists, setParentPriceLists] = useState([]);
+    const [parentPriceListsData, setParentPriceListsData] = useState([]);
+    const [items, setItems] = useState([]);
 
     const countryRef = useRef(null);
 
@@ -334,18 +378,46 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                     setFormData({
                         ...INITIAL_FORM,
                         ...initialData,
-                        applicable_for_countries: initialData.applicable_for_countries || []
+                        applicable_for_countries: initialData.applicable_for_countries || [],
+                        parent_price_list_name: "" // will be resolved below
                     });
                     setSelectedCountries(initialData.applicable_for_countries || []);
+                    
+                    if (initialData.items && initialData.items.length > 0) {
+                        setItems(initialData.items);
+                    } else {
+                        setItems([{ item: "", price: "", proposed_percentage: "", actual_price: "", suggested_price: "", history: "" }]);
+                    }
+
+                    // If editing and there's a parent_price_list_id, fetch the parent name
+                    if (initialData.parent_price_list_id) {
+                        const tok = localStorage.getItem('access_token') || localStorage.getItem('token');
+                        fetch(`${API_BASE_URL}/price-lists/${initialData.parent_price_list_id}`, {
+                            headers: { 'Authorization': `Bearer ${tok}` }
+                        })
+                        .then(res => res.ok ? res.json() : null)
+                        .then(parentData => {
+                            if (parentData?.price_list_name) {
+                                setFormData(prev => ({
+                                    ...prev,
+                                    parent_price_list_name: parentData.price_list_name
+                                }));
+                            }
+                        })
+                        .catch(e => console.error("Error fetching parent name:", e));
+                    }
                 } else {
                     setFormData(INITIAL_FORM);
                     setSelectedCountries([]);
+                    setItems([{ item: "", price: "", proposed_percentage: "", actual_price: "", suggested_price: "", history: "" }]);
                 }
                 fetchCurrencies();
                 fetchCountries();
+                fetchParentPriceLists();
             }
         }
     }, [isOpen, initialData]);
+
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -362,8 +434,43 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const saveModalState = () => {
         sessionStorage.setItem('priceListModalFormData', JSON.stringify(formData));
         sessionStorage.setItem('priceListModalSelectedCountries', JSON.stringify(selectedCountries));
+        sessionStorage.setItem('priceListModalItems', JSON.stringify(items));
         sessionStorage.setItem('priceListModalIsOpen', 'true');
         sessionStorage.setItem('navigatingFromPriceListModal', 'true');
+    };
+
+    const handleAddItem = () => {
+        setItems([...items, { item: "", price: "", proposed_percentage: "", actual_price: "", suggested_price: "", history: "" }]);
+    };
+
+    const handleRemoveItem = (index) => {
+        const newItems = [...items];
+        newItems.splice(index, 1);
+        setItems(newItems);
+    };
+
+    const handleItemChange = (index, field, value) => {
+        const newItems = [...items];
+        let item = { ...newItems[index] };
+        item[field] = value;
+
+        // Auto-calculations
+        const basePrice = parseFloat(item.price);
+        const proposedPct = parseFloat(item.proposed_percentage);
+        
+        if (!isNaN(basePrice) && !isNaN(proposedPct)) {
+            const actual = basePrice + (basePrice * (proposedPct / 100));
+            item.actual_price = actual.toFixed(2);
+        }
+
+        const suggested = parseFloat(item.suggested_price);
+        if (!isNaN(basePrice) && !isNaN(suggested) && suggested !== 0) {
+            const margin = ((suggested - basePrice) / suggested) * 100;
+            item.margin = margin.toFixed(2) + "% Margin";
+        }
+
+        newItems[index] = item;
+        setItems(newItems);
     };
 
     const restoreModalState = () => {
@@ -378,10 +485,14 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 if (savedCountries) {
                     setSelectedCountries(JSON.parse(savedCountries));
                 }
-                // Clear session storage after restoring
+                const savedItems = sessionStorage.getItem('priceListModalItems');
+                if (savedItems) {
+                    setItems(JSON.parse(savedItems));
+                }
                 sessionStorage.removeItem('navigatingFromPriceListModal');
                 sessionStorage.removeItem('priceListModalFormData');
                 sessionStorage.removeItem('priceListModalSelectedCountries');
+                sessionStorage.removeItem('priceListModalItems');
                 sessionStorage.removeItem('priceListModalIsOpen');
                 return true;
             } catch (err) {
@@ -400,6 +511,19 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setCurrenciesData(data);
                 setCurrencies(data.map(c => c.currency_name));
+            }
+        } catch (e) { console.error(e); }
+    };
+
+    const fetchParentPriceLists = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/price-lists`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setParentPriceListsData(data);
+                setParentPriceLists(data.map(pl => pl.price_list_name));
             }
         } catch (e) { console.error(e); }
     };
@@ -425,6 +549,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 break;
             case 'country':
                 options = countries;
+                break;
+            case 'parent_price_list':
+                options = parentPriceLists;
                 break;
             default:
                 options = [];
@@ -509,18 +636,49 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
             return country ? country.country_name : id;
         });
 
+        // Resolve parent_price_list_id from name
+        let resolvedParentId = null;
+        if (formData.parent_price_list_name && formData.parent_price_list_name.trim()) {
+            const found = parentPriceListsData.find(pl => pl.price_list_name === formData.parent_price_list_name);
+            resolvedParentId = found ? found.id : null;
+            if (!found) {
+                // parentPriceListsData might not be loaded yet — fetch fresh
+                try {
+                    const freshRes = await fetch(`${API_BASE_URL}/price-lists`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (freshRes.ok) {
+                        const freshData = await freshRes.json();
+                        const freshFound = freshData.find(pl => pl.price_list_name === formData.parent_price_list_name);
+                        resolvedParentId = freshFound ? freshFound.id : null;
+                    }
+                } catch (e) { console.error("Error resolving parent:", e); }
+            }
+        }
+
+        const validItems = items.filter(i => i.item && i.item.trim() !== "").map(i => ({
+            item: i.item,
+            price: parseFloat(i.price) || 0,
+            proposed_percentage: parseFloat(i.proposed_percentage) || 0,
+            actual_price: parseFloat(i.actual_price) || 0,
+            suggested_price: parseFloat(i.suggested_price) || 0,
+            margin: i.margin || "",
+            price_history: i.price_history || ""
+        }));
+
         const payload = {
             price_list_name: formData.price_list_name,
             currency: formData.currency,
             buying: formData.buying || false,
             selling: formData.selling || false,
             price_not_uom_dependent: formData.price_not_uom_dependent || false,
-            applicable_for_countries: countryNames,  // ← Send names, not IDs
+            applicable_for_countries: countryNames,
             enabled: true,
             is_default: false,
             is_group: false,
             description: "",
-            parent_price_list_id: null
+            parent_price_list_id: resolvedParentId,
+            items: validItems
         };
 
         try {
@@ -800,16 +958,19 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
         }
 
 .dropdown-list {
-  position: fixed !important;
-  z-index: 99999 !important;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 99999;
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
   max-height: 280px;
   overflow-y: auto;
   min-width: 200px;
-  /* Remove top/left/width - these will be set dynamically in JS */
+  margin-top: 4px;
 }
 
         .dropdown-item {
@@ -987,14 +1148,6 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
           border-radius: 50%;
           animation: spin 0.6s linear infinite;
         }
-          /* Add this to the style section */
-.searchable-wrapper {
-  position: relative;
-  width: 100%;
-  z-index: 10000; /* High z-index */
-}
-
-
 
 .dropdown-item {
   padding: 12px 18px;
@@ -1053,6 +1206,50 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
             justify-content: center;
           }
         }
+
+        /* Price List Modal Input Styles */
+        .pl-input {
+            width: 100%;
+            height: 34px !important;
+            padding: 0 12px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #334155;
+            background-color: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .pl-input:focus {
+            border-color: #0e8a66 !important;
+            box-shadow: 0 0 0 2px rgba(14, 138, 102, 0.1);
+        }
+
+        .pl-input[readonly] {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+            cursor: not-allowed;
+            border: 1px solid #e2e8f0 !important;
+        }
+
+        .pl-items-table {
+            border-collapse: separate;
+            border-spacing: 12px 8px;
+            width: 100%;
+        }
+        .pl-items-table th {
+            background: #f8fafc;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 6px;
+        }
       `}</style>
 
             <div className="pl-overlay">
@@ -1093,6 +1290,21 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                 placeholder="e.g., Standard Pricing"
                                             />
                                         </div>
+                                        {/* Parent Price List */}
+                                        <div className="customer-group" style={{ marginTop: '16px' }}>
+                                            <SearchableSelect
+                                                options={parentPriceLists}
+                                                value={formData.parent_price_list_name}
+                                                onChange={(val) => handleChange("parent_price_list_name", val)}
+                                                placeholder="Select parent price list..."
+                                                entityName="Price List"
+                                                onCreateNew={() => {}}
+                                                onAdvancedSearch={() => handleAdvancedSearch('parent_price_list')}
+                                                label="Parent Price List"
+                                                required={false}
+                                            />
+                                        </div>
+
                                         <div className="customer-group" style={{ marginTop: '16px' }}>
                                             {/* For Currency */}
                                             <SearchableSelect
@@ -1282,6 +1494,129 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                         </button>
                                     </div>
                                 </div>
+                                
+                                {/* Items Table */}
+                                <div className="pl-items-section" style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #e2e8f0' }}>
+                                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#1c1b2e', marginBottom: '16px' }}>
+                                        Price List Items
+                                    </div>
+                                    <div className="countries-table-container" style={{ overflowX: 'auto', border: 'none' }}>
+                                        <table className="pl-items-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Item</th>
+                                                    <th>Price</th>
+                                                    <th>Proposed %</th>
+                                                    <th>Actual Price</th>
+                                                    <th>Suggested Price</th>
+                                                    <th>Margin %</th>
+                                                    <th>Price History</th>
+                                                    <th style={{ width: '60px', textAlign: 'right' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {items.length > 0 ? (
+                                                    items.map((item, index) => (
+                                                        <tr key={index}>
+                                                            <td>
+                                                                <input 
+                                                                    type="text" 
+                                                                    className="pl-input" 
+                                                                    value={item.item} 
+                                                                    onChange={(e) => handleItemChange(index, 'item', e.target.value)} 
+                                                                    placeholder="Item Name" 
+                                                                    style={{ height: '32px', padding: '0 8px' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input 
+                                                                    type="number" 
+                                                                    className="pl-input" 
+                                                                    value={item.price} 
+                                                                    onChange={(e) => handleItemChange(index, 'price', e.target.value)} 
+                                                                    placeholder="0.00" 
+                                                                    style={{ height: '32px', padding: '0 8px' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input 
+                                                                    type="number" 
+                                                                    className="pl-input" 
+                                                                    value={item.proposed_percentage} 
+                                                                    onChange={(e) => handleItemChange(index, 'proposed_percentage', e.target.value)} 
+                                                                    placeholder="0" 
+                                                                    style={{ height: '32px', padding: '0 8px' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input 
+                                                                    type="number" 
+                                                                    className="pl-input" 
+                                                                    value={item.actual_price} 
+                                                                    onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)} 
+                                                                    placeholder="0.00" 
+                                                                    style={{ height: '32px', padding: '0 8px' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input 
+                                                                    type="number" 
+                                                                    className="pl-input" 
+                                                                    value={item.suggested_price} 
+                                                                    onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)} 
+                                                                    placeholder="0.00" 
+                                                                    style={{ height: '32px', padding: '0 8px' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input 
+                                                                    type="text" 
+                                                                    className="pl-input" 
+                                                                    value={item.margin || ""} 
+                                                                    readOnly 
+                                                                    placeholder="Margin %" 
+                                                                    style={{ height: '32px', padding: '0 8px', backgroundColor: '#f8fafc', color: '#64748b' }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <textarea 
+                                                                    className="pl-input" 
+                                                                    value={item.price_history || ""} 
+                                                                    readOnly 
+                                                                    placeholder="System generated history..." 
+                                                                    style={{ height: '32px', padding: '4px 8px', resize: 'vertical', backgroundColor: '#f8fafc', color: '#64748b', fontSize: '12px' }}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: 'right' }}>
+                                                                <button 
+                                                                    className="action-btn delete" 
+                                                                    onClick={() => handleRemoveItem(index)}
+                                                                    title="Delete Row"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                ) : (
+                                                    <tr>
+                                                        <td colSpan="7" style={{ textAlign: 'center', padding: '20px', color: '#9b98b8', fontSize: '13px' }}>
+                                                            No items added
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </tbody>
+                                        </table>
+                                        <button
+                                            type="button"
+                                            className="add-row-btn"
+                                            onClick={handleAddItem}
+                                            style={{ marginTop: '12px' }}
+                                        >
+                                            <Plus size={14} /> Add Row
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1304,7 +1639,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                             {loading ? (
                                 <>
                                     <div className="pl-spinner"></div>
-                                    Saving...
+                                    {isEditing ? "Update Price List" : "Create Price List"}
                                 </>
                             ) : (
                                 <>

@@ -19,9 +19,12 @@ const AdminSettings = () => {
 
     const fetchData = () => {
         setLoading(true);
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
         Promise.all([
-            fetch(`${API_BASE_URL}/modules/`).then(r => r.json()),
-            fetch(`${API_BASE_URL}/doctypes/`)
+            fetch(`${API_BASE_URL}/modules/`, { headers }).then(r => r.json()),
+            fetch(`${API_BASE_URL}/doctypes/`, { headers })
                 .then(r => r.json())
                 .catch(() => [])
         ]).then(([mods, docs]) => {
@@ -40,9 +43,13 @@ const AdminSettings = () => {
 
     const handleCreateModule = (e) => {
         e.preventDefault();
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         fetch(`${API_BASE_URL}/modules/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                ...(token && { 'Authorization': `Bearer ${token}` })
+            },
             body: JSON.stringify({ 
                 name: newModuleName.toLowerCase().replace(/\s+/g, '_'), 
                 label: newModuleName 
@@ -65,9 +72,13 @@ const AdminSettings = () => {
             table_name: newDocType.name.toLowerCase().replace(/\s+/g, '_')
         };
 
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         fetch(`${API_BASE_URL}/doctypes/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json',
+                ...(token && { 'Authorization': `Bearer ${token}` })
+            },
             body: JSON.stringify(payload)
         }).then(res => res.json())
         .then(() => {
@@ -80,7 +91,9 @@ const AdminSettings = () => {
     const handleDeleteModule = async (moduleId, moduleName) => {
         if (!window.confirm(`Are you sure you want to delete the module "${moduleName}"?`)) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/modules/${moduleId}`, { method: 'DELETE' });
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            const res = await fetch(`${API_BASE_URL}/modules/${moduleId}`, { method: 'DELETE', headers });
             const data = await res.json();
             if (!res.ok) {
                 alert(data.detail || "Failed to delete module.");
@@ -96,7 +109,9 @@ const AdminSettings = () => {
     const handleDeleteDocType = async (doctypeId, doctypeName) => {
         if (!window.confirm(`WARNING: Deleting "${doctypeName}" will also permanently delete ALL records and fields associated with it.\n\nAre you absolutely sure?`)) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/doctypes/${doctypeId}`, { method: 'DELETE' });
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            const res = await fetch(`${API_BASE_URL}/doctypes/${doctypeId}`, { method: 'DELETE', headers });
             const data = await res.json();
             if (!res.ok) {
                 alert(data.detail || "Failed to delete DocType.");
