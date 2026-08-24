@@ -1205,6 +1205,7 @@ def create_price_list(
     
     # Create the price list
     price_list_dict = price_list_data.model_dump()
+    items_data = price_list_dict.pop('items', [])
     price_list_dict['price_list_name'] = clean_name
     price_list_dict['created_by'] = current_user.get("email")
     
@@ -1213,6 +1214,14 @@ def create_price_list(
         db.add(new_price_list)
         db.commit()
         db.refresh(new_price_list)
+        
+        from app.models import PriceListItem
+        if items_data:
+            for item_data in items_data:
+                item_data['price_list_id'] = new_price_list.id
+                db.add(PriceListItem(**item_data))
+            db.commit()
+            db.refresh(new_price_list)
         
         log_activity(
             db=db,
@@ -1244,8 +1253,41 @@ def update_price_list(
         raise HTTPException(status_code=404, detail="Price list not found")
     
     update_data = price_list_data.model_dump(exclude_unset=True)
+    items_data = update_data.pop('items', None)
+    
     for key, value in update_data.items():
         setattr(price_list, key, value)
+    
+    from app.models import PriceListItem
+    from datetime import datetime
+    
+    if items_data is not None:
+        old_items = db.query(PriceListItem).filter(PriceListItem.price_list_id == price_list_id).all()
+        old_items_dict = {item.item: item for item in old_items if item.item}
+        
+        db.query(PriceListItem).filter(PriceListItem.price_list_id == price_list_id).delete()
+        
+        for item_data in items_data:
+            item_data['price_list_id'] = price_list_id
+            
+            item_name = item_data.get('item')
+            new_price = item_data.get('suggested_price')
+            
+            if item_name and item_name in old_items_dict:
+                old_item = old_items_dict[item_name]
+                old_price = old_item.suggested_price
+                
+                item_data['price_history'] = old_item.price_history or ""
+                
+                if old_price is not None and new_price is not None and float(old_price) != float(new_price):
+                    today_str = datetime.now().strftime('%d-%b-%Y')
+                    log_msg = f"[{today_str}] Changed from {old_price} to {new_price}"
+                    if item_data['price_history']:
+                        item_data['price_history'] += f"\n{log_msg}"
+                    else:
+                        item_data['price_history'] = log_msg
+            
+            db.add(PriceListItem(**item_data))
     
     db.commit()
     db.refresh(price_list)

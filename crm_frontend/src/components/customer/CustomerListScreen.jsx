@@ -34,9 +34,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
-  const [showCreateModal, setShowCreateModal] = useState(() => {
-    return sessionStorage.getItem('customerModalIsOpen') === 'true';
-  });
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState(null);
   const [error, setError] = useState("");

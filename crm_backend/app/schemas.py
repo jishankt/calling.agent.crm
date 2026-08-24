@@ -990,6 +990,8 @@ class CustomerBase(BaseModel):
     disabled: Optional[bool] = None
     
 class CustomerCreate(CustomerBase):
+    currency: str = Field(..., min_length=1)
+    auto_create_price_list: Optional[bool] = True
     addresses: Optional[List[CustomerAddressCreate]] = []
     contacts: Optional[List[CustomerContactCreate]] = []
     documents: Optional[List[CustomerDocumentCreate]] = []
@@ -1125,6 +1127,23 @@ class CustomerGroupResponse(CustomerGroupBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PriceListItemBase(BaseModel):
+    item: Optional[str] = None
+    price: Optional[float] = None
+    proposed_percentage: Optional[float] = None
+    actual_price: Optional[float] = None
+    suggested_price: Optional[float] = None
+    margin: Optional[str] = None
+    price_history: Optional[str] = None
+
+class PriceListItemCreate(PriceListItemBase):
+    pass
+
+class PriceListItemResponse(PriceListItemBase):
+    id: int
+    price_list_id: int
+    model_config = ConfigDict(from_attributes=True)
+
 class PriceListBase(BaseModel):
     price_list_name: str
     currency: Optional[str] = "INR"
@@ -1139,16 +1158,17 @@ class PriceListBase(BaseModel):
     applicable_for_countries: Optional[List[str]] = []
 
 class PriceListCreate(PriceListBase):
-    pass
+    items: Optional[List[PriceListItemCreate]] = []
 
 class PriceListUpdate(PriceListBase):
-    pass
+    items: Optional[List[PriceListItemCreate]] = []
 
 class PriceListResponse(PriceListBase):
     id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
     created_by: Optional[str] = None
+    items: Optional[List[PriceListItemResponse]] = []
     
     class Config:
         from_attributes = True
@@ -3840,6 +3860,8 @@ class SalesInvoiceCreate(BaseModel):
     exchange_rate: Optional[float] = 1.0
     base_currency: Optional[str] = None
     base_amount: Optional[float] = 0.0
+    debit_to: Optional[str] = None
+    is_opening_entry: Optional[str] = "No"
     price_list: Optional[str] = None
     scan_barcode: Optional[str] = None
     update_stock: Optional[bool] = False
@@ -3854,6 +3876,11 @@ class SalesInvoiceCreate(BaseModel):
     grand_total: Optional[float] = 0.0
     rounding_adjustment: Optional[float] = 0.0
     use_default_cost_center: Optional[bool] = False
+    redeem_loyalty_points: Optional[bool] = False
+    loyalty_points: Optional[int] = 0
+    loyalty_amount: Optional[float] = 0.0
+    redemption_account: Optional[str] = None
+    redemption_cost_center: Optional[str] = None
     rounded_total: Optional[float] = 0.0
     total_advance: Optional[float] = 0.0
     outstanding_amount: Optional[float] = 0.0
@@ -3884,6 +3911,7 @@ class SalesInvoiceCreate(BaseModel):
     sales_team: List[SalesInvoiceTeamSchema] = []
     advances: List[SalesInvoiceAdvanceSchema] = []
     addresses: Optional[List[dict]] = None
+    
 
 class SalesInvoice(SalesInvoiceCreate):
     id: int
@@ -5327,6 +5355,31 @@ class ReportRoleSchema(BaseModel):
         from_attributes = True
 
 
+class ReportFilterSchema(BaseModel):
+    id: Optional[int] = None
+    label: str
+    fieldname: str
+    fieldtype: str
+    options: Optional[str] = None
+    mandatory: Optional[bool] = False
+    idx: Optional[int] = 0
+
+    class Config:
+        from_attributes = True
+
+
+class ReportColumnSchema(BaseModel):
+    id: Optional[int] = None
+    label: str
+    fieldname: str
+    fieldtype: str
+    width: Optional[str] = None
+    idx: Optional[int] = 0
+
+    class Config:
+        from_attributes = True
+
+
 class ReportCreate(BaseModel):
     report_name: str
     report_type: Optional[str] = "Report Builder"
@@ -5343,6 +5396,8 @@ class ReportCreate(BaseModel):
     tags: Optional[str] = None
     doc_status: Optional[str] = "Draft"
     roles: List[ReportRoleSchema] = []
+    filters: List[ReportFilterSchema] = []
+    columns: List[ReportColumnSchema] = []
 
     class Config:
         from_attributes = True

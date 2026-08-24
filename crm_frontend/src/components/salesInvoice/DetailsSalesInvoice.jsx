@@ -1671,11 +1671,40 @@ const DetailsSalesInvoice = () => {
                                                     </tbody>
                                                 </table>
                                             </div>
-                                            <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }}>Add Row</button>
+                                            <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }} disabled={isReadOnly}>Add Row</button>
+                                            </div>
 
-
-                                        </div>
-                                    </fieldset>
+                                            <div className="so-card">
+                                                <div className="so-card-header" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+                                                    <span className="so-card-title" style={{ fontSize: '15px' }}>Loyalty Points Redemption </span>
+                                                    <span style={{color: '#94a3b8', fontSize: '12px', marginLeft: 8}}>&#x2303;</span>
+                                                </div>
+                                                <div style={{ padding: '0 20px 20px' }}>
+                                                    <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
+                                                        <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} disabled={isReadOnly} />
+                                                        <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>Redeem Loyalty Points</label>
+                                                    </div>
+                                                    
+                                                    {formData.redeem_loyalty_points && (
+                                                        <div className="so-two-col">
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Loyalty Points</label>
+                                                                <input className="so-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Redemption Account</label>
+                                                                <input className="so-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                            <div className="so-fg"></div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Redemption Cost Center</label>
+                                                                <input className="so-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </fieldset>
                                 )}
                                 {/* ══ ADDRESS TAB ══ */}
                                 {activeSection === "Address" && (
@@ -1822,9 +1851,47 @@ const DetailsSalesInvoice = () => {
                                 {/* ══ MORE INFO TAB ══ */}
                                 {activeSection === "More Info" && (
                                     <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
+                                        {/* Accounting Details */}
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">9</div>
+                                                <span className="so-card-title">Accounting Details</span>
+                                            </div>
+                                            <div className="so-two-col">
+                                                <div className="so-fg">
+                                                    <label className="so-label">Debit To <span className="so-star">*</span></label>
+                                                    <SearchableSelect
+                                                        value={formData.debit_to || formData.receivable_account || ''}
+                                                        onChange={(val) => {
+                                                            handleChange({ target: { name: "debit_to", value: val } });
+                                                            handleChange({ target: { name: "receivable_account", value: val } });
+                                                        }}
+                                                        options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                        placeholder="Select Account..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: `/sales-invoices/${id}` } })}
+                                                        createNewText="+ Create a new Account"
+                                                    />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Is Opening Entry</label>
+                                                    <select 
+                                                        className="so-select" 
+                                                        name="is_opening_entry" 
+                                                        value={formData.is_opening_entry || 'No'} 
+                                                        onChange={handleChange}
+                                                        disabled={isReadOnly}
+                                                    >
+                                                        <option value="No">No</option>
+                                                        <option value="Yes">Yes</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="so-card">
+                                            <div className="so-card-header">
+                                                <div className="so-section-badge">10</div>
                                                 <span className="so-card-title">Sales Team</span>
                                             </div>
 

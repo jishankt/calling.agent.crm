@@ -109,9 +109,7 @@ const DetailsReport = () => {
                 timeout: data.timeout || 1500,
                 doc_status: data.doc_status || "Submitted",
             });
-            if (Array.isArray(data.roles)) {
-                setRoles(data.roles.map((r, index) => ({ id: r.id || index + 1, role: r.role })));
-            }
+            if (data.roles) setRoles(data.roles.map((r, i) => ({ id: i, role: r.role })));
             setAssignedTo(data.assigned_to || "");
             if (data.tags) {
                 setTags(data.tags.split(",").map((t) => t.trim()).filter(Boolean));
@@ -140,9 +138,9 @@ const DetailsReport = () => {
         setRoles((prev) => prev.filter((r) => r.id !== roleId));
     };
 
-    const handleRoleChange = (roleId, newRole) => {
+    const handleRoleChange = (id, newRole) => {
         setRoles((prev) =>
-            prev.map((r) => (r.id === roleId ? { ...r, role: newRole } : r))
+            prev.map((r) => (r.id === id ? { ...r, role: newRole } : r))
         );
     };
 
@@ -163,6 +161,8 @@ const DetailsReport = () => {
             assigned_to: assignedTo,
             tags: tags.join(", "),
             roles: roles.map((r) => ({ role: r.role })),
+            filters: [],
+            columns: []
         };
 
         try {
@@ -336,6 +336,9 @@ const DetailsReport = () => {
                     </div>
 
                     <div className="so-topbar-right">
+                        <button type="button" className="so-btn so-btn-primary" onClick={() => navigate(`/reports/view/${formData.report_name}`)} style={{ background: "#3b82f6" }}>
+                            Show Report
+                        </button>
                         <button type="button" className="so-btn so-btn-secondary" onClick={() => navigate("/reports")}>
                             Back
                         </button>
@@ -596,12 +599,11 @@ const DetailsReport = () => {
                                             )}
                                         </tbody>
                                     </table>
-                                </div>
-
-                                <div>
-                                    <button type="button" className="so-btn-ghost" onClick={handleAddRoleRow}>
-                                        Add Row
-                                    </button>
+                                    <div style={{ padding: "8px 16px" }}>
+                                        <button type="button" className="so-btn-ghost" onClick={handleAddRoleRow}>
+                                            Add Row
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

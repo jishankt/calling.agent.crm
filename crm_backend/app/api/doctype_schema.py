@@ -1,11 +1,40 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import inspect
 from app.database import get_db
 from app import models
+from app.meta_models.doctype import DocType
 
 router = APIRouter(tags=["System Schema"])
+from typing import Optional
 
+@router.get("/api/system/doctypes")
+def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(get_db)):
+    """
+    Returns a list of DocTypes in the system.
+    If fetch_type='dynamic', returns only custom DocTypes. Otherwise returns all.
+    """
+    doctype_set = set()
+    
+    # 1. Add static SQLAlchemy models
+    if fetch_type != "dynamic":
+        for name, obj in models.__dict__.items():
+            if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+                # Convert 'SalesOrder' to 'Sales Order'
+                formatted_name = re.sub(r'(?<!^)(?=[A-Z])', ' ', name)
+                doctype_set.add(formatted_name)
+            
+    # 2. Add dynamic DocTypes from the database
+    try:
+        dynamic_doctypes = db.query(DocType).all()
+        for dt in dynamic_doctypes:
+            doctype_set.add(dt.name)
+    except Exception:
+        # Table might not exist yet during migrations, ignore
+        pass
+        
+    return {"doctypes": sorted(list(doctype_set))}
 def _format_label(name: str) -> str:
     """Convert snake_case to Title Case (e.g., first_name -> First Name)"""
     return " ".join(word.capitalize() for word in name.split("_"))

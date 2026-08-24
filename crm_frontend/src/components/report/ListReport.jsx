@@ -218,7 +218,6 @@ const ListReport = () => {
                                         <th>Report Name</th>
                                         <th>Report Type</th>
                                         <th>Ref DocType</th>
-                                        <th>Module</th>
                                         <th>Is Standard</th>
                                         <th>Status</th>
                                         <th style={{ width: "80px", textAlign: "center" }}>Actions</th>
@@ -227,7 +226,7 @@ const ListReport = () => {
                                 <tbody>
                                     {filteredReports.length === 0 ? (
                                         <tr>
-                                            <td colSpan="8" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                                            <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
                                                 No reports found. Click "+ New Report" to create one!
                                             </td>
                                         </tr>
@@ -251,7 +250,6 @@ const ListReport = () => {
                                                 </td>
                                                 <td>{report.report_type}</td>
                                                 <td>{report.ref_doctype}</td>
-                                                <td>{report.module || "-"}</td>
                                                 <td>{report.is_standard}</td>
                                                 <td>
                                                     <span className={`status-badge ${report.disabled ? "status-disabled" : "status-active"}`}>

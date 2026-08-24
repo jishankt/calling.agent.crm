@@ -1,0 +1,8 @@
+{
+    "report_name": "Sales Register",
+    "ref_doctype": "Sales Invoice",
+    "module": "",
+    "is_standard": "Yes",
+    "columns": [],
+    "filters": []
+}

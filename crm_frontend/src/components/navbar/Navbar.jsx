@@ -603,6 +603,9 @@ const PAGES = [
   { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimations", "quotes", "estimates"] },
   { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on", "based on", "estimation types"] },
   { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "reports", "report builder", "analytics"] },
+  { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings", "admin settings"] },
+  { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
+
 ];
 
 const STORAGE_KEY = "search_history";
@@ -868,6 +871,7 @@ export default function Navbar() {
   const [searchHistory, setSearchHistory] = useState([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [user, setUser] = useState(null);
+  const [dynamicPages, setDynamicPages] = useState([]);
   const searchRef = useRef(null);
   const userRef = useRef(null);
   const navigate = useNavigate();
@@ -964,321 +968,349 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    const handleKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "g") {
-        e.preventDefault();
-        searchRef.current?.querySelector("input")?.focus();
-        setShowResults(true);
-      }
+    const fetchDynamicDoctypes = async () => {
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        if (!token) return;
+        const res = await axios.get(`${API_BASE_URL}/system/doctypes?fetch_type=dynamic`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+  if (res.data && res.data.doctypes) {
+    const newPages = res.data.doctypes
+      .filter(dt => !PAGES.some(p => p.title.toLowerCase() === dt.toLowerCase() || p.title.toLowerCase() === dt.toLowerCase() + "s" || p.title.toLowerCase() === dt.toLowerCase() + " list"))
+      .map(dt => ({
+        title: dt,
+        path: `/app/dynamic/${dt.replace(/\s+/g, '').toLowerCase()}`,
+        icon: dt.charAt(0).toUpperCase(),
+        keywords: [dt.toLowerCase(), "custom", "doctype", "list", dt]
+      }));
+    setDynamicPages(newPages);
+  }
+} catch (err) {
+  console.error("Error fetching doctypes for search:", err);
+}
     };
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
+fetchDynamicDoctypes();
   }, []);
 
-  const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
-  if (isAuthPage) return null;
-
-  const filteredPages = PAGES.filter(page => {
-    const term = searchTerm.toLowerCase();
-    return (
-      page.title.toLowerCase().includes(term) ||
-      page.path.toLowerCase().includes(term) ||
-      page.keywords.some(k => k.toLowerCase().includes(term))
-    );
-  });
-
-  const saveToHistory = (page) => {
-    const newHistory = [page, ...searchHistory.filter(h => h.path !== page.path)].slice(0, MAX_HISTORY);
-    setSearchHistory(newHistory);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
+useEffect(() => {
+  const handleKey = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "g") {
+      e.preventDefault();
+      searchRef.current?.querySelector("input")?.focus();
+      setShowResults(true);
+    }
   };
+  document.addEventListener("keydown", handleKey);
+  return () => document.removeEventListener("keydown", handleKey);
+}, []);
 
-  const handleNavigate = (page) => {
-    saveToHistory(page);
-    setSearchTerm("");
-    setShowResults(false);
-    // Ensure the path is absolute to prevent relative navigation errors from old cached history
-    const targetPath = page.path.startsWith('/') ? page.path : '/' + page.path;
-    navigate(targetPath);
-  };
+const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
+if (isAuthPage) return null;
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user_email");
-    localStorage.removeItem("login_provider");
-    navigate("/login");
-  };
-
-  const getUserInitials = () => {
-    if (!user) return "U";
-    const firstName = user.first_name || "";
-    const lastName = user.last_name || "";
-    if (firstName && lastName) return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-    if (firstName) return firstName.charAt(0).toUpperCase();
-    return "U";
-  };
-
-  const currentPageTitle = getPageTitle(location.pathname);
-  const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
-  const parentPath = getParentBreadcrumb(currentPageTitle);
-
+const allPages = [...PAGES, ...dynamicPages];
+const filteredPages = allPages.filter(page => {
+  const term = searchTerm.toLowerCase();
   return (
-    <>
-      <style>{navbarCss}</style>
-      <nav className="navbar">
-        <div className="navbar-container">
+    page.title.toLowerCase().includes(term) ||
+    page.path.toLowerCase().includes(term) ||
+    page.keywords.some(k => k.toLowerCase().includes(term))
+  );
+});
 
-          {/* Left: Logo + Path */}
-          <div className="navbar-left">
-            <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
-              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
-              <span className="logo-text">KyleCRM</span>
-            </div>
+const saveToHistory = (page) => {
+  const newHistory = [page, ...searchHistory.filter(h => h.path !== page.path)].slice(0, MAX_HISTORY);
+  setSearchHistory(newHistory);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
+};
 
-            {showPath && (
-              <div className="page-path">
-                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                  </svg>
-                  Dashboard
-                </Link>
+const handleNavigate = (page) => {
+  saveToHistory(page);
+  setSearchTerm("");
+  setShowResults(false);
+  // Ensure the path is absolute to prevent relative navigation errors from old cached history
+  const targetPath = page.path.startsWith('/') ? page.path : '/' + page.path;
+  navigate(targetPath);
+};
 
-                {currentPageTitle !== "Dashboard" && (
-                  <>
-                    <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
-                    {parentPath && (
-                      <>
-                        <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
-                        <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
-                      </>
-                    )}
-                    <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
-                  </>
-                )}
-              </div>
-            )}
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("user_email");
+  localStorage.removeItem("login_provider");
+  navigate("/login");
+};
+
+const getUserInitials = () => {
+  if (!user) return "U";
+  const firstName = user.first_name || "";
+  const lastName = user.last_name || "";
+  if (firstName && lastName) return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  if (firstName) return firstName.charAt(0).toUpperCase();
+  return "U";
+};
+
+const currentPageTitle = getPageTitle(location.pathname);
+const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
+const parentPath = getParentBreadcrumb(currentPageTitle);
+
+return (
+  <>
+    <style>{navbarCss}</style>
+    <nav className="navbar">
+      <div className="navbar-container">
+
+        {/* Left: Logo + Path */}
+        <div className="navbar-left">
+          <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
+            <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
+            <span className="logo-text">KyleCRM</span>
           </div>
 
-          {/* Right Section */}
-          <div className="navbar-right">
+          {showPath && (
+            <div className="page-path">
+              <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                Dashboard
+              </Link>
 
-            {daysLeft !== null && (
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '4px 12px',
-                borderRadius: '16px',
-                fontSize: '11px',
-                fontWeight: '600',
-                whiteSpace: 'nowrap',
-                letterSpacing: '0.01em',
-                lineHeight: '1',
-                cursor: 'default',
-                background: '#dcfce7',
-                color: '#166534',
-                border: '1px solid #bbf7d0',
-              }}>
-                <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                  <span style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: '#16a34a',
-                    display: 'block',
-                    position: 'relative',
-                    zIndex: 1,
-                  }} />
-                </span>
-                {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
-              </div>
-            )}
-
-
-
-            {/* Search Bar */}
-            <div className="nav-search-container" ref={searchRef}>
-              <div className="nav-search-wrapper">
-                <span className="nav-search-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                </span>
-                <input
-                  type="text"
-                  className="nav-search-input"
-                  placeholder="Quick search... (Ctrl + G)"
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
-                  onFocus={() => setShowResults(true)}
-                  onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
-                />
-                {searchTerm ? (
-                  <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
-                ) : (
-                  <div className="nav-search-shortcut">
-                    <kbd>⌘</kbd>
-                    <kbd>G</kbd>
-                  </div>
-                )}
-              </div>
-
-              {showResults && (searchTerm || searchHistory.length > 0) && (
-                <div className="nav-search-dropdown">
-                  {searchTerm && filteredPages.length > 0 && (
-                    <div className="nav-search-section">
-                      <div className="nav-search-section-title">Search Results</div>
-                      {filteredPages.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
-                          <div className="nav-search-item-icon">{page.icon}</div>
-                          <div className="nav-search-item-info">
-                            <div className="nav-search-item-title">{page.title}</div>
-                            <div className="nav-search-item-path">{page.path}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+              {currentPageTitle !== "Dashboard" && (
+                <>
+                  <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                  {parentPath && (
+                    <>
+                      <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
+                      <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                    </>
                   )}
-                  {searchTerm && filteredPages.length === 0 && (
-                    <div className="nav-search-section">
-                      <div className="nav-search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
-                        No matches found
-                      </div>
-                    </div>
-                  )}
-                  {!searchTerm && searchHistory.length > 0 && (
-                    <div className="nav-search-section">
-                      <div className="nav-search-section-title">Recent Pages</div>
-                      {searchHistory.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
-                          <div className="nav-search-item-icon">{page.icon}</div>
-                          <div className="nav-search-item-info">
-                            <div className="nav-search-item-title">{page.title}</div>
-                            <div className="nav-search-item-path">{page.path}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Right Section */}
+        <div className="navbar-right">
+
+          {daysLeft !== null && (
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 12px',
+              borderRadius: '16px',
+              fontSize: '11px',
+              fontWeight: '600',
+              whiteSpace: 'nowrap',
+              letterSpacing: '0.01em',
+              lineHeight: '1',
+              cursor: 'default',
+              background: '#dcfce7',
+              color: '#166534',
+              border: '1px solid #bbf7d0',
+            }}>
+              <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                <span style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: '#16a34a',
+                  display: 'block',
+                  position: 'relative',
+                  zIndex: 1,
+                }} />
+              </span>
+              {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+            </div>
+          )}
+
+
+
+          {/* Search Bar */}
+          <div className="nav-search-container" ref={searchRef}>
+            <div className="nav-search-wrapper">
+              <span className="nav-search-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input
+                type="text"
+                className="nav-search-input"
+                placeholder="Quick search... (Ctrl + G)"
+                value={searchTerm}
+                onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
+                onFocus={() => setShowResults(true)}
+                onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
+              />
+              {searchTerm ? (
+                <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
+              ) : (
+                <div className="nav-search-shortcut">
+                  <kbd>⌘</kbd>
+                  <kbd>G</kbd>
                 </div>
               )}
             </div>
 
-            <div className="nav-divider"></div>
-
-            {/* User Profile */}
-            {user && (
-              <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
-                <div className="user-avatar">{getUserInitials()}</div>
-                <div className="user-info-text">
-                  <div className="user-name">{user.first_name}</div>
-                  <div className="user-role">
-                    {user.role === "super_admin" ? "ADMINISTRATOR" :
-                      user.role === "admin" ? "ADMINISTRATOR" :
-                        (user.role ? user.role.toUpperCase() : "USER")}
+            {showResults && (searchTerm || searchHistory.length > 0) && (
+              <div className="nav-search-dropdown">
+                {searchTerm && filteredPages.length > 0 && (
+                  <div className="nav-search-section">
+                    <div className="nav-search-section-title">Search Results</div>
+                    {filteredPages.map(page => (
+                      <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                        <div className="nav-search-item-icon">{page.icon}</div>
+                        <div className="nav-search-item-info">
+                          <div className="nav-search-item-title">{page.title}</div>
+                          <div className="nav-search-item-path">{page.path}</div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
-                <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </span>
-
-                {showUserMenu && (
-                  <div className="user-dropdown">
-                    <div className="user-dropdown-header">
-                      <div className="user-dropdown-avatar">{getUserInitials()}</div>
-                      <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
-                      <div className="user-dropdown-email">{user.email}</div>
+                )}
+                {searchTerm && filteredPages.length === 0 && (
+                  <div className="nav-search-section">
+                    <div className="nav-search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
+                      No matches found
                     </div>
-                    <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                      </svg>
-                      Account Settings
-                    </div>
-                    <div className="user-dropdown-divider" />
-                    <div className="user-dropdown-item logout-item" onClick={handleLogout}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                      </svg>
-                      Sign Out
-                    </div>
+                  </div>
+                )}
+                {!searchTerm && searchHistory.length > 0 && (
+                  <div className="nav-search-section">
+                    <div className="nav-search-section-title">Recent Pages</div>
+                    {searchHistory.map(page => (
+                      <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                        <div className="nav-search-item-icon">{page.icon}</div>
+                        <div className="nav-search-item-info">
+                          <div className="nav-search-item-title">{page.title}</div>
+                          <div className="nav-search-item-path">{page.path}</div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
             )}
           </div>
 
+          <div className="nav-divider"></div>
+
+          {/* User Profile */}
+          {user && (
+            <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
+              <div className="user-avatar">{getUserInitials()}</div>
+              <div className="user-info-text">
+                <div className="user-name">{user.first_name}</div>
+                <div className="user-role">
+                  {user.role === "super_admin" ? "ADMINISTRATOR" :
+                    user.role === "admin" ? "ADMINISTRATOR" :
+                      (user.role ? user.role.toUpperCase() : "USER")}
+                </div>
+              </div>
+              <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </span>
+
+              {showUserMenu && (
+                <div className="user-dropdown">
+                  <div className="user-dropdown-header">
+                    <div className="user-dropdown-avatar">{getUserInitials()}</div>
+                    <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
+                    <div className="user-dropdown-email">{user.email}</div>
+                  </div>
+                  <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    Account Settings
+                  </div>
+                  <div className="user-dropdown-divider" />
+                  <div className="user-dropdown-item logout-item" onClick={handleLogout}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                      <polyline points="16 17 21 12 16 7"></polyline>
+                      <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Sign Out
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      </nav>
+
+      </div>
+    </nav>
 
 
-      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
-        <div style={{
-          backgroundColor: '#fffbeb',
-          borderBottom: '1px solid #fde68a',
-          color: '#92400e',
-          padding: '10px 24px',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: '12px',
-          fontSize: '13px',
-          fontWeight: '600',
-          position: 'relative',
-          zIndex: 999,
-          animation: 'slideDown 0.3s ease-out'
-        }}>
-          <span style={{ fontSize: '16px' }}>⚠️</span>
-          <span>
-            Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
-          </span>
-          <button
-            onClick={() => {/*  */ }}
-            style={{
-              backgroundColor: '#d97706',
-              color: 'white',
-              border: 'none',
-              padding: '4px 12px',
-              borderRadius: '6px',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              marginLeft: '10px',
-              transition: 'all 0.2s'
-            }}
-          >
-            Upgrade Now
-          </button>
+    {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
+      <div style={{
+        backgroundColor: '#fffbeb',
+        borderBottom: '1px solid #fde68a',
+        color: '#92400e',
+        padding: '10px 24px',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: '12px',
+        fontSize: '13px',
+        fontWeight: '600',
+        position: 'relative',
+        zIndex: 999,
+        animation: 'slideDown 0.3s ease-out'
+      }}>
+        <span style={{ fontSize: '16px' }}>⚠️</span>
+        <span>
+          Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
+        </span>
+        <button
+          onClick={() => {/*  */ }}
+          style={{
+            backgroundColor: '#d97706',
+            color: 'white',
+            border: 'none',
+            padding: '4px 12px',
+            borderRadius: '6px',
+            fontSize: '12px',
+            fontWeight: '700',
+            cursor: 'pointer',
+            marginLeft: '10px',
+            transition: 'all 0.2s'
+          }}
+        >
+          Upgrade Now
+        </button>
 
-          {/* Close Button */}
-          <button
-            onClick={() => setShowWarning(false)}
-            style={{
-              position: 'absolute',
-              right: '20px',
-              background: 'transparent',
-              border: 'none',
-              color: '#b45309',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: 'bold'
-            }}
-          >
-            ✕
-          </button>
-        </div>
-      )}
+        {/* Close Button */}
+        <button
+          onClick={() => setShowWarning(false)}
+          style={{
+            position: 'absolute',
+            right: '20px',
+            background: 'transparent',
+            border: 'none',
+            color: '#b45309',
+            cursor: 'pointer',
+            fontSize: '14px',
+            fontWeight: 'bold'
+          }}
+        >
+          ✕
+        </button>
+      </div>
+    )}
 
 
-    </>
-  );
+  </>
+);
 }

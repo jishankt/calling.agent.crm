@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-
+import { useDoctypes } from "../doctypes/Doctypes";
 
 const CreateReport = () => {
     const navigate = useNavigate();
@@ -28,23 +28,8 @@ const CreateReport = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-    // Available DocTypes
-    const docTypeOptions = [
-        "Sales Order",
-        "Delivery Note",
-        "Sales Invoice",
-        "Customer",
-        "Lead",
-        "Opportunity",
-        "Quotation",
-        "Purchase Order",
-        "Purchase Receipt",
-        "Purchase Invoice",
-        "Supplier",
-        "Item",
-        "Payment Entry",
-        "Project",
-    ];
+    // Fetch Available DocTypes Dynamically
+    const { doctypes: docTypeOptions } = useDoctypes();
 
     // Available Modules
     const moduleOptions = [
@@ -124,6 +109,8 @@ const CreateReport = () => {
             assigned_to: assignedTo,
             tags: tags.join(", "),
             roles: roles.map((r) => ({ role: r.role })),
+            filters: [],
+            columns: []
         };
 
         try {
@@ -537,12 +524,11 @@ const CreateReport = () => {
                                             )}
                                         </tbody>
                                     </table>
-                                </div>
-
-                                <div>
-                                    <button type="button" className="so-btn-ghost" onClick={handleAddRoleRow}>
-                                        Add Row
-                                    </button>
+                                    <div style={{ padding: "8px 16px" }}>
+                                        <button type="button" className="so-btn-ghost" onClick={handleAddRoleRow}>
+                                            Add Row
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

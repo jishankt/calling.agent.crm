@@ -14,6 +14,11 @@ def migrate():
 
         for schema in schemas:
             print(f"\n--- Checking schema: {schema} ---")
+            
+            # Create any missing tables first
+            conn.execute(text(f"SET search_path TO {schema}"))
+            Base.metadata.create_all(bind=conn)
+            
             for table_name, table in Base.metadata.tables.items():
                 # Check if table exists in this schema
                 table_exists = conn.execute(text(

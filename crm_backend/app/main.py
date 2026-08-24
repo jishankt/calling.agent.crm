@@ -73,7 +73,6 @@ from app.api import print_format_router
 from app.api import project_type
 from app.api import department
 from app.api import leave_block_list
-from app.api import schema_reflection
 from app.api import item_modal
 
 from app.api import system_settings
@@ -107,6 +106,7 @@ from app.api import estimations
 from app.api import estimation_based_on
 
 from app.api import report
+from app.api import doctype_schema
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -402,7 +402,6 @@ app.include_router(print_format_router.router)
 app.include_router(project_type.router)
 app.include_router(department.router)
 app.include_router(leave_block_list.router)
-app.include_router(schema_reflection.router)
 app.include_router(item_modal.router)
 app.include_router(sales_invoice.router)
 app.include_router(delivery_note.router)
@@ -469,6 +468,9 @@ app.include_router(dynamic_documents.router)
 app.include_router(estimations.router)
 app.include_router(estimation_based_on.router)
 app.include_router(report.router)
+app.include_router(doctype_schema.router)
+
+
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)
