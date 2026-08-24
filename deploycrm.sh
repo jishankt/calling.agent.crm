@@ -42,7 +42,7 @@ if [ ! -f "$PYTHON" ]; then
     python3 -m venv "$VENV"
     "$PYTHON" -m ensurepip --upgrade
 fi
-"$PYTHON" -m pip install uvicorn fastapi sqlalchemy psycopg2-binary "databases[postgresql]" asyncpg fastapi-mail bcrypt==3.2.2 "python-jose[cryptography]" "passlib[bcrypt]" python-multipart pydantic-settings
+"$PYTHON" -m pip install uvicorn fastapi sqlalchemy psycopg2-binary "databases[postgresql]" asyncpg fastapi-mail bcrypt==3.2.2 "python-jose[cryptography]" "passlib[bcrypt]" python-multipart pydantic-settings tzdata
 
 echo ""
 echo ">>> [6/6] Running migrations & restarting PM2"

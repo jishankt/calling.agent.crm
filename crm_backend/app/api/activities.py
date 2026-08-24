@@ -18,7 +18,7 @@ from app import database, models, schemas
 from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
-from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
+from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, get_safe_zoneinfo, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
 from app.mail_config import get_mail_config
 
 db_notes = []
@@ -92,7 +92,7 @@ def create_lead_task(
                 date_str = task_data.due_date.isoformat()
             
             naive_dt = datetime.fromisoformat(date_str)
-            user_tz = ZoneInfo(user_timezone)
+            user_tz = get_safe_zoneinfo(user_timezone)
             aware_dt = naive_dt.replace(tzinfo=user_tz)
             due_date_utc = aware_dt.astimezone(timezone.utc)
             print(f"DEBUG Task date: {date_str} in {user_timezone} -> UTC {due_date_utc}")
@@ -141,7 +141,7 @@ def create_lead_task(
                 due_date_str = "No due date"
                 if due_date_utc:
                     try:
-                        user_tz = ZoneInfo(user_timezone)
+                        user_tz = get_safe_zoneinfo(user_timezone)
                         local_due = due_date_utc.astimezone(user_tz)
                         due_date_str = local_due.strftime("%d %B %Y at %H:%M") + f" ({user_timezone})"
                     except Exception as e:
@@ -328,7 +328,7 @@ def create_lead_event(
             
             # Make timezone-aware using the detected timezone
             from zoneinfo import ZoneInfo
-            user_tz = ZoneInfo(user_timezone)
+            user_tz = get_safe_zoneinfo(user_timezone)
             aware_dt = naive_dt.replace(tzinfo=user_tz)
             print(f" Aware datetime in {user_timezone}: {aware_dt}")
             
@@ -388,7 +388,7 @@ def create_lead_event(
                 event_date_str = "No date set"
                 if event_datetime_utc:
                     try:
-                        user_tz = ZoneInfo(user_timezone)
+                        user_tz = get_safe_zoneinfo(user_timezone)
                         local_event = event_datetime_utc.astimezone(user_tz)
                         event_date_str = local_event.strftime("%d %B %Y at %H:%M") + f" ({user_timezone})"
                     except Exception as e:
@@ -517,7 +517,7 @@ def update_event(
             
             # Parse and convert to UTC
             naive_dt = datetime.fromisoformat(update_data['date'])
-            user_tz = ZoneInfo(user_timezone)
+            user_tz = get_safe_zoneinfo(user_timezone)
             aware_dt = naive_dt.replace(tzinfo=user_tz)
             update_data['date'] = aware_dt.astimezone(timezone.utc)
         except Exception as e:

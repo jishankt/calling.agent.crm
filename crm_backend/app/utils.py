@@ -14,6 +14,28 @@ def get_utc_now():
     """Return current UTC datetime"""
     return datetime.now(timezone.utc)
 
+TIMEZONE_ALIASES = {
+    "Asia/Calcutta": "Asia/Kolkata",
+    "Asia/Katmandu": "Asia/Kathmandu",
+    "Asia/Saigon": "Asia/Ho_Chi_Minh",
+    "Asia/Rangoon": "Asia/Yangon",
+}
+
+def get_safe_zoneinfo(tz_name="Asia/Kolkata"):
+    if not tz_name:
+        return ZoneInfo("Asia/Kolkata")
+    
+    clean_tz = str(tz_name).strip()
+    clean_tz = TIMEZONE_ALIASES.get(clean_tz, clean_tz)
+    
+    try:
+        return ZoneInfo(clean_tz)
+    except Exception:
+        try:
+            return ZoneInfo("Asia/Kolkata")
+        except Exception:
+            return timezone.utc
+
 def convert_to_utc(dt_str, user_timezone="Asia/Kolkata"):
     """Convert datetime string from user's timezone to UTC"""
     if not dt_str:
@@ -27,7 +49,7 @@ def convert_to_utc(dt_str, user_timezone="Asia/Kolkata"):
             naive_dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S")
         
         # Make it timezone-aware using user's timezone
-        user_tz = ZoneInfo(user_timezone)
+        user_tz = get_safe_zoneinfo(user_timezone)
         aware_dt = naive_dt.replace(tzinfo=user_tz)
         
         # Convert to UTC
