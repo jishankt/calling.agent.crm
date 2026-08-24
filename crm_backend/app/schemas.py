@@ -16,7 +16,21 @@ from typing import List, Optional
 
 # USER MNAGEMENT
 
-# USER MNAGEMENT
+class GCalStatusResponse(BaseModel):
+    is_connected: bool
+    gcal_email: Optional[str] = None
+
+class GCalConnectRequest(BaseModel):
+    code: str
+    redirect_uri: Optional[str] = "postmessage"
+
+class GCalEventCreateRequest(BaseModel):
+    summary: str
+    description: Optional[str] = None
+    category: Optional[str] = "Event"
+    start_time: str
+    end_time: str
+    timezone: Optional[str] = "Asia/Kolkata"
 
 from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional, List
@@ -662,6 +676,7 @@ class LeadEventCreate(BaseModel):
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = False
+    google_event_id: Optional[str] = None
 
 class LeadEventUpdate(BaseModel):
     category: Optional[str] = None
@@ -672,6 +687,7 @@ class LeadEventUpdate(BaseModel):
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = None
+    google_event_id: Optional[str] = None
 
 class LeadEventResponse(BaseModel):
     id: int
@@ -684,6 +700,7 @@ class LeadEventResponse(BaseModel):
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = False
+    google_event_id: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -756,7 +773,8 @@ class LoginResponse(BaseModel):
     user: UserResponse
 
 class GoogleLoginRequest(BaseModel):
-    email: EmailStr
+    code: str
+    redirect_uri: Optional[str] = "postmessage"
 
 class CustomFieldCreate(BaseModel):
     doctype: str

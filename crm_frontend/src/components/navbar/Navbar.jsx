@@ -1005,6 +1005,8 @@ export default function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
+    localStorage.removeItem("user_email");
+    localStorage.removeItem("login_provider");
     navigate("/login");
   };
 

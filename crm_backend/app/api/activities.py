@@ -277,6 +277,7 @@ def get_lead_events(lead_id: str, db: Session = Depends(get_db)):
             "assigned_to": event.assigned_to,
             "attachments": event.attachments,
             "is_public": event.is_public,
+            "google_event_id": event.google_event_id,
             "created_at": event.created_at.isoformat() if event.created_at else None,
             "updated_at": event.updated_at.isoformat() if event.updated_at else None
         })
@@ -357,6 +358,7 @@ def create_lead_event(
         assigned_to=event_data.assigned_to,
         attachments=attachments_str,
         is_public=event_data.is_public or False,
+        google_event_id=event_data.google_event_id,
         # created_at and updated_at will be auto-set by server_default/onupdate
     )
     
@@ -376,9 +378,9 @@ def create_lead_event(
     )
     # Send email notification in background
     if event_data.assigned_to:
-        conf = get_mail_config(db)
         def send_event_email_background():
             try:
+                conf = get_mail_config(db)
                 import re
                 import asyncio
 
@@ -555,8 +557,29 @@ def delete_event(
     
     # Get lead details for email
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
-    
+    # If linked to a Google Calendar event, attempt to delete from Google Calendar first
+    if event.google_event_id:
+        user_email = current_user.get("email") or current_user.get("sub")
+        user = db.query(User).filter(User.email == user_email).first()
+        if user:
+            from app.api.gcal import get_valid_google_access_token, GCAL_EVENTS_ENDPOINT
+            import urllib.request, urllib.error
+            access_token = get_valid_google_access_token(user, db)
+            if access_token:
+                try:
+                    url = f"{GCAL_EVENTS_ENDPOINT}/{event.google_event_id}"
+                    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {access_token}"}, method="DELETE")
+                    with urllib.request.urlopen(req) as resp:
+                        pass
+                    print(f"Successfully deleted event {event.google_event_id} from Google Calendar")
+                except urllib.error.HTTPError as e:
+                    if e.code != 404 and e.code != 410: # Ignore if already deleted on Google
+                        print(f"Failed to delete Google Calendar event: {e.read().decode('utf-8')}")
+                        raise HTTPException(status_code=e.code, detail=f"Failed to delete Google Calendar event: {e.reason}")
+                except Exception as ex:
+                    print(f"Failed to delete Google Calendar event: {ex}")
+                    raise HTTPException(status_code=500, detail=f"Failed to delete Google Calendar event: {str(ex)}")
+
     db.delete(event)
     db.commit()
     
@@ -579,10 +602,10 @@ def delete_event(
         assigner_email = current_user.get("email", "System")
         assigner_user = db.query(User).filter(User.email == assigner_email).first()
         assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
-        conf = get_mail_config(db)
         
         def send_event_deletion_email_background():
             try:
+                conf = get_mail_config(db)
                 event_link = f"http://localhost:5173/leads/{lead_id}"
                 
                 # Category badge color

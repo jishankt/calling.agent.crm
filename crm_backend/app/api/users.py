@@ -221,6 +221,14 @@ def get_all_users(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    print("\n========== USERS API ==========")
+    print("email:", current_user.get("email"))
+    print("company:", current_user.get("company_name"))
+    print("user_id:", current_user.get("user_id"))
+    print("current_schema:", db.execute(text("SELECT current_schema()")).scalar())
+    print("search_path:", db.execute(text("SHOW search_path")).scalar())
+    print("===============================\n")
+
     query = db.query(models.User)
 
     current_role = current_user.get("role")

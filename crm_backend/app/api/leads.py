@@ -301,7 +301,7 @@ async def create_lead(
     db.add(new_lead)
     db.commit()
 
-    print(f"[DEBUG] new_lead.id after commit: {new_lead.id}")
+    print(f"[INFO] new_lead.id after commit: {new_lead.id}")
     
     # ← ADD THIS ACTIVITY LOGGING
     log_activity(

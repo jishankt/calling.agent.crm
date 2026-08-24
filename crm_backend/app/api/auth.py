@@ -16,6 +16,7 @@ import os
 import shutil
 import json
 from app.database import get_db
+from app.services.coa_seeder import create_default_coa
 from app import database, models, schemas
 from app.schemas import *
 from app.models import *
@@ -72,57 +73,191 @@ def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db
 @router.post("/api/auth/google")
 def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta
-    user = db.query(User).filter(User.email == data.email).first()
+    import urllib.request, urllib.parse, json
 
-    # If user exists and has a company name, onboarding is complete. Direct login.
-    if user and user.company_name:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-        to_encode = {
-            "sub": user.email,
-            "email": user.email,
-            "role": user.role,
-            "user_id": user.id,
-            "company_name": user.company_name,
-            "company_id": user.company_id,
-            "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
-            "exp": expire
-        }
-        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-        return {
-            "status": "success",
-            "access_token": encoded_jwt,
-            "token_type": "bearer",
-            "email": user.email,
-            "user_id": user.id,
-            "company_name": user.company_name
+    if not data.code:
+        raise HTTPException(status_code=400, detail="Authorization code is required for Google OAuth.")
+
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "60408562669-n7he1i1njmee8733kpclhrjv285ak9lo.apps.googleusercontent.com")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    redirect_uri = data.redirect_uri or "postmessage"
+
+    try:
+        post_data = urllib.parse.urlencode({
+            "code": data.code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code"
+        }).encode("utf-8")
+
+        req = urllib.request.Request("https://oauth2.googleapis.com/token", data=post_data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req) as resp:
+            tdata = json.loads(resp.read().decode("utf-8"))
+
+        print("\n========== GOOGLE TOKEN RESPONSE ==========")
+        print(tdata)
+        print("Returned Scope:", tdata.get("scope"))
+        print("==========================================\n")
+
+        code_access_token = tdata.get("access_token")
+        code_refresh_token = tdata.get("refresh_token")
+        code_expires_in = tdata.get("expires_in", 3600)
+        returned_scope = tdata.get("scope", "")
+
+        print("\n=== GOOGLE TOKEN EXCHANGE AUDIT LOG ===")
+        print("1. Returned Scope String:", returned_scope)
+        print("2. Access Token Received:", bool(code_access_token))
+        print("3. Refresh Token Received:", bool(code_refresh_token))
+        print("4. Token Response Keys:", list(tdata.keys()))
+        print("=======================================\n")
+
+        if not code_access_token:
+            raise HTTPException(status_code=400, detail="Failed to obtain Google access token.")
+
+        # Fetch Google user email & profile
+        ureq = urllib.request.Request("https://www.googleapis.com/oauth2/v3/userinfo", headers={"Authorization": f"Bearer {code_access_token}"})
+        with urllib.request.urlopen(ureq) as uresp:
+            uinfo = json.loads(uresp.read().decode("utf-8"))
+            email = uinfo.get("email")
+            google_sub = uinfo.get("sub")
+
+        if not email:
+            raise HTTPException(status_code=400, detail="Could not retrieve user email from Google UserInfo.")
+
+    except Exception as cex:
+        err_msg = str(cex)
+        if hasattr(cex, 'read'):
+            try:
+                err_body = cex.read().decode('utf-8')
+                print(f"[auth.py] Google token endpoint error body: {err_body}")
+                err_msg = f"{cex}: {err_body}"
+            except Exception:
+                pass
+        print(f"[auth.py] Google Code exchange failed: {err_msg}")
+        raise HTTPException(status_code=400, detail=f"Google Authorization Code exchange failed: {err_msg}")
+
+    user = db.query(User).filter(User.email == email).first()
+
+    # Debug current schema
+    try:
+        curr_schema = db.execute(text("SELECT current_schema()")).scalar()
+    except Exception:
+        curr_schema = "unknown"
+
+    print(f"[auth.py google_auth] User email: {email}, CURRENT_SCHEMA: {curr_schema}")
+    print(f"[auth.py BEFORE COMMIT] access_token: {code_access_token[:15] if code_access_token else None}..., refresh_token: {code_refresh_token[:15] if code_refresh_token else None}...")
+
+    # If user exists, update credentials
+    if user:
+        user.google_access_token = code_access_token
+        if code_refresh_token:
+            user.google_refresh_token = code_refresh_token
+        user.google_token_expiry = datetime.now(timezone.utc) + timedelta(seconds=code_expires_in)
+        user.gcal_email = email
+        if google_sub:
+            user.google_sub = google_sub
+        
+        cf = dict(user.custom_fields) if user.custom_fields else {}
+        cf["auth_provider"] = "google"
+        user.custom_fields = cf
+        # Propagate Google OAuth tokens across all tenant schemas (public + comp_*)
+        update_sql = """
+            UPDATE users 
+            SET google_access_token = :gat,
+                google_refresh_token = COALESCE(:grt, google_refresh_token),
+                google_token_expiry = :gte,
+                gcal_email = :ge,
+                google_sub = COALESCE(:gs, google_sub)
+            WHERE email = :email
+        """
+        params = {
+            "gat": code_access_token,
+            "grt": code_refresh_token,
+            "gte": datetime.now(timezone.utc) + timedelta(seconds=code_expires_in),
+            "ge": email,
+            "gs": google_sub,
+            "email": email
         }
 
-    # If user exists but has no company name, onboarding is incomplete. Redirect to onboarding.
-    elif user:
-        return {
-            "status": "onboarding",
-            "user_id": user.id,
-            "email": user.email
-        }
+        try:
+            res_schemas = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"))
+            all_schemas = [r[0] for r in res_schemas.fetchall()]
+            for s in all_schemas:
+                db.execute(text(f"SET search_path TO {s}"))
+                db.execute(text(update_sql), params)
+            db.execute(text("SET search_path TO public"))
+            db.commit()
+        except Exception as e:
+            print(f"[auth.py] Error propagating OAuth tokens across schemas: {e}")
+            db.rollback()
 
-    # If user does not exist, do initial sign-up and return status: onboarding.
+        # Re-fetch from DB to verify persistence
+        re_user = db.query(User).filter(User.email == email).first()
+        print(f"[auth.py AFTER COMMIT] Schema: {curr_schema}, DB google_access_token: {bool(re_user.google_access_token)}, DB google_refresh_token: {bool(re_user.google_refresh_token)}, DB gcal_email: {re_user.gcal_email}")
+
+        if user.company_name:
+            expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+            to_encode = {
+                "sub": user.email,
+                "email": user.email,
+                "role": user.role,
+                "user_id": user.id,
+                "company_name": user.company_name,
+                "company_id": user.company_id,
+                "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
+                "is_google_auth": True,
+                "exp": expire
+            }
+            encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+            return {
+                "status": "success",
+                "access_token": encoded_jwt,
+                "token_type": "bearer",
+                "email": user.email,
+                "user_id": user.id,
+                "company_name": user.company_name
+            }
+        else:
+            redis_client.setex(f"verified:{user.email}", 3600, "true")
+            return {
+                "status": "onboarding",
+                "user_id": user.id,
+                "email": user.email,
+                "is_google": True
+            }
+
+    # If user does not exist, create new Google user account
     else:
+        print(f"[AUTH TRACE] Action: NEW_USER_CREATION for {email}")
         new_user = User(
-            email=data.email,
+            email=email,
             hashed_password="",
             first_name="User",
             last_name="",
             mobile="",
             employee_type="Full-time",
-            role="Administrator"
+            role="Administrator",
+            custom_fields={"auth_provider": "google"},
+            gcal_email=email,
+            google_access_token=code_access_token,
+            google_refresh_token=code_refresh_token,
+            google_token_expiry=datetime.now(timezone.utc) + timedelta(seconds=code_expires_in),
+            google_sub=google_sub
         )
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
+
+        print(f"[AUTH TRACE] New User ID: {new_user.id}, Company ID: {new_user.company_id}, Company Name: {new_user.company_name}")
+        print(f"[AUTH TRACE] DB Tokens - access_token present: {bool(new_user.google_access_token)}, refresh_token present: {bool(new_user.google_refresh_token)}, gcal_email: {new_user.gcal_email}, google_sub: {new_user.google_sub}")
+
+        redis_client.setex(f"verified:{new_user.email}", 3600, "true")
         return {
             "status": "onboarding",
             "user_id": new_user.id,
-            "email": new_user.email
+            "email": new_user.email,
+            "is_google": True
         }
 # EMAIL OTP
 import random
@@ -246,8 +381,15 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             db.commit()
             db.refresh(user)
 
-            # Create tenant schema now
-            schema_name = f"comp_{user.id}"
+        # Guarantee tenant schema creation for both Email & Google users
+        schema_name = f"comp_{user.id}"
+        db.execute(text("SET search_path TO public"))
+        schema_exists = db.execute(
+            text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+            {"schema": schema_name}
+        ).scalar()
+
+        if not schema_exists:
             setup_success = setup_tenant_database(db, schema_name)
             db.execute(text("SET search_path TO public"))
             if not setup_success:
@@ -335,7 +477,13 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                     position=user.position,
                     primary_goal=user.primary_goal,
                     company_id=new_company_id,
-                    trial_ends_at=trial_end_date 
+                    trial_ends_at=trial_end_date,
+                    custom_fields=user.custom_fields,
+                    gcal_email=user.gcal_email,
+                    google_access_token=user.google_access_token,
+                    google_refresh_token=user.google_refresh_token,
+                    google_token_expiry=user.google_token_expiry,
+                    google_sub=user.google_sub
                 )
                 db.add(tenant_user)
                 db.flush()
@@ -344,15 +492,17 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                 tenant_company.owner_id = tenant_user.id
                 
             db.commit() 
+            
+            # Seed default chart of accounts in the tenant schema
+            create_default_coa(new_company_id, data.company_name, abbr, db)
+            
             # ... (Sequence reset logic) ...
             db.execute(text("SET search_path TO public"))
             db.commit()
         except Exception as seed_err:
             db.rollback()
             db.execute(text("SET search_path TO public"))
-            print(f"⚠️ Error seeding tenant schema: {seed_err}")
-
-
+            logger.warning(f"[WARNING] Error seeding tenant schema: {seed_err}")
 
         access_token = create_access_token(
             data={
@@ -362,7 +512,8 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                 "company_name": data.company_name,
                 "company_id": user.company_id,
                 "trial_ends_at": trial_end_date.isoformat(),
-                "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password)
+                "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
+                "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google")
             }
         )
         
@@ -376,7 +527,7 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
 
     except Exception as e:
         db.rollback()
-        print(f"Database Update Error: {str(e)}") 
+        logger.error(f"Database Update Error: {str(e)}") 
         raise HTTPException(
             status_code=500, 
             detail=f"Failed to update onboarding data: {str(e)}"
@@ -489,6 +640,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
+        "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google"),
         "exp": expire
     }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)

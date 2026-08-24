@@ -42,6 +42,20 @@ def create_all_tables_in_all_schemas():
             connection_with_schema = conn.execution_options(schema_translate_map={None: schema})
             models.Base.metadata.create_all(bind=connection_with_schema)
             
+            # Ensure Google OAuth columns exist in users table safely
+            alter_queries = [
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS gcal_email VARCHAR",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_access_token TEXT",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_token_expiry TIMESTAMP WITH TIME ZONE"
+            ]
+            for query in alter_queries:
+                try:
+                    conn.execute(text(query))
+                except Exception as ex:
+                    print(f"[Database Schema Migration Warning] {query}: {ex}")
+            
 def get_db(request: Request = None):
     db = SessionLocal()
     db.active_schema = "public"
@@ -110,16 +124,20 @@ def get_db(request: Request = None):
                             {"schema": schema_name}
                         ).scalar()
                         if not exists:
-                            schema_name = None
+                            schema_name = f"comp_{user_id}" if user_id else "public"
                             
-                    # 5. Ultimate fallback
+                    # 5. Fallback to user's own schema or public (Never pick an arbitrary tenant schema)
                     if not schema_name:
-                        db.execute(text("SET search_path TO public"))
-                        first_schema = db.execute(
-                            text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' LIMIT 1")
-                        ).scalar()
-                        if first_schema:
-                            schema_name = first_schema
+                        schema_name = f"comp_{user_id}" if user_id else "public"
+                        
+                    # Final validation that fallback schema exists
+                    db.execute(text("SET search_path TO public"))
+                    exists = db.execute(
+                        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+                        {"schema": schema_name}
+                    ).scalar()
+                    if not exists:
+                        schema_name = "public"
                             
                     if schema_name:
                         db.active_schema = schema_name

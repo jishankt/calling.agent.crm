@@ -27,6 +27,10 @@ bcrypt.checkpw = _patched_checkpw
 if not hasattr(bcrypt, "__about__"):
     bcrypt.__about__ = type('About', (object,), {'__version__': bcrypt.__version__})
 
+from dotenv import load_dotenv
+import os
+load_dotenv()
+
 from app.database import engine, get_db, create_all_tables_in_all_schemas
 from app.api import quotations
 from app.api import item
@@ -53,7 +57,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Depends, HTTPException
-from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact, naming_series_setup, supplier_group, sales_person
+from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact, naming_series_setup, supplier_group, sales_person, gcal
 from app.api import address
 from app.api import cost_center, Item_attributes
 from app.api import sales_order
@@ -413,6 +417,7 @@ app.include_router(employees.router)
 app.include_router(lead_settings.router)
 app.include_router(journal_entry.router)
 app.include_router(journal_entry_template.router)
+app.include_router(gcal.router)
 
 app.include_router(delivery_trips.router)
 app.include_router(drivers.router)

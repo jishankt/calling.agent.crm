@@ -1,18 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.database import SessionLocal
+from app.database import SessionLocal, get_db
 from app.auth import get_current_user
 
 router = APIRouter(prefix="/api/sales-persons", tags=["Sales Persons"])
-
-# Dependency to get DB session
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 from sqlalchemy.exc import IntegrityError

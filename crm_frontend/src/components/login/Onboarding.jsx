@@ -134,15 +134,16 @@ const SetupLoader = () => {
 const Onboarding = () => {
     const locationHook = useLocation();
     const navigate = useNavigate();
-    const { user_id, email } = locationHook.state || {};
+    const { user_id, email, isGoogleAuth, is_google } = locationHook.state || {};
+    const isGoogle = Boolean(isGoogleAuth || is_google);
     const hasFetchedOtp = useRef(false);
-    const [step, setStep] = useState(1);
+    const [step, setStep] = useState(isGoogle ? 2 : 1);
     const [loading, setLoading] = useState(false);
 
     // 🌟 NEW OTP STATES 🌟
     const [otp, setOtp] = useState('');
     const [verifyingOtp, setVerifyingOtp] = useState(false);
-    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [isEmailVerified, setIsEmailVerified] = useState(isGoogle ? true : false);
     const [showSetup, setShowSetup] = useState(false);
 
     const [formData, setFormData] = useState({
@@ -168,7 +169,7 @@ const Onboarding = () => {
 
     useEffect(() => {
         const sendInitialOtp = async () => {
-            if (!email || hasFetchedOtp.current) return;
+            if (!email || hasFetchedOtp.current || isGoogle) return;
 
             hasFetchedOtp.current = true;
 
@@ -182,7 +183,7 @@ const Onboarding = () => {
         };
 
         sendInitialOtp();
-    }, [email]);
+    }, [email, isGoogle]);
 
     useEffect(() => {
         const fetchCountries = async () => {
@@ -305,6 +306,18 @@ const Onboarding = () => {
                 localStorage.setItem('access_token', response.data.access_token);
 
                 localStorage.setItem('setup_company_name', formData.companyName);
+
+                // If Google OAuth code was passed during signup onboarding, persist Calendar token
+                const gcalCode = location.state?.gcalCode;
+                if (gcalCode) {
+                    try {
+                        await axios.post(`${API_BASE_URL}/gcal/connect`, { code: gcalCode }, {
+                            headers: { Authorization: `Bearer ${response.data.access_token}` }
+                        });
+                    } catch (gcalErr) {
+                        console.error("GCal connect onboarding warning:", gcalErr);
+                    }
+                }
 
                 const userIdVal = user_id || "0";
                 const decoded = JSON.parse(atob(response.data.access_token.split('.')[1]));

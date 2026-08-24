@@ -856,6 +856,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 assigned_to VARCHAR,
                 attachments VARCHAR,
                 is_public BOOLEAN DEFAULT FALSE,
+                google_event_id VARCHAR,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
             );

@@ -6201,3 +6201,727 @@ None
 422 VALIDATION ERROR:
 [{'type': 'int_parsing', 'loc': ('path', 'sup_id'), 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'suplier3'}]
 None
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 96, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 154, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 680, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1574, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 2012, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1594, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1183, in handle
+    await app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 143, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 129, in app
+    response = await f(request)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 683, in app
+    raw_response = await run_endpoint_function(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 339, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\activities.py", line 260, in get_lead_events
+    ).order_by(LeadEvent.date.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 96, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 154, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 680, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1574, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 2012, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1594, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1183, in handle
+    await app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 143, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 129, in app
+    response = await f(request)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 683, in app
+    raw_response = await run_endpoint_function(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 339, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\activities.py", line 260, in get_lead_events
+    ).order_by(LeadEvent.date.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 96, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 154, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 680, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1574, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 2012, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1594, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1183, in handle
+    await app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 143, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 129, in app
+    response = await f(request)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 683, in app
+    raw_response = await run_endpoint_function(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 339, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\activities.py", line 260, in get_lead_events
+    ).order_by(LeadEvent.date.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 96, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\cors.py", line 154, in simple_response
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\routing.py", line 680, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1574, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 2012, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1594, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 1183, in handle
+    await app(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 143, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 129, in app
+    response = await f(request)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 683, in app
+    raw_response = await run_endpoint_function(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\fastapi\routing.py", line 339, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\anyio\_backends\_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\activities.py", line 260, in get_lead_events
+    ).order_by(LeadEvent.date.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column lead_events.google_event_id does not exist
+LINE 1: ..., lead_events.is_public AS lead_events_is_public, lead_event...
+                                                             ^
+
+[SQL: SELECT lead_events.id AS lead_events_id, lead_events.lead_id AS lead_events_lead_id, lead_events.category AS lead_events_category, lead_events.summary AS lead_events_summary, lead_events.description AS lead_events_description, lead_events.date AS lead_events_date, lead_events.timezone AS lead_events_timezone, lead_events.assigned_to AS lead_events_assigned_to, lead_events.attachments AS lead_events_attachments, lead_events.is_public AS lead_events_is_public, lead_events.google_event_id AS lead_events_google_event_id, lead_events.created_at AS lead_events_created_at, lead_events.updated_at AS lead_events_updated_at 
+FROM lead_events 
+WHERE lead_events.lead_id = %(lead_id_1)s ORDER BY lead_events.date DESC]
+[parameters: {'lead_id_1': 'b3491af9-8ab5-4f7d-9168-5559a429d343'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
