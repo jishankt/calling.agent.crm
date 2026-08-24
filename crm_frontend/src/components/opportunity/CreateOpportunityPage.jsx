@@ -4326,8 +4326,3 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     </>
   );
 }
-
-
-
-
-

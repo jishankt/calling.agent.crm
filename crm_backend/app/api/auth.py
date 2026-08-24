@@ -438,6 +438,7 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
         try:
             schema_name = f"comp_{user.id}"
             db.expunge_all()
+            db.active_schema = schema_name
             db.execute(text(f"SET search_path TO {schema_name}"))
             
             tenant_co = db.query(models.Company).filter(models.Company.id == new_company_id).first()
@@ -497,10 +498,12 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             create_default_coa(new_company_id, data.company_name, abbr, db)
             
             # ... (Sequence reset logic) ...
+            db.active_schema = "public"
             db.execute(text("SET search_path TO public"))
             db.commit()
         except Exception as seed_err:
             db.rollback()
+            db.active_schema = "public"
             db.execute(text("SET search_path TO public"))
             logger.warning(f"[WARNING] Error seeding tenant schema: {seed_err}")
 
