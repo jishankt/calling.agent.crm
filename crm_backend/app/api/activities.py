@@ -135,7 +135,7 @@ def create_lead_task(
                 import re
                 import asyncio
                 
-                lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+                lead = db.query(Lead).filter(Lead.id == lead_id).first()
                 lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
                 
                 due_date_str = "No due date"
@@ -251,7 +251,7 @@ def update_task_status(
 
 @router.get("/api/leads/{lead_id}/events")
 def get_lead_events(lead_id: str, db: Session = Depends(get_db)):
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
@@ -294,7 +294,7 @@ def create_lead_event(
     current_user: dict = Depends(get_current_user)
 ):
     # Verify lead exists
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
@@ -557,6 +557,7 @@ def delete_event(
     
     # Get lead details for email
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
     # If linked to a Google Calendar event, attempt to delete from Google Calendar first
     if event.google_event_id:
         user_email = current_user.get("email") or current_user.get("sub")
@@ -603,7 +604,7 @@ def delete_event(
         assigner_user = db.query(User).filter(User.email == assigner_email).first()
         assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
         
-        def send_event_deletion_email_background():
+        def send_event_deletion_email_background(bg_lead_name, bg_assigner_name, bg_assigner_email):
             try:
                 conf = get_mail_config(db)
                 event_link = f"http://localhost:5173/leads/{lead_id}"
@@ -639,11 +640,11 @@ def delete_event(
                                     <div>
                                         <div style="margin-bottom: 12px;">
                                             <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Lead</div>
-                                            <div style="font-size: 14px; color: #374151;">{lead_name}</div>
+                                            <div style="font-size: 14px; color: #374151;">{bg_lead_name}</div>
                                         </div>
                                         <div style="margin-bottom: 12px;">
                                             <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Removed By</div>
-                                            <div style="font-size: 14px; color: #374151;">{assigner_name} ({assigner_email})</div>
+                                            <div style="font-size: 14px; color: #374151;">{bg_assigner_name} ({bg_assigner_email})</div>
                                         </div>
                                     </div>
                                 </div>
@@ -681,7 +682,7 @@ def delete_event(
             except Exception as e:
                 print(f" Failed to send event deletion email: {e}")
         
-        email_thread = threading.Thread(target=send_event_deletion_email_background, daemon=True)
+        email_thread = threading.Thread(target=send_event_deletion_email_background, args=(lead_name, assigner_name, assigner_email), daemon=True)
         email_thread.start()
     
     return {"success": True, "message": f"Event '{event_summary}' deleted successfully"}
@@ -717,7 +718,7 @@ def delete_task(
     assigned_to = task.assigned_to
     
     # Get lead details for email
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
     lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
     
     db.delete(task)

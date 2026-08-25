@@ -677,6 +677,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/purchase-receipts/new") return "Create Purchase Receipt";
   if (pathname === "/journal-entries") return "Journal Entries";
   if (pathname === "/journal-entries/new") return "Create Journal Entry";
+  if (pathname === "/chart-of-accounts") return "Chart of Accounts";
   if (pathname === "/journal-entry-templates") return "Journal Entry Templates";
   if (pathname === "/journal-entry-templates/new") return "Create Journal Entry Template";
   if (pathname === "/purchase-invoices") return "Purchase Invoices";
@@ -705,6 +706,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/create-project") return "Create Project";
   if (pathname === "/create-payment-terms-template") return "Create Payment Terms Template";
   if (pathname === "/system-settings") return "System Settings";
+  if (pathname === "/admin/settings") return "Admin Settings";
+  if (pathname === "/lead-settings") return "Lead Settings";
   if (pathname === "/employee-list") return "Employee List";
   if (pathname === "/employee-create") return "Create Employee";
   if (pathname === "/reports") return "Reports";
@@ -856,7 +859,6 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Item": { title: "Items", path: "/items" },
     "Create Project": { title: "Projects", path: "/projects" },
     "Create Payment Terms Template": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
-    "Employee List": { title: "Employees", path: "/employee-list" },
     "Create Employee": { title: "Employees", path: "/employee-list" },
     "Reports": { title: "Reports", path: "/reports" },
     "Create Report": { title: "Reports", path: "/reports" },

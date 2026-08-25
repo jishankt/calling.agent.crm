@@ -400,7 +400,12 @@ const CreateEmployee = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert("Employee saved successfully!");
-      navigate('/employee-list');
+      if (location.state?.returnUrl) {
+        const empName = response.data.first_name ? `${response.data.first_name} ${response.data.last_name || ''}`.trim() : (response.data.name || response.data.employee_name || response.data.id);
+        navigate(location.state.returnUrl, { state: { newEmployee: empName } });
+      } else {
+        navigate('/employee-list');
+      }
     } catch (error) {
       console.error("Error saving employee:", error);
       alert("Failed to save employee.");
