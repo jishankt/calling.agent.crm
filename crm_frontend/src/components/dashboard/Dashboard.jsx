@@ -1,4 +1,4 @@
-// import { useNavigate, useLocation } from "react-router-dom"; // 🌟 NEW: Imported useLocation
+﻿// import { useNavigate, useLocation } from "react-router-dom"; // ?? NEW: Imported useLocation
 // import { useEffect, useState } from "react";
 // import axios from "axios";
 // import { API_BASE_URL } from "../../config";
@@ -242,7 +242,7 @@
 //     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
 //   }
 
-//   /* 🌟 NEW: Password Modal Styles 🌟 */
+//   /* ?? NEW: Password Modal Styles ?? */
 //   .modal-overlay {
 //     position: fixed;
 //     inset: 0;
@@ -419,18 +419,18 @@
 
 // export default function Dashboard() {
 //   const navigate = useNavigate();
-//   const location = useLocation(); // 🌟 NEW: To read the state passed from onboarding
+//   const location = useLocation(); // ?? NEW: To read the state passed from onboarding
 //   const [stats, setStats] = useState(null);
 //   const [user, setUser] = useState(null);
 
-//   // 🌟 NEW: Password Reset Modal States
+//   // ?? NEW: Password Reset Modal States
 //   const [showPasswordModal, setShowPasswordModal] = useState(false);
 //   const [newPassword, setNewPassword] = useState("");
 //   const [confirmPassword, setConfirmPassword] = useState("");
 //   const [passError, setPassError] = useState("");
 //   const [isUpdatingPass, setIsUpdatingPass] = useState(false);
 
-//   // 🌟 NEW: Trigger modal if onboarding set the flag
+//   // ?? NEW: Trigger modal if onboarding set the flag
 //   useEffect(() => {
 //     if (location.state?.showPasswordPrompt) {
 //       setShowPasswordModal(true);
@@ -488,7 +488,7 @@
 //     day: "numeric",
 //   });
 
-//   // 🌟 NEW: Handle Password Submit
+//   // ?? NEW: Handle Password Submit
 // const handlePasswordSubmit = async (e) => {
 //     e.preventDefault();
 //     if (newPassword.length < 6) {
@@ -549,7 +549,7 @@
 //               <p>Here's what's happening with your sales today.</p>
 //             </div>
 //             <div className="date-badge">
-//               <span className="calendar-icon">📅</span> {currentDate}
+//               <span className="calendar-icon">⚠️</span> {currentDate}
 //             </div>
 //           </div>
 
@@ -560,7 +560,7 @@
 //               if (stats) {
 //                 if (conf.key === "leads") val = stats.leads;
 //                 if (conf.key === "opportunities") val = stats.opportunities;
-//                 if (conf.key === "revenue") val = `₹${stats.revenue.toLocaleString()}`;
+//                 if (conf.key === "revenue") val = `?${stats.revenue.toLocaleString()}`;
 //               }
 
 //               return (
@@ -579,7 +579,7 @@
 //                   </div>
 //                   <div className="stat-trend">
 //                     {conf.key === "leads" || conf.key === "opportunities" ? (
-//                       <span style={{ color: "#20c997" }}>↑ 12% from last week</span>
+//                       <span style={{ color: "#20c997" }}>? 12% from last week</span>
 //                     ) : (
 //                       <span>Updated just now</span>
 //                     )}
@@ -612,10 +612,10 @@
 //               </div>
 //               <div className="action-grid">
 //                 {[
-//                   { label: "Create New Lead", path: "/leadlist", icon: "➕" },
-//                   { label: "New Opportunity", path: "/opportunity", icon: "🎯" },
-//                   { label: "Manage Users", path: "/users", icon: "👥" },
-//                   { label: "View Reports", path: "/invoices", icon: "📊" },
+//                   { label: "Create New Lead", path: "/leadlist", icon: "?" },
+//                   { label: "New Opportunity", path: "/opportunity", icon: "??" },
+//                   { label: "Manage Users", path: "/users", icon: "??" },
+//                   { label: "View Reports", path: "/invoices", icon: "??" },
 //                 ].map((action, idx) => (
 //                   <div key={idx} className="action-btn" onClick={() => navigate(action.path)}>
 //                     <span className="action-icon">{action.icon}</span>
@@ -628,7 +628,7 @@
 //         </div>
 //       </div>
 
-//       {/* 🌟 NEW: Password Reset Modal UI 🌟 */}
+//       {/* ?? NEW: Password Reset Modal UI ?? */}
 //       {showPasswordModal && (
 //         <div className="modal-overlay">
 //           <div className="password-modal">
@@ -1143,7 +1143,7 @@ export default function Dashboard() {
     value: Math.round((activeDeals / 6) * (i + 1) * (0.8 + Math.random() * 0.4))
   }));
 
-  // 🛑 PIE CHART DATA: Uses a visual fallback (120/80/70/50 scale) if activeDeals is 0.
+  // ?? PIE CHART DATA: Uses a visual fallback (120/80/70/50 scale) if activeDeals is 0.
   const pieData = (() => {
     const scale = activeDeals === 0 ? 320 : activeDeals;
     const newCount = Math.round(scale * 0.375);
@@ -1204,7 +1204,7 @@ export default function Dashboard() {
                   <div className="label">{conf.label}</div>
                   <div className="value">{val}</div>
                   <div className="stat-trend">
-                    ↑ {conf.trend}
+                    ? {conf.trend}
                   </div>
                 </div>
                 <div className="stat-icon-box" style={{ "--icon-color": conf.color, "--bg-color": conf.bgColor }}>
@@ -1377,3 +1377,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
+

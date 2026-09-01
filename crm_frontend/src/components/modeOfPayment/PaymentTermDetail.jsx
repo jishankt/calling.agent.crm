@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
     Calendar,
@@ -768,3 +768,6 @@ export default function PaymentTermDetail() {
         </div>
     );
 }
+
+
+

@@ -89,7 +89,7 @@ export default function AccountList() {
 };
 
 const getCurrencyName = (account) => {
-  if (!account.account_currency) return "â€”";
+  if (!account.account_currency) return "—";
 
   const val = String(account.account_currency);
 
@@ -98,11 +98,11 @@ const getCurrencyName = (account) => {
   const isNumericId = /^\d+$/.test(val);
 
   if (!isUUID && !isNumericId) {
-    // Already a plain name like "INR" or "USD"
+    // already a plain name like "INR" or "USD"
     return val;
   }
 
-  // It's an ID â€” look it up
+  // It's an ID — look it up
   if (currencies.length > 0) {
     const found = currencies.find(
       c => String(c.id) === val || String(c.currency_id) === val
@@ -110,7 +110,7 @@ const getCurrencyName = (account) => {
     if (found) return found.currency_name;
   }
 
-  return "â€”";
+  return "—";
 };
 
   useEffect(() => {
@@ -184,7 +184,7 @@ const getCurrencyName = (account) => {
       return account.company;
     }
     
-    return "â€”";
+    return "—";
   };
 
   const statusOptions = [
@@ -421,7 +421,7 @@ const getCurrencyName = (account) => {
         {error && (
           <div className="alert alert-error">
             <AlertCircle size={16} /> {error}
-            <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>Ã—</button>
+            <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button>
           </div>
         )}
         {success && (
@@ -528,13 +528,13 @@ const getCurrencyName = (account) => {
                       {account.is_group && <Layers size={14} style={{ display: "inline", marginRight: 6, color: "#0e8a66" }} />}
                       {account.account_name}
                     </td>
-                    <td>{account.account_number || "â€”"}</td>
+                    <td>{account.account_number || "—"}</td>
                     <td>{getCompanyName(account)}</td>
                     <td>
                       {account.account_type ? (
                         <span className="group-badge">{account.account_type}</span>
                       ) : (
-                        "â€”"
+                        "—"
                       )}
                     </td>
                     <td>{getCurrencyName(account)}</td>
@@ -591,3 +591,4 @@ const getCurrencyName = (account) => {
     </div>
   );
 }
+

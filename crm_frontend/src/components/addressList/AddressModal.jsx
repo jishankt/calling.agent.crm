@@ -17,6 +17,7 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import AddressFormFields from "./AddressFormFields";
 
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CountryCreateModal from "../country/CountryCreateForm"; // Adjust path as needed
@@ -357,7 +358,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
               (e.currentTarget.style.background = "transparent")
             }
           >
-            ×
+            —
           </button>
         </div>
         <div
@@ -627,8 +628,8 @@ export default function AddressModal({
           setFormData({
             address_title: initialData.address_title || "",
             address_type: initialData.address_type || "Billing",
-            address_line1: initialData.address_line1 || "",
-            address_line2: initialData.address_line2 || "",
+            address_line1: initialData.address_line1 || initialData.street || initialData.building_name || "",
+            address_line2: initialData.address_line2 || initialData.area || "",
             city: initialData.city || "",
             county: initialData.county || "",
             state: initialData.state || "",
@@ -1362,18 +1363,18 @@ export default function AddressModal({
               <h2 className="am-title">
                 {isEditing ? "Edit Address" : "New Address"}
                 <span className="am-subtitle">
-                  ·{" "}
+                  —{" "}
                   {isEditing ? "Modify address details" : "Create new address"}
                 </span>
                 <span className="am-status-badge">Not Saved</span>
               </h2>
             </div>
             <button className="am-close" onClick={onClose}>
-              ×
+              —
             </button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="am-body">
             {error && (
               <div className="am-alert-error">
@@ -1621,7 +1622,7 @@ export default function AddressModal({
                         onChange={(val) => handleChange("country", val)}
                         placeholder="Select country..."
                         entityName="Country"
-                        showCreateNew={false} // 👈 ഈ ഒരു വരി മാത്രം പുതിയത്
+                        showCreateNew={false} // ?? ? ??? ??? ?????? ???????
                         onAdvancedSearch={() => handleAdvancedSearch("country")}
                         canNavigate={true}
                         onNavigateToDetail={() => {
@@ -1908,3 +1909,5 @@ export default function AddressModal({
     </>
   );
 }
+
+

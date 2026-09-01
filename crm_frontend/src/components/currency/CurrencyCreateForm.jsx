@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Coins,
@@ -193,7 +193,7 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
         .currency-body {
           flex: 1;
           overflow-y: auto;
@@ -507,13 +507,13 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="currency-title">
                 Initialize Currency
-                <span className="currency-subtitle">· Establish a new monetary standard</span>
+                <span className="currency-subtitle">— Establish a new monetary standard</span>
               </h2>
             </div>
-            <button className="currency-close" onClick={onClose}>×</button>
+            <button className="currency-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="currency-body">
             {/* Warning */}
             {!formData.enabled && (
@@ -698,3 +698,5 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+

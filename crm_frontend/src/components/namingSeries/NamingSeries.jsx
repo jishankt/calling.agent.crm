@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Save, RefreshCw, AlertCircle, ChevronDown } from 'lucide-react';
 import "./NamingSeries.css"
 
@@ -40,7 +40,7 @@ function NamingSeries() {
   const fetchExistingSeries = async () => {
     setLoading(true);
     try {
-      // Integrated the dynamic API_BASE_URL cleanly here
+      // Integrated the Dynamic API_BASE_URL cleanly here
       const response = await fetch(`${API_BASE_URL}/naming-series-setup/${selectedDocType}?t=${new Date().getTime()}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
       });
@@ -147,7 +147,7 @@ function NamingSeries() {
             </select>
           </div>
 
-          {/* Block 2: Editable Configuration Form Area (Only renders when an explicit DocType is active) */}
+          {/* Block 2: Editable Configuration Form area (Only renders when an explicit DocType is active) */}
           {selectedDocType && (
             <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: '24px', animation: 'fadeIn 0.2s ease-in' }}>
               <label style={{ fontSize: '13px', fontWeight: '600', color: '#374151', display: 'block', marginBottom: '8px' }}>
@@ -178,3 +178,6 @@ function NamingSeries() {
 }
 
 export default NamingSeries;
+
+
+

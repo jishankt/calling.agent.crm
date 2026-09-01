@@ -57,7 +57,7 @@ const css = `
     box-sizing: border-box;
   }
 
-  body {
+  Body {
     font-family: var(--font-sans);
     font-size: var(--font-size-base);
     line-height: 1.5;

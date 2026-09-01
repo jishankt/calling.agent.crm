@@ -18,9 +18,9 @@ const css = `
 
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-  body {
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    line-height: 1.5; /* 👈 Added */
+  Body {
+    font-family: 'Inter', sans-serif; /* ?? Changed */
+    line-height: 1.5; /* ?? Added */
     background: #f5f7fa;
     color: #1e293b;
   }
@@ -51,8 +51,8 @@ const css = `
   }
 
   .page-title {
-    font-size: 24px; /* 👈 Changed from 20px */
-    font-weight: 700; /* 👈 Changed from 600 */
+    font-size: 24px; /* ?? Changed from 20px */
+    font-weight: 700; /* ?? Changed from 600 */
     color: #0f172a;
   }
 
@@ -65,8 +65,8 @@ const css = `
   .btn {
     padding: 8px 20px;
     border-radius: 6px;
-    font-size: 14px; /* 👈 Changed from 13px */
-    font-weight: 600; /* 👈 Changed from 500 */
+    font-size: 14px; /* ?? Changed from 13px */
+    font-weight: 600; /* ?? Changed from 500 */
     cursor: pointer;
     transition: all 0.2s;
     border: none;
@@ -131,8 +131,8 @@ const css = `
     padding: 8px 12px 8px 36px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 14px; /* 👈 Changed from 13px */
-    font-weight: 400; /* 👈 Added */
+    font-size: 14px; /* ?? Changed from 13px */
+    font-weight: 400; /* ?? Added */
     transition: all 0.2s;
   }
 
@@ -151,8 +151,8 @@ const css = `
     padding: 7px 12px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 14px; /* 👈 Changed from 13px */
-    font-weight: 400; /* 👈 Added */
+    font-size: 14px; /* ?? Changed from 13px */
+    font-weight: 400; /* ?? Added */
     background: white;
     cursor: pointer;
   }
@@ -200,11 +200,11 @@ const css = `
   .data-table th {
     text-align: left;
     padding: 14px 16px;
-    font-size: 14px; /* 👈 Changed from 12px */
-    font-weight: 600; /* 👈 Added */
-    color: #334155; /* 👈 Slightly darker */
-    /* text-transform: uppercase; (ഡിലീറ്റ് ചെയ്യുക) */
-    /* letter-spacing: 0.5px; (ഡിലീറ്റ് ചെയ്യുക) */
+    font-size: 14px; /* ?? Changed from 12px */
+    font-weight: 600; /* ?? Added */
+    color: #334155; /* ?? Slightly darker */
+    /* text-transform: uppercase; (???????? ???????) */
+    /* letter-spacing: 0.5px; (???????? ???????) */
     border-bottom: 1px solid #e2e8f0;
     background: #f8fafc;
     cursor: pointer;
@@ -218,9 +218,9 @@ const css = `
     padding: 14px 16px;
     border-bottom: 1px solid #f1f5f9;
     cursor: pointer;
-    font-size: 13px; /* 👈 Already 13px */
-    font-weight: 400; /* 👈 Added */
-    font-variant-numeric: tabular-nums; /* 👈 For numbers alignment */
+    font-size: 13px; /* ?? already 13px */
+    font-weight: 400; /* ?? Added */
+    font-variant-numeric: tabular-nums; /* ?? For numbers alignment */
   }
 
   .data-table tr:hover {
@@ -231,7 +231,7 @@ const css = `
   .stage-badge {
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 12px; /* 👈 Changed from 11px */
+    font-size: 12px; /* ?? Changed from 11px */
     font-weight: 500;
     display: inline-block;
   }
@@ -288,7 +288,7 @@ const css = `
 
   .card-title p {
     font-size: 12px;
-    font-weight: 400; /* 👈 Added */
+    font-weight: 400; /* ?? Added */
     color: #64748b;
   }
 
@@ -312,16 +312,16 @@ const css = `
   .detail-label {
     color: #64748b;
     margin-bottom: 4px;
-    font-size: 12px; /* 👈 Changed from 11px */
-    font-weight: 500; /* 👈 Added */
-    /* text-transform: uppercase; (ഡിലീറ്റ് ചെയ്യുക) */
+    font-size: 12px; /* ?? Changed from 11px */
+    font-weight: 500; /* ?? Added */
+    /* text-transform: uppercase; (???????? ???????) */
   }
 
   .detail-value {
-    font-weight: 400; /* 👈 Changed from 500 */
-    font-size: 14px; /* 👈 Added */
+    font-weight: 400; /* ?? Changed from 500 */
+    font-size: 14px; /* ?? Added */
     color: #1e293b;
-    font-variant-numeric: tabular-nums; /* 👈 Added */
+    font-variant-numeric: tabular-nums; /* ?? Added */
   }
 
   .card-footer {
@@ -355,7 +355,7 @@ const css = `
     background: white;
     border-radius: 12px 12px 0 0;
     border-bottom: 1px solid #e2e8f0;
-    font-size: 16px; /* 👈 Added */
+    font-size: 16px; /* ?? Added */
     font-weight: 600;
     display: flex;
     justify-content: space-between;
@@ -397,7 +397,7 @@ const css = `
 
   .kanban-company {
     font-size: 12px;
-    font-weight: 400; /* 👈 Added */
+    font-weight: 400; /* ?? Added */
     color: #64748b;
     margin-bottom: 8px;
   }
@@ -406,7 +406,7 @@ const css = `
     font-size: 14px;
     font-weight: 600;
     color: #0f172a;
-    font-variant-numeric: tabular-nums; /* 👈 Added */
+    font-variant-numeric: tabular-nums; /* ?? Added */
   }
 
   /* Pagination */
@@ -552,7 +552,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         name: opp.title,
         company: opp.company || opp.party || "Unknown",
         leadName: opp.lead_name || opp.party || "Unknown",
-        amount: `₹${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
+        amount: `?${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
         rawAmount: opp.deal_value || opp.opportunity_amount || 0,
         currency: opp.currency || "",
         stage: opp.stage || "Qualification",
@@ -592,14 +592,14 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const oppName = opp.name || '';
     const oppCompany = opp.company || '';
     const oppLeadName = opp.leadName || '';
-    const oppTags = opp.tags || ''; // 👈 ടാഗ് എടുക്കുന്നു
+    const oppTags = opp.tags || ''; // ?? ???? ???????????
 
-    // 👇 ടാഗ് കൂടി സെർച്ച് ചെയ്യാൻ ഈ വരികൾ മാറ്റിയെഴുതുക 👇
+    // ?? ???? ???? ??????? ??????? ? ????? ????????????? ??
     const matchesSearch =
       oppName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       oppCompany.toLowerCase().includes(searchTerm.toLowerCase()) ||
       oppLeadName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      oppTags.toLowerCase().includes(searchTerm.toLowerCase()); // 👈 ടാഗ് ചെക്ക് ചെയ്യുന്നു
+      oppTags.toLowerCase().includes(searchTerm.toLowerCase()); // ?? ???? ?????? ??????????
 
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
@@ -655,7 +655,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
       if (!response.ok) throw new Error("Failed to delete");
       fetchOpportunities();
-      setSuccessMessage("Opportunity successfully deleted!"); // 👈 പുതിയ മെസ്സേജ്
+      setSuccessMessage("Opportunity successfully deleted!"); // ?? ????? ????????
       setTimeout(() => setSuccessMessage(""), 3000);
 
     } catch (error) {
@@ -758,8 +758,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                     }}>
                       <div
                         onClick={() => {
-                          setIsMoreMenuOpen(false); // Menu close ചെയ്യാൻ
-                          setShowCustomizeModal(true); // Customize modal തുറക്കാൻ
+                          setIsMoreMenuOpen(false); // Menu close ???????
+                          setShowCustomizeModal(true); // Customize modal ????????
                         }}
                         style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                         onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
@@ -920,7 +920,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                   <div className="card-header">
                     <div className="card-title">
                       <h3>{opp.company}</h3>
-                      <p>{opp.name} · {opp.leadName}</p>
+                      <p>{opp.name} — {opp.leadName}</p>
                     </div>
                     <div className="card-amount">{opp.amount}</div>
                   </div>
@@ -1006,3 +1006,5 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     </>
   );
 }
+
+

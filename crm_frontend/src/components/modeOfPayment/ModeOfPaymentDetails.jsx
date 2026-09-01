@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   CreditCard,
@@ -845,7 +845,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
                       <th style={{ width: '40px' }}>#</th>
                       <th>Company</th>
                       <th>Default Account</th>
-                      {isEditing && <th style={{ width: '50px' }}></th>}
+                      {isEditing && <th style={{ width: '50px' }}>✕</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -919,3 +919,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
     </div>
   );
 }
+
+
+
+

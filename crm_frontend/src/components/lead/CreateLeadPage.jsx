@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
@@ -162,7 +163,7 @@ const modalCss = `
     color: white;
   }
 
-  /* Right Content Area */
+  /* Right Content area */
   .modal-content-area {
     flex: 1;
     overflow-y: auto;
@@ -852,7 +853,7 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
                   }}>
                     <div style={{ fontWeight: 500 }}>{user.email}</div>
                     <div style={{ fontSize: "12px", color: "#868e96" }}>
-                      {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                      {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                     </div>
                   </div>
                 ))}
@@ -1042,88 +1043,146 @@ function SearchableDropdown({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef(null);
+  const [dropdownStyle, setDropdownStyle] = useState({});
+  const wrapperRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Compute portal position from input bounds
+  const openDropdown = () => {
+    if (loading) return;
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        position: "fixed",
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 99999,
+        background: "#ffffff",
+        border: "1px solid #cbd5e1",
+        borderRadius: "8px",
+        boxShadow: "0 10px 25px rgba(15,14,30,0.12)",
+        maxHeight: "250px",
+        overflowY: "auto",
+      });
+    }
+    setIsOpen(true);
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
+      if (
+        wrapperRef.current && !wrapperRef.current.contains(event.target) &&
+        !event.target.closest("[data-searchable-portal]")
+      ) {
         setIsOpen(false);
+        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const updatePosition = () => {
+      if (inputRef.current) {
+        const rect = inputRef.current.getBoundingClientRect();
+        setDropdownStyle(prev => ({
+          ...prev,
+          top: rect.bottom + 4,
+          left: rect.left,
+          width: rect.width,
+        }));
+      }
+    };
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [isOpen]);
+
   const filteredOptions = (options || []).filter(opt => {
     if (!opt || opt === undefined) return false;
     return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
   });
 
+  const portalContent = isOpen && !loading ? (
+    <div data-searchable-portal="true" style={dropdownStyle}>
+      {filteredOptions.length > 0 ? (
+        filteredOptions.slice(0, 20).map(opt => (
+          <div
+            key={opt}
+            style={{ padding: "10px 14px", cursor: "pointer", fontSize: "14px", color: "#1e293b", borderBottom: "1px solid #f1f5f9" }}
+            onMouseOver={e => e.currentTarget.style.background = "#f8fafc"}
+            onMouseOut={e => e.currentTarget.style.background = "transparent"}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onChange(opt);
+              setIsOpen(false);
+              setSearchTerm("");
+            }}
+          >
+            {opt}
+          </div>
+        ))
+      ) : (
+        <div style={{ padding: "10px 14px", color: "#868e96", fontStyle: "italic", fontSize: "14px" }}>
+          No results found
+        </div>
+      )}
+      <div style={{ borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
+      {onCreateNew && (
+        <div
+          style={{ padding: "10px 14px", cursor: "pointer", color: "#099268", fontWeight: 600, fontSize: "14px" }}
+          onMouseOver={e => e.currentTarget.style.background = "#f0fdf4"}
+          onMouseOut={e => e.currentTarget.style.background = "transparent"}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onCreateNew();
+            setIsOpen(false);
+          }}
+        >
+          + Create New {entityName}
+        </div>
+      )}
+      {onAdvancedSearch && (
+        <div
+          style={{ padding: "10px 14px", cursor: "pointer", color: "#099268", fontWeight: 600, fontSize: "14px" }}
+          onMouseOver={e => e.currentTarget.style.background = "#f0fdf4"}
+          onMouseOut={e => e.currentTarget.style.background = "transparent"}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onAdvancedSearch();
+            setIsOpen(false);
+          }}
+        >
+          Advanced Search
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
-    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-      <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
+    <div ref={wrapperRef} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+      <div style={{ flex: 1, position: "relative" }}>
         <input
           ref={inputRef}
           type="text"
           className="searchable-input"
           value={value || searchTerm}
-          onClick={() => !loading && setIsOpen(true)}
+          onClick={openDropdown}
           onChange={(e) => {
             setSearchTerm(e.target.value);
             onChange(e.target.value);
-            setIsOpen(true);
+            openDropdown();
           }}
           placeholder={loading ? `Loading ${entityName}...` : placeholder}
           disabled={loading}
         />
-        {isOpen && !loading && (
-          <div className="dropdown-list">
-            {filteredOptions.length > 0 ? (
-              filteredOptions.slice(0, 20).map(opt => (
-                <div
-                  key={opt}
-                  className="dropdown-item"
-                  onClick={() => {
-                    onChange(opt);
-                    setIsOpen(false);
-                    setSearchTerm("");
-                  }}
-                >
-                  {opt}
-                </div>
-              ))
-            ) : (
-              <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                No results found
-              </div>
-            )}
-            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-            {onCreateNew && (
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  onCreateNew();
-                  setIsOpen(false);
-                }}
-              >
-                + Create New {entityName}
-              </div>
-            )}
-            <div
-              className="dropdown-item"
-              style={{ color: "#099268", fontWeight: 600 }}
-              onClick={() => {
-                if (onAdvancedSearch) onAdvancedSearch();
-                setIsOpen(false);
-              }}
-            >
-              🔍 Advanced Search
-            </div>
-          </div>
-        )}
+        {portalContent ? createPortal(portalContent, document.body) : null}
       </div>
     </div>
   );
@@ -1161,7 +1220,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
       <div className="adv-search-modal" onClick={e => e.stopPropagation()}>
         <div className="adv-search-header">
           <h4>Advanced Search — {title}</h4>
-          <button className="adv-search-close" onClick={onClose}>×</button>
+          <button className="adv-search-close" onClick={onClose}>—</button>
         </div>
 
         <div className="adv-search-body">
@@ -1176,12 +1235,12 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
               placeholder="Enter search pattern with wildcards..."
             />
             <div className="adv-search-hint">
-              <span>💡 Use <code>%</code> as wildcard character</span>
-              <span>•</span>
+              <span>?? Use <code>%</code> as wildcard character</span>
+              <span>—</span>
               <span><code>Tech%</code> = starts with</span>
-              <span>•</span>
+              <span>—</span>
               <span><code>%Corp</code> = ends with</span>
-              <span>•</span>
+              <span>—</span>
               <span><code>%Sol%</code> = contains</span>
             </div>
             <div className="adv-search-examples">
@@ -1209,12 +1268,12 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                   }}
                 >
                   <span className="adv-search-result-text">{opt}</span>
-                  <span className="adv-search-result-icon">→</span>
+                  <span className="adv-search-result-icon">✕</span>
                 </div>
               ))
             ) : (
               <div className="adv-search-empty">
-                <div>🔍 No results found</div>
+                <div>?? No results found</div>
                 <div style={{ fontSize: '12px', marginTop: '8px' }}>
                   Try using % for wildcard searches
                 </div>
@@ -2922,7 +2981,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             marginBottom: "6px", borderBottom: "1px solid #dee2e6", paddingBottom: "4px"
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>⠿</span>
+              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>✕</span>
               <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
                 {field.is_custom ? "Custom Field" : "Core Field"}
               </span>
@@ -2931,13 +2990,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               {isEditingThisLabel ? (
                 <button type="button" onClick={saveLabelEdit}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}>
-                  ✅
+                  ?
                 </button>
               ) : (
                 <button type="button" onClick={() => startEditingLabel(sectionIdx, fieldIdx, field.label)}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                   title="Rename field label">
-                  ✏️
+                  ??
                 </button>
               )}
               {field.is_custom && (
@@ -2961,7 +3020,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                     }
                   }
                 }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }} title="Delete custom field">
-                  🗑️
+                  ???
                 </button>
               )}
             </div>
@@ -3095,7 +3154,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               <div style={{ display: "flex", justifyContent: "center" }}>
                 <button type="button" onClick={() => setAddingFieldToSection(section.key)}
                   style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
-                  ➕ Add Custom Field to {section.label}
+                  ? Add Custom Field to {section.label}
                 </button>
               </div>
             )}
@@ -3348,7 +3407,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               >
                 {loading ? (
                   <>
-                    <span style={{ animation: "spin 1s linear infinite" }}>⟳</span>
+                    <span style={{ animation: "spin 1s linear infinite" }}>✕</span>
                     {isEditing ? "Saving..." : "Creating..."}
                   </>
                 ) : (
@@ -3425,7 +3484,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               })}
             </div>
 
-            {/* RIGHT CONTENT AREA */}
+            {/* RIGHT CONTENT area */}
             <div className="modal-content-area" style={{ flex: 1, overflowY: "auto" }}>
               <form onSubmit={handleSubmit}>
                 {error && (
@@ -3435,7 +3494,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                     display: "flex", justifyContent: "space-between"
                   }}>
                     <span>{error}</span>
-                    <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
+                    <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>—</button>
                   </div>
                 )}
 
@@ -3622,3 +3681,5 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     </>
   );
 }
+
+

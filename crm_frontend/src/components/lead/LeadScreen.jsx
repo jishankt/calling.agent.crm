@@ -1,4 +1,4 @@
-// import { useState, useEffect, useRef } from "react";
+﻿// import { useState, useEffect, useRef } from "react";
 // import { mergeMetadata } from "../../utils/metaEngine";
 // import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 // import { API_BASE_URL, MEDIA_URL } from "../../config";
@@ -60,13 +60,13 @@
 
 //   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-//   body, .lead-page, input, button, select, textarea {
+//   Body, .lead-page, input, button, select, textarea {
 //   font-family: var(--font-family);
 //   font-size: var(--font-size-base);
 //   line-height: var(--line-height-base);
 // }
 
-//   body {
+//   Body {
 //     font-family: 'Inter', sans-serif;
 //     background: var(--bg-main);
 //     color: var(--text-main);
@@ -195,7 +195,7 @@
 //   /* DatePicker Full Width */
 //   .react-datepicker-wrapper { width: 100%; }
 
-//   /* ΓöÇΓöÇ Top bar ΓöÇΓöÇ */
+//   /* G——G—— Top bar G——G—— */
 //   .topbar {
 //     height: 72px;
 //     background: #fff;
@@ -298,7 +298,7 @@
 //   .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
 //   .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
-//   /* ΓöÇΓöÇ Body layout ΓöÇΓöÇ */
+//   /* G——G—— body layout G——G—— */
 // .body-wrap {
 //     display: flex;
 //     flex: 1;
@@ -406,7 +406,7 @@
 //   }
 //   .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
-//   /* ΓöÇΓöÇ Right content area ΓöÇΓöÇ */
+//   /* G——G—— Right content area G——G—— */
 // .right-area {
 //     flex: 1;
 //     min-width: 0;
@@ -592,7 +592,7 @@
 //     gap: 24px;
 //   }
 
-//   /* ΓöÇΓöÇ Section ΓöÇΓöÇ */
+//   /* G——G—— Section G——G—— */
 //   .form-section-card {
 //     background: #ffffff;
 //     border: 1px solid #e9ecf2;
@@ -935,7 +935,7 @@
 // .btn-primary:hover {
 //   background: #087f5b;
 // }
-//   /* ΓöÇΓöÇ Left panel ΓöÇΓöÇ */
+//   /* G——G—— Left panel G——G—— */
 // .left-panel {
 //   width: 280px;
 //   background: white;
@@ -1058,7 +1058,7 @@
 //   color: var(--primary-color);
 // }
 
-// /* ΓöÇΓöÇ Responsive ΓöÇΓöÇ */
+// /* G——G—— Responsive G——G—— */
 // @media (max-width: 768px) {
 //   .left-panel { display: none; }
 // }
@@ -1592,7 +1592,7 @@
 //                 setSearchTerm("");
 //               }}
 //             >
-//               ≡ƒöì Advanced Search
+//               =——— Advanced Search
 //             </div>
 //           </div>
 //         )}
@@ -1972,7 +1972,7 @@
 //             ><X size={20} /></button>
 //           </div>
 
-//           {/* Body */}
+//           {/* body */}
 //           <div style={{ padding: "28px 32px" }}>
 
 //             {/* Title */}
@@ -2589,7 +2589,7 @@
 //             ><X size={20} /></button>
 //           </div>
 
-//           {/* Body */}
+//           {/* body */}
 //           <div style={{ padding: "28px 32px" }}>
 //             {/* Category Dropdown */}
 //             <div style={{ marginBottom: "20px" }}>
@@ -3412,7 +3412,7 @@
 //               onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
 //               onMouseLeave={e => e.currentTarget.style.background = "none"}
 //               title="Paragraph"
-//             >┬╢</button>
+//             >-—</button>
 //           </div>
 
 //           {/* Toolbar Row 2 */}
@@ -3594,7 +3594,7 @@
 //             </button>
 //           </div>
 
-//           {/* Content Editable Area */}
+//           {/* Content Editable area */}
 //           <div
 //             ref={editorRef}
 //             contentEditable
@@ -4348,7 +4348,7 @@
 //           ><X size={18} /></button>
 //         </div>
 
-//         {/* Body */}
+//         {/* body */}
 //         <div style={{ flex: 1, overflowY: 'auto', padding: '20px 28px' }}>
 //           {localLayout.map((section, sectionIdx) => (
 //             <div
@@ -5029,7 +5029,7 @@
 //         setIsAddingNote(false);
 //         setEditingNoteId(null);
 //         fetchNotes(); // Refresh the list from backend
-//         fetchActivities();  // ΓåÉ ADD THIS
+//         fetchActivities();  // G—— ADD THIS
 //       } else {
 //         const errorData = await res.json();
 //         alert(`Error: ${errorData.detail || "Failed to save note"}`);
@@ -5137,7 +5137,7 @@
 //           due_date: taskData.due || null,
 //           assigned_to: taskData.assignedTo || null,
 //           status: "Pending",
-//           timezone: timezoneToSend   // ΓåÉ always use browserTimezone directly
+//           timezone: timezoneToSend   // G—— always use browserTimezone directly
 //         })
 //       });
 //       if (response.ok) {
@@ -5234,7 +5234,7 @@
 //     }
 //   };
 
-//   // ΓöÇΓöÇ Google Calendar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+//   // G——G—— Google Calendar G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——
 //   const fetchGCalEvents = async (token) => {
 //     if (!token) return;
 //     setGcalLoading(true);
@@ -5276,7 +5276,7 @@
 //   useEffect(() => {
 //     if (gcalToken) fetchGCalEvents(gcalToken);
 //   }, [gcalToken]);
-//   // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+//   // G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——G——
 
 
 //   // Fetch events from backend
@@ -5322,7 +5322,7 @@
 //     try {
 //       const token = localStorage.getItem('access_token');
 
-//       // Γ£à Get the browser's actual timezone
+//       // G—— Get the browser's actual timezone
 //       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 //       console.log("Sending with timezone:", browserTimezone); // Should show "Asia/Dubai"
 
@@ -5330,7 +5330,7 @@
 //         category: eventData.category || "Event",
 //         summary: eventData.summary,
 //         date: eventData.date,
-//         timezone: browserTimezone, // Γ£à ADD THIS LINE
+//         timezone: browserTimezone, // G—— ADD THIS LINE
 //         assigned_to: eventData.assignedTo || null,
 //         description: eventData.description || null,
 //         attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
@@ -5361,7 +5361,7 @@
 //         const newEvent = await response.json();
 //         console.log("Created event in CRM:", newEvent);
 
-//         // Γ£à PUSH TO GOOGLE CALENDAR if token exists
+//         // G—— PUSH TO GOOGLE CALENDAR if token exists
 //         const gcalToken = localStorage.getItem('gcalToken');
 //         if (gcalToken) {
 //           try {
@@ -5400,7 +5400,7 @@
 //               if (gcalData.hangoutLink) {
 //                 console.log("GMeet Link generated:", gcalData.hangoutLink);
 //                 // Optionally update the local event state so it shows immediately
-//                 newEvent.description = (newEvent.description || '') + `\n\n≡ƒÄÑ Google Meet: ${gcalData.hangoutLink}`;
+//                 newEvent.description = (newEvent.description || '') + `\n\n=——— Google Meet: ${gcalData.hangoutLink}`;
 //               }
 //             } else {
 //               const gcalError = await gcalResponse.json();
@@ -7262,7 +7262,7 @@
 //         return (
 //           <div className="form-group" key="addressLine2">
 //             <div className="field-label">{label}</div>
-//             <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
+//             <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/area" />
 //           </div>
 //         );
 //       case 'landmark':
@@ -7814,7 +7814,7 @@
 //                             </div>
 //                             <div>
 //                               <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-//                               <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+//                               <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} — {ownerUser.email}</div>
 //                             </div>
 //                           </div>
 //                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
@@ -7978,7 +7978,7 @@
 //                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TYPE</th>
 //                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>UPLOADED BY</th>
 //                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>WHEN</th>
-//                         <th style={{ padding: '12px 16px', width: '40px' }}></th>
+//                         <th style={{ padding: '12px 16px', width: '40px' }}>✕</th>
 //                       </tr>
 //                     </thead>
 //                     <tbody>
@@ -8071,7 +8071,7 @@
 
 //         </div>
 
-//         {/* ΓöÇΓöÇ ADD THIS BLOCK RIGHT HERE ΓöÇΓöÇ */}
+//         {/* G——G—— ADD THIS BLOCK RIGHT HERE G——G—— */}
 //         {(() => {
 //           const layout = getActiveLayout() || [];
 
@@ -8344,7 +8344,7 @@
 //                   <div style={{ display: "flex", justifyContent: "center" }}>
 //                     <button type="button" onClick={() => setAddingFieldToSection(section.key)}
 //                       style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
-//                       Γ₧ò Add Custom Field to {section.label}
+//                       GP— Add Custom Field to {section.label}
 //                     </button>
 //                   </div>
 //                 )}
@@ -8498,7 +8498,7 @@
 //       <style>{css}</style>
 //       <div className="lead-page">
 
-//         {/* ΓöÇΓöÇ Topbar ΓöÇΓöÇ */}
+//         {/* G——G—— Topbar G——G—— */}
 //         <div className="topbar" style={{ borderBottom: 'none' }}>
 //           <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
 //             <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
@@ -8509,7 +8509,7 @@
 //               </div>
 //               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', fontWeight: 500 }}>
 //                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-//                   <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} · ` : ""}{form.leadOwner || "Assigned To"}</span>
+//                   <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} — ` : ""}{form.leadOwner || "Assigned To"}</span>
 //                 </span>
 //                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
 //                   <MapPin size={14} /> {form?.city || form?.country || "Location"}
@@ -8801,7 +8801,7 @@
 //           </div>
 //         </div>
 
-//         {/* ΓöÇΓöÇ Body ΓöÇΓöÇ */}
+//         {/* G——G—— body G——G—— */}
 //         {/* Lead Details Summary Row */}
 //         <div style={{ padding: '0px 32px 0px 32px', background: '#fff' }}>
 //           <div style={{
@@ -8817,7 +8817,7 @@
 //             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
 //               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>VALUE</span>
 //               <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-//                 {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('€', '€ ') : '-'}
+//                 {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('—', '— ') : '-'}
 //               </span>
 //             </div>
 
@@ -8859,7 +8859,7 @@
 //             <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
 //           </button>
 
-//           {/* ── Left Sidebar (Pipeline & Activity) ── */}
+//           {/* -- Left Sidebar (Pipeline & Activity) -- */}
 //           <div
 //             className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}
 //             style={{
@@ -10474,7 +10474,7 @@
 //             {/* Header */}
 //             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid #f1f5f9' }}>
 //               <span style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Assign Colleague</span>
-//               <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>×</button>
+//               <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>—</button>
 //             </div>
 //             {/* Search */}
 //             <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9' }}>
@@ -10835,7 +10835,7 @@
 
 //               if (response.ok) {
 //                 // Refresh tasks list
-//                 await fetchTasks();  // ΓåÉ ADD THIS LINE
+//                 await fetchTasks();  // G—— ADD THIS LINE
 //                 if (todoData.assignedTo) {
 //                   handleChange('assigned_to', todoData.assignedTo);
 //                 }
@@ -10865,7 +10865,7 @@
 //           }}
 //         />
 //       )}
-//       {/* ΓöÇΓöÇ Customize Form Modal ΓöÇΓöÇ */}
+//       {/* G——G—— Customize Form Modal G——G—— */}
 //       <CustomizeFormModal
 //         isOpen={showCustomizeModal}
 //         onClose={() => setShowCustomizeModal(false)}
@@ -10960,13 +10960,13 @@ const css = `
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body, .lead-page, input, button, select, textarea {
+  Body, .lead-page, input, button, select, textarea {
   font-family: var(--font-family);
   font-size: var(--font-size-base);
   line-height: var(--line-height-base);
 }
 
-  body {
+  Body {
     font-family: 'Inter', sans-serif;
     background: var(--bg-main);
     color: var(--text-main);
@@ -11095,7 +11095,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   /* DatePicker Full Width */
   .react-datepicker-wrapper { width: 100%; }
 
-  /* ΓöÇΓöÇ Top bar ΓöÇΓöÇ */
+  /* G——G—— Top bar G——G—— */
   .topbar {
     height: 72px;
     background: #fff;
@@ -11198,7 +11198,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
   .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
-  /* ΓöÇΓöÇ Body layout ΓöÇΓöÇ */
+  /* G——G—— body layout G——G—— */
 .body-wrap {
     display: flex;
     flex: 1;
@@ -11306,7 +11306,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
   .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
-  /* ΓöÇΓöÇ Right content area ΓöÇΓöÇ */
+  /* G——G—— Right content area G——G—— */
 .right-area {
     flex: 1;
     min-width: 0;
@@ -11492,7 +11492,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     gap: 24px;
   }
 
-  /* ΓöÇΓöÇ Section ΓöÇΓöÇ */
+  /* G——G—— Section G——G—— */
   .form-section-card {
     background: #ffffff;
     border: 1px solid #e9ecf2;
@@ -11835,7 +11835,7 @@ input:checked + .slider:before { transform: translateX(14px); }
 .btn-primary:hover {
   background: #087f5b;
 }
-  /* ΓöÇΓöÇ Left panel ΓöÇΓöÇ */
+  /* G——G—— Left panel G——G—— */
 .left-panel {
   width: 280px;
   background: white;
@@ -11958,7 +11958,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   color: var(--primary-color);
 }
 
-/* ΓöÇΓöÇ Responsive ΓöÇΓöÇ */
+/* G——G—— Responsive G——G—— */
 @media (max-width: 768px) {
   .left-panel { display: none; }
 }
@@ -12492,7 +12492,7 @@ function AdvancedSearchableDropdown({
                 setSearchTerm("");
               }}
             >
-              ≡ƒöì Advanced Search
+              =——— Advanced Search
             </div>
           </div>
         )}
@@ -12872,7 +12872,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
             ><X size={20} /></button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div style={{ padding: "28px 32px" }}>
 
             {/* Title */}
@@ -13489,7 +13489,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
             ><X size={20} /></button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div style={{ padding: "28px 32px" }}>
             {/* Category Dropdown */}
             <div style={{ marginBottom: "20px" }}>
@@ -14312,7 +14312,7 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
               onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
               title="Paragraph"
-            >┬╢</button>
+            >-—</button>
           </div>
 
           {/* Toolbar Row 2 */}
@@ -14494,7 +14494,7 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
             </button>
           </div>
 
-          {/* Content Editable Area */}
+          {/* Content Editable area */}
           <div
             ref={editorRef}
             contentEditable
@@ -15248,7 +15248,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
           ><X size={18} /></button>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px 28px' }}>
           {localLayout.map((section, sectionIdx) => (
             <div
@@ -15928,7 +15928,7 @@ export default function LeadScreen() {
         setIsAddingNote(false);
         setEditingNoteId(null);
         fetchNotes(); // Refresh the list from backend
-        fetchActivities();  // ΓåÉ ADD THIS
+        fetchActivities();  // G—— ADD THIS
       } else {
         const errorData = await res.json();
         alert(`Error: ${errorData.detail || "Failed to save note"}`);
@@ -16036,7 +16036,7 @@ export default function LeadScreen() {
           due_date: taskData.due || null,
           assigned_to: taskData.assignedTo || null,
           status: "Pending",
-          timezone: timezoneToSend   // ΓåÉ always use browserTimezone directly
+          timezone: timezoneToSend   // G—— always use browserTimezone directly
         })
       });
       if (response.ok) {
@@ -16133,7 +16133,7 @@ export default function LeadScreen() {
     }
   };
 
-  // ─────────────────────────────────────────────────────────
+  // ---------------------------------------------------------
   const [gcalStatus, setGcalStatus] = useState({ is_connected: false, gcal_email: '' });
 
   // Check GCal connection status from backend
@@ -16228,7 +16228,7 @@ export default function LeadScreen() {
     try {
       const token = localStorage.getItem('access_token');
 
-      // Γ£à Get the browser's actual timezone
+      // G—— Get the browser's actual timezone
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       console.log("Sending with timezone:", browserTimezone); // Should show "Asia/Dubai"
 
@@ -16236,7 +16236,7 @@ export default function LeadScreen() {
         category: eventData.category || "Event",
         summary: eventData.summary,
         date: eventData.date,
-        timezone: browserTimezone, // Γ£à ADD THIS LINE
+        timezone: browserTimezone, // G—— ADD THIS LINE
         assigned_to: eventData.assignedTo || null,
         description: eventData.description || null,
         attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
@@ -16287,7 +16287,7 @@ export default function LeadScreen() {
               console.error("CRITICAL: Date parsing failed. ISO conversion aborted.");
             }
 
-            const requestBody = {
+            const requestbody = {
               summary: payload.summary,
               description: `CRM Lead Event: ${payload.description || ''}\nLead ID: ${id}`,
               start_time: !isInvalid ? parsed.toISOString() : payload.date,
@@ -16295,7 +16295,7 @@ export default function LeadScreen() {
               timezone: browserTimezone
             };
 
-            console.log("7. Calling Google Calendar API. Request Body:", requestBody);
+            console.log("7. Calling Google Calendar API. Request body:", requestbody);
 
             const gcalResponse = await fetch(`${API_BASE_URL}/gcal/events`, {
               method: 'POST',
@@ -16303,12 +16303,12 @@ export default function LeadScreen() {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
               },
-              body: JSON.stringify(requestBody)
+              body: JSON.stringify(requestbody)
             });
 
             console.log("8. Response Status:", gcalResponse.status);
             const gcalData = await gcalResponse.json();
-            console.log("8. Response Body:", gcalData);
+            console.log("8. Response body:", gcalData);
 
             if (gcalResponse.ok) {
               console.log("Successfully synced to Google Calendar!", gcalData);
@@ -16317,7 +16317,7 @@ export default function LeadScreen() {
               
               const updatePayload = {};
               if (hangoutLink) {
-                newEvent.description = (newEvent.description || '') + `\n\n🎥 Google Meet: ${hangoutLink}`;
+                newEvent.description = (newEvent.description || '') + `\n\n?? Google Meet: ${hangoutLink}`;
                 updatePayload.description = newEvent.description;
               }
               if (gcalEventId) {
@@ -18208,7 +18208,7 @@ export default function LeadScreen() {
         return (
           <div className="form-group" key="addressLine2">
             <div className="field-label">{label}</div>
-            <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
+            <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/area" />
           </div>
         );
       case 'landmark':
@@ -18760,7 +18760,7 @@ export default function LeadScreen() {
                             </div>
                             <div>
                               <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-                              <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+                              <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} — {ownerUser.email}</div>
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
@@ -18924,7 +18924,7 @@ export default function LeadScreen() {
                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TYPE</th>
                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>UPLOADED BY</th>
                         <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>WHEN</th>
-                        <th style={{ padding: '12px 16px', width: '40px' }}></th>
+                        <th style={{ padding: '12px 16px', width: '40px' }}>✕</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -19017,7 +19017,7 @@ export default function LeadScreen() {
 
         </div>
 
-        {/* ΓöÇΓöÇ ADD THIS BLOCK RIGHT HERE ΓöÇΓöÇ */}
+        {/* G——G—— ADD THIS BLOCK RIGHT HERE G——G—— */}
         {(() => {
           const layout = getActiveLayout() || [];
 
@@ -19290,7 +19290,7 @@ export default function LeadScreen() {
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <button type="button" onClick={() => setAddingFieldToSection(section.key)}
                       style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
-                      Γ₧ò Add Custom Field to {section.label}
+                      GP— Add Custom Field to {section.label}
                     </button>
                   </div>
                 )}
@@ -19444,7 +19444,7 @@ export default function LeadScreen() {
       <style>{css}</style>
       <div className="lead-page">
 
-        {/* ΓöÇΓöÇ Topbar ΓöÇΓöÇ */}
+        {/* G——G—— Topbar G——G—— */}
         <div className="topbar" style={{ borderBottom: 'none' }}>
           <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
@@ -19455,7 +19455,7 @@ export default function LeadScreen() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', fontWeight: 500 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} · ` : ""}{form.leadOwner || "Assigned To"}</span>
+                  <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} — ` : ""}{form.leadOwner || "Assigned To"}</span>
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MapPin size={14} /> {form?.city || form?.country || "Location"}
@@ -19747,7 +19747,7 @@ export default function LeadScreen() {
           </div>
         </div>
 
-        {/* ΓöÇΓöÇ Body ΓöÇΓöÇ */}
+        {/* G——G—— body G——G—— */}
         {/* Lead Details Summary Row */}
         <div style={{ padding: '0px 32px 0px 32px', background: '#fff' }}>
           <div style={{
@@ -19763,7 +19763,7 @@ export default function LeadScreen() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>VALUE</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('€', '€ ') : '-'}
+                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('—', '— ') : '-'}
               </span>
             </div>
 
@@ -19805,7 +19805,7 @@ export default function LeadScreen() {
             <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
           </button>
 
-          {/* ── Left Sidebar (Pipeline & Activity) ── */}
+          {/* -- Left Sidebar (Pipeline & Activity) -- */}
           <div
             className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}
             style={{
@@ -20306,7 +20306,7 @@ export default function LeadScreen() {
                                     <div style={{ fontSize: '11px', fontWeight: 600, color: '#15803d' }}>Connected Account</div>
                                     <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534' }}>{displayEmail}</div>
                                     <div style={{ fontSize: '11px', fontWeight: 600, color: '#16a34a', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                      ✓ Connected
+                                      ? Connected
                                     </div>
                                   </div>
                                 </div>
@@ -21401,7 +21401,7 @@ export default function LeadScreen() {
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid #f1f5f9' }}>
               <span style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Assign Colleague</span>
-              <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>×</button>
+              <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>—</button>
             </div>
             {/* Search */}
             <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9' }}>
@@ -21762,7 +21762,7 @@ export default function LeadScreen() {
 
               if (response.ok) {
                 // Refresh tasks list
-                await fetchTasks();  // ΓåÉ ADD THIS LINE
+                await fetchTasks();  // G—— ADD THIS LINE
                 if (todoData.assignedTo) {
                   handleChange('assigned_to', todoData.assignedTo);
                 }
@@ -21792,7 +21792,7 @@ export default function LeadScreen() {
           }}
         />
       )}
-      {/* ΓöÇΓöÇ Customize Form Modal ΓöÇΓöÇ */}
+      {/* G——G—— Customize Form Modal G——G—— */}
       <CustomizeFormModal
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
@@ -21818,3 +21818,8 @@ export default function LeadScreen() {
     </>
   );
 }
+
+
+
+
+

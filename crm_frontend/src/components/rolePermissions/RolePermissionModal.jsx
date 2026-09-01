@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 
 const DOCTYPES = [
@@ -354,3 +354,4 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
     </div>
   );
 }
+

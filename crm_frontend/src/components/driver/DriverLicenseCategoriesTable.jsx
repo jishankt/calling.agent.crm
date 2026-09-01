@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Plus, Trash2, Settings } from "lucide-react";
 
 const DriverLicenseCategoriesTable = ({ categories, setCategories }) => {

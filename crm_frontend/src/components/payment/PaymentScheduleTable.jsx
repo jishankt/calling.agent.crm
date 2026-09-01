@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export default function PaymentScheduleTable({
@@ -46,7 +46,7 @@ export default function PaymentScheduleTable({
               <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
               <th style={{ textAlign: "right" }}>Invoice Portion</th>
               <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
-              <th style={{ width: 36 }}></th>
+              <th style={{ width: 36 }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -102,3 +102,4 @@ export default function PaymentScheduleTable({
     </>
   );
 }
+

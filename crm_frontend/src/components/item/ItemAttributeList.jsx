@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import ItemAttributeModal from "./ItemAttributeModal";
@@ -51,7 +51,7 @@ const css = `
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body {
+  Body {
     font-family: var(--font-sans);
     font-size: var(--font-size-base);
     line-height: 1.5;

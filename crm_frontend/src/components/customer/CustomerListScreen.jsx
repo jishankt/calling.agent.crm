@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
@@ -1024,7 +1024,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
             </div>
 
             {error && (
-              <div className="error-banner"><span>⚠️ {error}</span><button onClick={() => setError('')}>×</button></div>
+              <div className="error-banner"><span>⚠️ {error}</span><button onClick={() => setError('')}>—</button></div>
             )}
 
             {loading ? (
@@ -1089,3 +1089,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
     </>
   );
 }
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -149,7 +149,7 @@ const DetailsBankAccountType = () => {
                     </div>
                 </div>
 
-                {/* BODY */}
+                {/* body */}
                 <div className="so-body">
                     <main className="so-main">
                         <form>
@@ -174,3 +174,5 @@ const DetailsBankAccountType = () => {
 };
 
 export default DetailsBankAccountType;
+
+

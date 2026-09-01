@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck, Warehouse as WarehouseIcon, Ruler, Package, CreditCard, Undo2, Landmark, Headphones, LifeBuoy, Briefcase, UserCircle, Banknote } from 'lucide-react';
 
 const getDocsContent = (setInfoDocModal) => ({
@@ -219,12 +219,12 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Series</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Auto-generated Opportunity ID series (e.g., CRM-OPP-.YYYY.-). Used for tracking and referencing the record.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Opportunity From</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Source of this opportunity — either a Lead or a Customer.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
@@ -234,17 +234,17 @@ const getDocsContent = (setInfoDocModal) => ({
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The linked Lead or Customer record this opportunity belongs to. Clicking the icon shows the linked record details.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Title</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>A short, descriptive name for the deal (e.g., "Bulk Software License - Acme Corp").</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The company or organization associated with this opportunity.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Status</td>
@@ -275,11 +275,11 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Sales Stage</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Current phase of the deal. Options: Prospecting, Qualification, Proposal, Negotiation, Closed Won, Closed Lost.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Probability (%)</td>
-                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Estimated likelihood (0–100%) of winning this deal. Defaults to 50%.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Estimated likelihood (0—100%) of winning this deal. Defaults to 50%.</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Default: 50%</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -295,7 +295,7 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Expected Closing Date</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The projected date by which this deal will be closed (won or lost).</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
@@ -475,7 +475,7 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="opp-business-logic">Business Logic & Rules</h2>
             <ul style={{ paddingLeft: '20px', marginBottom: '20px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-              <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Auto-Probability:</strong> The system updates the Probability (%) automatically based on the selected Sales Stage (e.g., Negotiation → 80%).</li>
+              <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Auto-Probability:</strong> The system updates the Probability (%) automatically based on the selected Sales Stage (e.g., Negotiation ? 80%).</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Closing Date is Mandatory:</strong> Every opportunity must have an expected closing date — this is required by the database schema.</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Lead Conversion:</strong> When a Lead is marked as "Converted", an Opportunity can be automatically generated with pre-filled fields from the lead.</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Item Table:</strong> Each opportunity can have multiple product/service line items. The system tracks Item Code, Description, Qty, Rate, and auto-calculates Amount.</li>
@@ -526,18 +526,18 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Auto-generated ID series for the quotation.', '✅ Mandatory'],
-                    ['Date', 'The date the quotation is generated.', '✅ Mandatory'],
+                    ['Series', 'Auto-generated ID series for the quotation.', '? Mandatory'],
+                    ['Date', 'The date the quotation is generated.', '? Mandatory'],
                     ['Valid Till', 'The expiration date of the pricing offer.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation To <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Quotation To Details', value: 'Customer', record: { type: 'Customer', related_table: 'Customers' } })} /></span>, 'Whether this quotation is for a Lead or a Customer.', '✅ Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer / Lead Name <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'The linked Customer or Lead record.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation To <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Quotation To Details', value: 'Customer', record: { type: 'Customer', related_table: 'Customers' } })} /></span>, 'Whether this quotation is for a Lead or a Customer.', '? Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer / Lead Name <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'The linked Customer or Lead record.', '? Mandatory'],
                     [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Opportunity <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Details', value: 'Software Upgrade 2024', record: { title: 'Software Upgrade 2024', amount: '$50,000', stage: 'Negotiation', closing_date: '2024-12-31' } })} /></span>, 'The associated Opportunity, if this quotation was created from one.', 'Optional'],
                     [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Order Type <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Order Type Details', value: 'Sales', record: { type: 'Sales', description: 'Standard product sale' } })} /></span>, 'The type of order (e.g., Sales, Maintenance).', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -565,7 +565,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -698,16 +698,16 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Select the auto-numbering format (e.g., SO-).', '✅ Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '✅ Mandatory'],
-                    ['Current Date', 'Automatically set to today.', '✅ Mandatory'],
-                    ['Delivery Date', 'Choose when the items need to be delivered.', '✅ Mandatory'],
+                    ['Series', 'Select the auto-numbering format (e.g., SO-).', '? Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '? Mandatory'],
+                    ['Current Date', 'Automatically set to today.', '? Mandatory'],
+                    ['Delivery Date', 'Choose when the items need to be delivered.', '? Mandatory'],
                     ['Order Type', 'Choose Sales or Maintenance.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -735,7 +735,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -828,14 +828,14 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Series', 'Select the auto-numbering format (e.g., DN-).', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer.', '? Mandatory'],
                     ['Date & Posting Time', 'The date and time the delivery is recorded.', 'Optional'],
                     ['Is Return', 'Check if this document is for items returned by the customer.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -864,7 +864,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -892,7 +892,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -913,14 +913,14 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Set Source Warehouse', 'Select the warehouse to deduct stock from.', 'Optional'],
-                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '✅ Mandatory'],
+                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '? Mandatory'],
                     [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
                     ['Additional Discount', 'Apply an extra discount on the Net Total or Grand Total.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -988,16 +988,16 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Select the auto-numbering format (e.g., SI-).', '✅ Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', tax_id: 'TRN-987654321', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '✅ Mandatory'],
+                    ['Series', 'Select the auto-numbering format (e.g., SI-).', '? Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', tax_id: 'TRN-987654321', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '? Mandatory'],
                     ['Company Tax ID', 'Enter the tax ID for the company.', 'Optional'],
-                    ['Date & Posting Time', 'The date and time the invoice is recorded.', '✅ Mandatory'],
-                    ['Payment Due Date', 'Choose when the customer is expected to pay.', '✅ Mandatory'],
+                    ['Date & Posting Time', 'The date and time the invoice is recorded.', '? Mandatory'],
+                    ['Payment Due Date', 'Choose when the customer is expected to pay.', '? Mandatory'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1018,7 +1018,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Update Stock', 'Check this box if you want this invoice to automatically deduct items from your inventory.', 'Optional'],
-                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '✅ Mandatory'],
+                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '? Mandatory'],
                     [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
                     ['Sales Taxes Table', 'Manually add tax rows (e.g., VAT 5%) and link to an Account Head.', 'Optional'],
                     ['Additional Discount', 'Apply an extra discount on the Net Total or Grand Total.', 'Optional'],
@@ -1026,7 +1026,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1054,7 +1054,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1134,7 +1134,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <ul style={{ margin: 0, paddingLeft: '20px', color: '#475569', lineHeight: '1.6' }}>
                 <li style={{ marginBottom: '6px' }}><strong>Authentication:</strong> JWT Token-based secure authentication for all API endpoints.</li>
                 <li style={{ marginBottom: '6px' }}><strong>Workspace Isolation:</strong> User accounts are strictly bounded to their assigned company workspace schema.</li>
-                <li><strong>Granular Guarding:</strong> Navigation links, buttons, and API routes dynamically enforce assigned role permissions using <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>PermissionGuard</code>.</li>
+                <li><strong>Granular Guarding:</strong> Navigation links, buttons, and API routes Dynamically enforce assigned role permissions using <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>PermissionGuard</code>.</li>
               </ul>
             </div>
 
@@ -1407,7 +1407,7 @@ const getDocsContent = (setInfoDocModal) => ({
     searchKeywords: ["user", "create user", "edit user", "employee type", "designation"]
   },
 
-  dynamic_modules: {
+  Dynamic_modules: {
     title: 'Dynamic Modules & Doctypes',
     icon: <Settings size={24} />,
     content: (
@@ -1415,17 +1415,17 @@ const getDocsContent = (setInfoDocModal) => ({
         <h1 className="page-title">Dynamic Modules & Doctypes</h1>
         <div className="content-with-toc">
           <div className="main-text">
-            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
+            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to Dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
             
-            <h2 id="dyn-overview">1. Core Concepts (Overview)</h2>
-            <p>Instead of hardcoding every feature, KyleCRM's dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
+            <h2 id="n-overview">1. Core Concepts (Overview)</h2>
+            <p>Instead of hardcoding every feature, KyleCRM's Dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
             <ul className="styled-list">
               <li><strong>Modules:</strong> These are the main categories or groups in your sidebar (e.g., HR, Asset Management, Fleet Management). A Module acts as a folder that contains related Doctypes.</li>
               <li><strong>Doctypes (Data Types):</strong> These are the specific entities or tables within a module. For example, inside an "HR" Module, you might have "Employee", "Leave Application", and "Payroll" as Doctypes. Each Doctype automatically gets its own List View and Form View.</li>
               <li><strong>Docfields (Fields):</strong> These are the individual properties or inputs of a Doctype. For an "Employee" Doctype, the fields would be "First Name", "Age", "Date of Joining", etc.</li>
             </ul>
 
-            <h2 id="dyn-modules">2. How to Create a New Module</h2>
+            <h2 id="n-modules">2. How to Create a New Module</h2>
             <p>Let's say you want to build a completely new "Vehicle Management" section for your business.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Go to <strong>Admin Settings</strong> from the bottom of the left sidebar.</li>
@@ -1434,7 +1434,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name (e.g., "Vehicle Management") and save it. You have now created a new category!</li>
             </ol>
 
-            <h2 id="dyn-doctypes">3. How to Create a New Doctype</h2>
+            <h2 id="n-doctypes">3. How to Create a New Doctype</h2>
             <p>Now, let's create a form inside that Module.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In Admin Settings, switch to the <em>Doctypes</em> tab.</li>
@@ -1444,7 +1444,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the Doctype.</li>
             </ol>
 
-            <h2 id="dyn-fields">4. How to Add Fields (Field Manager)</h2>
+            <h2 id="n-fields">4. How to Add Fields (Field Manager)</h2>
             <p>Your "Vehicle Details" form is empty. Let's add fields to it.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the Doctypes tab, find "Vehicle Details" and click the <strong>Configure Fields</strong> button next to it.</li>
@@ -1464,25 +1464,25 @@ const getDocsContent = (setInfoDocModal) => ({
             </ol>
             <p><strong>Important Step:</strong> After configuring everything, simply refresh your browser. You will immediately see your new "Vehicle Management" module in the left sidebar, complete with a working list view and form for "Vehicle Details"!</p>
 
-            <h2 id="dyn-storage">5. How Data is Stored (Technical)</h2>
-            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records dynamically.</p>
-            <p>We use a single, robust <code>dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
+            <h2 id="n-storage">5. How Data is Stored (Technical)</h2>
+            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records Dynamically.</p>
+            <p>We use a single, robust <code>Dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
             <p>When you delete a custom Doctype, the system's cascade logic will automatically clean up all associated JSONB data, keeping your database optimized.</p>
 
             <div className="alert-box info-box">
               <Info className="alert-icon" size={20} />
-              <p><strong>Note on Core Doctypes:</strong> Currently, the dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
+              <p><strong>Note on Core Doctypes:</strong> Currently, the Dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
             </div>
           </div>
           
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
-              <li><a href="#dyn-overview">1. Core Concepts</a></li>
-              <li><a href="#dyn-modules">2. Creating Modules</a></li>
-              <li><a href="#dyn-doctypes">3. Creating Doctypes</a></li>
-              <li><a href="#dyn-fields">4. Adding Fields</a></li>
-              <li><a href="#dyn-storage">5. Data Storage</a></li>
+              <li><a href="#n-overview">1. Core Concepts</a></li>
+              <li><a href="#n-modules">2. Creating Modules</a></li>
+              <li><a href="#n-doctypes">3. Creating Doctypes</a></li>
+              <li><a href="#n-fields">4. Adding Fields</a></li>
+              <li><a href="#n-storage">5. Data Storage</a></li>
             </ul>
           </div>
         </div>
@@ -2405,7 +2405,7 @@ const getDocsContent = (setInfoDocModal) => ({
                   <li><strong>Item Code/Name:</strong> The specific product or service being quoted.</li>
                   <li><strong>Quantity (Qty):</strong> The number of items you intend to purchase.</li>
                   <li><strong>Rate:</strong> The unit price offered by the supplier.</li>
-                  <li><strong>Amount:</strong> The total cost for the item row (Calculated as Qty × Rate).</li>
+                  <li><strong>Amount:</strong> The total cost for the item row (Calculated as Qty — Rate).</li>
                   <p style={{ marginTop: '10px', fontSize: '13px', color: '#64748b' }}>* Note: The <strong>Total Quantity</strong>, <strong>Subtotal</strong>, <strong>Net Total</strong>, and <strong>Grand Total</strong> are calculated automatically by the system based on the items you enter.</p>
                 </ul>
               </div>
@@ -2581,13 +2581,13 @@ const searchIndex = {
     'Managing Role Permissions in Bulk: Role Permission Manager modal, set DocType action rights, Save Bulk Permissions.',
     'Suspending User Access: Edit user account, toggle Status Enabled to OFF to revoke access.'
   ],
-  dynamic_modules: [
+  Dynamic_modules: [
     'Dynamic Modules & Doctypes: Build new Modules, Data Types, and Fields directly from Admin Settings.',
     'Metadata Driven Architecture: Render tables, forms, and database schemas on the fly without writing code.',
     'Modules: Logical groupings (e.g., HR, Asset Management). Doctypes: The specific entities or tables.',
     'Docfields: The properties of a Doctype (e.g., Name, Age). Configure Fields using the Field Manager.',
     'Field Types: Data, Int, Select, Link, JSON.',
-    'Data Storage: Custom records are stored in dynamic_documents using PostgreSQL native JSONB.',
+    'Data Storage: Custom records are stored in Dynamic_documents using PostgreSQL native JSONB.',
   ],
   warehouse: [
     'The Warehouse module allows you to define and manage all your physical and virtual storage locations where inventory is kept.',
@@ -2764,7 +2764,7 @@ const UserDocumentation = () => {
       label: 'Admin Settings',
       isCategory: true,
       children: [
-        { id: 'dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
+        { id: 'Dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
       ]
     }
   ];
@@ -2835,7 +2835,7 @@ const UserDocumentation = () => {
   return (
     <div className={`docs-container ${darkMode ? 'dark' : ''}`}>
       <style>{`
-        /* ── CSS VARIABLES ── */
+        /* -- CSS VARIABLES -- */
         .docs-container {
           --bg-main: #f8fafc;
           --bg-sidebar: #ffffff;
@@ -3395,7 +3395,7 @@ const UserDocumentation = () => {
         }
 
         .styled-list li::before {
-          content: '•';
+          content: '—';
           position: absolute;
           left: 8px;
           color: #6366f1;
@@ -3596,7 +3596,7 @@ const UserDocumentation = () => {
                       </div>
                     ))}
                     <div className="docs-search-footer">
-                      <span>↵ to select &nbsp;&nbsp; ↑↓ to navigate</span>
+                      <span>? to select &nbsp;&nbsp; ?? to navigate</span>
                       <span>{searchResults.length} result{searchResults.length !== 1 ? 's' : ''}</span>
                     </div>
                   </>
@@ -3679,3 +3679,6 @@ const UserDocumentation = () => {
 };
 
 export default UserDocumentation;
+
+
+

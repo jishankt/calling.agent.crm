@@ -1,4 +1,4 @@
-// src/components/PrintFormat/PrintFormatEdit.jsx
+﻿// src/components/PrintFormat/PrintFormatEdit.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Save, Code, CheckCircle, ToggleLeft, ToggleRight, ArrowLeft } from 'lucide-react';
@@ -106,7 +106,7 @@ export default function PrintFormatEdit() {
           <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Enable this print format layout for active workspace routing</span>
         </div>
 
-        {/* Live Code Area View Editor */}
+        {/* Live Code area View Editor */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}><Code size={16} /> Custom HTML Code Interface Layout</label>
           <textarea rows={12} value={customHtml} onChange={(e) => setCustomHtml(e.target.value)} style={{ width: '100%', fontFamily: 'monospace', fontSize: '14px', padding: '16px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#1e293b', color: '#f8fafc', lineHeight: '1.5', boxSizing: 'border-box' }} />
@@ -119,3 +119,6 @@ export default function PrintFormatEdit() {
     </div>
   );
 }
+
+
+

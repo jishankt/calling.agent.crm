@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+﻿import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -495,7 +495,7 @@ const CreateProject = () => {
         {/* Top Navigation / Header */}
         <div className="prj-topbar">
           <div className="prj-title-area">
-            <span className="prj-menu-icon">≡</span>
+            <span className="prj-menu-icon">=</span>
             <span className="prj-title">New Project</span>
             <span className="prj-badge">Not Saved</span>
           </div>
@@ -622,14 +622,14 @@ const CreateProject = () => {
                           <th>User <span className="prj-star">*</span></th>
                           <th>Full Name</th>
                           <th style={{ width: 120 }}>View attachments</th>
-                          <th style={{ width: 40, textAlign: 'center' }}>⚙</th>
+                          <th style={{ width: 40, textAlign: 'center' }}>✕</th>
                         </tr>
                       </thead>
                       <tbody>
                         {users.length === 0 ? (
                           <tr>
                             <td colSpan="6" className="prj-nodata">
-                              <div style={{ fontSize: 28, marginBottom: 8 }}>📄</div>
+                              <div style={{ fontSize: 28, marginBottom: 8 }}>⚠️</div>
                               No Data
                             </td>
                           </tr>
@@ -662,14 +662,14 @@ const CreateProject = () => {
               {sections.notes && (
                 <div className="prj-editor-wrap">
                   <div className="prj-toolbar">
-                    <span className="prj-tool-btn" style={{ fontWeight: 600 }}>Normal ▼</span>
+                    <span className="prj-tool-btn" style={{ fontWeight: 600 }}>Normal ?</span>
                     <span style={{ borderRight: '1px solid #cbd5e1', margin: '0 4px' }}></span>
                     <button type="button" className="prj-tool-btn" onClick={() => execCommand("bold")}><b>B</b></button>
                     <button type="button" className="prj-tool-btn" onClick={() => execCommand("italic")}><i>I</i></button>
                     <button type="button" className="prj-tool-btn" onClick={() => execCommand("underline")}><u>U</u></button>
                     <button type="button" className="prj-tool-btn" onClick={() => execCommand("strikeThrough")}><s>S</s></button>
                     <span style={{ borderRight: '1px solid #cbd5e1', margin: '0 4px' }}></span>
-                    <button type="button" className="prj-tool-btn" onClick={() => execCommand("insertUnorderedList")}>• List</button>
+                    <button type="button" className="prj-tool-btn" onClick={() => execCommand("insertUnorderedList")}>— List</button>
                     <button type="button" className="prj-tool-btn" onClick={() => execCommand("insertOrderedList")}>1. List</button>
                   </div>
                   <div
@@ -774,3 +774,8 @@ const CreateProject = () => {
 };
 
 export default CreateProject;
+
+
+
+
+

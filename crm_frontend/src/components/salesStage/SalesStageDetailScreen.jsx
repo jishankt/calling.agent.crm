@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
   TrendingUp, 
@@ -480,7 +480,7 @@ const handleUpdate = async () => {
           {error && (
             <div style={{ background: '#fef2f2', color: '#dc2626', padding: '12px 16px', borderRadius: '12px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{error}</span>
-              <button onClick={() => setError('')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
+              <button onClick={() => setError('')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>—</button>
             </div>
           )}
 
@@ -546,3 +546,6 @@ const handleUpdate = async () => {
     </div>
   );
 }
+
+
+

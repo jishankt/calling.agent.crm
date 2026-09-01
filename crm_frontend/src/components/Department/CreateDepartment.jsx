@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -122,7 +122,7 @@ const CreateDepartment = () => {
               <th style={{ width: 40 }}><input type="checkbox" /></th>
               <th style={{ width: 50 }}>No.</th>
               <th>Approver <span className="cd-star">*</span></th>
-              <th style={{ width: 50, textAlign: "center" }}></th>
+              <th style={{ width: 50, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -130,7 +130,7 @@ const CreateDepartment = () => {
               <tr>
                 <td colSpan="4">
                   <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 24, marginBottom: 4 }}>👤</div>
+                    <div style={{ fontSize: 24, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No approvers added yet</div>
                     <button
                       type="button"
@@ -164,7 +164,7 @@ const CreateDepartment = () => {
                       onClick={() => removeApproverRow(type, idx)}
                       disabled={formData[type].length <= 1}
                     >
-                      ✕
+                      ?
                     </button>
                   </td>
                 </tr>
@@ -288,7 +288,7 @@ const CreateDepartment = () => {
             </div>
             <span className="cd-topbar-title">
               Create Department
-              <span className="cd-topbar-sub">· Fill all required fields</span>
+              <span className="cd-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -316,12 +316,12 @@ const CreateDepartment = () => {
                 </>
               )}
             </button>
-            <button type="button" className="cd-btn-icon">⋮</button>
+            <button type="button" className="cd-btn-icon">✕</button>
             <button type="button" className="cd-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="cd-body">
 
           {/* SIDEBAR */}
@@ -348,7 +348,7 @@ const CreateDepartment = () => {
                 <div className="cd-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="cd-meta-item-left">{item.label}</div>
                   <button className="cd-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -515,3 +515,7 @@ const CreateDepartment = () => {
 };
 
 export default CreateDepartment;
+
+
+
+

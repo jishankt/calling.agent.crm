@@ -107,6 +107,7 @@ from app.api import estimation_based_on
 
 from app.api import report
 from app.api import doctype_schema
+from app.api import exchange_rate
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -469,6 +470,7 @@ app.include_router(estimations.router)
 app.include_router(estimation_based_on.router)
 app.include_router(report.router)
 app.include_router(doctype_schema.router)
+app.include_router(exchange_rate.router)
 
 
 create_all_tables_in_all_schemas()
@@ -908,3 +910,36 @@ def seed_countries_all_schemas():
         finally:
             db.close()
 seed_countries_all_schemas()
+
+from app.seed_reports import seed_reports
+
+def seed_reports_all_schemas():
+    db = SessionLocal()
+    try:
+        schemas = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema', 'pg_catalog', 'public')")).fetchall()
+        schema_names = [schema[0] for schema in schemas]
+    finally:
+        db.close()
+
+    for schema in schema_names:
+        db = SessionLocal()
+        try:
+            db.execute(text(f"SET search_path TO {schema}, public"))
+            table_exists = db.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'reports'
+                )
+            """), {"schema": schema}).scalar()
+
+            if table_exists:
+                seed_reports(db)
+            else:
+                print(f"[SKIP] {schema}.reports does not exist")
+        except Exception as e:
+            db.rollback()
+            print(f"[ERROR] Failed seeding reports for {schema}: {e}")
+        finally:
+            db.close()
+
+seed_reports_all_schemas()

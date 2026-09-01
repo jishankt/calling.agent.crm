@@ -106,7 +106,7 @@ const css = `
 
 /**
  * GenericList automatically renders a data table based on the fields defined in the database
- * for a specific DocType. It fetches the schema via API to build the columns dynamically.
+ * for a specific DocType. It fetches the schema via API to build the columns Dynamically.
  */
 const GenericList = ({ moduleName, doctype }) => {
     const [fields, setFields] = useState([]);
@@ -218,3 +218,4 @@ const GenericList = ({ moduleName, doctype }) => {
 };
 
 export default GenericList;
+

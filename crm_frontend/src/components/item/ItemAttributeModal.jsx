@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from 'react-router-dom';
 import { 
   Tag, X, Save, AlertCircle, CheckCircle2, 
@@ -703,11 +703,11 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
               </div>
               <h2 className="itemgroup-title">
                 {isEditing ? "Edit Item Attribute" : "New Item Attribute"}
-                <span className="itemgroup-subtitle">· {isEditing ? "Modify existing attribute" : "Create new attribute"}</span>
+                <span className="itemgroup-subtitle">— {isEditing ? "Modify existing attribute" : "Create new attribute"}</span>
                 <span className="itemgroup-not-saved">Not Saved</span>
               </h2>
             </div>
-            <button className="itemgroup-close" onClick={onClose}>×</button>
+            <button className="itemgroup-close" onClick={onClose}>—</button>
           </div>
 
           <div className="itemgroup-body">
@@ -715,14 +715,14 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
               <div className="error-banner">
                 <AlertCircle size={18} />
                 <div style={{ fontSize: '13px', flex: 1 }}>{error}</div>
-                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
             {success && (
               <div className="success-banner">
                 <CheckCircle2 size={18} />
                 <div style={{ flex: 1 }}>{success}</div>
-                <button onClick={() => setSuccess('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                <button onClick={() => setSuccess('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
 
@@ -780,11 +780,11 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
                 <table className="child-table">
                   <thead>
                     <tr>
-                      <th className="child-table-checkbox"></th>
+                      <th className="child-table-checkbox">✕</th>
                       <th className="child-table-number">No.</th>
                       <th>Attribute Value <span style={{ color: '#ef4444' }}>*</span></th>
                       <th>Abbreviation <span style={{ color: '#ef4444' }}>*</span></th>
-                      <th className="child-table-actions"></th>
+                      <th className="child-table-actions">✕</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -874,3 +874,7 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
     </>
   );
 }
+
+
+
+

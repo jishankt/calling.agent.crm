@@ -79,7 +79,7 @@ const ListProjectTemplate = () => {
     .lpt-search-input:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
     .lpt-search-input::placeholder { color: #94a3b8; }
     .lpt-search-icon { position: relative; }
-    .lpt-search-icon::before { content: '🔍'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: 0.5; pointer-events: none; }
+    .lpt-search-icon::before { content: '??'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: 0.5; pointer-events: none; }
     .lpt-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .lpt-table { min-width: 600px; width: 100%; border-collapse: collapse; }
     .lpt-table th { background: #f8fafc; padding: 12px 16px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -152,7 +152,7 @@ const ListProjectTemplate = () => {
             </div>
             <span className="lpt-topbar-title">
               Project Templates
-              <span className="lpt-topbar-sub">· {templates.length} template{templates.length > 1 ? 's' : ''}</span>
+              <span className="lpt-topbar-sub">— {templates.length} template{templates.length > 1 ? 's' : ''}</span>
             </span>
           </div>
 
@@ -167,12 +167,12 @@ const ListProjectTemplate = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="lpt-btn-icon">⋮</button>
+            <button type="button" className="lpt-btn-icon">✕</button>
             <button type="button" className="lpt-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="lpt-body">
 
           {/* SIDEBAR */}
@@ -199,7 +199,7 @@ const ListProjectTemplate = () => {
                 <div className="lpt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="lpt-meta-item-left">{item.label}</div>
                   <button className="lpt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -290,7 +290,7 @@ const ListProjectTemplate = () => {
                       <tr>
                         <td colSpan="4">
                           <div className="lpt-empty-state">
-                            <div className="lpt-empty-icon">📋</div>
+                            <div className="lpt-empty-icon">📦</div>
                             <div className="lpt-empty-title">
                               {searchTerm ? "No matching templates found" : "No templates created yet"}
                             </div>
@@ -336,3 +336,5 @@ const ListProjectTemplate = () => {
 };
 
 export default ListProjectTemplate;
+
+

@@ -167,7 +167,7 @@ const ListDepartment = () => {
             </div>
             <span className="ld-topbar-title">
               Departments
-              <span className="ld-topbar-sub">· {departments.length} department{departments.length > 1 ? 's' : ''}</span>
+              <span className="ld-topbar-sub">— {departments.length} department{departments.length > 1 ? 's' : ''}</span>
             </span>
           </div>
 
@@ -182,12 +182,12 @@ const ListDepartment = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="ld-btn-icon">⋮</button>
+            <button type="button" className="ld-btn-icon">✕</button>
             <button type="button" className="ld-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="ld-body">
 
           {/* SIDEBAR */}
@@ -214,7 +214,7 @@ const ListDepartment = () => {
                 <div className="ld-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="ld-meta-item-left">{item.label}</div>
                   <button className="ld-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -321,7 +321,7 @@ const ListDepartment = () => {
                         <tr>
                           <td colSpan="4">
                             <div className="ld-empty-state">
-                              <div className="ld-empty-icon">🏢</div>
+                              <div className="ld-empty-icon">📦</div>
                               <div className="ld-empty-title">
                                 {searchTerm ? "No matching departments found" : "No departments created yet"}
                               </div>
@@ -368,3 +368,5 @@ const ListDepartment = () => {
 };
 
 export default ListDepartment;
+
+

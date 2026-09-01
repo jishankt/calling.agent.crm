@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../../config';
 
 const DocFieldsBuilder = ({ doctype }) => {
@@ -176,7 +176,7 @@ const DocFieldsBuilder = ({ doctype }) => {
                                 <th style={{ padding: '16px 20px', color: '#64748b', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Field Name</th>
                                 <th style={{ padding: '16px 20px', color: '#64748b', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Type</th>
                                 <th style={{ padding: '16px 20px', color: '#64748b', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Mandatory</th>
-                                <th style={{ padding: '16px 20px', textAlign: 'right' }}></th>
+                                <th style={{ padding: '16px 20px', textAlign: 'right' }}>✕</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -215,3 +215,7 @@ const DocFieldsBuilder = ({ doctype }) => {
 };
 
 export default DocFieldsBuilder;
+
+
+
+

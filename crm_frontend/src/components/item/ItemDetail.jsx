@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import {
@@ -49,7 +49,7 @@ const modalCss = `
     overflow: hidden;
   }
 
-  /* ── Sidebar (Tabs) ── */
+  /* -- Sidebar (Tabs) -- */
 .sidebar {
   width: 280px;
   min-width: 280px;
@@ -273,7 +273,7 @@ const modalCss = `
     color: white;
   }
 
-  /* ── Main Content ── */
+  /* -- Main Content -- */
   .main-content {
     flex: 1;
     display: flex;
@@ -282,7 +282,7 @@ const modalCss = `
     background: #f8fafc;
   }
 
-  /* ── Topbar ── */
+  /* -- Topbar -- */
   .topbar {
     height: 64px;
     background: #ffffff;
@@ -382,7 +382,7 @@ const modalCss = `
   }
   .topbar-icon-btn:hover { border-color: #099268; color: #099268; }
 
-  /* ── Content Area ── */
+  /* -- Content area -- */
   .scroll-area {
     flex: 1;
     overflow-y: auto;
@@ -404,7 +404,7 @@ const modalCss = `
     background: #94a3b8;
   }
 
-  /* ── Form Cards ── */
+  /* -- Form Cards -- */
   .form-section-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -446,7 +446,7 @@ const modalCss = `
     flex-shrink: 0;
   }
 
-  /* ── Form Grids ── */
+  /* -- Form Grids -- */
   .two-col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -465,7 +465,7 @@ const modalCss = `
     gap: 8px 28px;
   }
 
-  /* ── Form Fields ── */
+  /* -- Form Fields -- */
   .form-group {
     display: flex;
     flex-direction: column;
@@ -555,7 +555,7 @@ const modalCss = `
     color: #099268;
   }
 
-  /* ── Checkboxes ── */
+  /* -- Checkboxes -- */
   .checkbox-wrapper {
     display: flex;
     align-items: center;
@@ -577,7 +577,7 @@ const modalCss = `
     flex-shrink: 0;
   }
 
-  /* ── Helper Text ── */
+  /* -- Helper Text -- */
   .helper-text {
     font-size: 12px;
     color: #94a3b8;
@@ -585,7 +585,7 @@ const modalCss = `
     font-weight: 400;
   }
 
-  /* ── Rich Text Editor ── */
+  /* -- Rich Text Editor -- */
   .rich-editor-container {
     border: 1.5px solid #e2e8f0;
     border-radius: 8px;
@@ -636,7 +636,7 @@ const modalCss = `
     pointer-events: none;
   }
 
-  /* ── Data Tables ── */
+  /* -- Data Tables -- */
   .child-table-container {
     border: 1.5px solid #e2e8f0;
     border-radius: 8px;
@@ -739,7 +739,7 @@ const modalCss = `
     font-size: 14px;
   }
 
-  /* ── Date Input ── */
+  /* -- Date Input -- */
   .date-input-wrapper {
     position: relative;
     width: 100%;
@@ -761,7 +761,7 @@ const modalCss = `
     cursor: pointer;
   }
 
-  /* ── Image Upload ── */
+  /* -- Image Upload -- */
   .image-upload-container {
     border: 2px dashed #e2e8f0;
     border-radius: 10px;
@@ -784,7 +784,7 @@ const modalCss = `
     margin: 0 auto;
   }
 
-  /* ── Modals ── */
+  /* -- Modals -- */
   .sub-modal-overlay {
     position: fixed;
     inset: 0;
@@ -796,7 +796,7 @@ const modalCss = `
     backdrop-filter: blur(4px);
   }
 
-  /* ── Loading ── */
+  /* -- Loading -- */
   .loading-screen {
     display: flex;
     justify-content: center;
@@ -815,7 +815,7 @@ const modalCss = `
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* ── Responsive ── */
+  /* -- Responsive -- */
   @media (max-width: 1024px) {
     .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
     .checkbox-grid { grid-template-columns: 1fr; }
@@ -973,7 +973,7 @@ function SearchableSelect({
                                 pointerEvents: 'auto'
                             }}
                         >
-                            {/* ── SEARCH BAR REMOVED ── */}
+                            {/* -- SEARCH BAR REMOVED -- */}
                             <div style={{ flex: 1, overflowY: 'auto', maxHeight: '200px' }}>
                                 {filteredOptions.length > 0 ? (
                                     filteredOptions.slice(0, 20).map(opt => (
@@ -1027,7 +1027,7 @@ function SearchableSelect({
                         document.body
                     )}
                 </div>
-                {/* ── INFO BUTTON REMOVED ── */}
+                {/* -- INFO BUTTON REMOVED -- */}
             </div>
         </div>
     );
@@ -1316,7 +1316,7 @@ function ActivityFeed({ activities = [], currentUserEmail = "" }) {
                                 <span style={{ fontWeight: 500, color: '#1e293b' }}>{displayName}</span>
                                 {' '}
                                 <span style={{ color: '#64748b' }}>{description}</span>
-                                <span style={{ fontSize: '12px', color: '#94a3b8', marginLeft: '4px' }}>· {timeAgo(activity.created_at)}</span>
+                                <span style={{ fontSize: '12px', color: '#94a3b8', marginLeft: '4px' }}>— {timeAgo(activity.created_at)}</span>
                             </div>
                         </div>
                     </div>
@@ -1749,11 +1749,11 @@ export default function ItemDetail() {
         const keys = attrs.map(a => a.attribute);
         const combos = generateCartesian(keys, multiVariantValues);
         let created = 0, failed = 0;
-        for (const combo of combos) {
+        for (const combody of combos) {
             try {
-                const suffix = Object.values(combo).join('-');
+                const suffix = Object.values(combody).join('-');
                 const variantCode = `${form.item_code}-${suffix}`;
-                const variantAttrRows = Object.entries(combo).map(([attr, val]) => ({
+                const variantAttrRows = Object.entries(combody).map(([attr, val]) => ({
                     attribute: attr, value: val
                 }));
                 const payload = {
@@ -2447,9 +2447,9 @@ export default function ItemDetail() {
         <>
             <style>{modalCss}</style>
             <div className="item-detail-page">
-                {/* ── Left Sidebar ── */}
+                {/* -- Left Sidebar -- */}
                 <div className="sidebar">
-                    {/* ── Sidebar Header: Image & Item Info ── */}
+                    {/* -- Sidebar Header: Image & Item Info -- */}
                     <div className="sidebar-header">
                         <div className="item-image-container" onClick={() => fileInputRef.current?.click()}>
                             {imagePreview ? (
@@ -2477,7 +2477,7 @@ export default function ItemDetail() {
                         </div>
                     </div>
 
-                    {/* ── Sidebar Navigation (Tabs) - FIRST ── */}
+                    {/* -- Sidebar Navigation (Tabs) - FIRST -- */}
                     <div className="sidebar-section" style={{ paddingBottom: '16px', borderBottom: '1px solid #f1f5f9', marginBottom: '16px' }}>
                         <div className="sidebar-section-title" style={{
                             fontSize: '12px',
@@ -2535,7 +2535,7 @@ export default function ItemDetail() {
 
 
 
-                    {/* ── Sidebar Footer ── */}
+                    {/* -- Sidebar Footer -- */}
                     <div className="sidebar-footer" style={{
                         marginTop: 'auto',
                         padding: '16px 0 0 0',
@@ -2674,7 +2674,7 @@ export default function ItemDetail() {
                         </div>
                     </div>
 
-                    {/* Content Area */}
+                    {/* Content area */}
                     <div className="scroll-area">
                         {/* BASIC INFO TAB */}
                         {activeTab === "basic" && (
@@ -2902,7 +2902,7 @@ export default function ItemDetail() {
                                         {imagePreview ? (
                                             <div style={{ position: 'relative', display: 'inline-block' }}>
                                                 <img src={imagePreview} alt="Preview" className="image-preview" />
-                                                <button type="button" onClick={() => { setImagePreview(null); handleChange("image", ""); if (fileInputRef.current) fileInputRef.current.value = ''; }} style={{ position: 'absolute', top: '-10px', right: '-10px', width: '28px', height: '28px', borderRadius: '50%', background: '#ef4444', color: 'white', border: 'none', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                                                <button type="button" onClick={() => { setImagePreview(null); handleChange("image", ""); if (fileInputRef.current) fileInputRef.current.value = ''; }} style={{ position: 'absolute', top: '-10px', right: '-10px', width: '28px', height: '28px', borderRadius: '50%', background: '#ef4444', color: 'white', border: 'none', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>—</button>
                                             </div>
                                         ) : (
                                             <div className="image-upload-container" onClick={() => fileInputRef.current?.click()} style={{ padding: '40px' }}>
@@ -3547,7 +3547,7 @@ export default function ItemDetail() {
                                     <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>Select one value per attribute</div>
                                 </div>
                                 <button onClick={() => setShowSingleVariantModal(false)} disabled={variantCreating}
-                                    style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                                    style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>—</button>
                             </div>
                             <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px', maxHeight: '60vh', overflowY: 'auto' }}>
                                 {(form.variant_attributes || []).filter(a => a.attribute).map((attr, idx) => {
@@ -3608,7 +3608,7 @@ export default function ItemDetail() {
                                 </button>
                                 <button onClick={handleCreateSingleVariant} disabled={variantCreating}
                                     style={{ height: '38px', padding: '0 20px', borderRadius: '8px', border: 'none', background: variantCreating ? '#94a3b8' : '#099268', cursor: variantCreating ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, fontFamily: 'Inter, sans-serif', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    {variantCreating ? '⟳ Creating...' : 'Create Variant'}
+                                    {variantCreating ? '? Creating...' : 'Create Variant'}
                                 </button>
                             </div>
                         </div>
@@ -3634,7 +3634,7 @@ export default function ItemDetail() {
                                     <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>Select values — all combinations will be generated</div>
                                 </div>
                                 <button onClick={() => setShowMultiVariantModal(false)} disabled={variantCreating}
-                                    style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                                    style={{ background: '#f1f5f9', border: 'none', borderRadius: '8px', width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>—</button>
                             </div>
                             <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
                                 {(form.variant_attributes || []).filter(a => a.attribute).map((attr, idx) => {
@@ -3722,9 +3722,9 @@ export default function ItemDetail() {
                                             </div>
                                             {hasAll && combos.length > 0 && (
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                                    {combos.slice(0, 24).map((combo, ci) => (
+                                                    {combos.slice(0, 24).map((combody, ci) => (
                                                         <span key={ci} style={{ background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500 }}>
-                                                            {form.item_code}-{Object.values(combo).join('-')}
+                                                            {form.item_code}-{Object.values(combody).join('-')}
                                                         </span>
                                                     ))}
                                                     {combos.length > 24 && (
@@ -3753,7 +3753,7 @@ export default function ItemDetail() {
                                     </button>
                                     <button onClick={handleCreateMultiVariants} disabled={variantCreating}
                                         style={{ height: '38px', padding: '0 20px', borderRadius: '8px', border: 'none', background: variantCreating ? '#94a3b8' : '#099268', cursor: variantCreating ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600, fontFamily: 'Inter, sans-serif', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        {variantCreating ? '⟳ Creating...' : 'Create Variants'}
+                                        {variantCreating ? '? Creating...' : 'Create Variants'}
                                     </button>
                                 </div>
                             </div>
@@ -3765,3 +3765,7 @@ export default function ItemDetail() {
         </>
     );
 }
+
+
+
+

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
@@ -35,7 +35,7 @@ const css = `
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body {
+  Body {
     font-family: 'Inter', sans-serif;
     background: var(--bg-main);
     color: var(--text-main);
@@ -51,7 +51,7 @@ const css = `
   /* DatePicker Full Width */
   .react-datepicker-wrapper { width: 100%; }
 
-  /* ── Top bar ── */
+  /* -- Top bar -- */
   .topbar {
     height: 72px;
     background: #fff;
@@ -154,7 +154,7 @@ const css = `
   .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
   .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
-  /* ── Body layout ── */
+  /* -- body layout -- */
   .body-wrap {
     display: flex;
     flex: 1;
@@ -259,7 +259,7 @@ const css = `
   }
   .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
-  /* ── Right content area ── */
+  /* -- Right content area -- */
   .right-area {
     flex: 1;
     overflow-y: auto;
@@ -300,7 +300,7 @@ const css = `
     gap: 24px;
   }
 
-  /* ── Section ── */
+  /* -- Section -- */
   .form-section-card {
     background: white;
     border-radius: var(--radius-lg);
@@ -563,7 +563,7 @@ const formatDateTime = (dateString) => {
 
     // Handle different date string formats
     if (dateString.includes('Z') || dateString.includes('+')) {
-      // Already has timezone info
+      // already has timezone info
       date = new Date(dateString);
     } else if (dateString.includes(' ')) {
       // Handle SQLite format "2026-04-29 11:39:00"
@@ -888,11 +888,11 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
               onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
             >
-              ×
+              —
             </button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div style={{ padding: "28px 32px" }}>
 
             {/* Title */}
@@ -929,7 +929,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                   value={taskDate}
                   onChange={(e) => {
                     setTaskDate(e.target.value);
-                    e.target.blur(); // ← blur directly on the event target
+                    e.target.blur(); // ? blur directly on the event target
                   }}
                   onClick={(e) => e.stopPropagation()}
                   style={{
@@ -998,7 +998,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                             >
                               <div style={{ fontWeight: 500 }}>{user.email}</div>
                               <div style={{ fontSize: "12px", color: "#868e96" }}>
-                                {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                                {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                               </div>
                             </div>
                           ))
@@ -1243,7 +1243,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                       <button
                         onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
                         style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", fontSize: "16px", lineHeight: 1, padding: "0 4px" }}
-                      >×</button>
+                      >—</button>
                     </div>
                   ))}
                 </div>
@@ -1500,11 +1500,11 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
               onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
             >
-              ×
+              —
             </button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div style={{ padding: "28px 32px" }}>
             {/* Category Dropdown */}
             <div style={{ marginBottom: "20px" }}>
@@ -1587,7 +1587,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                   value={eventDate}
                   onChange={(e) => {
                     setEventDate(e.target.value);
-                    e.target.blur(); // ← add this
+                    e.target.blur(); // ? add this
                   }}
                   style={{
                     width: "100%", height: "44px", padding: "0 16px",
@@ -1655,7 +1655,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                           >
                             <div style={{ fontWeight: 500 }}>{user.email}</div>
                             <div style={{ fontSize: "12px", color: "#868e96" }}>
-                              {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                              {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                             </div>
                           </div>
                         ))
@@ -1794,7 +1794,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                       </svg>
                       {name}
-                      <button onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}>×</button>
+                      <button onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}>—</button>
                     </div>
                   ))}
                 </div>
@@ -2102,7 +2102,7 @@ export default function LeadScreen() {
         setIsAddingNote(false);
         setEditingNoteId(null);
         fetchNotes(); // Refresh the list from backend
-        fetchActivities();  // ← ADD THIS
+        fetchActivities();  // ? ADD THIS
       } else {
         const errorData = await res.json();
         alert(`Error: ${errorData.detail || "Failed to save note"}`);
@@ -2215,7 +2215,7 @@ export default function LeadScreen() {
           due_date: taskData.due || null,
           assigned_to: taskData.assignedTo || null,
           status: "Pending",
-          timezone: timezoneToSend   // ← always use browserTimezone directly
+          timezone: timezoneToSend   // ? always use browserTimezone directly
         })
       });
       if (response.ok) {
@@ -2278,7 +2278,7 @@ export default function LeadScreen() {
     return false;
   };
 
-  // ── Google Calendar ────────────────────────────────────────
+  // -- Google Calendar ----------------------------------------
   const fetchGCalEvents = async (token) => {
     if (!token) return;
     setGcalLoading(true);
@@ -2318,7 +2318,7 @@ export default function LeadScreen() {
   useEffect(() => {
     if (gcalToken) fetchGCalEvents(gcalToken);
   }, [gcalToken]);
-  // ───────────────────────────────────────────────────────────
+  // -----------------------------------------------------------
 
 
   // Fetch events from backend
@@ -2364,7 +2364,7 @@ export default function LeadScreen() {
     try {
       const token = localStorage.getItem('access_token');
 
-      // ✅ Get the browser's actual timezone
+      // ? Get the browser's actual timezone
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       console.log("Sending with timezone:", browserTimezone); // Should show "Asia/Dubai"
 
@@ -2372,7 +2372,7 @@ export default function LeadScreen() {
         category: eventData.category || "Event",
         summary: eventData.summary,
         date: eventData.date,
-        timezone: browserTimezone, // ✅ ADD THIS LINE
+        timezone: browserTimezone, // ? ADD THIS LINE
         assigned_to: eventData.assignedTo || null,
         description: eventData.description || null,
         attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
@@ -2403,7 +2403,7 @@ export default function LeadScreen() {
         const newEvent = await response.json();
         console.log("Created event in CRM:", newEvent);
 
-        // ✅ PUSH TO GOOGLE CALENDAR if token exists
+        // ? PUSH TO GOOGLE CALENDAR if token exists
         const gcalToken = localStorage.getItem('gcalToken');
         if (gcalToken) {
           try {
@@ -2442,7 +2442,7 @@ export default function LeadScreen() {
               if (gcalData.hangoutLink) {
                 console.log("GMeet Link generated:", gcalData.hangoutLink);
                 // Optionally update the local event state so it shows immediately
-                newEvent.description = (newEvent.description || '') + `\n\n🎥 Google Meet: ${gcalData.hangoutLink}`;
+                newEvent.description = (newEvent.description || '') + `\n\n?? Google Meet: ${gcalData.hangoutLink}`;
               }
             } else {
               const gcalError = await gcalResponse.json();
@@ -3181,7 +3181,7 @@ export default function LeadScreen() {
       <style>{css}</style>
       <div className="lead-page">
 
-        {/* ── Topbar ── */}
+        {/* -- Topbar -- */}
         <div className="topbar">
           <div className="topbar-left">
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><Menu /></button>
@@ -3211,10 +3211,10 @@ export default function LeadScreen() {
           </div>
         </div>
 
-        {/* ── Body ── */}
+        {/* -- body -- */}
         <div className="body-wrap">
 
-          {/* ── Left Panel ── */}
+          {/* -- Left Panel -- */}
           <div className="left-panel">
             <div className="avatar-box">
               <div className="avatar-circle">{initials}</div>
@@ -3252,7 +3252,7 @@ export default function LeadScreen() {
             <div className="meta-footer">
               <div className="meta-counts">
                 <span className="meta-count-item"><Heart /> 0</span>
-                <span style={{ color: '#d1d5db' }}>·</span>
+                <span style={{ color: '#d1d5db' }}>—</span>
                 <span className="meta-count-item"><MessageSquare /> 0</span>
                 <button className="follow-btn">FOLLOW</button>
               </div>
@@ -3262,7 +3262,7 @@ export default function LeadScreen() {
                     {activities.find(a => a.action === 'CREATE').user_email === userEmail
                       ? 'You'
                       : activities.find(a => a.action === 'CREATE').user_email}
-                    created this · {timeAgo(activities.find(a => a.action === 'CREATE').created_at)}
+                    created this — {timeAgo(activities.find(a => a.action === 'CREATE').created_at)}
                   </div>
                 )}
                 {activities.length > 0 && activities.find(a => a.action === 'UPDATE') && (
@@ -3270,14 +3270,14 @@ export default function LeadScreen() {
                     {activities.find(a => a.action === 'UPDATE').user_email === userEmail
                       ? 'You'
                       : activities.find(a => a.action === 'UPDATE').user_email}
-                    last edited this · {timeAgo(activities.find(a => a.action === 'UPDATE').created_at)}
+                    last edited this — {timeAgo(activities.find(a => a.action === 'UPDATE').created_at)}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* ── Right area ── */}
+          {/* -- Right area -- */}
           <div className="right-area">
 
             {/* Tabs */}
@@ -3290,7 +3290,7 @@ export default function LeadScreen() {
             {activeTab === 'Details' && form && (
               <div className="form-content">
 
-                {/* ── Main Information ── */}
+                {/* -- Main Information -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
                     <span className="section-title">Main Information</span>
@@ -3426,7 +3426,7 @@ export default function LeadScreen() {
                   )}
                 </div>
 
-                {/* ── Organization ── */}
+                {/* -- Organization -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('organization')}>
                     <span className="section-title">Organization</span>
@@ -3505,7 +3505,7 @@ export default function LeadScreen() {
                   )}
                 </div>
 
-                {/* ── Address & Contacts ── */}
+                {/* -- Address & Contacts -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('address')}>
                     <span className="section-title">Address & Contacts</span>
@@ -3521,7 +3521,7 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-group">
                           <div className="field-label">Address Line 2</div>
-                          <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
+                          <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/area" />
                         </div>
                         <div className="form-group">
                           <div className="field-label">Landmark</div>
@@ -3598,7 +3598,7 @@ export default function LeadScreen() {
                   )}
                 </div>
 
-                {/* ── Contact Info ── */}
+                {/* -- Contact Info -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('contact')}>
                     <span className="section-title">Contact Info</span>
@@ -3682,7 +3682,7 @@ export default function LeadScreen() {
                 </div>
 
 
-                {/* ── Qualification ── */}
+                {/* -- Qualification -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('qualification')}>
                     <span className="section-title">Qualification</span>
@@ -3710,7 +3710,7 @@ export default function LeadScreen() {
                   )}
                 </div>
 
-                {/* ── Additional Information ── */}
+                {/* -- Additional Information -- */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('additional')}>
                     <span className="section-title">Additional Information</span>
@@ -3756,7 +3756,7 @@ export default function LeadScreen() {
                       </div>
                     </div>
                   )}
-                  {/* ── Dynamic Custom Sections ── */}
+                  {/* -- Dynamic Custom Sections -- */}
                   {Array.from(new Set(customFields.map(f => f.section))).map(sectionName => {
                     const sectionFields = customFields.filter(f => f.section === sectionName);
                     return (
@@ -4200,7 +4200,7 @@ export default function LeadScreen() {
                               </span>
                               {' '}{activity.description}
                               <span style={{ color: '#9ca3af', marginLeft: '6px' }}>
-                                · {timeAgo(activity.created_at)}
+                                — {timeAgo(activity.created_at)}
                               </span>
                             </div>
                           </div>
@@ -4466,7 +4466,7 @@ export default function LeadScreen() {
                               {att.file_name}
                             </div>
                             <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                              {(att.file_size / 1024).toFixed(1)} KB • {new Date(att.created_at).toLocaleDateString()}
+                              {(att.file_size / 1024).toFixed(1)} KB — {new Date(att.created_at).toLocaleDateString()}
                             </div>
                           </div>
                         </div>
@@ -4599,7 +4599,7 @@ export default function LeadScreen() {
               <button onClick={() => {
                 setShowGenderAdvSearch(false);
                 window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>—</button>
             </div>
             <div className="form-group" style={{ marginBottom: '20px' }}>
               <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
@@ -4660,7 +4660,7 @@ export default function LeadScreen() {
               <button onClick={() => {
                 setShowSalutationAdvSearch(false);
                 window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>—</button>
             </div>
             <div className="form-group" style={{ marginBottom: '20px' }}>
               <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
@@ -4721,7 +4721,7 @@ export default function LeadScreen() {
               <button onClick={() => {
                 setShowSourceAdvSearch(false);
                 window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>—</button>
             </div>
             <div className="form-group" style={{ marginBottom: '20px' }}>
               <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
@@ -4782,7 +4782,7 @@ export default function LeadScreen() {
               <button onClick={() => {
                 setShowUserAdvSearch(false);
                 window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>—</button>
             </div>
             <div className="form-group" style={{ marginBottom: '20px' }}>
               <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Search (use % for wildcard)</label>
@@ -4834,7 +4834,7 @@ export default function LeadScreen() {
                 >
                   <div className="user-name" style={{ fontWeight: 600, fontSize: '14px' }}>{user.email}</div>
                   <div className="user-email" style={{ fontSize: '12px', color: '#868e96', marginTop: '4px' }}>
-                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                    {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                   </div>
                 </div>
               ))}
@@ -4863,7 +4863,7 @@ export default function LeadScreen() {
               <button onClick={() => {
                 setShowTerritoryAdvSearch(false);
                 window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>—</button>
             </div>
             <div className="form-group" style={{ marginBottom: '20px' }}>
               <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
@@ -4939,7 +4939,7 @@ export default function LeadScreen() {
           </div>
         </div>
       )}
-      {/* ── Customize Form Modal ── */}
+      {/* -- Customize Form Modal -- */}
       <CustomizeFormModal
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
@@ -4956,3 +4956,6 @@ export default function LeadScreen() {
     </>
   );
 }
+
+
+

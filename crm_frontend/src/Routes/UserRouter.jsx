@@ -213,7 +213,7 @@ import LeadSettings from '../components/lead/LeadSettings'
 
 
 
-import DynamicRouterComponent from './DynamicRouterComponent'
+import DynamicRouterComponent from "./DynamicRouterComponent";
 import AdminSettings from '../Pages/AdminSettings'
 
 import TrialBlocker from '../components/common/TrialBlocker'
@@ -243,7 +243,12 @@ import ListReport from '../components/report/ListReport'
 import DetailsReport from '../components/report/DetailsReport'
 import ReportViewer from '../components/report/ReportViewer'
 import DoctypeList from '../components/doctypes/DoctypeList'
-
+import CreateModule from '../components/modules/CreateModule'
+import ListModules from '../components/modules/ListModules'
+import DetailModule from '../components/modules/DetailModule'
+import CreateExchangeRate from '../components/ExchangeRate/CreateExchangeRate'
+import DetailExchangeRate from '../components/ExchangeRate/DetailExchangeRate'
+import ListExchangeRate from '../components/ExchangeRate/ListExchangeRate'
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -259,11 +264,13 @@ function CrmLayout() {
   }
 
   const pathParts = path.split('/').filter(Boolean);
-  const lastPart = pathParts[pathParts.length - 1] || '';
 
   // A list page typically has only 1 path segment (e.g. /customers, /sales-orders)
   // Multi-segment list pages that should SHOW sidebar:
-  const isMultiSegmentList = path === '/items/groups' || path === '/uom/conversions';
+  const isMultiSegmentList =
+    path === '/items/groups' ||
+    path === '/uom/conversions' ||
+    (pathParts[0] === 'app' && pathParts.length === 3); // dynamic list pages like /app/sales/sales-order
 
   // Specific 1-segment paths that are NOT lists and should HIDE sidebar:
   const hideSidebarExplicitly =
@@ -274,13 +281,11 @@ function CrmLayout() {
     path.startsWith('/print') ||
     path.startsWith('/create-');
 
-  // We hide the sidebar if the path has more than 1 segment (e.g. /sales-orders/SO-0001, /customers/new)
-  // unless it's a known multi-segment list. Also hide if explicitly marked above.
+  // We hide the sidebar if the path has more than 1 segment (unless it's a known multi-segment list).
+  // Also hide if explicitly marked above.
   const isFormOrDetail = (pathParts.length > 1 && !isMultiSegmentList) || hideSidebarExplicitly;
 
   const showSidebar = !isFormOrDetail;
-
-  const isTrialValid = true; // Placeholder for logic
 
   if (showSidebar) {
     return (
@@ -594,14 +599,12 @@ function UserRouter() {
 
         <Route path='/lead-settings' element={<LeadSettings />} />
 
-
         {/* --- ADMIN SETTINGS --- */}
         <Route path="/app/admin/settings" element={<AdminSettings />} />
 
         {/* --- DYNAMIC ROUTES (Metadata Driven Architecture) --- */}
         <Route path="/app/:moduleName/:docType" element={<DynamicRouterComponent />} />
         <Route path="/app/:moduleName/:docType/:id" element={<DynamicRouterComponent />} />
-
 
         <Route path="/delivery-trips" element={<ListDeliveryTrip />} />
         <Route path="/delivery-trips/new" element={<CreateDeliveryTrip />} />
@@ -643,7 +646,13 @@ function UserRouter() {
 
         <Route path="/reports/view/:reportName" element={<ReportViewer />} />
         <Route path="/doctypes" element={<DoctypeList />} />
-        
+        <Route path="/modules" element={<ListModules />} />
+        <Route path="/modules/:id" element={<DetailModule />} />
+        <Route path="/create-module" element={<CreateModule />} />
+
+        <Route path="/create-exchange-rate" element={<CreateExchangeRate />} />
+        <Route path="/exchange-rates" element={<ListExchangeRate />} />
+        <Route path="/exchange-rates/:id" element={<DetailExchangeRate />} />
         <Route path="/admin/settings" element={<AdminSettings />} />
 
       </Route>

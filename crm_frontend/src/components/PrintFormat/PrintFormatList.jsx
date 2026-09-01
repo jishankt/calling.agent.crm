@@ -42,7 +42,7 @@ export default function PrintFormatList() {
     return matchesSearch && matchesFilter;
   });
 
-  // Extract unique DocTypes dynamically to build filtering buttons
+  // Extract unique DocTypes Dynamically to build filtering buttons
   const uniqueDocTypes = ['All', ...new Set(formats.map(f => f.doc_type))];
 
   if (loading) {
@@ -126,7 +126,7 @@ export default function PrintFormatList() {
                     {fmt.is_default ? (
                       <span className="system-indicator-pill primary">Primary Default</span>
                     ) : (
-                      <span className="system-indicator-pill fallback">—</span>
+                      <span className="system-indicator-pill fallback"></span>
                     )}
                   </td>
                   <td>
@@ -158,3 +158,4 @@ export default function PrintFormatList() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -533,7 +533,7 @@ const CreateEmployee = () => {
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="emp-body">
           {/* SIDEBAR */}
           <aside className="emp-sidebar">
@@ -611,7 +611,7 @@ const CreateEmployee = () => {
                     {pendingAttachments.map((file, index) => (
                       <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
-                        <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
+                        <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>—</button>
                       </div>
                     ))}
                   </div>
@@ -650,7 +650,7 @@ const CreateEmployee = () => {
                     {tags.map(tag => (
                       <span key={tag} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2f1', color: '#065f46', fontSize: '11px', padding: '2px 8px', borderRadius: '12px', fontWeight: 500 }}>
                         {tag}
-                        <button type="button" onClick={() => handleRemoveTag(tag)} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px' }}>×</button>
+                        <button type="button" onClick={() => handleRemoveTag(tag)} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px' }}>—</button>
                       </span>
                     ))}
                   </div>
@@ -689,7 +689,7 @@ const CreateEmployee = () => {
                     {shareEmails.map(email => (
                       <div key={email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
                         <span style={{ color: '#475569' }}>{email}</span>
-                        <button type="button" onClick={() => handleRemoveShare(email)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
+                        <button type="button" onClick={() => handleRemoveShare(email)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>—</button>
                       </div>
                     ))}
                   </div>
@@ -1396,14 +1396,14 @@ const CreateEmployee = () => {
                   <div className="emp-fg">
                     <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
                       <div style={{ padding: '8px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: '500', color: '#475569', padding: '4px 8px' }}>Normal <span style={{ marginLeft: '4px' }}>▼</span></span>
+                        <span style={{ fontSize: '13px', fontWeight: '500', color: '#475569', padding: '4px 8px' }}>Normal <span style={{ marginLeft: '4px' }}>✕</span></span>
                         <div style={{ width: '1px', height: '16px', background: '#cbd5e1' }}></div>
                         <span style={{ fontSize: '14px', fontWeight: 'bold', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>B</span>
                         <span style={{ fontSize: '14px', fontStyle: 'italic', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>I</span>
                         <span style={{ fontSize: '14px', textDecoration: 'underline', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>U</span>
                         <span style={{ fontSize: '14px', textDecoration: 'line-through', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>S</span>
                         <div style={{ width: '1px', height: '16px', background: '#cbd5e1' }}></div>
-                        <span style={{ fontSize: '14px', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>A ▼</span>
+                        <span style={{ fontSize: '14px', color: '#475569', padding: '0 4px', cursor: 'pointer' }}>A ?</span>
                       </div>
                       <textarea className="emp-input" name="bio" value={formData.bio} onChange={handleChange} style={{ minHeight: '180px', border: 'none', borderRadius: 0, width: '100%', resize: 'vertical' }}></textarea>
                     </div>
@@ -1428,7 +1428,7 @@ const CreateEmployee = () => {
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Qualification</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Level</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Year of Passing</th>
-                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>⚙</th>
+                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>✕</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1506,7 +1506,7 @@ const CreateEmployee = () => {
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Designation</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Salary</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Address</th>
-                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>⚙</th>
+                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>✕</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1585,7 +1585,7 @@ const CreateEmployee = () => {
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>Designation</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>From Date</th>
                             <th style={{ padding: '10px', textAlign: 'left', borderRight: '1px solid #e2e8f0', color: '#64748b', fontWeight: '500' }}>To Date</th>
-                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>⚙</th>
+                            <th style={{ width: '40px', padding: '10px', textAlign: 'center' }}>✕</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1784,3 +1784,8 @@ const CreateEmployee = () => {
 };
 
 export default CreateEmployee;
+
+
+
+
+

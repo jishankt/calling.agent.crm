@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -108,7 +108,7 @@ const DetailProjectType = () => {
       <div className="dpt-shell">
         <div className="dpt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>Loading project type details...</div>
           </div>
         </div>
@@ -121,7 +121,7 @@ const DetailProjectType = () => {
       <div className="dpt-shell">
         <div className="dpt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#ef4444" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>❌</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
             <button 
               className="dpt-btn dpt-btn-primary" 
@@ -229,7 +229,7 @@ const DetailProjectType = () => {
             <span className="dpt-topbar-title">
               {isEditing ? "Edit Project Type" : "Project Type Details"}
               <span className="dpt-topbar-sub">
-                {isEditing ? "· Update fields" : `· #${projectType.id}`}
+                {isEditing ? "— Update fields" : `— #${projectType.id}`}
               </span>
             </span>
           </div>
@@ -237,7 +237,7 @@ const DetailProjectType = () => {
           <div className="dpt-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dpt-status-badge view">👁️ View Mode</span>
+                <span className="dpt-status-badge view">??? View Mode</span>
                 <button 
                   type="button" 
                   className="dpt-btn dpt-btn-warning" 
@@ -259,7 +259,7 @@ const DetailProjectType = () => {
               </>
             ) : (
               <>
-                <span className="dpt-status-badge edit">✏️ Editing</span>
+                <span className="dpt-status-badge edit">?? Editing</span>
                 <button 
                   type="button" 
                   className="dpt-btn dpt-btn-secondary" 
@@ -296,12 +296,12 @@ const DetailProjectType = () => {
                 </button>
               </>
             )}
-            <button type="button" className="dpt-btn-icon">⋮</button>
+            <button type="button" className="dpt-btn-icon">✕</button>
             <button type="button" className="dpt-btn-icon" onClick={() => navigate("/project-types")}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="dpt-body">
 
           {/* SIDEBAR */}
@@ -328,7 +328,7 @@ const DetailProjectType = () => {
                 <div className="dpt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="dpt-meta-item-left">{item.label}</div>
                   <button className="dpt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -423,14 +423,14 @@ const DetailProjectType = () => {
                   className="dpt-btn dpt-btn-secondary" 
                   onClick={() => navigate("/project-types")}
                 >
-                  ← Back to List
+                  ? Back to List
                 </button>
                 <button 
                   type="button" 
                   className="dpt-btn dpt-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ✏️ Edit Type
+                  ?? Edit Type
                 </button>
               </>
             ) : (
@@ -480,3 +480,7 @@ const DetailProjectType = () => {
 };
 
 export default DetailProjectType;
+
+
+
+

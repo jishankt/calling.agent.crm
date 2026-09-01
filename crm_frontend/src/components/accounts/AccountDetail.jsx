@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -128,7 +128,7 @@ export default function AccountDetail() {
 
       setEditData({
         ...account,
-        company: account.company,  // ← pass UUID directly, NOT name
+        company: account.company,  // ? pass UUID directly, NOT name
         account_currency: currencyVal,
         parent_account: account.parent_account || "",
       });
@@ -147,7 +147,7 @@ export default function AccountDetail() {
   }, [id]);
 
   const handleUpdate = () => {
-    console.log("handleUpdate called — refetching account");  // ← add this
+    console.log("handleUpdate called — refetching account");  // ? add this
     fetchAccount();
     setIsEditModalOpen(false);
   };
@@ -682,3 +682,5 @@ export default function AccountDetail() {
     </div>
   );
 }
+
+

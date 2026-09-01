@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { Menu, Plus, Search, Trash2 } from "lucide-react";
@@ -135,7 +135,7 @@ const ListDriver = () => {
                                                 <th>Status</th>
                                                 <th>Employee</th>
                                                 <th>Cellphone</th>
-                                                <th style={{ width: '50px', textAlign: 'center' }}></th>
+                                                <th style={{ width: '50px', textAlign: 'center' }}>✕</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -172,3 +172,5 @@ const ListDriver = () => {
 };
 
 export default ListDriver;
+
+

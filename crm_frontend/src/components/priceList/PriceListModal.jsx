@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from 'react-router-dom';
 import {
@@ -11,7 +11,8 @@ import {
     Search,
     Edit3,
     Link as LinkIcon,
-    Eye
+    Eye,
+    FileText
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -253,7 +254,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
                         onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                     >
-                        ×
+                        —
                     </button>
                 </div>
                 <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -339,6 +340,76 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                     </div>
                 </div>
             </div>
+
+            {/* Row Edit Sub-Modal */}
+            {rowEditingIndex !== null && (
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ background: '#ffffff', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Edit Item Details</h3>
+                            <button onClick={() => setRowEditingIndex(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <div style={{ padding: '24px', overflowY: 'auto', maxHeight: '60vh', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Item</label>
+                                <input type="text" className="pl-input" value={items[rowEditingIndex]?.item || ''} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Price</label>
+                                    <input type="number" className="pl-input" value={items[rowEditingIndex]?.price || ''} onChange={(e) => handleItemChange(rowEditingIndex, 'price', e.target.value)} />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Proposed %</label>
+                                    <input type="number" className="pl-input" value={items[rowEditingIndex]?.proposed_percentage || ''} onChange={(e) => handleItemChange(rowEditingIndex, 'proposed_percentage', e.target.value)} />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Actual Price</label>
+                                    <input type="number" className="pl-input" value={items[rowEditingIndex]?.actual_price || ''} onChange={(e) => handleItemChange(rowEditingIndex, 'actual_price', e.target.value)} />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Suggested Price</label>
+                                    <input type="number" className="pl-input" value={items[rowEditingIndex]?.suggested_price || ''} onChange={(e) => handleItemChange(rowEditingIndex, 'suggested_price', e.target.value)} />
+                                </div>
+                                <div style={{ gridColumn: '1 / -1' }}>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Margin %</label>
+                                    <input type="text" className="pl-input" value={items[rowEditingIndex]?.margin || ''} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                                </div>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Price History</label>
+                                <div
+                                    className="pl-input"
+                                    style={{
+                                        background: '#f8fafc',
+                                        color: '#64748b',
+                                        height: 'auto',
+                                        minHeight: '100px',
+                                        paddingTop: '8px',
+                                        paddingBottom: '8px',
+                                        lineHeight: '1.5',
+                                        whiteSpace: 'pre-wrap',
+                                        overflowWrap: 'break-word',
+                                        cursor: 'default'
+                                    }}
+                                >
+                                    {items[rowEditingIndex]?.price_history || 'No history available.'}
+                                </div>
+                            </div>
+                        </div>
+                        <div style={{ padding: '16px 24px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                            <button onClick={() => setRowEditingIndex(null)} style={{ padding: '8px 16px', background: 'none', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', color: '#475569' }}>
+                                Close
+                            </button>
+                            <button onClick={() => setRowEditingIndex(null)} style={{ padding: '8px 16px', background: '#099268', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', color: '#fff' }}>
+                                Done
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
@@ -362,6 +433,14 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const [parentPriceLists, setParentPriceLists] = useState([]);
     const [parentPriceListsData, setParentPriceListsData] = useState([]);
     const [items, setItems] = useState([]);
+    const [itemsData, setItemsData] = useState([]);
+    const [activeItemDropdownIndex, setActiveItemDropdownIndex] = useState(null);
+    const [itemDropdownPos, setItemDropdownPos] = useState({ top: 0, left: 0, width: 300 });
+    const [activeHistoryDropdownIndex, setActiveHistoryDropdownIndex] = useState(null);
+    const [historyDropdownPos, setHistoryDropdownPos] = useState({ top: 0, left: 0, width: 350 });
+    const itemInputRefs = useRef({});
+    const historyInputRefs = useRef({});
+    const [rowEditingIndex, setRowEditingIndex] = useState(null);
 
     const countryRef = useRef(null);
 
@@ -382,7 +461,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                         parent_price_list_name: "" // will be resolved below
                     });
                     setSelectedCountries(initialData.applicable_for_countries || []);
-                    
+
                     if (initialData.items && initialData.items.length > 0) {
                         setItems(initialData.items);
                     } else {
@@ -395,16 +474,16 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                         fetch(`${API_BASE_URL}/price-lists/${initialData.parent_price_list_id}`, {
                             headers: { 'Authorization': `Bearer ${tok}` }
                         })
-                        .then(res => res.ok ? res.json() : null)
-                        .then(parentData => {
-                            if (parentData?.price_list_name) {
-                                setFormData(prev => ({
-                                    ...prev,
-                                    parent_price_list_name: parentData.price_list_name
-                                }));
-                            }
-                        })
-                        .catch(e => console.error("Error fetching parent name:", e));
+                            .then(res => res.ok ? res.json() : null)
+                            .then(parentData => {
+                                if (parentData?.price_list_name) {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        parent_price_list_name: parentData.price_list_name
+                                    }));
+                                }
+                            })
+                            .catch(e => console.error("Error fetching parent name:", e));
                     }
                 } else {
                     setFormData(INITIAL_FORM);
@@ -414,6 +493,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 fetchCurrencies();
                 fetchCountries();
                 fetchParentPriceLists();
+                fetchItems();
             }
         }
     }, [isOpen, initialData]);
@@ -457,7 +537,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
         // Auto-calculations
         const basePrice = parseFloat(item.price);
         const proposedPct = parseFloat(item.proposed_percentage);
-        
+
         if (!isNaN(basePrice) && !isNaN(proposedPct)) {
             const actual = basePrice + (basePrice * (proposedPct / 100));
             item.actual_price = actual.toFixed(2);
@@ -511,6 +591,20 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setCurrenciesData(data);
                 setCurrencies(data.map(c => c.currency_name));
+            }
+        } catch (e) { console.error(e); }
+    };
+
+    const fetchItems = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/items`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data)) setItemsData(data);
+                else if (data && Array.isArray(data.data)) setItemsData(data.data);
+                else setItemsData([]);
             }
         } catch (e) { console.error(e); }
     };
@@ -822,7 +916,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
 .pl-body {
   flex: 1;
   overflow-y: auto;
-  overflow-x: visible; /* ← CHANGE THIS from hidden to visible */
+  overflow-x: visible; /* ? CHANGE THIS from hidden to visible */
   padding: 32px 40px;
   scroll-behavior: smooth;
   position: relative;
@@ -1162,7 +1256,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
   color: #099268;
 }
 
-/* Ensure the modal body allows overflow */
+/* Ensure the modal Body allows overflow */
 .pl-section-body {
   overflow: visible !important;
 }
@@ -1262,13 +1356,13 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                             </div>
                             <h2 className="pl-title">
                                 {isEditing ? "Edit Price List" : "New Price List"}
-                                <span className="pl-subtitle">· {isEditing ? "Modify pricing rules" : "Create pricing strategy"}</span>
+                                <span className="pl-subtitle">— {isEditing ? "Modify pricing rules" : "Create pricing strategy"}</span>
                             </h2>
                         </div>
-                        <button className="pl-close" onClick={onClose}>×</button>
+                        <button className="pl-close" onClick={onClose}>—</button>
                     </div>
 
-                    {/* Body */}
+                    {/* body */}
                     <div className="pl-body">
                         <div className="pl-section">
                             <div className="pl-section-header">
@@ -1298,7 +1392,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                 onChange={(val) => handleChange("parent_price_list_name", val)}
                                                 placeholder="Select parent price list..."
                                                 entityName="Price List"
-                                                onCreateNew={() => {}}
+                                                onCreateNew={() => { }}
                                                 onAdvancedSearch={() => handleAdvancedSearch('parent_price_list')}
                                                 label="Parent Price List"
                                                 required={false}
@@ -1434,7 +1528,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                                 className="country-action-btn"
                                                                                 onClick={() => {
                                                                                     if (countryId) {
-                                                                                        saveModalState();  // ← ADD THIS
+                                                                                        saveModalState();
                                                                                         navigate(`/countries/${countryId}`);
                                                                                     }
                                                                                 }}
@@ -1494,7 +1588,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                         </button>
                                     </div>
                                 </div>
-                                
+
                                 {/* Items Table */}
                                 <div className="pl-items-section" style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #e2e8f0' }}>
                                     <div style={{ fontSize: '14px', fontWeight: '600', color: '#1c1b2e', marginBottom: '16px' }}>
@@ -1518,82 +1612,158 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                 {items.length > 0 ? (
                                                     items.map((item, index) => (
                                                         <tr key={index}>
+                                                            <td style={{ width: '250px', position: 'relative' }}>
+                                                                <input
+                                                                    ref={el => itemInputRefs.current[index] = el}
+                                                                    type="text"
+                                                                    className="pl-input"
+                                                                    value={item.item || ""}
+                                                                    onChange={(e) => {
+                                                                        setActiveItemDropdownIndex(index);
+                                                                        handleItemChange(index, 'item', e.target.value);
+                                                                    }}
+                                                                    onFocus={() => {
+                                                                        const el = itemInputRefs.current[index];
+                                                                        if (el) {
+                                                                            const r = el.getBoundingClientRect();
+                                                                            setItemDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 250) });
+                                                                        }
+                                                                        setActiveItemDropdownIndex(index);
+                                                                    }}
+                                                                    onBlur={() => setTimeout(() => setActiveItemDropdownIndex(null), 200)}
+                                                                    placeholder="Search/Type Item..."
+                                                                    style={{ height: '32px', padding: '0 8px', width: '100%' }}
+                                                                />
+                                                                {activeItemDropdownIndex === index && (
+                                                                    <div style={{
+                                                                        position: 'fixed',
+                                                                        top: itemDropdownPos.top + 'px',
+                                                                        left: itemDropdownPos.left + 'px',
+                                                                        width: itemDropdownPos.width + 'px',
+                                                                        background: '#ffffff',
+                                                                        border: '1.5px solid #e2e8f0',
+                                                                        borderRadius: '10px',
+                                                                        boxShadow: '0 8px 24px rgba(15,14,30,0.13)',
+                                                                        zIndex: 999999,
+                                                                        maxHeight: '260px',
+                                                                        overflowY: 'auto',
+                                                                    }}>
+                                                                        {itemsData
+                                                                            .filter(opt => !item.item ||
+                                                                                ((opt.item_code || opt.name || "").toLowerCase().includes((item.item || "").toLowerCase()) ||
+                                                                                    (opt.item_name || "").toLowerCase().includes((item.item || "").toLowerCase()))
+                                                                            )
+                                                                            .map((opt, oIdx) => (
+                                                                                <div
+                                                                                    key={opt.id || oIdx}
+                                                                                    style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid #f1f5f9', textAlign: 'left', transition: 'background 0.12s' }}
+                                                                                    onMouseDown={() => {
+                                                                                        const val = opt.item_code || opt.name || opt.id;
+                                                                                        handleItemChange(index, 'item', val);
+                                                                                        const rate = opt.selling_price || opt.standard_rate || 0;
+                                                                                        if (rate) {
+                                                                                            handleItemChange(index, 'price', rate);
+                                                                                        }
+                                                                                        setActiveItemDropdownIndex(null);
+                                                                                    }}
+                                                                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                                                                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                                >
+                                                                                    <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
+                                                                                </div>
+                                                                            ))}
+                                                                        <div
+                                                                            style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: '#099268', fontWeight: '600', textAlign: 'left', borderTop: '1px solid #e2e8f0', background: '#f0fdf8' }}
+                                                                            onMouseDown={() => {
+                                                                                saveModalState();
+                                                                                sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+                                                                                navigate("/create-item");
+                                                                                setActiveItemDropdownIndex(null);
+                                                                            }}
+                                                                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dcfce7'}
+                                                                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f0fdf8'}
+                                                                        >
+                                                                            + Create a new Item
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </td>
                                                             <td>
-                                                                <input 
-                                                                    type="text" 
-                                                                    className="pl-input" 
-                                                                    value={item.item} 
-                                                                    onChange={(e) => handleItemChange(index, 'item', e.target.value)} 
-                                                                    placeholder="Item Name" 
+                                                                <input
+                                                                    type="number"
+                                                                    className="pl-input"
+                                                                    value={item.price}
+                                                                    onChange={(e) => handleItemChange(index, 'price', e.target.value)}
+                                                                    placeholder="0.00"
                                                                     style={{ height: '32px', padding: '0 8px' }}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <input 
-                                                                    type="number" 
-                                                                    className="pl-input" 
-                                                                    value={item.price} 
-                                                                    onChange={(e) => handleItemChange(index, 'price', e.target.value)} 
-                                                                    placeholder="0.00" 
+                                                                <input
+                                                                    type="number"
+                                                                    className="pl-input"
+                                                                    value={item.proposed_percentage}
+                                                                    onChange={(e) => handleItemChange(index, 'proposed_percentage', e.target.value)}
+                                                                    placeholder="0"
                                                                     style={{ height: '32px', padding: '0 8px' }}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <input 
-                                                                    type="number" 
-                                                                    className="pl-input" 
-                                                                    value={item.proposed_percentage} 
-                                                                    onChange={(e) => handleItemChange(index, 'proposed_percentage', e.target.value)} 
-                                                                    placeholder="0" 
+                                                                <input
+                                                                    type="number"
+                                                                    className="pl-input"
+                                                                    value={item.actual_price}
+                                                                    onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)}
+                                                                    placeholder="0.00"
                                                                     style={{ height: '32px', padding: '0 8px' }}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <input 
-                                                                    type="number" 
-                                                                    className="pl-input" 
-                                                                    value={item.actual_price} 
-                                                                    onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)} 
-                                                                    placeholder="0.00" 
+                                                                <input
+                                                                    type="number"
+                                                                    className="pl-input"
+                                                                    value={item.suggested_price}
+                                                                    onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)}
+                                                                    placeholder="0.00"
                                                                     style={{ height: '32px', padding: '0 8px' }}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <input 
-                                                                    type="number" 
-                                                                    className="pl-input" 
-                                                                    value={item.suggested_price} 
-                                                                    onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)} 
-                                                                    placeholder="0.00" 
-                                                                    style={{ height: '32px', padding: '0 8px' }}
-                                                                />
-                                                            </td>
-                                                            <td>
-                                                                <input 
-                                                                    type="text" 
-                                                                    className="pl-input" 
-                                                                    value={item.margin || ""} 
-                                                                    readOnly 
-                                                                    placeholder="Margin %" 
+                                                                <input
+                                                                    type="text"
+                                                                    className="pl-input"
+                                                                    value={item.margin || ""}
+                                                                    readOnly
+                                                                    placeholder="Margin %"
                                                                     style={{ height: '32px', padding: '0 8px', backgroundColor: '#f8fafc', color: '#64748b' }}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <textarea 
-                                                                    className="pl-input" 
-                                                                    value={item.price_history || ""} 
-                                                                    readOnly 
-                                                                    placeholder="System generated history..." 
-                                                                    style={{ height: '32px', padding: '4px 8px', resize: 'vertical', backgroundColor: '#f8fafc', color: '#64748b', fontSize: '12px' }}
-                                                                />
+                                                                <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'flex-start' }}>
+                                                                    <textarea
+                                                                        className="pl-input"
+                                                                        value={item.price_history || ""}
+                                                                        readOnly
+                                                                        placeholder="System generated history..."
+                                                                        style={{ height: '32px', width: '100%', padding: '4px 8px', resize: 'none', backgroundColor: '#f8fafc', color: '#64748b', fontSize: '12px' }}
+                                                                    />
+                                                                </div>
                                                             </td>
-                                                            <td style={{ textAlign: 'right' }}>
-                                                                <button 
-                                                                    className="action-btn delete" 
-                                                                    onClick={() => handleRemoveItem(index)}
-                                                                    title="Delete Row"
+                                                            <td style={{ textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center', height: '40px' }}>
+                                                                <button
+                                                                    className="country-action-btn edit"
+                                                                    onClick={() => setRowEditingIndex(index)}
+                                                                    title="Edit Item"
+                                                                    style={{ color: '#0ea5e9', border: 'none', background: 'none', cursor: 'pointer' }}
                                                                 >
-                                                                    <Trash2 size={14} />
+                                                                    <Edit3 size={16} />
+                                                                </button>
+                                                                <button
+                                                                    className="country-action-btn remove"
+                                                                    onClick={() => handleRemoveItem(index)}
+                                                                    title="Remove Item"
+                                                                >
+                                                                    <Trash2 size={16} />
                                                                 </button>
                                                             </td>
                                                         </tr>
@@ -1651,6 +1821,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                     </div>
                 </div>
             </div>
+
             {/* Advanced Search Modal */}
             {activeAdvSearch && (
                 <AdvancedSearchModal
@@ -1707,3 +1878,6 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
         </>
     );
 }
+
+
+

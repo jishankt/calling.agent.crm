@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
 import { API_BASE_URL } from '../../config';
+import { Pencil } from 'lucide-react';
 import "./ItemTable.css"
 
 const defaultItem = {
@@ -277,7 +278,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 120 }}>Rate ({displayCurrency || ''})</th>
               <th style={{ minWidth: 120 }}>Amount ({displayCurrency || ''})</th>
-              <th style={{ width: 70, textAlign: "center" }}>⚙️</th>
+              <th style={{ width: 70, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -410,12 +411,23 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 <td>
                   <input
                     readOnly={isReadOnly}
-                    type="number"
+                    type={isReadOnly ? "text" : "number"}
+                    step="0.01"
                     className="so-ti num"
                     style={{ background: isReadOnly ? 'transparent' : '' }}
-                    value={item.qty}
+                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : item.qty}
                     onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
                     onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'qty', '') }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) {
+                          handleItemChange(index, 'qty', val.toFixed(2));
+                        }
+                      } else {
+                        handleItemChange(index, 'qty', 0);
+                      }
+                    }}
                   />
                 </td>
 
@@ -447,7 +459,9 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Action Buttons */}
                 <td>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                    <span role="button" onClick={() => openItemModal(index)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 14 }}>✏️</span>
+                    <span role="button" onClick={() => openItemModal(index)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                      <Pencil size={15} color="#475569" strokeWidth={2.5} />
+                    </span>
                     {!isReadOnly && <button type="button" className="del-btn" onClick={() => removeRow(index)}>✕</button>}
                   </div>
                 </td>
@@ -484,7 +498,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
             readOnly
             className="so-input"
             style={{ background: "#f8fafc" }}
-            value={totals.total_quantity}
+            value={Number(totals.total_quantity || 0).toFixed(2)}
           />
         </div>
         <div className="so-fg">
@@ -515,3 +529,5 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
 };
 
 export default ItemTable;
+
+

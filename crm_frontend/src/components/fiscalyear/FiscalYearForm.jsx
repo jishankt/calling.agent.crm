@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 
-/* ─────────────────────────── STYLES ─────────────────────────── */
+/* --------------------------- STYLES --------------------------- */
 const css = `
 
   .fy-page {
@@ -17,7 +17,7 @@ const css = `
     overflow: hidden;
   }
 
-  /* ── ACTION BAR ── */
+  /* -- ACTION BAR -- */
   .fy-action-bar {
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
@@ -63,7 +63,7 @@ const css = `
   }
   .btn-fy-cancel:hover { background: #f1f5f9; }
 
-  /* ── SCROLLABLE BODY ── */
+  /* -- SCROLLABLE Body -- */
   .fy-body {
     flex: 1;
     overflow-y: auto;
@@ -73,7 +73,7 @@ const css = `
     gap: 12px;
   }
 
-  /* ── SECTION CARD ── */
+  /* -- SECTION CARD -- */
   .fy-card {
     background: #fff;
     border: 1px solid #e2e8f0;
@@ -89,14 +89,14 @@ const css = `
     border-bottom: 1px solid #f1f5f9;
   }
 
-  /* ── GRID ── */
+  /* -- GRID -- */
   .fy-grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 20px;
   }
 
-  /* ── FORM GROUP ── */
+  /* -- FORM GROUP -- */
   .fy-form-group { display: flex; flex-direction: column; gap: 4px; }
   .fy-form-group label {
     font-size: 13px;
@@ -141,7 +141,7 @@ const css = `
     margin-top: 2px;
   }
 
-  /* ── CHECKBOX ROW ── */
+  /* -- CHECKBOX ROW -- */
   .fy-checkbox-row {
     display: flex;
     align-items: center;
@@ -159,7 +159,7 @@ const css = `
     accent-color: #099268;
   }
 
-  /* ── CHILD TABLE ── */
+  /* -- CHILD TABLE -- */
   .fy-table-wrap {
     border: 1px solid #e2e8f0;
     border-radius: 8px;
@@ -247,7 +247,7 @@ const css = `
   .req-star { color: #ef4444; margin-left: 2px; }
 `;
 
-/* ─────────────────────────── MAIN COMPONENT ─────────────────── */
+/* --------------------------- MAIN COMPONENT ------------------- */
 const FiscalYearForm = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -264,7 +264,7 @@ const FiscalYearForm = () => {
     const [companyList, setCompanyList] = useState([]);
     const [showCompanyModal, setShowCompanyModal] = useState(false);
 
-    /* ── Fetch companies on mount ── */
+    /* -- Fetch companies on mount -- */
     const fetchCompanies = async () => {
         try {
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
@@ -280,7 +280,7 @@ const FiscalYearForm = () => {
 
     useEffect(() => { fetchCompanies(); }, []);
 
-    /* ── Handlers ── */
+    /* -- Handlers -- */
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
@@ -298,7 +298,7 @@ const FiscalYearForm = () => {
         setFormData(prev => ({ ...prev, companies: updated }));
     };
 
-    /* ── Submit ── */
+    /* -- Submit -- */
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.year_name.trim()) { alert("Year Name is required."); return; }
@@ -327,7 +327,7 @@ const FiscalYearForm = () => {
             <style>{css}</style>
             <div className="fy-page">
 
-                {/* ── Action Bar ── */}
+                {/* -- Action Bar -- */}
                 <div className="fy-action-bar">
                     <h2>New Fiscal Year</h2>
                     <div className="bar-right">
@@ -336,10 +336,10 @@ const FiscalYearForm = () => {
                     </div>
                 </div>
 
-                {/* ── Scrollable Body ── */}
+                {/* -- Scrollable Body -- */}
                 <div className="fy-body">
 
-                    {/* Card – Fiscal Year Details */}
+                    {/* Card — Fiscal Year Details */}
                     <div className="fy-card">
                         <div className="fy-card-title">Fiscal Year Details</div>
 
@@ -393,7 +393,7 @@ const FiscalYearForm = () => {
                         </div>
                     </div>
 
-                    {/* Card – Companies */}
+                    {/* Card — Companies */}
                     <div className="fy-card">
                         <div className="fy-card-title">Companies</div>
 
@@ -419,7 +419,7 @@ const FiscalYearForm = () => {
                                             <tr>
                                                 <th style={{ width: 48, textAlign: "center" }}>No.</th>
                                                 <th>Company</th>
-                                                <th style={{ width: 36 }}></th>
+                                                <th style={{ width: 36 }}>✕</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -479,3 +479,5 @@ const FiscalYearForm = () => {
 };
 
 export default FiscalYearForm;
+
+

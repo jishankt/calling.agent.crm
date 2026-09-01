@@ -6,11 +6,13 @@ import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
 import {
   User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare,
-  Image as ImageIcon, FileText, FileSpreadsheet, X, ChevronDown,
+  Image as ImageIcon, FileText, FileSpreadsheet, X, ChevronDown, Trash2, Edit2,
   ChevronRight, Link as LinkIcon, Globe, Mail, Phone
 } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import AddressModal from "../addressList/AddressModal";
+import AddressFormFields from "../addressList/AddressFormFields";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 
@@ -19,13 +21,13 @@ const pageCss = `
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ── HIDE DEFAULT CALENDAR ICON ── */
+  /* -- HIDE DEFAULT CALENDAR ICON -- */
   input[type="date"]::-webkit-calendar-picker-indicator {
     display: none;
     -webkit-appearance: none;
   }
 
-  /* ── REMOVE NUMBER INPUT ARROWS ── */
+  /* -- REMOVE NUMBER INPUT ARROWS -- */
   input[type="number"]::-webkit-inner-spin-button,
   input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
@@ -43,10 +45,10 @@ const pageCss = `
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    height: calc(100vh - 64px); /* Header-ന്റെ ഹൈറ്റ് കുറച്ചു */
-    position: sticky; /* താഴേക്ക് പോകാതിരിക്കാൻ */
+    height: calc(100vh - 64px); /* Header-???? ?????? ??????? */
+    position: sticky; /* ???????? ????????????? */
     top: 0;
-    overflow-y: auto; /* കണ്ടന്റ് വലുതാണെങ്കിൽ ലെഫ്റ്റ് പാനലിന് മാത്രം ഉള്ളിൽ സ്ക്രോൾ ചെയ്യാൻ */
+    overflow-y: auto; /* ???????? ???????????? ???????? ??????? ?????? ?????? ??????? ??????? */
   }
   .avatar-box { padding: 40px 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-bottom: 1px solid #e2e8f0; }
   .avatar-circle { width: 140px; height: 140px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 700; color: #64748b; box-shadow: 0 4px 12px rgba(0,0,0,0.08); flex-direction: column; gap: 10px; }
@@ -68,8 +70,8 @@ const pageCss = `
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    line-height: 1.5; /* 👈 Added */
+    font-family: 'Inter', sans-serif; /* ?? Changed */
+    line-height: 1.5; /* ?? Added */
     position: relative;
   }
 
@@ -119,10 +121,10 @@ const pageCss = `
     border: none;
     padding: 12px 16px;
     font-size: 14px;
-    font-weight: 500; /* 👈 Changed to Medium */
+    font-weight: 500; /* ?? Changed to Medium */
     color: #64748b;
     cursor: pointer;
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
+    font-family: 'Inter', sans-serif; /* ?? Changed */
     text-align: left;
     border-radius: 8px;
     transition: all 0.2s ease;
@@ -160,7 +162,7 @@ const pageCss = `
   }
 
   .dashboard-column {
-    display: contents; /* കോളങ്ങളെ ഒഴിവാക്കി കണ്ടന്റ് നേരിട്ട് കാണിക്കാൻ */
+    display: contents; /* ???????? ????????? ???????? ???????? ????????? */
   }
 
   .form-section-card {
@@ -202,9 +204,9 @@ const pageCss = `
   }
 
   .section-title {
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    font-size: 18px; /* 👈 Changed to 18px */
-    font-weight: 600; /* 👈 Changed to SemiBold */
+    font-family: 'Inter', sans-serif; /* ?? Changed */
+    font-size: 18px; /* ?? Changed to 18px */
+    font-weight: 600; /* ?? Changed to SemiBold */
     color: #0f172a;
     letter-spacing: -0.3px;
   }
@@ -227,13 +229,13 @@ const pageCss = `
 
   .form-group label {
     font-family: 'Inter', sans-serif;
-    font-size: 14px; /* 👈 Changed to 14px */
-    font-weight: 500; /* 👈 Changed to Medium */
+    font-size: 14px; /* ?? Changed to 14px */
+    font-weight: 500; /* ?? Changed to Medium */
     color: #334155;
     display: flex;
     align-items: center;
     gap: 4px;
-    /* text-transform: uppercase ഉം letter-spacing ഉം ഒഴിവാക്കി */
+    /* text-transform: uppercase ?? letter-spacing ?? ????????? */
   }
 
   .required-star {
@@ -249,10 +251,10 @@ const pageCss = `
     padding: 0 16px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
-    font-size: 14px; /* 👈 14px */
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    font-weight: 400; /* 👈 Regular */
-    font-variant-numeric: tabular-nums; /* 👈 For number alignment */
+    font-size: 14px; /* ?? 14px */
+    font-family: 'Inter', sans-serif; /* ?? Changed */
+    font-weight: 400; /* ?? Regular */
+    font-variant-numeric: tabular-nums; /* ?? For number alignment */
     color: #1e293b;
     background: #ffffff;
     transition: all 0.2s ease;
@@ -303,7 +305,7 @@ const pageCss = `
 
   .btn {
     height: 44px; padding: 0 24px; border-radius: 8px; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: 'Inter', sans-serif; /* 👈 Changed */
+    cursor: pointer; font-family: 'Inter', sans-serif; /* ?? Changed */
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     border: none; display: flex; align-items: center; gap: 8px; outline: none;
   }
@@ -324,7 +326,7 @@ const pageCss = `
   }
 
 
-  /* ── RIGHT SIDEBAR ── */
+  /* -- RIGHT SIDEBAR -- */
   .right-sidebar {
     width: 320px;
     background: white;
@@ -391,7 +393,7 @@ const defaultFormState = {
   visitId: '',
   company: '',
 
-  // ── Contact Information ──
+  // -- Contact Information --
   contactPerson: '',
   jobTitle: '',
   contactEmail: '',
@@ -407,7 +409,7 @@ const defaultFormState = {
 
   whatsappCode: '',
   whatsapp: '',
-  // ─────────────────────────
+  // -------------------------
 
   opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
@@ -484,7 +486,11 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
 
 
 
+
+
+
 export default function DetailOpportunityPage() {
+
   const navigate = useNavigate();
   const { id } = useParams();
   const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
@@ -501,10 +507,8 @@ export default function DetailOpportunityPage() {
 
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
   const [addresses, setAddresses] = useState([]);
-  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-  const [addressSearchQuery, setAddressSearchQuery] = useState('');
-  const [showAddressModal, setShowAddressModal] = useState(false);
-  const [itemsFullData, setItemsFullData] = useState([]);
+    const [isAddressSectionOpen, setIsAddressSectionOpen] = useState(false);
+      const [itemsFullData, setItemsFullData] = useState([]);
   const [itemsOptions, setItemsOptions] = useState([]);
   const [activeItemRowId, setActiveItemRowId] = useState(null);
   const [itemSearchTerm, setItemSearchTerm] = useState("");
@@ -601,13 +605,11 @@ export default function DetailOpportunityPage() {
   const [isCompanyAdvSearchOpen, setIsCompanyAdvSearchOpen] = useState(false);
   const [companyAdvSearchTerm, setCompanyAdvSearchTerm] = useState("");
 
-  const [addressOptions, setAddressOptions] = useState([]);
-  const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
+    const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
   const [addressSearchTerm, setAddressSearchTerm] = useState("");
   const [isAddressAdvSearchOpen, setIsAddressAdvSearchOpen] = useState(false);
   const [addressAdvSearchTerm, setAddressAdvSearchTerm] = useState("");
-  const [addressLoading, setAddressLoading] = useState(false);
-
+  
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
 
@@ -729,25 +731,6 @@ export default function DetailOpportunityPage() {
     setItems(items.filter(item => item.id !== id));
   };
 
-  useEffect(() => {
-    const fetchAddresses = async () => {
-      setAddressLoading(true);
-      try {
-        const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/addresses`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (response.ok) {
-          const data = await response.json();
-          // Store the full objects for the new UI mapping component
-          setAddressOptions(data.data || data);
-        }
-      } catch (err) { console.error("Error fetching addresses:", err); }
-      finally { setAddressLoading(false); }
-    };
-
-    if (activeTab === "Address") fetchAddresses(); // Address ടാബ് തുറക്കുമ്പോൾ മാത്രം ഫെച്ച് ചെയ്യുക
-  }, [activeTab]);
 
   // Fetch items for dropdown
   useEffect(() => {
@@ -908,7 +891,7 @@ export default function DetailOpportunityPage() {
   }, [id]);
 
 
-  // 🟢 പുതിയ ഫങ്ഷൻ: എണ്ണം എടുക്കാൻ
+  // ?? ????? ?????: ????? ????????
   useEffect(() => {
     const fetchCounts = async () => {
       if (!id || id === 'new') return;
@@ -924,7 +907,7 @@ export default function DetailOpportunityPage() {
           setQuotationCount(linkedQuots.length);
         }
 
-        // 2. Customers എണ്ണം എടുക്കാൻ (Opportunity-യിൽ നിന്ന് Customer ആയവരുടെ എണ്ണം)
+        // 2. Customers ????? ???????? (Opportunity-??? ?????? Customer ??????? ?????)
         // Customer model does not have opportunity_id, so a customer is linked if this Opportunity is for a Customer
         const oppRes = await fetch(`${API_BASE_URL}/opportunities/${id}`, { headers });
         if (oppRes.ok) {
@@ -938,7 +921,7 @@ export default function DetailOpportunityPage() {
     };
 
     fetchCounts();
-  }, [id, activeTab]); // activeTab മാറുമ്പോഴും റിഫ്രഷ് ആവാൻ
+  }, [id, activeTab]); // activeTab ??????????? ??????? ????
 
 
 
@@ -1169,12 +1152,12 @@ export default function DetailOpportunityPage() {
           const companiesList = rawCompanies.map(c => c.name || c.company_name || c);
           setCompanyOptions(companiesList);
         } else {
-          // 500 പോലുള്ള എറർ വന്നാൽ ആപ്പ് സേഫ് ആയി നിൽക്കാൻ ഇത് സഹായിക്കും
+          // 500 ??????? ??? ?????? ????? ???? ??? ???????? ??? ??????????
           console.warn(`Companies API returned an error: ${response.status}`);
           setCompanyOptions([]);
         }
       } catch (error) {
-        // നെറ്റ്‍വർക്ക് പ്രശ്നങ്ങളോ മറ്റോ വന്നാൽ 
+        // ????????????? ??????????? ????? ?????? 
         console.error("Fetch companies failed:", error);
         setCompanyOptions([]);
       }
@@ -1298,35 +1281,7 @@ export default function DetailOpportunityPage() {
 
 
 
-  const filteredSearchOptions = addressOptions.filter(addr =>
-    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-  );
 
-  const selectExistingAddressRow = (selectedAddr) => {
-    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
-      setAddresses(prev => [...prev, {
-        address_id: selectedAddr.id,
-        address_title: selectedAddr.address_title,
-        city: selectedAddr.city,
-        country: selectedAddr.country,
-        address_type: selectedAddr.address_type || "Office",
-        is_primary_address: selectedAddr.is_primary_address || false,
-        is_shipping_address: selectedAddr.is_shipping_address || false
-      }]);
-    }
-    setAddressSearchQuery('');
-    setShowAddressDropdown(false);
-  };
-
-  const updateAddressField = (index, field, value) => {
-    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
-  };
-
-  const launchDirectAddressCreationForm = () => {
-    setShowAddressDropdown(false);
-    setShowAddressModal(true);
-  };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -1418,7 +1373,7 @@ export default function DetailOpportunityPage() {
     <>
       <style>{pageCss}</style>
       <div className="page-container">
-        {/* ── HEADER ── */}
+        {/* -- HEADER -- */}
         <div className="page-header" style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <button type="button" className="back-btn" onClick={() => navigate(-1)}>
@@ -1432,7 +1387,7 @@ export default function DetailOpportunityPage() {
             </h2>
           </div>
 
-          {/* 👇 ബട്ടണുകൾ ഒന്നിച്ച് നിർത്താൻ പുതിയ flex div 👇 */}
+          {/* ?? ???????? ????????? ???????? ????? flex div ?? */}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 
             {/* Create Button Menu */}
@@ -1522,11 +1477,11 @@ export default function DetailOpportunityPage() {
                 </>
               )}
             </div>
-            {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
+            {/* ?? Create Menu ?????????????? ?? */}
 
 
 
-            {/* 👇 പുതിയ Three Dot Menu 👇 */}
+            {/* ?? ????? Three Dot Menu ?? */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
@@ -1576,7 +1531,7 @@ export default function DetailOpportunityPage() {
                       onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                       onMouseLeave={(e) => e.target.style.background = "transparent"}
                     >
-                      <span>🖨️</span> Print
+                      <span>???</span> Print
                     </div>
 
                     {/* 3. Delete */}
@@ -1584,7 +1539,7 @@ export default function DetailOpportunityPage() {
                       onClick={() => {
                         setIsMoreMenuOpen(false);
                         if (window.confirm("Are you sure you want to delete this Opportunity?")) {
-                          // നിങ്ങളുടെ delete ലോജിക് ഇവിടെ നൽകുക
+                          // ????????? delete ?????? ????? ?????
                           console.log("Delete triggered");
                         }
                       }}
@@ -1592,7 +1547,7 @@ export default function DetailOpportunityPage() {
                       onMouseEnter={(e) => e.target.style.background = "#fef2f2"}
                       onMouseLeave={(e) => e.target.style.background = "transparent"}
                     >
-                      <span>🗑️</span> Delete
+                      <span>???</span> Delete
                     </div>
 
                   </div>
@@ -1601,7 +1556,7 @@ export default function DetailOpportunityPage() {
 
 
             </div>
-            {/* 👆 Three Dot Menu തീർന്നു 👆 */}
+            {/* ?? Three Dot Menu ??????? ?? */}
 
 
             <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }} />
@@ -1630,7 +1585,7 @@ export default function DetailOpportunityPage() {
 
         <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
 
-          {/* 👇 PASTE LEFT PANEL HERE 👇 */}
+          {/* ?? PASTE LEFT PANEL HERE ?? */}
           <div className="left-panel">
             {/* Avatar Section */}
             <div className="avatar-box">
@@ -1648,7 +1603,7 @@ export default function DetailOpportunityPage() {
             </div>
 
             <div className="sidebar-tabs">
-              {/* ആദ്യത്തെ 3 ടാബുകൾ (Details, Address, Items) */}
+              {/* ???????? 3 ?????? (Details, Address, Items) */}
               {['Details', 'Address', 'Items'].map((tab) => (
                 <button
                   key={tab}
@@ -1660,7 +1615,7 @@ export default function DetailOpportunityPage() {
                 </button>
               ))}
 
-              {/* 👇 4. Connections (Dropdown in Sidebar) 👇 */}
+              {/* ?? 4. Connections (Dropdown in Sidebar) ?? */}
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <button
                   type="button"
@@ -1675,7 +1630,7 @@ export default function DetailOpportunityPage() {
                   />
                 </button>
 
-                {/* ഡ്രോപ്പ്ഡൗൺ വിരിയുമ്പോൾ വരുന്ന ഭാഗം */}
+                {/* ??????????? ??????????? ?????? ???? */}
                 {isSidebarConnectionsOpen && (
                   <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px" }}>
 
@@ -1722,7 +1677,7 @@ export default function DetailOpportunityPage() {
                   </div>
                 )}
               </div>
-              {/* 👆 Connections Dropdown കഴിഞ്ഞു 👆 */}
+              {/* ?? Connections Dropdown ??????? ?? */}
             </div>
 
             {/* Meta Items */}
@@ -1818,8 +1773,8 @@ export default function DetailOpportunityPage() {
                               name="opportunityDate"
                               value={formData.opportunityDate}
                               onChange={handleChange}
-                              onClick={(e) => e.target.showPicker && e.target.showPicker()} /* 👈 ക്ലിക്ക് ചെയ്യുമ്പോൾ കലണ്ടർ വരാൻ */
-                              style={{ cursor: "pointer" }} /* 👈 മൗസ് ഐക്കൺ പോയിന്റർ ആകാൻ */
+                              onClick={(e) => e.target.showPicker && e.target.showPicker()} /* ?? ???????? ??????????? ?????? ???? */
+                              style={{ cursor: "pointer" }} /* ?? ???? ????? ???????? ???? */
                             />
                           </div>
 
@@ -2431,75 +2386,11 @@ export default function DetailOpportunityPage() {
                   </div>
 
 
-                  <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                    <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                    <input
-                      type="text"
-                      className="search-as-you-type-input-box"
-                      placeholder="🔍 Search address title or city locations..."
-                      value={addressSearchQuery}
-                      onFocus={() => setShowAddressDropdown(true)}
-                      onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                      onChange={(e) => setAddressSearchQuery(e.target.value)}
-                      style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                    />
-
-                    {showAddressDropdown && (
-                      <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                        {filteredSearchOptions.length > 0 ? (
-                          filteredSearchOptions.map(mAddr => (
-                            <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                              <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                              <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                        )}
-                        <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                          ✨ ➕ Create New Address Node Inline ↗
-                        </div>
-                      </div>
-                    )}
+                  <div>
+                    {/* Address Search Bar */}
+                    {/* Address Accordions */}
+                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                   </div>
-
-                  {addresses.length === 0 ? (
-                    <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                      No physical address nodes mapped to this opportunity yet. Use the search input box above to generate records layout.
-                    </div>
-                  ) : (
-                    <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                      {addresses.map((addr, idx) => (
-                        <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                          <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                            <h4
-                              className="card-index-header-title hover:text-blue-600 transition-colors"
-                              style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                              onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                            >
-                              Linked Corporate Address Card #{idx + 1}
-                            </h4>
-                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                          </div>
-                          <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                            <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                          </div>
-                          <div className="card-checkbox-toggles-row" style={{ display: "flex", gap: "16px", padding: "12px 16px", background: "#f8fafc", borderTop: "1px solid #e2e8f0", fontSize: "12px", color: "#475569" }}>
-                            <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
-                              <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                              Primary Billing
-                            </label>
-                            <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
-                              <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                              Preferred Shipping
-                            </label>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             ) : activeTab === "Items" ? (
@@ -2520,7 +2411,7 @@ export default function DetailOpportunityPage() {
                     {/* Accordion Header */}
                     <div
                       onClick={() => {
-                        // ഇതിനായി മുകളിൽ ഒരു സ്റ്റേറ്റ് വേണം: const [isConnectionsOpen, setIsConnectionsOpen] = useState(true);
+                        // ??????? ?????? ??? ?????????? ????: const [isConnectionsOpen, setIsConnectionsOpen] = useState(true);
                         setIsConnectionsOpen(!isConnectionsOpen);
                       }}
                       style={{
@@ -2659,7 +2550,7 @@ export default function DetailOpportunityPage() {
 
 
 
-          {/* 👇 ഇത് പുതിയതായി ചേർക്കുന്ന RIGHT SIDEBAR 👇 */}
+          {/* ?? ??? ????????? ?????????? RIGHT SIDEBAR ?? */}
 
 
           <div className="right-sidebar">
@@ -2899,7 +2790,7 @@ export default function DetailOpportunityPage() {
           </div>
 
 
-          {/* 👆 RIGHT SIDEBAR ഇവിടെ തീർന്നു 👆 */}
+          {/* ?? RIGHT SIDEBAR ????? ??????? ?? */}
 
 
 
@@ -2916,7 +2807,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600 }}>Advanced Search: Lead Source</h3>
-              <button onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={advSearchTerm} onChange={(e) => setAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -2950,7 +2841,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Opportunity Type</h3>
-              <button onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={oppTypeAdvSearchTerm} onChange={(e) => setOppTypeAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -2986,7 +2877,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Sales Stage</h3>
-              <button onClick={() => setIsStageAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsStageAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={stageAdvSearchTerm} onChange={(e) => setStageAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3022,7 +2913,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Opportunity Owner</h3>
-              <button onClick={() => setIsOwnerAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsOwnerAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={ownerAdvSearchTerm} onChange={(e) => setOwnerAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3060,7 +2951,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Industry</h3>
-              <button onClick={() => setIsIndustryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsIndustryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={industryAdvSearchTerm} onChange={(e) => setIndustryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3096,7 +2987,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Market Segment</h3>
-              <button onClick={() => setIsMarketSegmentAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsMarketSegmentAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={marketSegmentAdvSearchTerm} onChange={(e) => setMarketSegmentAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3128,7 +3019,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: State/Province</h3>
-              <button onClick={() => setIsStateAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsStateAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={stateAdvSearchTerm} onChange={(e) => setStateAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3161,7 +3052,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Country</h3>
-              <button onClick={() => setIsCountryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsCountryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={countryAdvSearchTerm} onChange={(e) => setCountryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3196,7 +3087,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Territory</h3>
-              <button onClick={() => setIsTerritoryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsTerritoryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={territoryAdvSearchTerm} onChange={(e) => setTerritoryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3229,7 +3120,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Currency</h3>
-              <button onClick={() => setIsCurrencyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsCurrencyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={currencyAdvSearchTerm} onChange={(e) => setCurrencyAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3262,7 +3153,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Company</h3>
-              <button onClick={() => setIsCompanyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsCompanyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={companyAdvSearchTerm} onChange={(e) => setCompanyAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3295,7 +3186,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3>Advanced Search: Item</h3>
-              <button onClick={() => setIsItemAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsItemAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>—</button>
             </div>
             <div style={{ marginBottom: "16px" }}>
               <input type="text" placeholder="Type to filter..." value={itemAdvSearchTerm} onChange={(e) => setItemAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
@@ -3329,7 +3220,7 @@ export default function DetailOpportunityPage() {
           <div className="form-section-card" style={{ width: "550px", background: "#ffffff", padding: "24px" }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
               <h3>Advanced Search: Address</h3>
-              <button onClick={() => setIsAddressAdvSearchOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
+              <button onClick={() => setIsAddressAdvSearchOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>—</button>
             </div>
             <input type="text" placeholder="Type to filter..." value={addressAdvSearchTerm} onChange={(e) => setAddressAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
             <div style={{ maxHeight: "280px", overflowY: "auto", marginTop: "16px" }}>
@@ -3350,7 +3241,7 @@ export default function DetailOpportunityPage() {
           onSubmit={async (todoData) => {
             try {
               const token = localStorage.getItem('access_token');
-              // നിങ്ങളുടെ Opportunity ToDo API ഇവിടെ കൊടുക്കുക 
+              // ????????? Opportunity ToDo API ????? ????????? 
               const response = await fetch(`${API_BASE_URL}/opportunities/${id}/todos`, {
                 method: 'POST',
                 headers: {
@@ -3363,12 +3254,12 @@ export default function DetailOpportunityPage() {
                   due_date: todoData.completeBy,
                   priority: todoData.priority,
                   comment: todoData.comment,
-                  opportunity_id: id // 👈 Lead ID ക്ക് പകരം Opportunity ID
+                  opportunity_id: id // ?? Lead ID ???? ???? Opportunity ID
                 })
               });
 
               if (response.ok) {
-                // ആവശ്യമെങ്കിൽ ടാസ്ക് ലിസ്റ്റ് റിഫ്രഷ് ചെയ്യാനുള്ള കോഡ് കൊടുക്കാം
+                // ???????????? ?????? ???????? ??????? ??????????? ???? ?????????
                 setShowAddToDoModal(false);
               } else {
                 const error = await response.json();
@@ -3379,7 +3270,7 @@ export default function DetailOpportunityPage() {
               alert("Network error. Please try again.");
             }
           }}
-          leadId={id} // നിങ്ങളുടെ മോഡൽ കോഡിൽ leadId എന്നാണെങ്കിൽ അത് തന്നെ ഉപയോഗിക്കാം
+          leadId={id} // ????????? ???? ????? leadId ???????????? ??? ????? ???????????
         />
       )}
 
@@ -3391,34 +3282,6 @@ export default function DetailOpportunityPage() {
           entityId={id}
           leadSeries={formData?.series || "Opportunity"}
         />
-      )}
-
-
-      {showAddressModal && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>
-          <AddressModal
-            isOpen={showAddressModal}
-            onClose={() => setShowAddressModal(false)}
-            onSubmit={(newAddress) => {
-              if (newAddress) {
-                setAddressOptions(prev => [...prev, newAddress]);
-                selectExistingAddressRow(newAddress);
-              }
-              const fetchAddresses = async () => {
-                try {
-                  const token = localStorage.getItem('access_token');
-                  const response = await fetch(`${API_BASE_URL}/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
-                  if (response.ok) {
-                    const data = await response.json();
-                    setAddressOptions(data.data || data);
-                  }
-                } catch (e) { }
-              };
-              fetchAddresses();
-              setShowAddressModal(false);
-            }}
-          />
-        </div>
       )}
 
       <CustomizeFormModal
@@ -3442,3 +3305,7 @@ export default function DetailOpportunityPage() {
     </>
   );
 }
+
+
+
+

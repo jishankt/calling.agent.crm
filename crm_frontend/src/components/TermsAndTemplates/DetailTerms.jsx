@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+﻿import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -137,7 +137,7 @@ const DetailTerms = () => {
       <div className="dt-shell">
         <div className="dt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>Loading term details...</div>
           </div>
         </div>
@@ -150,7 +150,7 @@ const DetailTerms = () => {
       <div className="dt-shell">
         <div className="dt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📄</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>Term not found</div>
             <button 
               className="dt-btn dt-btn-primary" 
@@ -268,7 +268,7 @@ const DetailTerms = () => {
             <span className="dt-topbar-title">
               {isEditing ? "Edit Terms & Conditions" : "Terms & Conditions Details"}
               <span className="dt-topbar-sub">
-                {isEditing ? "· Update fields" : `· #${term.id}`}
+                {isEditing ? "— Update fields" : `— #${term.id}`}
               </span>
             </span>
           </div>
@@ -276,7 +276,7 @@ const DetailTerms = () => {
           <div className="dt-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dt-status-badge view">👁️ View Mode</span>
+                <span className="dt-status-badge view">??? View Mode</span>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-warning" 
@@ -298,7 +298,7 @@ const DetailTerms = () => {
               </>
             ) : (
               <>
-                <span className="dt-status-badge edit">✏️ Editing</span>
+                <span className="dt-status-badge edit">?? Editing</span>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-secondary" 
@@ -338,12 +338,12 @@ const DetailTerms = () => {
                 </button>
               </>
             )}
-            <button type="button" className="dt-btn-icon">⋮</button>
+            <button type="button" className="dt-btn-icon">✕</button>
             <button type="button" className="dt-btn-icon" onClick={() => navigate("/terms")}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="dt-body">
 
           {/* SIDEBAR */}
@@ -370,7 +370,7 @@ const DetailTerms = () => {
                 <div className="dt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="dt-meta-item-left">{item.label}</div>
                   <button className="dt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -459,7 +459,7 @@ const DetailTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
+                        { cmd: "insertUnorderedList", icon: "=", title: "Bullet List" },
                         { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
                       ].map(({ cmd, icon, title }) => (
                         <button
@@ -476,8 +476,8 @@ const DetailTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "outdent", icon: "←", title: "Outdent" },
-                        { cmd: "indent", icon: "→", title: "Indent" },
+                        { cmd: "outdent", icon: "?", title: "Outdent" },
+                        { cmd: "indent", icon: "?", title: "Indent" },
                       ].map(({ cmd, icon, title }) => (
                         <button
                           key={cmd}
@@ -493,9 +493,9 @@ const DetailTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                        { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                        { cmd: "justifyRight", icon: "➡", title: "Align Right" },
+                        { cmd: "justifyLeft", icon: "?", title: "Align Left" },
+                        { cmd: "justifyCenter", icon: "?", title: "Center" },
+                        { cmd: "justifyRight", icon: "?", title: "Align Right" },
                       ].map(({ cmd, icon, title }) => (
                         <button
                           key={cmd}
@@ -542,14 +542,14 @@ const DetailTerms = () => {
                   className="dt-btn dt-btn-secondary" 
                   onClick={() => navigate("/terms")}
                 >
-                  ← Back to List
+                  ? Back to List
                 </button>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ✏️ Edit Term
+                  ?? Edit Term
                 </button>
               </>
             ) : (
@@ -602,3 +602,6 @@ const DetailTerms = () => {
 };
 
 export default DetailTerms;
+
+
+

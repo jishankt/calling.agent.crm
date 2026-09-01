@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
@@ -398,7 +398,7 @@ const CalendarPage = () => {
           console.error("CRITICAL: Date parsing failed in CalendarPage. ISO conversion aborted.");
         }
 
-        const requestBody = {
+        const requestbody = {
           summary: newEventData.title,
           description: `CRM ${newEventData.category}: ${newEventData.description || ''}\nLead ID: ${newEventData.leadId}`,
           start_time: !isInvalid ? parsed.toISOString() : newEventData.date,
@@ -406,7 +406,7 @@ const CalendarPage = () => {
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
         };
 
-        console.log("7. Calling Google Calendar API. Request Body:", requestBody);
+        console.log("7. Calling Google Calendar API. Request body:", requestbody);
 
         const gcalRes = await fetch(`${API_BASE_URL}/gcal/events`, {
           method: 'POST',
@@ -414,12 +414,12 @@ const CalendarPage = () => {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify(requestBody)
+          body: JSON.stringify(requestbody)
         });
 
         console.log("8. Response Status:", gcalRes.status);
         const gcalData = await gcalRes.json();
-        console.log("8. Response Body:", gcalData);
+        console.log("8. Response body:", gcalData);
       } catch (e) {
         console.error("=== GCAL SYNC ERROR & STACK TRACE (CalendarPage) ===");
         console.error("Error Message:", e.message);
@@ -751,3 +751,6 @@ const CalendarPage = () => {
 };
 
 export default CalendarPage;
+
+
+

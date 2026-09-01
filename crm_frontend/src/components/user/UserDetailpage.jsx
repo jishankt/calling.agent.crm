@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
@@ -50,7 +50,7 @@ const COUNTRIES = [
 const css = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body {
+  Body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: #f5f7fa;
     color: #1e293b;
@@ -846,7 +846,7 @@ export default function UserDetailPage({ currentModule }) {
                 tags: u.tags || "",
             });
 
-            // Set canEdit dynamically based on actual loaded user email
+            // Set canEdit Dynamically based on actual loaded user email
             const tokenStr = localStorage.getItem("token");
             if (tokenStr) {
                 const decoded = JSON.parse(atob(tokenStr.split(".")[1]));
@@ -890,7 +890,7 @@ export default function UserDetailPage({ currentModule }) {
     }, []);
 
     const toggleRole = (roleValue) => {
-        if (!canEditRoles) return; // ← was canEdit
+        if (!canEditRoles) return; // ? was canEdit
         setSelectedRoles(prev =>
             prev.includes(roleValue)
                 ? prev.filter(r => r !== roleValue)
@@ -1125,7 +1125,7 @@ export default function UserDetailPage({ currentModule }) {
                 <div className="top-bar">
                     <div className="breadcrumb">
                         <span onClick={() => navigate('/users')} style={{ cursor: 'pointer', color: '#2490ef' }}>User</span>
-                        <span className="breadcrumb-sep">›</span>
+                        <span className="breadcrumb-sep">—</span>
                         <span className="breadcrumb-current">{formData.email}</span>
                     </div>
                     <div className="top-bar-actions">
@@ -1133,8 +1133,8 @@ export default function UserDetailPage({ currentModule }) {
                             <BackIcon /> Back
                         </button>
                         <div className="nav-arrows">
-                            <button className="arrow-btn">‹</button>
-                            <button className="arrow-btn">›</button>
+                            <button className="arrow-btn">—</button>
+                            <button className="arrow-btn">—</button>
                         </div>
                         <button className="action-btn"><PrinterIcon /></button>
                         <button className="action-btn"><MoreIcon /></button>
@@ -1146,7 +1146,7 @@ export default function UserDetailPage({ currentModule }) {
                     </div>
                 </div>
 
-                {/* Page body */}
+                {/* Page Body */}
                 <div className="page-body">
                     {/* Left panel */}
                     <div className="left-panel">
@@ -1176,13 +1176,13 @@ export default function UserDetailPage({ currentModule }) {
 
                         <div className="activity-panel">
                             <div className="stats-row">
-                                <span>❤ 0</span>
-                                <span>💬 0</span>
+                                <span>? 0</span>
+                                <span>?? 0</span>
                                 <span style={{ marginLeft: 'auto', cursor: 'pointer', color: '#2490ef', fontSize: '12px' }}>FOLLOW</span>
                             </div>
                             {user?.created_at && (
                                 <p style={{ marginTop: '10px', fontSize: '13px', color: '#94a3b8' }}>
-                                    You created this · {timeAgo(user.created_at)}
+                                    You created this — {timeAgo(user.created_at)}
                                 </p>
                             )}
                         </div>
@@ -1196,7 +1196,7 @@ export default function UserDetailPage({ currentModule }) {
 
                         {userId === "0" && !canEdit && (
                             <div className="warning-banner">
-                                <strong>⚠ System Admin</strong> - This user cannot be edited.
+                                <strong>? System Admin</strong> - This user cannot be edited.
                             </div>
                         )}
 
@@ -1492,7 +1492,7 @@ export default function UserDetailPage({ currentModule }) {
 
                                         {!canEditRoles && (
                                             <div className="warning-banner" style={{ marginBottom: '16px' }}>
-                                                <strong>👁 View Only</strong> — Only admins can modify role assignments.
+                                                <strong>?? View Only</strong> — Only admins can modify role assignments.
                                             </div>
                                         )}
 
@@ -1528,7 +1528,7 @@ export default function UserDetailPage({ currentModule }) {
                                                             type="checkbox"
                                                             checked={selectedRoles.includes(role.value)}
                                                             onChange={() => toggleRole(role.value)}
-                                                            disabled={!canEditRoles}   // ← canEditRoles not canEdit
+                                                            disabled={!canEditRoles}   // ? canEditRoles not canEdit
                                                             style={{ width: '18px', height: '18px', accentColor: '#2490ef' }}
                                                         />
                                                         <div>
@@ -1567,7 +1567,7 @@ export default function UserDetailPage({ currentModule }) {
                                                             flexShrink: 0,
                                                         }}
                                                     >
-                                                        View Permissions →
+                                                        View Permissions ?
                                                     </button>
                                                 </div>
                                             ))}
@@ -1578,7 +1578,7 @@ export default function UserDetailPage({ currentModule }) {
                                         <RolePermissionModal
                                             roleName={selectedPermissionRole}
                                             onClose={() => setSelectedPermissionRole(null)}
-                                            readOnly={!canEditRoles}   // ← canEditRoles not canEdit
+                                            readOnly={!canEditRoles}   // ? canEditRoles not canEdit
                                         />
                                     )}
                                 </div>
@@ -1667,7 +1667,7 @@ export default function UserDetailPage({ currentModule }) {
                                                                 marginBottom: '24px',
                                                                 fontSize: '14px'
                                                             }}>
-                                                                ✓ {passwordSuccess}
+                                                                ? {passwordSuccess}
                                                             </div>
                                                         )}
 
@@ -1907,13 +1907,13 @@ export default function UserDetailPage({ currentModule }) {
                                 {user?.created_at && (
                                     <div className="activity-item">
                                         <div className="activity-dot" />
-                                        <span>You created this · {timeAgo(user.created_at)}</span>
+                                        <span>You created this — {timeAgo(user.created_at)}</span>
                                     </div>
                                 )}
                                 {user?.updated_at && user.updated_at !== user.created_at && (
                                     <div className="activity-item">
                                         <div className="activity-dot" />
-                                        <span>You last edited this · {timeAgo(user.updated_at)}</span>
+                                        <span>You last edited this — {timeAgo(user.updated_at)}</span>
                                     </div>
                                 )}
                             </div>
@@ -2040,3 +2040,5 @@ export default function UserDetailPage({ currentModule }) {
         </>
     );
 }
+
+

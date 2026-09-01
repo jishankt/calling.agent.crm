@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -380,7 +380,7 @@ export default function DetailsJournalEntry() {
             </div>
             <span className="so-topbar-title">
               Journal Entry Details
-              <span className="so-topbar-sub">· {formData.series || `ACC-JV-${id}`}</span>
+              <span className="so-topbar-sub">— {formData.series || `ACC-JV-${id}`}</span>
             </span>
           </div>
 
@@ -644,3 +644,5 @@ export default function DetailsJournalEntry() {
     </>
   );
 }
+
+

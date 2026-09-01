@@ -1,11 +1,11 @@
-import React from 'react';
+﻿import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ComponentRegistry, FallbackComponent } from './ComponentRegistry';
 import GenericList from '../components/Dynamic/GenericList';
 import GenericForm from '../components/Dynamic/GenericForm';
 
 /**
- * DynamicRouterComponent intercepts dynamic routes like /app/crm/lead
+ * DynamicRouterComponent intercepts Dynamic routes like /app/crm/lead
  * It looks up the requested DocType in ComponentRegistry and renders the mapped component.
  */
 const DynamicRouterComponent = () => {
@@ -34,7 +34,7 @@ const DynamicRouterComponent = () => {
         return <ComponentToRender moduleName={moduleName} docType={matchedListKey} docId={id} />;
     }
 
-    // --- FULLY DYNAMIC FALLBACK ---
+    // --- FULLY Dynamic FALLBACK ---
     // If no component is registered, automatically draw the Dynamic UI!
     if (!id) {
         return <GenericList moduleName={moduleName} doctype={normalizedDocType} />;
@@ -51,3 +51,5 @@ const DynamicRouterComponent = () => {
 };
 
 export default DynamicRouterComponent;
+
+

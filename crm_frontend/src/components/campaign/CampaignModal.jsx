@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -189,7 +189,7 @@ const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
         .campaign-body {
           flex: 1;
           overflow-y: auto;
@@ -510,13 +510,13 @@ const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
               </div>
               <h2 className="campaign-title">
                 Create New Campaign
-                <span className="campaign-subtitle">· Define outreach stages and schedule</span>
+                <span className="campaign-subtitle">— Define outreach stages and schedule</span>
               </h2>
             </div>
-            <button className="campaign-close" onClick={onClose}>×</button>
+            <button className="campaign-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="campaign-body">
             {/* Card 1: Basic Information */}
             <div className="campaign-card">
@@ -552,7 +552,7 @@ const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
                         <th style={{ width: '50px' }}>No.</th>
                         <th>Email Template</th>
                         <th style={{ width: '160px' }}>Wait (Days)</th>
-                        <th style={{ width: '50px' }}></th>
+                        <th style={{ width: '50px' }}>✕</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -658,3 +658,7 @@ const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
 };
 
 export default CampaignModal;
+
+
+
+

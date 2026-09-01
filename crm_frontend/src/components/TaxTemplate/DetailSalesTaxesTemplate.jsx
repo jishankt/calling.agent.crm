@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
-
+import RecordSidebar from '../common/RecordSidebar';
 const DetailSalesTaxesTemplate = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -15,6 +15,7 @@ const DetailSalesTaxesTemplate = () => {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('Details');
   const [collapsed, setCollapsed] = useState({ main: false });
+  const [assignedTo, setAssignedTo] = useState("");
   
   // Editable fields
   const [form, setForm] = useState({
@@ -98,9 +99,16 @@ const DetailSalesTaxesTemplate = () => {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
+      const cleanedTaxes = taxes.map(({ id, ...rest }) => ({
+        ...rest,
+        tax_rate: parseFloat(rest.tax_rate) || 0,
+        amount: parseFloat(rest.amount) || 0,
+        total: parseFloat(rest.total) || 0
+      }));
+
       const payload = {
         ...form,
-        taxes: taxes
+        taxes: cleanedTaxes
       };
       const response = await axios.put(`${API_BASE_URL}/sales-taxes-templates/${id}`, payload, {
         headers: { Authorization: `Bearer ${token}` }
@@ -156,7 +164,7 @@ const DetailSalesTaxesTemplate = () => {
       --radius-lg: 16px;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); }
+    Body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); }
     .lead-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     .topbar { height: 72px; background: #fff; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; flex-shrink: 0; }
     .topbar-left { display: flex; align-items: center; gap: 16px; }
@@ -226,7 +234,7 @@ const DetailSalesTaxesTemplate = () => {
         <style>{styles}</style>
         <div className="lead-page">
           <div className="error-container" style={{ padding: 40, textAlign: 'center' }}>
-            <p style={{ color: '#c5221f' }}>⚠️ {error}</p>
+            <p style={{ color: '#c5221f' }}>?? {error}</p>
             <button className="retry-btn" onClick={fetchTemplate} style={{ marginTop: 16, padding: '8px 16px', background: '#099268', color: 'white', border: 'none', borderRadius: 8 }}>Retry</button>
           </div>
         </div>
@@ -258,7 +266,7 @@ const DetailSalesTaxesTemplate = () => {
           </div>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div className="body-wrap">
           {/* Left Panel */}
           <div className="left-panel">
@@ -269,25 +277,20 @@ const DetailSalesTaxesTemplate = () => {
                 <div style={{ fontSize: 12, color: '#64748b' }}>Template</div>
               </div>
             </div>
-            <div className="meta-items">
-              <div className="meta-row"><div className="meta-row-left"><span>📄</span> Assigned To</div><button className="meta-add">+</button></div>
-              <div className="meta-row"><div className="meta-row-left"><span>📎</span> Attachments</div><button className="meta-add">+</button></div>
-              <div className="meta-row"><div className="meta-row-left"><span>🏷️</span> Tags</div><button className="meta-add">+</button></div>
-              <div className="meta-row"><div className="meta-row-left"><span>🔗</span> Share</div><button className="meta-add">+</button></div>
-              <div className="meta-divider" />
-              <div className="meta-footer">
-                <button className="follow-btn">+ FOLLOW</button>
-                <div style={{ marginTop: 16, fontSize: 12 }}>
-                  <div style={{ color: '#64748b' }}>Created by</div>
-                  <div style={{ fontWeight: 500 }}>{template?.created_by?.email || 'admin@company.com'}</div>
-                  <div style={{ marginTop: 8, color: '#64748b' }}>Last Modified</div>
-                  <div style={{ fontWeight: 500 }}>{timeAgo(template?.updated_at)}</div>
-                </div>
-              </div>
-            </div>
+            <RecordSidebar
+              doctype="sales-taxes-templates"
+              docId={id || "new"}
+              assignedTo={assignedTo}
+              onAssignedTo={setAssignedTo}
+              ownerOptions={[]}
+              created_by={localStorage.getItem('user_email') || 'Unknown User'}
+              updated_at={template?.updated_at}
+              onFollowToggle={() => {}}
+              isFollowing={false}
+            />
           </div>
 
-          {/* Right Area */}
+          {/* Right area */}
           <div className="right-area">
             <div className="tabs-bar">
               {['Details', 'Connections', 'Comments', 'Activity'].map(tab => (
@@ -303,7 +306,7 @@ const DetailSalesTaxesTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
                     <span className="section-title">Template Information</span>
-                    <span>{collapsed.main ? '▼' : '▲'}</span>
+                    <span>{collapsed.main ? '?' : '?'}</span>
                   </div>
                   {!collapsed.main && (
                     <div className="section-body">
@@ -334,14 +337,14 @@ const DetailSalesTaxesTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('taxes')}>
                     <span className="section-title">Sales Taxes and Charges</span>
-                    <span>{collapsed.taxes ? '▼' : '▲'}</span>
+                    <span>{collapsed.taxes ? '?' : '?'}</span>
                   </div>
                   {!collapsed.taxes && (
                     <div className="section-body">
                       <div className="table-container">
                         <table className="tax-table">
                           <thead>
-                            <tr><th>#</th><th>Type *</th><th>Account Head *</th><th className="text-end">Tax Rate (%)</th><th className="text-end">Amount</th><th className="text-end">Total</th><th></th></tr>
+                            <tr><th>#</th><th>Type *</th><th>Account Head *</th><th className="text-end">Tax Rate (%)</th><th className="text-end">Amount</th><th className="text-end">Total</th><th>✕</th></tr>
                           </thead>
                           <tbody>
                             {taxes.map((tax, idx) => (
@@ -408,12 +411,12 @@ const DetailSalesTaxesTemplate = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>A</div>
-                        <div><strong>admin@company.com</strong> created this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.created_at)}</span></div>
+                        <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> created this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.created_at)}</span></div>
                       </div>
                       {template?.updated_at && template?.updated_at !== template?.created_at && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>U</div>
-                          <div><strong>admin@company.com</strong> updated this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span></div>
+                          <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> updated this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span></div>
                         </div>
                       )}
                     </div>
@@ -429,3 +432,6 @@ const DetailSalesTaxesTemplate = () => {
 };
 
 export default DetailSalesTaxesTemplate;
+
+
+

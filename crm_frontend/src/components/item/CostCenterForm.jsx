@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import {
     Tag,
     AlertCircle,
@@ -486,7 +486,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                                 onClick={() => !loading && setIsParentDropdownOpen(!isParentDropdownOpen)}
                             >
                                 <span>{selectedParent ? selectedParent.cost_center_name : "Select parent cost center..."}</span>
-                                <span style={{ fontSize: "10px", color: "#64748b" }}>▼</span>
+                                <span style={{ fontSize: "10px", color: "#64748b" }}>✕</span>
                             </div>
                             {isParentDropdownOpen && (
                                 <div className="cc-select-dropdown">
@@ -533,7 +533,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                                 onClick={() => !loading && setIsCompanyDropdownOpen(!isCompanyDropdownOpen)}
                             >
                                 <span>{selectedCompany ? selectedCompany.company_name : "Select company..."}</span>
-                                <span style={{ fontSize: "10px", color: "#64748b" }}>▼</span>
+                                <span style={{ fontSize: "10px", color: "#64748b" }}>✕</span>
                             </div>
                             {isCompanyDropdownOpen && (
                                 <div className="cc-select-dropdown">
@@ -580,3 +580,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
         </div>
     );
 }
+
+
+
+

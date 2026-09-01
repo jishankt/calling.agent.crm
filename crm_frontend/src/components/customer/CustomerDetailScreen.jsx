@@ -22,6 +22,7 @@ import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CampaignModal from "../campaign/CampaignModal";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import AddressModal from "../addressList/AddressModal";
 import CreateContact from "../contact/CreateContact";
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
@@ -920,7 +921,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
           <button onClick={onClose} style={{
             background: "none", border: "none",
             fontSize: 24, cursor: "pointer", color: "#64748b"
-          }}>×</button>
+          }}>—</button>
         </div>
         <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
           <div style={{ marginBottom: 16 }}>
@@ -1521,7 +1522,12 @@ export default function CustomerDetailScreen() {
         primary_contact_id: form.primary_contact_id || null,
         primary_contact_name: form.primary_contact_name || null,
         primary_contact_number: form.primary_contact_number || null,
-        addresses: form.addresses || [],
+        addresses: (form.addresses || []).map(a => ({
+          ...a,
+          street: a.street || a.address_line1 || "",
+          area: a.area || a.address_line2 || "",
+          building_name: a.building_name || ""
+        })),
         contacts: form.contacts || [],
         bank_accounts: form.bank_accounts || [],
         documents: form.documents || []
@@ -1903,7 +1909,7 @@ export default function CustomerDetailScreen() {
         </div>
       </div>
 
-      {/* Body */}
+      {/* body */}
       <div className="body-wrap">
         {/* Left Panel */}
         <div className="left-panel">
@@ -1933,7 +1939,7 @@ export default function CustomerDetailScreen() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><MessageSquare size={16} /><span>0</span></div>
               </div>
               <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '16px', lineHeight: '1.5' }}>
-                <div>You last edited this · {timeAgo(customer?.updated_at)}</div>
+                <div>You last edited this — {timeAgo(customer?.updated_at)}</div>
                 <div>Created {timeAgo(customer?.created_at)}</div>
               </div>
               <button className="follow-btn">FOLLOW</button>
@@ -1941,7 +1947,7 @@ export default function CustomerDetailScreen() {
           </div>
         </div>
 
-        {/* Right Area */}
+        {/* Right area */}
         <div className="right-area">
           <div className="tabs-bar">
             {SECTIONS.map(s => (
@@ -2113,79 +2119,20 @@ export default function CustomerDetailScreen() {
             {activeTab === "Addresses" && (
               <div className="info-card">
                 <div className="card-header" style={{ justifyContent: 'space-between' }}>
-                  <div className="card-header-left"><MapPin size={20} color="#099268" /><h3>Addresses</h3></div>
+                  <div className="card-header-left"><MapPin size={20} color="#099268" /><h3>Dynamic Mapped Office Locations</h3></div>
 
                 </div>
                 <div className="card-body">
-                  {/* SearchableSelect to link existing addresses */}
-                  <SearchableSelect
-                    options={linkedAddressesData.map(a =>
-                      `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
-                    )}
-                    value=""
-                    // When selecting an address from SearchableSelect
-                    onChange={(val) => {
-                      const address = linkedAddressesData.find(a =>
-                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
-                      );
-                      if (address) {
-                        // Create an embedded address object (not just store ID)
-                        const newAddress = {
-                          address_type: address.address_type || 'Office',
-                          address_title: address.address_title || '',
-                          building_name: address.building_name || '',
-                          street: address.street || '',
-                          area: address.area || '',
-                          city: address.city || '',
-                          state: address.state || '',
-                          country: address.country || 'India',
-                          postal_code: address.postal_code || '',
-                          is_primary_address: form.addresses?.length === 0,
-                          is_billing_address: address.address_type === 'Billing',
-                          is_shipping_address: address.address_type === 'Shipping'
-                        };
-
-                        setForm(prev => ({
-                          ...prev,
-                          addresses: [...(prev.addresses || []), newAddress]
-                        }));
-                        setIsDirty(true);
-                      }
-                    }}
-                    placeholder="Select existing address..."
-                    entityName="Address"
-                    onCreateNew={() => openAddressModal()}
-                    onAdvancedSearch={() => openAdvSearch("address")}
-                    canNavigate={true}
-                    onNavigateToDetail={handleNavigateToAddress}
-                    loading={loadingAddresses}
-                    label="Link Existing Address"
+                  <GlobalAddressSection 
+                    addresses={form.addresses || []} 
+                    setAddresses={(updater) => {
+                      setForm(prev => ({
+                        ...prev,
+                        addresses: typeof updater === 'function' ? updater(prev.addresses || []) : updater
+                      }));
+                      setIsDirty(true);
+                    }} 
                   />
-
-                  {/* List of linked addresses */}
-                  <div style={{ marginTop: 24 }}>
-                    <div className="info-label">Linked Addresses</div>
-                    {!form.addresses || form.addresses.length === 0 ? (
-                      <div className="empty-state">No addresses linked yet.</div>
-                    ) : (
-                      form.addresses.map((addr, idx) => (
-                        <div key={idx} className="address-card">
-                          <div className="card-header-mini">
-                            <span className="badge">{addr.address_type || 'Address'}{addr.is_primary_address && ' (Primary)'}</span>
-                            <div className="action-buttons">
-                              <button onClick={() => openAddressModal(addr, idx)}><Edit3 size={14} /></button>
-                              <button onClick={() => handleDeleteAddress(idx)}><Trash2 size={14} /></button>
-                            </div>
-                          </div>
-                          <div className="info-grid">
-                            {addr.address_line1 && <div><span className="info-label">Address Line 1</span><div>{addr.address_line1}</div></div>}
-                            {addr.city && <div><span className="info-label">City</span><div>{addr.city}</div></div>}
-                            {addr.country && <div><span className="info-label">Country</span><div>{addr.country}</div></div>}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
                 </div>
               </div>
             )}
@@ -2388,7 +2335,7 @@ export default function CustomerDetailScreen() {
                                 </td>
                                 <td>
                                   <div className="child-table-actions">
-                                    <button className="child-btn" style={{ color: '#099268' }} onClick={() => handleUpdateDocument(idx)}>✓</button>
+                                    <button className="child-btn" style={{ color: '#099268' }} onClick={() => handleUpdateDocument(idx)}>✕</button>
                                     <button className="child-btn child-btn-delete" onClick={() => { setEditingDocIndex(null); setEditingDoc(null); }}>✕</button>
                                   </div>
                                 </td>
@@ -2494,7 +2441,7 @@ export default function CustomerDetailScreen() {
                                   <td>
                                     <div className="child-table-actions">
                                       <button className="child-btn" style={{ color: '#099268' }}
-                                        onClick={() => handleUpdateBank(idx)}>✓</button>
+                                        onClick={() => handleUpdateBank(idx)}>✕</button>
                                       <button className="child-btn child-btn-delete"
                                         onClick={() => { setEditingBankIndex(null); setEditingBank(null); }}>✕</button>
                                     </div>
@@ -2506,7 +2453,7 @@ export default function CustomerDetailScreen() {
                                   <td>{bank.account_name}</td>
                                   <td>{bank.account_number}</td>
                                   <td>{bank.iban || '—'}</td>
-                                  <td>{bank.is_primary_account ? '✓' : ''}</td>
+                                  <td>{bank.is_primary_account ? '?' : ''}</td>
                                   <td>
                                     <div className="child-table-actions">
                                       <button className="child-btn" title="Edit"
@@ -2750,3 +2697,5 @@ export default function CustomerDetailScreen() {
     </div>
   );
 }
+
+

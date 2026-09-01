@@ -14,6 +14,8 @@ import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
+import GlobalAddressSection from '../common/GlobalAddressSection';
+import SearchableSelect from '../common/SearchableSelect';
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
@@ -589,142 +591,7 @@ const modalCss = `
   }
 `;
 
-// SearchableSelect component (same as before)
-function SearchableSelect({
-  options = [], value, onChange, placeholder, entityName, onCreateNew,
-  onAdvancedSearch, onNavigateToDetail, canNavigate = false,
-  loading = false, label = "", required = false
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef(null);
-  const inputRef = useRef(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
-        setIsOpen(false);
-        setSearchTerm("");
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filteredOptions = (options || []).filter(opt =>
-    opt?.toString().toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
-
-  const handleCreateNew = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsOpen(false);
-    setSearchTerm("");
-    if (onCreateNew) {
-      onCreateNew();
-    }
-  };
-
-  const handleAdvancedSearch = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsOpen(false);
-    setSearchTerm("");
-    if (onAdvancedSearch) {
-      onAdvancedSearch();
-    }
-  };
-
-  const handleSelectOption = (opt) => {
-    onChange(opt);
-    setIsOpen(false);
-    setSearchTerm("");
-  };
-
-  return (
-    <div className="customer-group">
-      {label && <label className={`customer-label ${required ? 'customer-label-required' : ''}`}>{label}</label>}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="customer-input"
-            value={value || searchTerm || ""}
-            onClick={() => !loading && setIsOpen(!isOpen)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
-            }}
-            placeholder={loading ? `Loading...` : placeholder}
-            disabled={loading}
-          />
-
-          {isOpen && !loading && (
-            <div
-              ref={dropdownRef}
-              className="dropdown-list"
-              style={{
-                zIndex: 2000,
-                maxHeight: '300px',
-                overflowY: 'auto'
-              }}
-            >
-              <input
-                type="text"
-                className="customer-input"
-                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-              />
-              <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                {filteredOptions.length > 0 ? (
-                  filteredOptions.slice(0, 20).map(opt => (
-                    <div
-                      key={opt}
-                      className="dropdown-item"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelectOption(opt);
-                      }}
-                    >
-                      {opt}
-                    </div>
-                  ))
-                ) : (
-                  <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                    No results found
-                  </div>
-                )}
-              </div>
-              <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
-                onMouseDown={handleCreateNew}
-              >
-                + Create New {entityName}
-              </div>
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
-                onMouseDown={handleAdvancedSearch}
-              >
-                🔍 Advanced Search
-              </div>
-            </div>
-          )}
-        </div>
-
-
-      </div>
-    </div>
-  );
-}
 
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
@@ -760,7 +627,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
           <button onClick={onClose} style={{
             background: "none", border: "none",
             fontSize: 24, cursor: "pointer", color: "#64748b"
-          }}>×</button>
+          }}>—</button>
         </div>
         <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
           <div style={{ marginBottom: 16 }}>
@@ -875,8 +742,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [editingDoc, setEditingDoc] = useState(null);
   const [genderIdMap, setGenderIdMap] = useState({});
 
-  const [linkedContactsData, setLinkedContactsData] = useState([]);
-  const [linkedAddressesData, setLinkedAddressesData] = useState([]);
+  const [linkedContactsData, setLinkedContactsData] = useState(initState.contacts || []);
+  const [linkedAddressesData, setLinkedAddressesData] = useState(initState.addresses || []);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
 
@@ -1084,8 +951,13 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       });
       if (response.ok) {
         const result = await response.json();
-        // Access the nested 'data' array
-        setLinkedContactsData(result.data || []);
+        let contacts = result.data || [];
+        if (initState?.contacts?.length) {
+          const existingIds = new Set(contacts.map(c => c.id));
+          const newContacts = initState.contacts.filter(c => !existingIds.has(c.id));
+          contacts = [...contacts, ...newContacts];
+        }
+        setLinkedContactsData(contacts);
       }
     } catch (err) {
       console.error("Failed to fetch contacts:", err);
@@ -1115,8 +987,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         // If your API returns just the list, use data.
         // If it returns a paginated structure { data: [...] }, use data.data
         let addresses = Array.isArray(data) ? data : (data.data || []);
-        if (initialData?.addresses?.length) {
-          addresses = [...addresses, ...initialData.addresses];
+        
+        // Use initState instead of initialData to ensure location.state is merged
+        if (initState?.addresses?.length) {
+          const existingIds = new Set(addresses.map(a => a.id));
+          const newAddresses = initState.addresses.filter(a => !existingIds.has(a.id));
+          addresses = [...addresses, ...newAddresses];
         }
         setLinkedAddressesData(addresses);
       }
@@ -1996,7 +1872,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         trade_license_expiry: formData.trade_license_expiry || null,
         primary_contact_id: formData.primary_contact_id,
         primary_address_id: formData.primary_address_id,
-        addresses: submitAddresses,
+        addresses: submitAddresses.map(a => ({
+          ...a,
+          street: a.street || a.address_line1 || "",
+          area: a.area || a.address_line2 || "",
+          building_name: a.building_name || ""
+        })),
         contacts: submitContacts,
         documents: formData.documents.map(doc => ({
           ...doc,
@@ -2022,18 +1903,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         const resData = await response.json();
         if (onSuccess) onSuccess(resData);
 
-        if (typeof onClose === 'function') {
+        sessionStorage.removeItem('customerModalFormData');
+        sessionStorage.removeItem('customerModalIsOpen');
+        sessionStorage.removeItem('navigatingFromCustomerModal');
+
+        if (location.state?.returnUrl) {
+          navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name, newCustomerId: resData.id } });
+        } else if (typeof onClose === 'function') {
           handleMainClose();
         } else {
           // If used as a full page, redirect to the newly created customer's detail screen
-          sessionStorage.removeItem('customerModalFormData');
-          sessionStorage.removeItem('customerModalIsOpen');
-          sessionStorage.removeItem('navigatingFromCustomerModal');
-          if (location.state?.returnUrl) {
-            navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name } });
-          } else {
-            navigate(`/customers/${resData.id}`, { replace: true });
-          }
+          navigate(`/customers/${resData.id}`, { replace: true });
         }
       } else {
         const errorData = await response.json();
@@ -2161,10 +2041,10 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               </div>
               <h2 className="customer-title">
                 {editingCustomer ? "Edit Customer" : "Create New Customer"}
-                <span className="customer-subtitle">· Complete customer profile</span>
+                <span className="customer-subtitle">— Complete customer profile</span>
               </h2>
             </div>
-            <button className="customer-close" onClick={handleMainClose}>×</button>
+            <button className="customer-close" onClick={handleMainClose}>—</button>
           </div>
 
           <div className="customer-body">
@@ -2174,7 +2054,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 <div style={{ fontSize: '13px', color: '#b02020', flex: 1 }}>
                   {typeof error === 'string' ? error : JSON.stringify(error)}
                 </div>
-                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
 
@@ -2228,6 +2108,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   }}
                   label="Customer Group"
                   required={true}
+                  className="customer-input"
                 />
 
                 <SearchableSelect
@@ -2250,6 +2131,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   }}
                   label="Territory"
                   required={true}
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2279,22 +2161,22 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   <label className="customer-label">Customer Primary Address</label>
                   <SearchableSelect
                     options={linkedAddressesData.map(a =>
-                      `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
+                      `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
                     )}
                     // FIX: Ensure the value exactly matches the generated option format
                     value={formData.primary_address_id ?
                       (() => {
                         const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
-                        return a ? `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` : "";
+                        return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` : "";
                       })() : ""}
                     onChange={(val) => {
                       // FIX: Match the exact string to avoid splitting errors
                       const address = linkedAddressesData.find(a =>
-                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` === val
+                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
                       );
                       if (address) {
                         handleChange("primary_address_id", address.id);
-                        handleChange("primary_address_text", `${address.building_name || ''} ${address.street || ''}`);
+                        handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
                       }
                     }}
                     placeholder="Select address..."
@@ -2310,6 +2192,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       }
                     }}
                     loading={loadingAddresses}
+                    className="customer-input"
                   />
                   <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
                     Reselect, if the chosen address is edited after save
@@ -2367,6 +2250,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       }
                     }}
                     loading={loadingContacts}
+                    className="customer-input"
                   />
                   <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
                     Reselect, if the chosen contact is edited after save
@@ -2404,6 +2288,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Salutation"
+                  className="customer-input"
                 />
 
                 <SearchableSelect
@@ -2427,6 +2312,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Gender"
+                  className="customer-input"
                 />
               </div>
             </CollapsibleSection>
@@ -2453,6 +2339,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Tax Category"
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2535,6 +2422,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Currency"
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2573,6 +2461,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       }
                     }}
                     label="Price List"
+                    className="customer-input"
                   />
                 )}
 
@@ -2595,6 +2484,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Payment Terms Template"
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2661,7 +2551,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                               <td>
                                 <div className="child-table-actions">
                                   <button className="child-btn" style={{ color: '#099268' }}
-                                    onClick={() => handleUpdateBank(idx)}>✓</button>
+                                    onClick={() => handleUpdateBank(idx)}>✕</button>
                                   <button className="child-btn child-btn-delete"
                                     onClick={() => { setEditingBankIndex(null); setEditingBank(null); }}>✕</button>
                                 </div>
@@ -2673,7 +2563,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                               <td>{bank.account_name}</td>
                               <td>{bank.account_number}</td>
                               <td>{bank.iban || '—'}</td>
-                              <td>{bank.is_primary_account ? '✓' : ''}</td>
+                              <td>{bank.is_primary_account ? '?' : ''}</td>
                               <td>
                                 <div className="child-table-actions">
                                   <button className="child-btn" title="Edit"
@@ -2789,6 +2679,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Lead Source"
+                  className="customer-input"
                 />
 
                 <SearchableSelect
@@ -2810,6 +2701,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Sales Stage"
+                  className="customer-input"
                 />
 
                 <SearchableSelect
@@ -2834,6 +2726,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Sales Person"
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2869,6 +2762,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Campaign"
+                  className="customer-input"
                 />
 
                 <div className="customer-group">
@@ -2962,7 +2856,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                           <td>
                             <div className="child-table-actions">
                               <button className="child-btn" style={{ color: '#099268' }}
-                                onClick={() => handleUpdateDoc(idx)}>✓</button>
+                                onClick={() => handleUpdateDoc(idx)}>✕</button>
                               <button className="child-btn child-btn-delete"
                                 onClick={() => { setEditingDocIndex(null); setEditingDoc(null); }}>✕</button>
                             </div>
@@ -3118,7 +3012,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     <label className="customer-label" style={{ display: 'block', marginBottom: 8 }}>
                       Attachment{' '}
                       <span style={{ color: '#94a3b8', fontSize: 11, fontWeight: 400, textTransform: 'none' }}>
-                        PDF, JPG or PNG · max 5MB
+                        PDF, JPG or PNG — max 5MB
                       </span>
                     </label>
 
@@ -3557,7 +3451,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                                       `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
                                     ) :
                                       activeAdvSearch === "address" ? linkedAddressesData.map(a =>
-                                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
+                                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
                                       ) :
                                         []
           }
@@ -3574,7 +3468,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             } else if (activeAdvSearch === "address") {
               // Find the address by description and set its ID
               const address = linkedAddressesData.find(a =>
-                `${a.address_type}: ${a.building_name || ''}` === val.split(',')[0]
+                `${a.address_type}: ${a.address_line1 || a.building_name || ''}` === val.split(',')[0]
               );
               if (address) {
                 handleChange("primary_address_id", address.id);
@@ -3590,3 +3484,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     </>
   );
 }
+
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User,
@@ -129,7 +129,7 @@ export default function CreateContact() {
     setFormData({ ...formData, [name]: value });
   };
 
-  // 🌿 3. Filter query changes & handle matching on address_type
+  // ?? 3. Filter query changes & handle matching on address_type
   const handleAddressSearchChange = (e) => {
     const query = e.target.value;
     setAddressSearchQuery(query);
@@ -352,7 +352,7 @@ export default function CreateContact() {
           font-weight: 400;
         }
 
-        /* Body */
+        /* body */
         .contact-body {
           flex: 1;
           overflow-y: auto;
@@ -678,12 +678,12 @@ export default function CreateContact() {
             </div>
             <h2 className="contact-title">
               New Contact Master Profile
-              <span className="contact-subtitle">· Define contact specifications</span>
+              <span className="contact-subtitle">— Define contact specifications</span>
             </h2>
           </div>
         </div>
 
-        {/* BODY WORKSPACE */}
+        {/* body WORKSPACE */}
         <div className="contact-body">
           <div className="contact-container">
             <form onSubmit={handleSubmit}>
@@ -825,7 +825,7 @@ export default function CreateContact() {
                                 transition: 'all 0.15s'
                               }}
                             >
-                              Details ➜
+                              Details ?
                             </button>
                           )}
                         </div>
@@ -844,7 +844,7 @@ export default function CreateContact() {
                           {showAddressDropdown && (
                             <div className="contact-autocomplete-dropdown">
                               <div className="contact-autocomplete-create-btn" onClick={handleCreateNewAddressRedirect}>
-                                ➕ + Create New Address Wizard
+                                ? + Create New Address Wizard
                               </div>
 
                               {filteredAddresses.length > 0 ? (
@@ -989,3 +989,7 @@ export default function CreateContact() {
     </>
   );
 }
+
+
+
+

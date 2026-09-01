@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 
-/* ─────────────────────────── STYLES ─────────────────────────── */
+/* --------------------------- STYLES --------------------------- */
 const css = `
 
   .sl-root {
@@ -15,7 +15,7 @@ const css = `
     line-height: 1.5;
   }
 
-  /* ── TOPBAR SELECT ── */
+  /* -- TOPBAR SELECT -- */
   .sl-topbar-select {
     padding: 6px 12px;
     font-size: 14px;
@@ -36,7 +36,7 @@ const css = `
   }
   .sl-topbar-select:focus { border-color: #099268; }
 
-  /* ── MAIN AREA ── */
+  /* -- MAIN area -- */
   .sl-main {
     flex: 1;
     display: flex;
@@ -44,7 +44,7 @@ const css = `
     overflow: hidden;
   }
 
-  /* ── TOP BAR ── */
+  /* -- TOP BAR -- */
   .sl-topbar {
     background: #fff;
     border-bottom: 1px solid #e2e8f0;
@@ -112,7 +112,7 @@ const css = `
   }
   .sl-btn-add:hover { background: #0f172a; }
 
-  /* ── TABLE AREA ── */
+  /* -- TABLE area -- */
   .sl-table-wrap {
     flex: 1;
     overflow-y: auto;
@@ -247,7 +247,7 @@ const css = `
   }
 `;
 
-/* ─────────────────────── COMPONENT ─────────────────────────── */
+/* ----------------------- COMPONENT --------------------------- */
 const SalesPersonList = () => {
   const navigate = useNavigate();
   const [persons, setPersons] = useState([]);
@@ -272,7 +272,7 @@ const SalesPersonList = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  /* ── Filtering + Sorting ── */
+  /* -- Filtering + Sorting -- */
   const filtered = persons
     .filter(p => {
       if (filterEnabled === "enabled" && !p.enabled) return false;
@@ -299,8 +299,8 @@ const SalesPersonList = () => {
     setSelected(selected.length === filtered.length ? [] : filtered.map(p => p.id));
 
   const SortIcon = ({ field }) => {
-    if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ↕</span>;
-    return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ↑" : " ↓"}</span>;
+    if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ?</span>;
+    return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ?" : " ?"}</span>;
   };
 
   const handleDelete = (id, e) => {
@@ -338,7 +338,7 @@ const SalesPersonList = () => {
       <style>{css}</style>
       <div className="sl-root">
         
-        {/* ── Main Area ── */}
+        {/* -- Main area -- */}
         <div className="sl-main">
 
           {/* Top Bar */}
@@ -382,7 +382,7 @@ const SalesPersonList = () => {
                   onClick={() => { setFilterEnabled("all"); setFilterGroup("all"); setSearch(""); }}
                   style={{ color: "#ef4444", borderColor: "#fecaca" }}
                 >
-                  ✕ Clear
+                  ? Clear
                 </button>
               )}
             </div>
@@ -393,7 +393,7 @@ const SalesPersonList = () => {
                   <polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.48" />
                 </svg>
               </button>
-              <button className="sl-btn-icon" title="More options" style={{ padding: "6px 10px" }}>•••</button>
+              <button className="sl-btn-icon" title="More options" style={{ padding: "6px 10px" }}>———</button>
               {selected.length > 0 && (
                 <button className="sl-btn-add" style={{ background: '#ef4444' }} onClick={handleDeleteSelected}>
                   Delete Selected ({selected.length})
@@ -479,7 +479,7 @@ const SalesPersonList = () => {
                       <th className="sortable" onClick={() => toggleSort("commission_rate")}>
                         Commission % <SortIcon field="commission_rate" />
                       </th>
-                      <th style={{ width: 60, textAlign: "center" }}></th>
+                      <th style={{ width: 60, textAlign: "center" }}>✕</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -548,3 +548,6 @@ const SalesPersonList = () => {
 };
 
 export default SalesPersonList;
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -155,7 +155,7 @@ const CreateProjectType = () => {
             </div>
             <span className="pt-topbar-title">
               Create Project Type
-              <span className="pt-topbar-sub">· Fill all required fields</span>
+              <span className="pt-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -183,12 +183,12 @@ const CreateProjectType = () => {
                 </>
               )}
             </button>
-            <button type="button" className="pt-btn-icon">⋮</button>
+            <button type="button" className="pt-btn-icon">✕</button>
             <button type="button" className="pt-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="pt-body">
 
           {/* SIDEBAR */}
@@ -215,7 +215,7 @@ const CreateProjectType = () => {
                 <div className="pt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="pt-meta-item-left">{item.label}</div>
                   <button className="pt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -318,3 +318,8 @@ const CreateProjectType = () => {
 };
 
 export default CreateProjectType;
+
+
+
+
+

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Settings, Edit3, Trash2 } from 'lucide-react';
 import SearchableSelect from '../common/SearchableSelect';
@@ -286,3 +286,5 @@ export default function AccountingEntriesTable({
     </div>
   );
 }
+
+

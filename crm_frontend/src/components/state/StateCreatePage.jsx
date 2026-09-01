@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -15,7 +15,7 @@ import { API_BASE_URL } from "../../config";
 // Import your Country sub-form modal
 import CountryCreateForm from "../country/CountryCreateForm";
 
-// ── Searchable Dropdown Sub-Component ──
+// -- Searchable Dropdown Sub-Component --
 function AdvancedSearchableDropdown({
   options = [],
   value,
@@ -129,7 +129,7 @@ function AdvancedSearchableDropdown({
   );
 }
 
-// ── Advanced Search Modal Sub-Component ──
+// -- Advanced Search Modal Sub-Component --
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
 
@@ -155,7 +155,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
           <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: "16px", fontWeight: 600 }}>Advanced Search — {title}</h4>
-          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b" }}>×</button>
+          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b" }}>—</button>
         </div>
         <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
           <div style={{ marginBottom: "16px" }}>
@@ -192,7 +192,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   );
 }
 
-// ── Main Component ──
+// -- Main Component --
 export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing, initialData, defaultCountry }) {
   const navigate = useNavigate();
   const [stateName, setStateName] = useState(initialData?.state_name || "");
@@ -407,7 +407,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
 .state-body {
   flex: 1;
   overflow-y: auto;
@@ -430,8 +430,8 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
   background: #fff;
   border: 1px solid #e4e2f0;
   border-radius: 20px;
-  /* overflow: hidden; */ /* ❌ REMOVE THIS LINE */
-  overflow: visible;      /* ✅ ADD THIS LINE */
+  /* overflow: hidden; */ /* ? REMOVE THIS LINE */
+  overflow: visible;      /* ? ADD THIS LINE */
   margin-bottom: 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
   position: relative;     /* Ensures z-index context */
@@ -656,13 +656,13 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
               </div>
               <h2 className="state-title">
                 {isEditing ? "Modify Jurisdiction" : "Establish New State"}
-                <span className="state-subtitle">· Define geographic boundaries</span>
+                <span className="state-subtitle">— Define geographic boundaries</span>
               </h2>
             </div>
-            <button className="state-close" onClick={handleClose}>×</button>
+            <button className="state-close" onClick={handleClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="state-body">
             <div className="state-container">
               {/* Error Banner */}
@@ -760,7 +760,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
         </div>
       </div>
 
-      {/* ── Country Inline Form Submodal ── */}
+      {/* -- Country Inline Form Submodal -- */}
       {showCreateCountryModal && (
         <CountryCreateForm
           isOpen={showCreateCountryModal}
@@ -774,7 +774,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
         />
       )}
 
-      {/* ── Country Pattern-Matching Advanced Search Modal ── */}
+      {/* -- Country Pattern-Matching Advanced Search Modal -- */}
       {showAdvancedSearch && (
         <AdvancedSearchModal
           title="Country"
@@ -786,3 +786,5 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
     </>
   );
 }
+
+

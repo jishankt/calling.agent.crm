@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -167,7 +167,7 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body - Centered content */
+        /* body - Centered content */
         .industry-body {
           flex: 1;
           overflow-y: auto;
@@ -432,13 +432,13 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="industry-title">
                 Add Industry Vertical
-                <span className="industry-subtitle">· Register new business category</span>
+                <span className="industry-subtitle">— Register new business category</span>
               </h2>
             </div>
-            <button className="industry-close" onClick={onClose}>×</button>
+            <button className="industry-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body - Vertically centered */}
+          {/* body - Vertically centered */}
           <div className="industry-body">
             <div className="industry-container">
               {/* Card 1: Vertical Specifications */}
@@ -511,3 +511,5 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+

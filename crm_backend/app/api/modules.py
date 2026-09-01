@@ -46,9 +46,21 @@ def get_sidebar(db: Session = Depends(get_db)):
             
     return sidebar_data
 
+@router.get("/{module_id}", response_model=ModuleOut)
+def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Get a single module by ID."""
+    db_module = db.query(Module).filter(Module.id == module_id).first()
+    if not db_module:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return db_module
+
 @router.post("/", response_model=ModuleOut)
 def create_module(module: ModuleCreate, db: Session = Depends(get_db)):
     """Create a new module."""
+    existing = db.query(Module).filter(Module.name == module.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="A module with this name already exists.")
+        
     db_module = Module(**module.model_dump())
     db.add(db_module)
     db.commit()

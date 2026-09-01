@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
@@ -328,7 +328,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
         .territory-body {
           flex: 1;
           overflow-y: auto;
@@ -697,13 +697,13 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="territory-title">
                 Establish New Territory
-                <span className="territory-subtitle">· Define geographic segments</span>
+                <span className="territory-subtitle">— Define geographic segments</span>
               </h2>
             </div>
-            <button className="territory-close" onClick={handleClose}>×</button>
+            <button className="territory-close" onClick={handleClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="territory-body">
             <div className="territory-container">
               {/* Error Banner */}
@@ -861,3 +861,5 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+

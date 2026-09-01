@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../../config";
+﻿import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, X, HelpCircle, LayoutGrid } from 'lucide-react';
@@ -132,7 +132,7 @@ export default function SupplierGroup() {
         <div className="group-workspace-data-card">
           <h3 className="group-card-group-title">Classification &amp; Parent Anchors Configuration</h3>
           
-          {/* 🌿 APPROVED GRID CONFIGURATION: STRICTLY 2 FIELDS PER LINE ROW */}
+          {/* ?? APPROVED GRID CONFIGURATION: STRICTLY 2 FIELDS PER LINE ROW */}
           <div className="group-grid-layout-2-cols-fixed">
             
             {/* ROW 1 FIELD PAIR */}
@@ -153,7 +153,7 @@ export default function SupplierGroup() {
               <input 
                 type="text"
                 className="group-search-as-you-type-box"
-                placeholder="🔍 Type to search parent cluster..."
+                placeholder="?? Type to search parent cluster..."
                 value={groupSearchQuery}
                 onFocus={() => setShowGroupDropdown(true)}
                 onChange={(e) => {
@@ -222,7 +222,7 @@ export default function SupplierGroup() {
             <h4>How Hierarchical Group Structures Synchronize</h4>
           </div>
           <p className="educational-body-paragraph">
-            The Supplier Group configuration allows building tree parameters dynamically. Leaving the <strong>Parent Supplier Group</strong> clear places this node row entry directly onto your root system registry canvas level. Assigning a fallback <strong>Default Payment Terms Template</strong> here automatically trickles down properties onto newly onboarded suppliers who join this group, bypassing manual configuration steps later.
+            The Supplier Group configuration allows building tree parameters Dynamically. Leaving the <strong>Parent Supplier Group</strong> clear places this node row entry directly onto your root system registry canvas level. Assigning a fallback <strong>Default Payment Terms Template</strong> here automatically trickles down properties onto newly onboarded suppliers who join this group, bypassing manual configuration steps later.
           </p>
         </div>
 
@@ -230,3 +230,5 @@ export default function SupplierGroup() {
     </div>
   );
 }
+
+

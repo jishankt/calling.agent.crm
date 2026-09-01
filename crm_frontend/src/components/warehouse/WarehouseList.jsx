@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
     Plus,
@@ -73,7 +73,7 @@ const css = `
     box-sizing: border-box;
   }
 
-  body {
+  Body {
     font-family: var(--font-sans);
     font-size: var(--font-size-base);
     line-height: 1.5;

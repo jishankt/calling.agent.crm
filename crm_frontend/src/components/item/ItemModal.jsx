@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -65,7 +65,7 @@ const modalCss = `
     padding: 0; 
   }
 
-  body {
+  Body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
@@ -1383,7 +1383,7 @@ function SearchableSelect({
                                 pointerEvents: 'auto'
                             }}
                         >
-                            {/* ── SEARCH BAR REMOVED ── */}
+                            {/* -- SEARCH BAR REMOVED -- */}
 
                             <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px' }}>
                                 {filteredOptions.length > 0 ? (
@@ -1427,7 +1427,7 @@ function SearchableSelect({
                     )}
                 </div>
 
-                {/* ── INFO BUTTON REMOVED ── */}
+                {/* -- INFO BUTTON REMOVED -- */}
             </div>
         </div>
     );
@@ -1453,7 +1453,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             <div className="adv-search-modal" onClick={e => e.stopPropagation()}>
                 <div className="adv-search-header">
                     <h4>Advanced Search — {title}</h4>
-                    <button className="adv-search-close" onClick={onClose}>×</button>
+                    <button className="adv-search-close" onClick={onClose}>—</button>
                 </div>
                 <div className="adv-search-body">
                     <div className="adv-search-field">
@@ -1468,11 +1468,11 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         />
                         <div className="adv-search-hint">
                             <span>Use <code>%</code> as wildcard character</span>
-                            <span>•</span>
+                            <span>—</span>
                             <span><code>Tech%</code> = starts with</span>
-                            <span>•</span>
+                            <span>—</span>
                             <span><code>%Corp</code> = ends with</span>
-                            <span>•</span>
+                            <span>—</span>
                             <span><code>%Sol%</code> = contains</span>
                         </div>
                     </div>
@@ -1488,7 +1488,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                                     }}
                                 >
                                     <span className="adv-search-result-text">{opt}</span>
-                                    <span className="adv-search-result-icon">→</span>
+                                    <span className="adv-search-result-icon">✕</span>
                                 </div>
                             ))
                         ) : (
@@ -1905,7 +1905,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [multiVariantValues, setMultiVariantValues] = useState({});
     const [attributeOptions, setAttributeOptions] = useState({});
 
-    // Calculate visible tabs dynamically based on formData
+    // Calculate visible tabs Dynamically based on formData
     const visibleTabs = React.useMemo(() => {
         const baseTabs = [...TABS];
         if (formData.has_variants) {
@@ -2972,7 +2972,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             const rawUomConversions = (formData.uom_conversions || [])
                 .filter(u => u.uom_id)
                 .map(u => ({
-                    // 🏆 FIX: Resolve the text name (e.g., "Box") to its actual UUID
+                    // ?? FIX: Resolve the text name (e.g., "Box") to its actual UUID
                     uom_id: getUomId(u.uom_id) || u.uom_id,
 
                     conversion_factor: safeFloat(u.conversion_factor) || 1,
@@ -3036,7 +3036,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 // Initial Values
                 opening_stock: safeFloat(formData.opening_stock),
                 valuation_rate: safeFloat(formData.valuation_rate),
-                standard_rate: safeFloat(formData.standard_selling_rate),  // ← FIXED: renamed
+                standard_rate: safeFloat(formData.standard_selling_rate),  // ? FIXED: renamed
 
                 // UOM
                 stock_uom_id: formData.stock_uom_id,
@@ -3062,7 +3062,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 transit_warehouse: emptyToNull(formData.transit_warehouse),
                 valuation_method: formData.valuation_method || "FIFO",
                 allow_negative_stock: formData.allow_negative_stock || false,
-                shelf_life_in_days: formData.shelf_life ? safeInt(formData.shelf_life) : null,  // ← FIXED: renamed
+                shelf_life_in_days: formData.shelf_life ? safeInt(formData.shelf_life) : null,  // ? FIXED: renamed
                 warranty_days: formData.warranty_days ? safeInt(formData.warranty_days) : null,
 
                 // Barcodes - keep as child table
@@ -3144,7 +3144,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     })),
 
                 // Tax
-                tax_category_id: emptyToNull(formData.tax_category),  // ← FIXED: renamed
+                tax_category_id: emptyToNull(formData.tax_category),  // ? FIXED: renamed
                 gst_rate: safeFloat(formData.gst_rate),
                 cgst: safeFloat(formData.cgst),
                 sgst: safeFloat(formData.sgst),
@@ -3368,7 +3368,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                <span style={{ fontSize: '18px' }}>◈</span>
+                                                <span style={{ fontSize: '18px' }}>✕</span>
                                                 <div>
                                                     <div style={{ fontWeight: 600 }}>Single Variant</div>
                                                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Create one variant</div>
@@ -3384,7 +3384,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                <span style={{ fontSize: '18px' }}>⊞</span>
+                                                <span style={{ fontSize: '18px' }}>✕</span>
                                                 <div>
                                                     <div style={{ fontWeight: 600 }}>Multiple Variants</div>
                                                     <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Generate all combinations</div>
@@ -3403,7 +3403,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 style={{ height: "38px", padding: "0 20px", fontSize: "14px" }}
                             >
                                 {loading ? (
-                                    <><span style={{ animation: "spin 1s linear infinite" }}>⟳</span>{isEditing ? "Saving..." : "Creating..."}</>
+                                    <><span style={{ animation: "spin 1s linear infinite" }}>✕</span>{isEditing ? "Saving..." : "Creating..."}</>
                                 ) : "Save"}
                             </button>
                         </div>
@@ -3444,7 +3444,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             ))}
                         </div>
 
-                        {/* CONTENT AREA */}
+                        {/* CONTENT area */}
                         <div className="modal-content-area">
                             <form onSubmit={handleSubmit}>
                                 {error && (
@@ -3454,7 +3454,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         display: "flex", justifyContent: "space-between", fontSize: "14px"
                                     }}>
                                         <span>{error}</span>
-                                        <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px" }}>×</button>
+                                        <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px" }}>—</button>
                                     </div>
                                 )}
 
@@ -3753,7 +3753,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                 display: 'flex', alignItems: 'center', justifyContent: 'center'
                                                             }}
                                                         >
-                                                            ×
+                                                            —
                                                         </button>
                                                         <div style={{ marginTop: '12px' }}>
                                                             <button type="button" onClick={() => fileInputRef.current?.click()}
@@ -5090,7 +5090,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             <div
                                 data-no-close="true"
                                 onClick={e => e.stopPropagation()}
-                                onMouseDown={e => e.stopPropagation()} // ← ADD THIS LINE
+                                onMouseDown={e => e.stopPropagation()} // ? ADD THIS LINE
                             >
                                 <ItemAttributeModal
                                     isOpen={true}
@@ -5123,7 +5123,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         <WarehouseModal
                             isOpen={true}
                             onClose={() => setShowWarehouseModal(false)}
-                            onSubmit={async (newWarehouse) => {  // ← CHANGED from onSuccess to onSubmit
+                            onSubmit={async (newWarehouse) => {  // ? CHANGED from onSuccess to onSubmit
                                 await refreshWarehouses();
                                 if (newWarehouse?.warehouse_name && pendingWarehouseField) {
                                     const newWarehouseId = getWarehouseId(newWarehouse.warehouse_name);
@@ -5233,10 +5233,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         background: '#f1f5f9', border: 'none', borderRadius: '8px',
                                         width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px',
                                         color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}>×</button>
+                                    }}>—</button>
                                 </div>
 
-                                {/* Body */}
+                                {/* body */}
                                 <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                     {(formData.variant_attributes || []).filter(a => a.attribute).map((attr, idx) => (
                                         <div key={idx} className="form-group">
@@ -5337,10 +5337,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         background: '#f1f5f9', border: 'none', borderRadius: '8px',
                                         width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px',
                                         color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}>×</button>
+                                    }}>—</button>
                                 </div>
 
-                                {/* Body */}
+                                {/* body */}
                                 <div style={{ padding: '24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '24px' }}>
                                     {(formData.variant_attributes || []).filter(a => a.attribute).map((attr, idx) => {
                                         const options = attributeOptions[attr.attribute] || [];
@@ -5473,12 +5473,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {combos.length} variant{combos.length !== 1 ? 's' : ''} will be created:
                                                 </div>
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                                    {combos.slice(0, 20).map((combo, ci) => (
+                                                    {combos.slice(0, 20).map((combody, ci) => (
                                                         <span key={ci} style={{
                                                             background: '#dcfce7', color: '#166534', padding: '3px 10px',
                                                             borderRadius: '20px', fontSize: '12px', fontWeight: 500
                                                         }}>
-                                                            {formData.item_code}-{Object.values(combo).join('-')}
+                                                            {formData.item_code}-{Object.values(combody).join('-')}
                                                         </span>
                                                     ))}
                                                     {combos.length > 20 && (
@@ -5615,3 +5615,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         </>
     );
 }
+
+
+
+

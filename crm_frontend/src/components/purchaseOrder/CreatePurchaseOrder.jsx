@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Settings } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
@@ -12,6 +12,7 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getExchangeRate } from "../../services/exchangeRateService";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 
 
 const CreatePurchase = () => {
@@ -187,7 +188,7 @@ const CreatePurchase = () => {
         setForm(prev => ({ 
           ...prev, 
           exchange_rate: data.rate,
-          base_currency: data.from_currency
+          base_currency: data.to_currency
         }));
       }
     } catch (error) {
@@ -195,14 +196,6 @@ const CreatePurchase = () => {
       alert(`Could not fetch live exchange rate: ${error.message}.`);
     }
   };
-
-  React.useEffect(() => {
-    if (form.currency && companyCurrency && !form.base_currency) {
-      fetchExchangeRate(form.currency);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.currency, companyCurrency, form.base_currency]);
-
   const handleChange = (field, value) => {
     if (field === "currency" && value) {
       fetchExchangeRate(value);
@@ -723,7 +716,7 @@ const CreatePurchase = () => {
             </div>
             <span className="so-topbar-title">
               Create Purchase Order
-              <span className="so-topbar-sub">· Fill all required fields</span>
+              <span className="so-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
           <div className="so-topbar-right">
@@ -1103,76 +1096,7 @@ const CreatePurchase = () => {
                   <div className="section-title-wrapper">
                     <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                   </div>
-
-                  <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                    <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                    <input
-                      type="text"
-                      className="search-as-you-type-input-box"
-                      placeholder="🔍 Search address title or city locations..."
-                      value={addressSearchQuery}
-                      onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
-                      onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                      onChange={(e) => setAddressSearchQuery(e.target.value)}
-                      style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                    />
-
-                    {showAddressDropdown && (
-                      <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                        {filteredSearchOptions.length > 0 ? (
-                          filteredSearchOptions.map(mAddr => (
-                            <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                              <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                              <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                        )}
-                        <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                          ➕  Create New Address Node Inline ➡️
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {addresses.length === 0 ? (
-                    <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                      No physical address nodes mapped to this purchase order yet. Use the search input box above to generate records layout.
-                    </div>
-                  ) : (
-                    <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                      {addresses.map((addr, idx) => (
-                        <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                          <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                            <h4
-                              className="card-index-header-title hover:text-blue-600 transition-colors"
-                              style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                              onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                            >
-                              Linked Corporate Address Card #{idx + 1}
-                            </h4>
-                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                          </div>
-                          <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                            <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                            <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                                Primary Global Node
-                              </label>
-                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                                Routing/Shipping Site
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                 </div>
               )}
 
@@ -1382,4 +1306,7 @@ const CreatePurchase = () => {
 };
 
 export default CreatePurchase;
+
+
+
 

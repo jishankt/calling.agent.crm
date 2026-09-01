@@ -1,9 +1,9 @@
-
+﻿
 import { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../config";
 
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// --- Constants ----------------------------------------------------------------
 
 const FIELD_TYPES = ["Data", "Select", "Date", "Check", "Int", "Float", "Text", "Link"];
 
@@ -76,15 +76,15 @@ const DEFAULT_SECTIONS = [
 
 const FIELD_TYPE_ICONS = {
   Data: "T",
-  Select: "▾",
-  Date: "📅",
-  Check: "✓",
+  Select: "?",
+  Date: "??",
+  Check: "?",
   Int: "#",
   Float: "~",
-  Text: "¶",
-  Link: "🔗",
+  Text: "—",
+  Link: "??",
 };
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// --- Styles -------------------------------------------------------------------
 
 const css = `
   .cfm-overlay {
@@ -419,7 +419,7 @@ const css = `
   }
 
   .cfm-fake-select::after {
-    content: "↕";
+    content: "?";
     position: absolute;
     right: 12px;
     color: #94a3b8;
@@ -752,7 +752,7 @@ Object.entries(SNAKE_TO_CAMEL).forEach(([s, c]) => {
   CAMEL_TO_SNAKE[c] = s;
 });
 
-// ─── Main Component ───────────────────────────────────────────────────────────
+// --- Main Component -----------------------------------------------------------
 
 export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", onSave, defaultSections = DEFAULT_SECTIONS }) {
   const [sections, setSections] = useState([]);
@@ -874,7 +874,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
         return;
       }
 
-      // If no saved layout, build a dynamic default layout using defaultSections as a blueprint
+      // If no saved layout, build a Dynamic default layout using defaultSections as a blueprint
       const merged = defaultSections.map(sec => ({
         ...sec,
         is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "qualification", "additional_info"].includes(sec.key),
@@ -939,7 +939,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     setTimeout(() => setToast(null), 2500);
   };
 
-  // ── Save: persist only custom fields and the layout configuration to backend ──
+  // -- Save: persist only custom fields and the layout configuration to backend --
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -1070,11 +1070,11 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
         });
       }
 
-      showToast("✓ Form layout saved successfully");
+      showToast("? Form layout saved successfully");
       onSave?.();
     } catch (e) {
       console.error("Save failed", e);
-      showToast("✗ Save failed", false);
+      showToast("? Save failed", false);
     } finally {
       setSaving(false);
     }
@@ -1099,18 +1099,18 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
           });
         }
       }
-      showToast("✓ Default layout restored");
+      showToast("? Default layout restored");
       loadSections(); // Reload the UI layout from our fixed DEFAULT_SECTIONS
       if (onSave) onSave();
     } catch (e) {
       console.error("Restore failed", e);
-      showToast("✗ Restore failed", false);
+      showToast("? Restore failed", false);
     } finally {
       setSaving(false);
     }
   };
 
-  // ── Add Field ─────────────────────────────────────────────────────────────
+  // -- Add Field -------------------------------------------------------------
   const handleAddField = () => {
     if (!newField.label.trim()) return;
     const fieldname = newField.label
@@ -1148,10 +1148,10 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
 
     setNewField({ label: "", fieldtype: "Data", options: "", required: false });
     setShowAddField(null);
-    showToast(`✓ "${field.label}" added`);
+    showToast(`? "${field.label}" added`);
   };
 
-  // ── Delete Field ─────────────────────────────────────────────────────────
+  // -- Delete Field ---------------------------------------------------------
   const handleDeleteField = (secIdx, fieldIdx) => {
     const field = sections[secIdx].fields[fieldIdx];
     setSections((prev) =>
@@ -1164,7 +1164,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     showToast(`"${field.label}" removed`);
   };
 
-  // ── Edit Field ────────────────────────────────────────────────────────────
+  // -- Edit Field ------------------------------------------------------------
   const handleSaveEdit = () => {
     if (!editingField) return;
     const { sectionIdx, fieldIdx, field } = editingField;
@@ -1179,7 +1179,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       )
     );
     setEditingField(null);
-    showToast("✓ Field updated");
+    showToast("? Field updated");
   };
 
   const updateFieldProp = (secIdx, fieldIdx, prop, value) => {
@@ -1194,14 +1194,14 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     });
   };
 
-  // ── Section rename ────────────────────────────────────────────────────────
+  // -- Section rename --------------------------------------------------------
   const handleRenameSection = (secIdx, newLabel) => {
     setSections((prev) =>
       prev.map((s, i) => (i === secIdx ? { ...s, label: newLabel } : s))
     );
   };
 
-  // ── Add Section ───────────────────────────────────────────────────────────
+  // -- Add Section -----------------------------------------------------------
   const handleAddSection = () => {
     if (!newSectionLabel.trim()) return;
     const newSec = {
@@ -1214,7 +1214,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     setActiveSection(sections.length);
     setNewSectionLabel("");
     setShowAddSection(false);
-    showToast(`✓ Section "${newSec.label}" added`);
+    showToast(`? Section "${newSec.label}" added`);
   };
 
   const handleAddSectionBelow = (secIdx) => {
@@ -1231,7 +1231,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     });
     setActiveSection(secIdx + 1);
     setShowSectionMenu(null);
-    showToast("✓ Section added");
+    showToast("? Section added");
 
     setTimeout(() => {
       const el = document.getElementById(`section-${secIdx + 1}`);
@@ -1274,7 +1274,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     );
   };
 
-  // ── Delete Section ────────────────────────────────────────────────────────
+  // -- Delete Section --------------------------------------------------------
   const handleDeleteSection = (secIdx) => {
     const sec = sections[secIdx];
     if (!sec.is_custom) {
@@ -1287,7 +1287,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     showToast(`Section "${sec.label}" deleted`);
   };
 
-  // ── Drag & Drop ───────────────────────────────────────────────────────────
+  // -- Drag & Drop -----------------------------------------------------------
   const handleDragStart = (secIdx, fieldIdx, e) => {
     setDragState({ dragging: { secIdx, fieldIdx }, over: null });
     if (e && e.dataTransfer) {
@@ -1362,13 +1362,13 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
             <div className="cfm-header-actions">
               <button className="cfm-btn cfm-btn-ghost" onClick={onClose}>Cancel</button>
               <button className="cfm-btn cfm-btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? "Saving…" : "Save Changes"}
+                {saving ? "Saving—" : "Save Changes"}
               </button>
-              <button className="cfm-close" onClick={onClose}>×</button>
+              <button className="cfm-close" onClick={onClose}>—</button>
             </div>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="cfm-body">
 
             {/* Sidebar */}
@@ -1466,7 +1466,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
                       {/* Hide standard hint if menu is active */}
-                      {showSectionMenu !== secIdx && <span className="cfm-hint">⟵ Drag to reorder fields</span>}
+                      {showSectionMenu !== secIdx && <span className="cfm-hint">? Drag to reorder fields</span>}
 
                       <button
                         className="cfm-section-menu-btn"
@@ -1760,7 +1760,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                         <strong>
                           {newField.label
                             ? newField.label.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "")
-                            : "…"}
+                            : "—"}
                         </strong>
                       </div>
 
@@ -1836,10 +1836,10 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
               Changes apply globally to all {doctype} forms
             </span>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="cfm-btn cfm-btn-ghost" onClick={handleRestoreDefaults}>⚠ Restore Defaults</button>
-              <button className="cfm-btn cfm-btn-ghost" onClick={loadSections}>↺ Reset</button>
+              <button className="cfm-btn cfm-btn-ghost" onClick={handleRestoreDefaults}>? Restore Defaults</button>
+              <button className="cfm-btn cfm-btn-ghost" onClick={loadSections}>? Reset</button>
               <button className="cfm-btn cfm-btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? "Saving…" : "Save Changes"}
+                {saving ? "Saving—" : "Save Changes"}
               </button>
             </div>
           </div>
@@ -1932,3 +1932,6 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     </>
   );
 }
+
+
+

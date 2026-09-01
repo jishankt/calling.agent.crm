@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -352,11 +352,11 @@ const CreateDeliveryTrip = () => {
               <ArrowLeft size={16} />
             </button>
             <div className="so-topbar-icon" style={{ marginLeft: '12px' }}>
-              🚚
+              ??
             </div>
             <span className="so-topbar-title">
               Create Delivery Trip
-              <span className="so-topbar-sub">· Fill all required fields</span>
+              <span className="so-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -518,3 +518,6 @@ const CreateDeliveryTrip = () => {
 };
 
 export default CreateDeliveryTrip;
+
+
+

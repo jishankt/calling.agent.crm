@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import {
   X,
   Calendar,
@@ -550,10 +550,10 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
               </div>
               <h2 className="payment-term-title">
                 {isEditing ? "Edit Payment Term" : "New Payment Term"}
-                <span className="payment-term-subtitle">· {isEditing ? "Modify payment term" : "Configure payment schedule"}</span>
+                <span className="payment-term-subtitle">— {isEditing ? "Modify payment term" : "Configure payment schedule"}</span>
               </h2>
             </div>
-            <button className="payment-term-close" onClick={() => onClose()}>×</button>
+            <button className="payment-term-close" onClick={() => onClose()}>—</button>
           </div>
 
           <div className="payment-term-body">
@@ -746,3 +746,6 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
     </>
   );
 }
+
+
+

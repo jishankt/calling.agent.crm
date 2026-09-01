@@ -9,7 +9,13 @@ const SearchableSelect = ({
   onCreateNew,
   createNewText = "+ Create New",
   className = "so-select", // class used for native selects in these forms
-  onLinkClick
+  onLinkClick,
+  onNavigateToDetail, // alias for onLinkClick used by some components
+  canNavigate, // if true, enable the navigate icon
+  onAdvancedSearch,
+  advancedSearchText = "Advanced Search",
+  label,
+  required
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState(value != null ? String(value) : "");
@@ -17,7 +23,8 @@ const SearchableSelect = ({
 
   const getDisplayValue = () => {
     if (value == null || value === "") return "";
-    const selectedOption = options.find(opt => {
+    const safeOptions = options || [];
+    const selectedOption = safeOptions.find(opt => {
        const optVal = typeof opt === 'string' ? opt : opt.value;
        return String(optVal) === String(value);
     });
@@ -44,14 +51,27 @@ const SearchableSelect = ({
   }, []);
 
   // Filter options based on search
-  const filteredOptions = options.filter((opt) => {
+  const safeOptions = options || [];
+  const filteredOptions = safeOptions.filter((opt) => {
     const optLabel = String(typeof opt === 'string' ? opt : (opt.label || opt.value || ""));
     return optLabel.toLowerCase().includes(String(search || "").toLowerCase());
   });
 
   return (
-    <div ref={dropdownRef} style={{ position: "relative", width: "100%" }}>
-      {/* The input behaves as both display value and search bar */}
+    <div className={className ? `${className}-wrapper` : ""} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "8px" }}>
+      {label && (
+        <label style={{ 
+          fontSize: "12px", 
+          fontWeight: "700", 
+          color: "#475569", 
+          textTransform: "uppercase",
+          letterSpacing: "0.5px"
+        }}>
+          {label} {required && <span style={{ color: "#ef4444" }}>*</span>}
+        </label>
+      )}
+      <div ref={dropdownRef} style={{ position: "relative", width: "100%" }}>
+        {/* Main Display Input (Read Only) */}
       <input
         type="text"
         className={className}
@@ -62,7 +82,6 @@ const SearchableSelect = ({
         onChange={(e) => {
           if (!isOpen) setIsOpen(true);
           setSearch(e.target.value);
-          // Allow backspacing to completely clear the selection
           if (e.target.value === "") {
              onChange("");
           }
@@ -76,42 +95,10 @@ const SearchableSelect = ({
         style={{
           cursor: isReadOnly ? "not-allowed" : "text",
           width: "100%",
-          paddingRight: (onLinkClick && value) ? "30px" : undefined,
+          paddingRight: (onLinkClick || onNavigateToDetail) && value ? "30px" : "30px", // space for link icon or dropdown arrow
           ...(isReadOnly ? { background: "#f8fafc", color: "#64748b" } : {})
         }}
       />
-      
-      {/* Link Icon */}
-      {onLinkClick && value && (
-        <div
-          onClick={(e) => {
-             e.preventDefault();
-             e.stopPropagation();
-             onLinkClick(value);
-          }}
-          style={{
-            position: "absolute",
-            right: "8px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            cursor: "pointer",
-            color: "#099268",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "transparent",
-            padding: "0 4px",
-            zIndex: 10
-          }}
-          title="Go to detail"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-            <polyline points="15 3 21 3 21 9"></polyline>
-            <line x1="10" y1="14" x2="21" y2="3"></line>
-          </svg>
-        </div>
-      )}
       
       {/* Dropdown Menu */}
       {isOpen && !isReadOnly && (
@@ -127,72 +114,110 @@ const SearchableSelect = ({
             boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
             marginTop: "4px",
             zIndex: 50,
-            maxHeight: "250px",
-            overflowY: "auto"
+            display: "flex",
+            flexDirection: "column",
+            maxHeight: "350px"
           }}
         >
           {/* Options List */}
-          {filteredOptions.length > 0 ? (
-            filteredOptions.map((opt, idx) => {
-              const optValue = typeof opt === 'string' ? opt : opt.value;
-              const optLabel = typeof opt === 'string' ? opt : opt.label;
-              // Skip rendering "CREATE_NEW" if it accidentally slipped into the options list
-              if (optValue === "CREATE_NEW") return null;
+          <div style={{ overflowY: "auto", flex: 1, maxHeight: "200px" }}>
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, idx) => {
+                const optValue = typeof opt === 'string' ? opt : opt.value;
+                const optLabel = typeof opt === 'string' ? opt : opt.label;
+                if (optValue === "CREATE_NEW") return null;
 
-              return (
+                return (
+                  <div
+                    key={idx}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onChange(optValue);
+                      setSearch(optLabel);
+                      setIsOpen(false);
+                    }}
+                    style={{
+                      padding: "10px 12px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      color: "#334155",
+                      borderBottom: "1px solid #f1f5f9"
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                  >
+                    {optLabel || String(optValue) || "Unknown Option"}
+                  </div>
+                );
+              })
+            ) : (
+              <div style={{ padding: "10px 12px", color: "#94a3b8", fontSize: "13px" }}>
+                No matches found
+              </div>
+            )}
+          </div>
+          
+          {/* Action Buttons (Vertically Stacked) */}
+          {(onCreateNew || onAdvancedSearch) && (
+            <div style={{
+              display: "flex",
+              flexDirection: "column",
+              borderTop: "1px solid #e2e8f0",
+              background: "#ffffff"
+            }}>
+              {onCreateNew && (
                 <div
-                  key={idx}
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    onChange(optValue);
-                    setSearch(optLabel);
                     setIsOpen(false);
+                    onCreateNew();
                   }}
                   style={{
-                    padding: "10px 12px",
+                    padding: "12px",
                     cursor: "pointer",
+                    fontWeight: "600",
+                    color: "#099268",
                     fontSize: "13px",
-                    color: "#334155",
-                    borderBottom: "1px solid #f1f5f9"
+                    borderBottom: onAdvancedSearch ? "1px solid #f1f5f9" : "none"
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#e2e8f0")}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                 >
-                  {optLabel || String(optValue) || "Unknown Option"}
+                  {createNewText}
                 </div>
-              );
-            })
-          ) : (
-            <div style={{ padding: "10px 12px", color: "#94a3b8", fontSize: "13px" }}>
-              No matches found
-            </div>
-          )}
-          
-          {/* Sticky Create New Button */}
-          {onCreateNew && (
-            <div
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setIsOpen(false);
-                onCreateNew();
-              }}
-              style={{
-                padding: "10px 12px",
-                cursor: "pointer",
-                fontWeight: "bold",
-                color: "#099268",
-                fontSize: "13px",
-                borderTop: "1px solid #e2e8f0",
-                background: "#f8fafc"
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#e2e8f0")}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
-            >
-              {createNewText}
+              )}
+              {onAdvancedSearch && (
+                <div
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setIsOpen(false);
+                    onAdvancedSearch();
+                  }}
+                  style={{
+                    padding: "12px",
+                    cursor: "pointer",
+                    fontWeight: "600",
+                    color: "#099268",
+                    fontSize: "13px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px"
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  {advancedSearchText}
+                </div>
+              )}
             </div>
           )}
         </div>
       )}
+    </div>
     </div>
   );
 };

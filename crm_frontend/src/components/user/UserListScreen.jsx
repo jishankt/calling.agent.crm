@@ -15,7 +15,7 @@ const css = `
     width: 100%;
   }
 
-  body {
+  Body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
     background: #f5f7fa;
     color: #1e293b;
@@ -1197,13 +1197,13 @@ export default function UserListScreen({ currentModule }) {
 
                         {isFilterActive && (
                             <span className="active-filter" onClick={clearFilters}>
-                                Filters {activeFilterCount} ✕
+                                Filters {activeFilterCount} ?
                             </span>
                         )}
 
                         <button className="sort-button" onClick={() => handleSort('modified')}>
-                            ⇅ Last Updated
-                            {sortField === 'modified' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
+                            ? Last Updated
+                            {sortField === 'modified' && (sortDirection === 'asc' ? ' ?' : ' ?')}
                         </button>
                     </div>
 
@@ -1222,19 +1222,19 @@ export default function UserListScreen({ currentModule }) {
                                             </th>
                                         )}
                                         <th onClick={() => handleSort('full_name')} style={{ cursor: 'pointer' }}>
-                                            Full Name {sortField === 'full_name' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            Full Name {sortField === 'full_name' && (sortDirection === 'asc' ? '?' : '?')}
                                         </th>
                                         <th onClick={() => handleSort('status')} style={{ cursor: 'pointer' }}>
-                                            Status {sortField === 'status' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            Status {sortField === 'status' && (sortDirection === 'asc' ? '?' : '?')}
                                         </th>
                                         <th onClick={() => handleSort('user_type')} style={{ cursor: 'pointer' }}>
-                                            User Type {sortField === 'user_type' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            User Type {sortField === 'user_type' && (sortDirection === 'asc' ? '?' : '?')}
                                         </th>
                                         <th onClick={() => handleSort('id')} style={{ cursor: 'pointer' }}>
-                                            ID / Email {sortField === 'id' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            ID / Email {sortField === 'id' && (sortDirection === 'asc' ? '?' : '?')}
                                         </th>
                                         <th onClick={() => handleSort('modified')} style={{ cursor: 'pointer' }}>
-                                            Last Updated {sortField === 'modified' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            Last Updated {sortField === 'modified' && (sortDirection === 'asc' ? '?' : '?')}
                                         </th>
                                         <th style={{ textAlign: 'right' }}>
                                             <span className="row-count">{filteredUsers.length} of {users.length}</span>
@@ -1278,7 +1278,7 @@ export default function UserListScreen({ currentModule }) {
                                                     {user.email || user.id}
                                                 </td>
                                                 <td onClick={() => navigate(`/users/${user.id}`)} style={{ color: '#64748b', fontSize: '13px' }}>
-                                                    {user.modified ? new Date(user.modified).toLocaleDateString() : '—'}
+                                                    {user.modified ? new Date(user.modified).toLocaleDateString() : '�'}
                                                 </td>
                                                 <td onClick={(e) => e.stopPropagation()}>
                                                     <div className="row-meta">
@@ -1453,3 +1453,4 @@ export default function UserListScreen({ currentModule }) {
         </>
     );
 }
+

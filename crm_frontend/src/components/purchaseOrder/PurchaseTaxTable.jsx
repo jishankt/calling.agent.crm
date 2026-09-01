@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AccountModal from '../accounts/AccountModal';
 import { Bold } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -415,7 +415,7 @@ const PurchaseTaxTable = ({
                             <th style={{ textAlign: 'right' }}>Amount</th>
                             <th style={{ textAlign: 'right' }}>Total</th>
                             <th style={{ width: 40 }}>
-                                <span className="so-gear">⚙</span>
+                                <span className="so-gear">⚙️</span>
                             </th>
                         </tr>
                     </thead>
@@ -545,3 +545,5 @@ const PurchaseTaxTable = ({
 };
 
 export default PurchaseTaxTable;
+
+

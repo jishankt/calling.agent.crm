@@ -274,6 +274,8 @@ const ListSalesOrder = () => {
                     sessionStorage.removeItem('soItemsData');
                     sessionStorage.removeItem('soSalesTaxesData');
                     sessionStorage.removeItem('soPaymentScheduleData');
+                    sessionStorage.removeItem('soPrefillData');
+                    sessionStorage.removeItem('soActiveSection');
                     navigate("/sales-orders/new");
                   }}
                 >

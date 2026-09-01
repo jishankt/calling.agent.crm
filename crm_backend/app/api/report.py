@@ -255,6 +255,103 @@ def delete_report(report_id: int, db: Session = Depends(get_db), current_user: d
 
 from fastapi import Request
 
+@router.get("/api/reports/available_fields/{doctype}")
+def get_available_fields(doctype: str, db: Session = Depends(get_db)):
+    """Get available fields dynamically from model class or docfields."""
+    doctype_clean = doctype.replace(" ", "")
+    model_class = None
+    for name, obj in models.__dict__.items():
+        if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+            if name.lower() == doctype_clean.lower():
+                model_class = obj
+                break
+                
+    if not model_class:
+        raise HTTPException(status_code=404, detail=f"DocType '{doctype}' not found")
+        
+    auto_columns = []
+    for col in model_class.__table__.columns:
+        col_type = str(col.type).lower()
+        fieldtype = "Data"
+        if "date" in col_type:
+            fieldtype = "Date"
+        elif col.name.lower() == "id" or col.name.lower().endswith("_id"):
+            fieldtype = "Int" if "int" in col_type else "Data"
+        elif "float" in col_type or "numeric" in col_type or "int" in col_type:
+            if any(x in col.name.lower() for x in ["qty", "quantity", "percentage", "points"]):
+                fieldtype = "Float" if "float" in col_type or "numeric" in col_type else "Int"
+            else:
+                fieldtype = "Currency"
+        elif "boolean" in col_type:
+            fieldtype = "Check"
+            
+        auto_columns.append({
+            "label": col.name.replace("_", " ").title(),
+            "fieldname": col.name,
+            "fieldtype": fieldtype,
+            "width": "auto"
+        })
+        
+    # Find child table relationships
+    from sqlalchemy import inspect
+    mapper = inspect(model_class)
+    for rel in mapper.relationships:
+        if rel.uselist:  # One-to-many relationship (child table)
+            child_model = rel.mapper.class_
+            for col in child_model.__table__.columns:
+                # Skip typical foreign keys or primary keys for cleaner UI
+                if col.name == 'id' or col.name.endswith('_id'):
+                    continue
+                    
+                col_type = str(col.type).lower()
+                fieldtype = "Data"
+                if "date" in col_type:
+                    fieldtype = "Date"
+                elif "float" in col_type or "numeric" in col_type or "int" in col_type:
+                    if any(x in col.name.lower() for x in ["qty", "quantity", "percentage", "points"]):
+                        fieldtype = "Float" if "float" in col_type or "numeric" in col_type else "Int"
+                    else:
+                        fieldtype = "Currency"
+                elif "boolean" in col_type:
+                    fieldtype = "Check"
+                
+                label_prefix = rel.key.replace('_', ' ').title()
+                col_label = col.name.replace('_', ' ').title()
+                
+                auto_columns.append({
+                    "label": f"{label_prefix} - {col_label}",
+                    "fieldname": f"{rel.key}.{col.name}",
+                    "fieldtype": fieldtype,
+                    "width": "auto"
+                })
+        
+    # Inject dynamic tax columns as main-row fields
+    if doctype_clean.lower() == "salesinvoice":
+        tax_accounts = db.query(models.SalesInvoiceTax.account_head).filter(models.SalesInvoiceTax.account_head != None).distinct().all()
+        for (acc,) in tax_accounts:
+            if acc:
+                safe_fieldname = "dynamic_tax_" + "".join(e for e in acc.lower().replace(" ", "_") if e.isalnum() or e == "_")
+                auto_columns.append({
+                    "label": f"{acc} (Tax)",
+                    "fieldname": safe_fieldname,
+                    "fieldtype": "Currency",
+                    "width": "auto"
+                })
+    elif doctype_clean.lower() == "purchaseinvoice":
+        tax_accounts = db.query(models.PurchaseInvoiceTax.account_head).filter(models.PurchaseInvoiceTax.account_head != None).distinct().all()
+        for (acc,) in tax_accounts:
+            if acc:
+                safe_fieldname = "dynamic_tax_" + "".join(e for e in acc.lower().replace(" ", "_") if e.isalnum() or e == "_")
+                auto_columns.append({
+                    "label": f"{acc} (Tax)",
+                    "fieldname": safe_fieldname,
+                    "fieldtype": "Currency",
+                    "width": "auto"
+                })
+
+    return auto_columns
+
+
 @router.get("/api/reports/execute/{report_name}")
 def execute_report(report_name: str, request: Request, db: Session = Depends(get_db)):
     report = db.query(models.Report).filter(models.Report.report_name == report_name).first()
@@ -266,6 +363,7 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
         module_name = (report.module or "core").lower().replace(" ", "_")
         report_slug = report.report_name.lower().replace(" ", "_")
         
+        import os
         py_path = os.path.join("app", "standard_reports", module_name, report_slug, f"{report_slug}.py")
         if os.path.exists(py_path):
             import importlib.util
@@ -308,7 +406,6 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                 "data": data
             }
 
-        
     doctype = report.ref_doctype.replace(" ", "")
     model_class = None
     for name, obj in models.__dict__.items():
@@ -347,7 +444,79 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                 else:
                     query = query.filter(column == value)
                  
-    data = query.all()
+    # Find required relationships from requested columns
+    from sqlalchemy.orm import joinedload
+    required_rels = set()
+    if report.columns:
+        for c in report.columns:
+            if '.' in c.fieldname:
+                rel_name = c.fieldname.split('.')[0]
+                required_rels.add(rel_name)
+                
+    for rel_name in required_rels:
+        if hasattr(model_class, rel_name):
+            query = query.options(joinedload(getattr(model_class, rel_name)))
+                 
+    raw_data = query.all()
+    
+    # Flatten the data if child collections exist
+    data = []
+    for record in raw_data:
+        child_collections = {}
+        for rel in required_rels:
+            if hasattr(record, rel):
+                collection = getattr(record, rel)
+                # Ensure it's a list (collection)
+                if isinstance(collection, list):
+                    child_collections[rel] = collection
+                    
+        # Determine max rows needed for this record based on child collections
+        max_rows = 1
+        for col_list in child_collections.values():
+            if len(col_list) > max_rows:
+                max_rows = len(col_list)
+                
+        # Generate rows
+        for i in range(max_rows):
+            row_dict = {}
+            # We map all requested columns
+            cols_to_map = report.columns if report.columns else []
+            if not cols_to_map:
+                # Fallback to model columns if no columns specified
+                for col in model_class.__table__.columns:
+                    row_dict[col.name] = getattr(record, col.name, None)
+            else:
+                for c in cols_to_map:
+                    if '.' in c.fieldname:
+                        rel, child_col = c.fieldname.split('.', 1)
+                        if rel in child_collections:
+                            collection = child_collections[rel]
+                            if i < len(collection):
+                                val = getattr(collection[i], child_col, None)
+                                if (child_col == 'quantity' or child_col == 'qty') and (val is None or float(val) == 0.0):
+                                    amt = getattr(collection[i], 'amount', 0.0)
+                                    rate = getattr(collection[i], 'rate', 1.0)
+                                    if amt and rate and float(rate) > 0:
+                                        val = round(float(amt) / float(rate), 2)
+                                row_dict[c.fieldname] = val
+                            else:
+                                row_dict[c.fieldname] = None
+                        else:
+                            row_dict[c.fieldname] = None
+                    else:
+                        if c.fieldname.startswith("dynamic_tax_"):
+                            tax_val = 0.0
+                            tax_collection = getattr(record, "taxes", None) or getattr(record, "sales_taxes", None) or getattr(record, "purchase_taxes", None)
+                            if tax_collection:
+                                for t in tax_collection:
+                                    if hasattr(t, 'account_head') and t.account_head:
+                                        t_safe = "dynamic_tax_" + "".join(e for e in t.account_head.lower().replace(" ", "_") if e.isalnum() or e == "_")
+                                        if t_safe == c.fieldname:
+                                            tax_val += float(getattr(t, 'amount', 0.0) or 0.0)
+                            row_dict[c.fieldname] = tax_val
+                        else:
+                            row_dict[c.fieldname] = getattr(record, c.fieldname, None)
+            data.append(row_dict)
     
     # Auto-generate columns and filters from model_class
     auto_columns = []
@@ -403,9 +572,28 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                     "mandatory": False
                 })
     
+    db_filters = []
+    for f in getattr(report, "filters", []):
+        db_filters.append({
+            "label": getattr(f, "label", ""),
+            "fieldname": getattr(f, "fieldname", ""),
+            "fieldtype": getattr(f, "fieldtype", ""),
+            "options": getattr(f, "options", ""),
+            "mandatory": getattr(f, "mandatory", False)
+        })
+
+    db_columns = []
+    for c in getattr(report, "columns", []):
+        db_columns.append({
+            "label": getattr(c, "label", ""),
+            "fieldname": getattr(c, "fieldname", ""),
+            "fieldtype": getattr(c, "fieldtype", ""),
+            "width": getattr(c, "width", "auto")
+        })
+    
     return {
         "report_name": report.report_name,
-        "filters": auto_filters,
-        "columns": auto_columns,
+        "filters": db_filters if db_filters else auto_filters,
+        "columns": db_columns if db_columns else auto_columns,
         "data": data
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Printer, ArrowLeft, Loader2, Download } from 'lucide-react';
 
@@ -126,7 +126,7 @@ export default function UniversalPrintView() {
         </div>
       </div>
 
-      {/* Main Printable Document Area */}
+      {/* Main Printable Document area */}
       <div style={{ flex: 1, padding: '40px', display: 'flex', justifyContent: 'center', overflowY: 'auto' }}>
         <div id="printable-document" className="print-canvas-wrapper" style={{ backgroundColor: '#fff', width: '100%', maxWidth: '800px', minHeight: '297mm', padding: '40px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
           {loading ? (
@@ -141,3 +141,5 @@ export default function UniversalPrintView() {
     </div>
   );
 }
+
+

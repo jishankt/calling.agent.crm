@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -38,7 +38,7 @@ const css = `
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
+  Body {
     font-family: var(--font-sans);
     font-size: 14px;
     color: var(--gray-700);
@@ -413,7 +413,7 @@ const mapLead = (raw) => {
   const firstInitial = raw.first_name?.[0] || '';
   const lastInitial = raw.last_name?.[0] || '';
   const initials = (firstInitial + lastInitial).toUpperCase() || '?';
-  const dealValue = raw.deal_value != null ? `₹${Number(raw.deal_value).toLocaleString('en-IN')}` : 'N/A';
+  const dealValue = raw.deal_value != null ? `?${Number(raw.deal_value).toLocaleString('en-IN')}` : 'N/A';
   const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact'];
   const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
   return {
@@ -625,7 +625,7 @@ export default function LeadListScreen({ currentModule }) {
                 <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)}><MoreIcon /></button>
                 {showMoreMenu && (
                   <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'white', border: '1px solid var(--gray-200)', borderRadius: 6, boxShadow: 'var(--shadow-lg)', zIndex: 100, minWidth: 150, overflow: 'hidden' }}>
-                    <button onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'block', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: 'var(--gray-700)' }}>⚙ Customize</button>
+                    <button onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'block', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: 'var(--gray-700)' }}>? Customize</button>
                   </div>
                 )}
               </div>
@@ -694,7 +694,7 @@ export default function LeadListScreen({ currentModule }) {
             </div>
           </div>
 
-          {/* 4. Views Area */}
+          {/* 4. Views area */}
           <div className="table-wrapper">
             {viewMode === 'table' && (
               <div className="table-card">
@@ -774,7 +774,7 @@ export default function LeadListScreen({ currentModule }) {
                     <div className="card-avatar">{(lead.organization_name || lead.name) ? (lead.organization_name || lead.name).charAt(0).toUpperCase() : 'L'}</div>
                     <div className="card-title">
                       <h3>{lead.organization_name || lead.name}</h3>
-                      <p>{lead.series || lead.id} {lead.organization_name && lead.organization_name !== lead.name ? `· ${lead.name}` : ''}</p>
+                      <p>{lead.series || lead.id} {lead.organization_name && lead.organization_name !== lead.name ? `— ${lead.name}` : ''}</p>
                     </div>
                   </div>
                   <div className="card-details">
@@ -868,3 +868,5 @@ export default function LeadListScreen({ currentModule }) {
     </>
   );
 }
+
+

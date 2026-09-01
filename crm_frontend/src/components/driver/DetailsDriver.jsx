@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Menu, Trash2 } from "lucide-react";
@@ -482,3 +482,5 @@ const DetailsDriver = () => {
 };
 
 export default DetailsDriver;
+
+

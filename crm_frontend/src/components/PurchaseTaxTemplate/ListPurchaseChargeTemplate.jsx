@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
  
@@ -513,7 +513,7 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
                     <th>Default</th>
                     <th>Company</th>
                     <th>ID</th>
-                    <th></th>
+                    <th>✕</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -567,3 +567,4 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
 };
 
 export default ListPurchaseChargeTemplate;
+

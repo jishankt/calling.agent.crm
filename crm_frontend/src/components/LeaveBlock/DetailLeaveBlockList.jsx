@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -176,7 +176,7 @@ const DetailLeaveBlockList = () => {
               <th style={{ width: 50 }}>No.</th>
               <th>Block Date {isEditing && <span className="dl-star">*</span>}</th>
               <th>Reason {isEditing && <span className="dl-star">*</span>}</th>
-              {isEditing && <th style={{ width: 50, textAlign: "center" }}></th>}
+              {isEditing && <th style={{ width: 50, textAlign: "center" }}>✕</th>}
             </tr>
           </thead>
           <tbody>
@@ -184,7 +184,7 @@ const DetailLeaveBlockList = () => {
               <tr>
                 <td colSpan={isEditing ? 5 : 4}>
                   <div style={{ textAlign: "center", padding: "32px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 32, marginBottom: 4 }}>📅</div>
+                    <div style={{ fontSize: 32, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No block dates added yet</div>
                     {isEditing && (
                       <button
@@ -237,7 +237,7 @@ const DetailLeaveBlockList = () => {
                         onClick={() => removeDateRow(idx)}
                         disabled={formData.leave_block_list_dates.length <= 1}
                       >
-                        ✕
+                        ?
                       </button>
                     </td>
                   )}
@@ -285,7 +285,7 @@ const DetailLeaveBlockList = () => {
               {isEditing && <th style={{ width: 40 }}><input type="checkbox" /></th>}
               <th style={{ width: 50 }}>No.</th>
               <th>Allow User {isEditing && <span className="dl-star">*</span>}</th>
-              {isEditing && <th style={{ width: 50, textAlign: "center" }}></th>}
+              {isEditing && <th style={{ width: 50, textAlign: "center" }}>✕</th>}
             </tr>
           </thead>
           <tbody>
@@ -293,7 +293,7 @@ const DetailLeaveBlockList = () => {
               <tr>
                 <td colSpan={isEditing ? 4 : 3}>
                   <div style={{ textAlign: "center", padding: "32px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 32, marginBottom: 4 }}>👤</div>
+                    <div style={{ fontSize: 32, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No users added yet</div>
                     {isEditing && (
                       <button
@@ -334,7 +334,7 @@ const DetailLeaveBlockList = () => {
                         onClick={() => removeAllowedRow(idx)}
                         disabled={formData.leave_block_list_allowed.length <= 1}
                       >
-                        ✕
+                        ?
                       </button>
                     </td>
                   )}
@@ -360,7 +360,7 @@ const DetailLeaveBlockList = () => {
       <div className="dl-shell">
         <div className="dl-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>Loading leave block list details...</div>
           </div>
         </div>
@@ -373,7 +373,7 @@ const DetailLeaveBlockList = () => {
       <div className="dl-shell">
         <div className="dl-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#ef4444" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>❌</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
             <button 
               className="dl-btn dl-btn-primary" 
@@ -504,7 +504,7 @@ const DetailLeaveBlockList = () => {
             <span className="dl-topbar-title">
               {isEditing ? "Edit Leave Block List" : "Leave Block List Details"}
               <span className="dl-topbar-sub">
-                {isEditing ? "· Update fields" : `· #${record.id}`}
+                {isEditing ? "— Update fields" : `— #${record.id}`}
               </span>
             </span>
           </div>
@@ -512,7 +512,7 @@ const DetailLeaveBlockList = () => {
           <div className="dl-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dl-status-badge view">👁️ View Mode</span>
+                <span className="dl-status-badge view">??? View Mode</span>
                 <button 
                   type="button" 
                   className="dl-btn dl-btn-warning" 
@@ -534,7 +534,7 @@ const DetailLeaveBlockList = () => {
               </>
             ) : (
               <>
-                <span className="dl-status-badge edit">✏️ Editing</span>
+                <span className="dl-status-badge edit">?? Editing</span>
                 <button 
                   type="button" 
                   className="dl-btn dl-btn-secondary" 
@@ -575,12 +575,12 @@ const DetailLeaveBlockList = () => {
                 </button>
               </>
             )}
-            <button type="button" className="dl-btn-icon">⋮</button>
+            <button type="button" className="dl-btn-icon">✕</button>
             <button type="button" className="dl-btn-icon" onClick={() => navigate("/leave-block-lists")}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="dl-body">
 
           {/* SIDEBAR */}
@@ -607,7 +607,7 @@ const DetailLeaveBlockList = () => {
                 <div className="dl-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="dl-meta-item-left">{item.label}</div>
                   <button className="dl-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -725,14 +725,14 @@ const DetailLeaveBlockList = () => {
                   className="dl-btn dl-btn-secondary" 
                   onClick={() => navigate("/leave-block-lists")}
                 >
-                  ← Back to List
+                  ? Back to List
                 </button>
                 <button 
                   type="button" 
                   className="dl-btn dl-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ✏️ Edit List
+                  ?? Edit List
                 </button>
               </>
             ) : (
@@ -786,3 +786,6 @@ const DetailLeaveBlockList = () => {
 };
 
 export default DetailLeaveBlockList;
+
+
+

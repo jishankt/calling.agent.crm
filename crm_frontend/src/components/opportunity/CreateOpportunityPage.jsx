@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../../config";
+﻿import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -7,6 +7,7 @@ import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, 
 import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
 import SalesStageModal from "../salesStage/SalesStageModal"
 import AddressModal from "../addressList/AddressModal";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import CreateUserModal from "../user/CreateUserModal";
 import ItemTable from "../item/ItemTable";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -190,7 +191,7 @@ const modalCss = `
 
 
 
-  /* ── BODY ── */
+  /* ── body ── */
   .modal-body {
     flex: 1;
     overflow-y: auto;
@@ -297,7 +298,7 @@ const modalCss = `
     font-weight: 700;
   }
 
-  /* ── INPUTS, SELECTS, TEXTAREA ── */
+  /* ── INPUTS, SELECTS, TEXTarea ── */
   .form-group input,
   .form-group select,
   .form-group textarea {
@@ -1939,7 +1940,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 </div>
 
                 {/* 5. Close (X) Button */}
-                <button type="button" className="close-btn" style={{ margin: 0, width: "36px", height: "36px" }} onClick={handleCloseModal}>✕</button>
+                <button type="button" className="close-btn" style={{ margin: 0, width: "36px", height: "36px" }} onClick={handleCloseModal}>&times;</button>
 
               </div>
             </div>
@@ -2005,7 +2006,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
               {/* 👆 LEFT PANEL ENDS 👆 */}
 
-              {/* ── MAIN SCROLLING CONTENT AREA ── */}
+              {/* ── MAIN SCROLLING CONTENT area ── */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
 
 
@@ -3220,8 +3221,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                                 border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                               }}>
-
-                                {/* Options List */}
                                 <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                                   {stateProvinceOptions
                                     .filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase()))
@@ -3248,8 +3247,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                     <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
                                   )}
                                 </div>
-
-                                {/* Footer Actions */}
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                   <div
                                     onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }}
@@ -3258,9 +3255,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new State/Province
                                   </div>
-
                                 </div>
-
                               </div>
                             )}
                           </div>
@@ -3280,95 +3275,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   </div>
                 )}
 
-                {/* ── CONTACTS TAB CONTENT ── */}
+                {/* -- ADDRESS TAB CONTENT -- */}
                 {activeTab === "Address" && (
                   <div className="modal-body">
-                    <div>  {/* Dynamic Mapped Office Locations block replacing the old dropdown */}
+                    <div>
                       <div className="workspace-data-card" style={{ marginTop: '0px' }}>
                         <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
-
-                        <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                          <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                          <input
-                            type="text"
-                            className="search-as-you-type-input-box"
-                            placeholder="🔍 Search address title or city locations..."
-                            value={addressSearchQuery}
-                            onFocus={() => setShowAddressDropdown(true)}
-                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                            onChange={(e) => setAddressSearchQuery(e.target.value)}
-                            style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                          />
-
-                          {showAddressDropdown && (
-                            <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                              {filteredSearchOptions.length > 0 ? (
-                                filteredSearchOptions.map(mAddr => (
-                                  <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                                    <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                                    <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                                  </div>
-                                ))
-                              ) : (
-                                <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                              )}
-                              <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                ✨ ➕ Create New Address Node Inline ↗
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {addresses.length === 0 ? (
-                          <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                            No physical address nodes mapped to this opportunity yet. Use the search input box above to generate records layout.
-                          </div>
-                        ) : (
-                          <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                            {addresses.map((addr, idx) => (
-                              <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                                <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                  <h4
-                                    className="card-index-header-title hover:text-blue-600 transition-colors"
-                                    style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                                    onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                                  >
-                                    Linked Corporate Address Card #{idx + 1}
-                                  </h4>
-                                  <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                                </div>
-                                <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                                  <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                                </div>
-                                <div className="card-checkbox-toggles-row" style={{ display: "flex", gap: "16px", padding: "12px 16px", background: "#f8fafc", borderTop: "1px solid #e2e8f0", fontSize: "12px", color: "#475569" }}>
-                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
-                                    <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                                    Primary Billing
-                                  </label>
-                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
-                                    <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                                    Preferred Shipping
-                                  </label>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                       </div>
-
-
-
-
-
                     </div>
                   </div>
                 )}
-
-
-
-
 
 
                 {/* ── ITEMS TAB CONTENT ── */}
@@ -4271,28 +4188,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
 
 
-      {showAddressModal && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>
-          <AddressModal
-            isOpen={showAddressModal}
-            onClose={() => setShowAddressModal(false)}
-            // 👇 ഇവിടെ onSuccess എന്നതിന് പകരം onSubmit എന്ന് കൊടുക്കുക 👇
-            onSubmit={(newAddress) => {
-              // 1. ലിസ്റ്റിലേക്ക് ഉടനെ തന്നെ പുതിയ അഡ്രസ്സ് ചേർക്കുന്നു
-              if (newAddress) {
-                setAddressOptions(prev => [...prev, newAddress]);
-                // Automatically add the newly created address to the address field
-                selectExistingAddressRow(newAddress);
-              }
-
-              // 2. ബാക്കെൻഡിൽ നിന്നും ലേറ്റസ്റ്റ് ഡാറ്റ കിട്ടാൻ ഇത് വിളിക്കാം
-              fetchAddresses();
-
-              setShowAddressModal(false);
-            }}
-          />
-        </div>
-      )}
+      
 
       <CustomizeFormModal
         isOpen={showCustomizeModal}
@@ -4326,3 +4222,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     </>
   );
 }
+
+
+
+
+

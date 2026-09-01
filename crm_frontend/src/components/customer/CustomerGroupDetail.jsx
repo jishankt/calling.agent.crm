@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
     Building2,
@@ -634,3 +634,5 @@ export default function CustomerGroupDetail() {
         </div>
     );
 }
+
+

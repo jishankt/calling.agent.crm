@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -275,7 +275,7 @@ export default function SalesPersonTable({
               <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
               <th style={{ textAlign: "right" }}>Commission Rate</th>
               <th style={{ textAlign: "right" }}>Incentives</th>
-              <th style={{ width: 36 }}></th>
+              <th style={{ width: 36 }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -404,3 +404,4 @@ export default function SalesPersonTable({
     </div>
   );
 }
+

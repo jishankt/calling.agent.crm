@@ -167,7 +167,7 @@ const ListLeaveBlockList = () => {
             </div>
             <span className="ll-topbar-title">
               Leave Block Lists
-              <span className="ll-topbar-sub">· {lists.length} list{lists.length > 1 ? 's' : ''}</span>
+              <span className="ll-topbar-sub">— {lists.length} list{lists.length > 1 ? 's' : ''}</span>
             </span>
           </div>
 
@@ -182,12 +182,12 @@ const ListLeaveBlockList = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="ll-btn-icon">⋮</button>
+            <button type="button" className="ll-btn-icon">✕</button>
             <button type="button" className="ll-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="ll-body">
 
           {/* SIDEBAR */}
@@ -214,7 +214,7 @@ const ListLeaveBlockList = () => {
                 <div className="ll-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="ll-meta-item-left">{item.label}</div>
                   <button className="ll-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -321,7 +321,7 @@ const ListLeaveBlockList = () => {
                         <tr>
                           <td colSpan="4">
                             <div className="ll-empty-state">
-                              <div className="ll-empty-icon">📋</div>
+                              <div className="ll-empty-icon">📦</div>
                               <div className="ll-empty-title">
                                 {searchTerm ? "No matching lists found" : "No leave block lists created yet"}
                               </div>
@@ -368,3 +368,5 @@ const ListLeaveBlockList = () => {
 };
 
 export default ListLeaveBlockList;
+
+

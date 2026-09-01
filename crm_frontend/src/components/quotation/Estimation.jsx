@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import SearchableSelect from '../common/SearchableSelect';
@@ -314,7 +314,7 @@ const Estimation = () => {
                         </div>
                         <span className="so-topbar-title">
                             {isEditMode ? 'Edit Estimation' : 'New Estimation'}
-                            <span className="so-topbar-sub">· Fill all required fields</span>
+                            <span className="so-topbar-sub">— Fill all required fields</span>
                         </span>
                     </div>
                     <div className="so-topbar-right">
@@ -430,12 +430,12 @@ const Estimation = () => {
                                 <table className="so-table">
                                     <thead>
                                         <tr>
-                                            <th>Item</th>
+                                            <th>Item Code</th>
                                             <th>Description</th>
                                             <th>Qty</th>
                                             <th>Rate</th>
                                             <th>Amount</th>
-                                            <th style={{ width: 40, textAlign: 'center' }}></th>
+                                            <th style={{ width: 40, textAlign: 'center' }}>✕</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -560,3 +560,6 @@ const Estimation = () => {
 };
 
 export default Estimation;
+
+
+

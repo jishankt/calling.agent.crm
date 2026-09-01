@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
@@ -788,11 +788,11 @@ const DetailsPaymentEntry = () => {
                             </button>
                         )}
 
-                        <button type="button" className="so-btn-icon">⋮</button>
+                        <button type="button" className="so-btn-icon">✕</button>
                     </div>
                 </div>
 
-                {/* BODY */}
+                {/* body */}
                 <div className="so-body">
 
                     {/* MAIN CONTENT */}
@@ -1191,4 +1191,7 @@ const DetailsPaymentEntry = () => {
 };
 
 export default DetailsPaymentEntry;
+
+
+
 

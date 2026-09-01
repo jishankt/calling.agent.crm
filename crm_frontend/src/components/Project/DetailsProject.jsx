@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -220,7 +220,7 @@ const DetailProject = () => {
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background-color: #f3f7fa; font-family: 'Inter', sans-serif; }
+    Body { background-color: #f3f7fa; font-family: 'Inter', sans-serif; }
     .prj-container { max-width: 1200px; margin: 20px auto; display: flex; flex-direction: column; height: calc(100vh - 40px); background: #f3f7fa; }
     .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e2e8f0; border-top-left-radius: 8px; border-top-right-radius: 8px; }
     .prj-title-area { display: flex; align-items: center; gap: 12px; }
@@ -276,7 +276,7 @@ const DetailProject = () => {
         {/* Top Navigation */}
         <div className="prj-topbar">
           <div className="prj-title-area">
-            <span className="prj-menu-icon" onClick={() => navigate("/projects")}>←</span>
+            <span className="prj-menu-icon" onClick={() => navigate("/projects")}>✕</span>
             <span className="prj-title">{formData.projectName}</span>
             <span className="prj-badge-edit">Editing</span>
           </div>
@@ -400,7 +400,7 @@ const DetailProject = () => {
                           <th>User <span className="prj-star">*</span></th>
                           <th>Full Name</th>
                           <th style={{ width: 120 }}>View attachments</th>
-                          <th style={{ width: 40, textAlign: 'center' }}>⚙</th>
+                          <th style={{ width: 40, textAlign: 'center' }}>✕</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -533,3 +533,7 @@ const DetailProject = () => {
 };
 
 export default DetailProject;
+
+
+
+

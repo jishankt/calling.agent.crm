@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { useDoctypes } from "../doctypes/Doctypes";
+import ReportBuilderModal from "./ReportBuilderModal";
 
 const CreateReport = () => {
     const navigate = useNavigate();
@@ -21,8 +22,9 @@ const CreateReport = () => {
         timeout: 1500,
     });
 
-    const [roles, setRoles] = useState([{ id: Date.now(), role: "" }]);
+    const [roles, setRoles] = useState([]);
     const [assignedTo, setAssignedTo] = useState("");
+    const [isBuilderOpen, setIsBuilderOpen] = useState(false);
     const [tags, setTags] = useState([]);
     const [pendingAttachments, setPendingAttachments] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -89,7 +91,7 @@ const CreateReport = () => {
         );
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = (e) => {
         if (e) e.preventDefault();
         if (!formData.report_name.trim()) {
             alert("Report Name is required.");
@@ -100,6 +102,14 @@ const CreateReport = () => {
             return;
         }
 
+        if (formData.report_type === "Report Builder") {
+            setIsBuilderOpen(true);
+        } else {
+            submitReportToBackend({ columns: [], filters: [] });
+        }
+    };
+
+    const submitReportToBackend = async ({ columns, filters }) => {
         setLoading(true);
         setError(null);
 
@@ -109,8 +119,8 @@ const CreateReport = () => {
             assigned_to: assignedTo,
             tags: tags.join(", "),
             roles: roles.map((r) => ({ role: r.role })),
-            filters: [],
-            columns: []
+            filters: filters || [],
+            columns: columns || []
         };
 
         try {
@@ -138,6 +148,7 @@ const CreateReport = () => {
             alert(`Error: ${err.message}`);
         } finally {
             setLoading(false);
+            setIsBuilderOpen(false);
         }
     };
 
@@ -272,7 +283,7 @@ const CreateReport = () => {
                     </div>
                 </div>
 
-                {/* BODY */}
+                {/* body */}
                 <div className="so-body">
 
 
@@ -335,20 +346,6 @@ const CreateReport = () => {
                                         />
                                     </div>
 
-                                    <div className="so-fg">
-                                        <label className="so-label">
-                                            Is Standard <span className="so-star">*</span>
-                                        </label>
-                                        <select
-                                            className="so-select"
-                                            name="is_standard"
-                                            value={formData.is_standard}
-                                            onChange={handleInputChange}
-                                        >
-                                            <option value="No">No</option>
-                                            <option value="Yes">Yes</option>
-                                        </select>
-                                    </div>
 
                                     <div className="so-fg">
                                         <label className="so-label">Module</label>
@@ -516,7 +513,7 @@ const CreateReport = () => {
                                                                 onClick={() => handleRemoveRoleRow(r.id)}
                                                                 title="Delete Row"
                                                             >
-                                                                ✕
+                                                                ?
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -535,8 +532,17 @@ const CreateReport = () => {
                     </main>
                 </div>
             </div>
+            {/* Drag and Drop Builder Modal */}
+            <ReportBuilderModal
+                isOpen={isBuilderOpen}
+                onClose={() => setIsBuilderOpen(false)}
+                refDocType={formData.ref_doctype}
+                onSave={submitReportToBackend}
+            />x
         </>
     );
 };
 
 export default CreateReport;
+
+

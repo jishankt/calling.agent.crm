@@ -65,7 +65,7 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
         });
     };
 
-    // ✅ Render View 1: Loading State
+    // ? Render View 1: Loading State
     if (loading) {
         return (
             <div className="supplier-details-viewport">
@@ -79,7 +79,7 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
         );
     }
 
-    // ✅ Render View 2: Error State
+    // ? Render View 2: Error State
     if (error) {
         return (
             <div className="supplier-details-viewport">
@@ -101,7 +101,7 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
         );
     }
 
-    // ✅ Render View 3: Primary Data Panel
+    // ? Render View 3: Primary Data Panel
     return (
         <div className="supplier-details-viewport">
             <div className="supplier-details-container">
@@ -162,7 +162,7 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
                                     <span>
                                         {group?.is_group 
                                             ? "Allows structural creation of nested subgroups. Ledger assignments restricted." 
-                                            : "Standard operational node. Can be dynamically linked directly to explicit vendor accounts."}
+                                            : "Standard operational node. Can be Dynamically linked directly to explicit vendor accounts."}
                                     </span>
                                 </div>
                             </div>
@@ -211,3 +211,4 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
 }
 
 export default SupplierGroupDetailsPage;
+

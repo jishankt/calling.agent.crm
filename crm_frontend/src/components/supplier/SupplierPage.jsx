@@ -1,5 +1,6 @@
-
+﻿import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { User, Plus, Paperclip, Tag, Share2, MoreHorizontal } from "lucide-react";
@@ -34,13 +35,13 @@ export default function SupplierPage() {
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
   const dropdownRef = useRef(null);
 
-  // 🌿 Mapped Territory dropdown lookup parameters
+  // ?? Mapped Territory dropdown lookup parameters
   const [masterTerritories, setMasterTerritories] = useState([]);
   const [territorySearchQuery, setTerritorySearchQuery] = useState('');
   const [showTerritoryDropdown, setShowTerritoryDropdown] = useState(false);
   const territoryDropdownRef = useRef(null);
 
-  // 🌿 Mapped Supplier Group dropdown lookup parameters
+  // ?? Mapped Supplier Group dropdown lookup parameters
   const [masterSupplierGroups, setMasterSupplierGroups] = useState([]);
   const [supplierGroupSearchQuery, setSupplierGroupSearchQuery] = useState('');
   const [showSupplierGroupDropdown, setShowSupplierGroupDropdown] = useState(false);
@@ -49,7 +50,7 @@ export default function SupplierPage() {
   const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
 
   // === START: OPERATING BASE CURRENCY LINK EDIT ===
-  // 🌿 Mapped Currency dropdown lookup parameters
+  // ?? Mapped Currency dropdown lookup parameters
   const [masterCurrencies, setMasterCurrencies] = useState([]);
   const [currencySearchQuery, setCurrencySearchQuery] = useState('');
   const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
@@ -60,7 +61,7 @@ export default function SupplierPage() {
   const [formData, setFormData] = useState({
     supplier_code: '', naming_series: 'SUP-.YYYY.-.#####', supplier_name: '', legal_name: '', supplier_type: 'Company',
     supplier_group: '',
-    territory_id: '', // 🌿 FIXED: Tracks relational integer database ID instead of string text block
+    territory_id: '', // ?? FIXED: Tracks relational integer database ID instead of string text block
     status: 'Draft', supplier_since: '', assigned_buyer: '',
     primary_contact: '', designation: '', mobile_number: '', alt_number: '', email: '',
     whatsapp: '', website: '', pref_communication: 'Email',
@@ -825,14 +826,14 @@ export default function SupplierPage() {
 
                           {(!supplierGroupSearchQuery || !Array.isArray(masterSupplierGroups) || !masterSupplierGroups.some(g => g.supplier_group_name?.toLowerCase() === supplierGroupSearchQuery.toLowerCase())) && (
                             <div className="dropdown-action-option-footer-row" onClick={launchDirectSupplierGroupCreationForm}>
-                              ✨ ➕ Create new Supplier Group ↗
+                              + Create a new Supplier Group
                             </div>
                           )}
                         </div>
                       )}
                     </div>
 
-                    {/* 🌿 FIXED OPERATIONAL SEGMENT: DYNAMIC SEARCH WITH POP-UP OPTIONS & INLINE SEED CREATION CONTROL */}
+                    {/* ?? FIXED OPERATIONAL SEGMENT: Dynamic SEARCH WITH POP-UP OPTIONS & INLINE SEED CREATION CONTROL */}
                     <div className="input-field-element search-field-control-container" ref={territoryDropdownRef}>
                       <label>Operating Territory Matrix *</label>
                       <input
@@ -866,7 +867,7 @@ export default function SupplierPage() {
 
                           {(!territorySearchQuery || !Array.isArray(masterTerritories) || !masterTerritories.some(t => t.territory_name?.toLowerCase() === territorySearchQuery.toLowerCase())) && (
                             <div className="dropdown-action-option-footer-row" onClick={launchDirectTerritoryCreationForm}>
-                              ✨ ➕ Create new Territory ↗
+                              + Create a new Territory
                             </div>
                           )}
                         </div>
@@ -953,7 +954,7 @@ export default function SupplierPage() {
 
                           {(!currencySearchQuery || !Array.isArray(masterCurrencies) || !masterCurrencies.some(c => c.currency_name?.toLowerCase() === currencySearchQuery.toLowerCase())) && (
                             <div className="dropdown-action-option-footer-row" onClick={launchDirectCurrencyCreationForm}>
-                              ✨ ➕ Create new Currency ↗
+                              + Create a new Currency
                             </div>
                           )}
                         </div>
@@ -1027,73 +1028,16 @@ export default function SupplierPage() {
                 <div className="workspace-data-card">
                   <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
 
-                  <div className="search-field-control-container" ref={dropdownRef} style={{ marginBottom: '20px' }}>
-                    <label className="search-box-label">Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                    <input
-                      type="text"
-                      className="search-as-you-type-input-box"
-                      placeholder="🔍 Search address title or city locations..."
-                      value={addressSearchQuery}
-                      onFocus={() => setShowAddressDropdown(true)}
-                      onChange={(e) => setAddressSearchQuery(e.target.value)}
-                    />
-
-                    {showAddressDropdown && (
-                      <div className="dropdown-options-floating-matrix-box">
-                        {filteredSearchOptions.length > 0 ? (
-                          filteredSearchOptions.map(mAddr => (
-                            <div key={mAddr.id} className="dropdown-option-row-item" onClick={() => selectExistingAddressRow(mAddr)}>
-                              <div className="title-bold">{mAddr.address_title}</div>
-                              <div className="sub-details">{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="no-records-matched-row">No matching records registered in data rows.</div>
-                        )}
-                        <div className="dropdown-action-option-footer-row" onClick={launchDirectAddressCreationForm}>
-                          ✨ ➕ Create New Address Node Inline ↗
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {addresses.length === 0 ? (
-                    <div className="workspace-empty-grid-notice">No physical address nodes mapped to this onboarding matrix yet. Use the search input box above to generate records layout.</div>
-                  ) : (
-                    <div className="grid-layout-2-cols-fixed" style={{ gap: '16px' }}>
-                      {addresses.map((addr, idx) => (
-                        <div key={idx} className="sub-input-matrix-card clean-white-border">
-                          <div className="card-inner-removal-header">
-                            <h4 className="card-index-header-title">Linked Corporate Address Card #{idx + 1}</h4>
-                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross">&times;</button>
-                          </div>
-                          <div className="address-linked-summary-preview-card">
-                            <p><strong>Title Identifier:</strong> {addr.address_title}</p>
-                            <p><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                            <div className="input-field-element mt-2">
-                              <label>Address Link Usage Role Type *</label>
-                              <select value={addr.address_type} onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}>
-                                <option value="Office">Office Hub</option><option value="Billing">Billing Head</option><option value="Shipping">Shipping Dock</option><option value="Warehouse">Warehouse Yard</option>
-                              </select>
-                            </div>
-                          </div>
-                          <div className="card-checkbox-toggles-row">
-                            <label><input type="checkbox" checked={addr.is_primary_address} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} /> Primary Billing</label>
-                            <label><input type="checkbox" checked={addr.is_shipping_address} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} /> Preferred Shipping</label>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                 </div>
 
                 <div className="workspace-data-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
                     <h3 className="card-group-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
-                    <button type="button" onClick={addDocumentRow} className="btn-table-action-add">➕ Add Verification Line</button>
+                    <button type="button" onClick={addDocumentRow} className="btn-table-action-add">? Add Verification Line</button>
                   </div>
                   {documents.length === 0 ? (
-                    <div className="workspace-empty-grid-notice">No verification or KYC license file tracks attached inside dynamic arrays.</div>
+                    <div className="workspace-empty-grid-notice">No verification or KYC license file tracks attached inside Dynamic arrays.</div>
                   ) : (
                     <table className="form-nested-input-rows-table">
                       <thead>
@@ -1157,7 +1101,7 @@ export default function SupplierPage() {
                         <input
                           type="text"
                           className="search-as-you-type-input-box"
-                          placeholder="🔍 Search payment terms templates..."
+                          placeholder="?? Search payment terms templates..."
                           value={paymentTermsSearchQuery}
                           onFocus={() => setShowPaymentTermsDropdown(true)}
                           onChange={(e) => {
@@ -1185,7 +1129,7 @@ export default function SupplierPage() {
 
                             {(!paymentTermsSearchQuery || !Array.isArray(paymentTermsTemplates) || !paymentTermsTemplates.some(t => t.template_name?.toLowerCase() === paymentTermsSearchQuery.toLowerCase())) && (
                               <div className="dropdown-action-option-footer-row" onClick={launchDirectPaymentTermsCreationForm}>
-                                ✨ ➕ Create new Payment Terms Template ↗
+                                + Create a new Payment Terms Template
                               </div>
                             )}
                           </div>
@@ -1198,7 +1142,7 @@ export default function SupplierPage() {
                 <div className="workspace-data-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
                     <h3 className="card-group-title" style={{ margin: 0 }}>Default Accounts</h3>
-                    <button type="button" onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])} className="btn-table-action-add">➕ Add Row</button>
+                    <button type="button" onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])} className="btn-table-action-add">? Add Row</button>
                   </div>
                   <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 16px 0' }}>Mention if non-standard payable account</p>
 
@@ -1399,3 +1343,6 @@ export default function SupplierPage() {
     </div>
   );
 }
+
+
+

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Globe,
@@ -106,7 +106,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   };
 
   const handleDelete = async () => {
-    if (!canDelete) return; // ← ADD THIS
+    if (!canDelete) return; // ? ADD THIS
     if (!window.confirm("Are you sure you want to delete this country?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -315,7 +315,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.country_name}
                   onChange={e => handleChange("country_name", e.target.value)}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -326,7 +326,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.code || ""}
                   onChange={e => handleChange("code", e.target.value.toLowerCase())}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -337,7 +337,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.phone_code || ""}
                   onChange={e => handleChange("phone_code", e.target.value)}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -354,7 +354,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.date_format || ""}
                   onChange={e => handleChange("date_format", e.target.value)}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -365,7 +365,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.time_format || ""}
                   onChange={e => handleChange("time_format", e.target.value)}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -376,7 +376,7 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
                   className="field-input"
                   value={formData.time_zones || ""}
                   onChange={e => handleChange("time_zones", e.target.value)}
-                  disabled={!canWrite} // ← ADD THIS
+                  disabled={!canWrite} // ? ADD THIS
                   style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
@@ -387,3 +387,6 @@ const [permissionsLoaded, setPermissionsLoaded] = useState(false);
     </div>
   );
 }
+
+
+

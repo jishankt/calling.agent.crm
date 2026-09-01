@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../config';
 import DocFieldsBuilder from '../components/Admin/DocFieldsBuilder';
 
@@ -145,25 +145,12 @@ const AdminSettings = () => {
                             <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '600' }}>Modules ({modules.length})</h3>
                             <svg style={{ transform: isModulesExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
                         </div>
-                        <button onClick={(e) => { e.stopPropagation(); setShowModuleForm(!showModuleForm); setIsModulesExpanded(true); }} style={{ background: '#099268', color: 'white', padding: '6px 12px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}>
-                            {showModuleForm ? 'Cancel' : '+ New Module'}
+                        <button onClick={(e) => { e.stopPropagation(); window.location.href = '/modules'; }} style={{ background: '#099268', color: 'white', padding: '6px 12px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}>
+                            Manage Modules
                         </button>
                     </div>
                     {isModulesExpanded && (
                         <>
-                            {showModuleForm && (
-                                <form onSubmit={handleCreateModule} style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
-                                    <input 
-                                        required 
-                                        value={newModuleName} 
-                                        onChange={e => setNewModuleName(e.target.value)} 
-                                        placeholder="e.g. Sales" 
-                                        style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#1e293b', outline: 'none', fontSize: '13px' }} 
-                                    />
-                                    <button type="submit" style={{ background: '#099268', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', padding: '0 16px', fontWeight: '600', fontSize: '13px' }}>Add</button>
-                                </form>
-                            )}
-                            
                             <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '150px', overflowY: 'auto', paddingRight: '4px' }}>
                                 {modules.map(m => (
                                     <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: '#475569', padding: '6px 8px', background: '#f8fafc', borderRadius: '6px' }}>
@@ -250,15 +237,13 @@ const AdminSettings = () => {
                                                         <div style={{ fontWeight: '600', color: selectedDocType?.id === dt.id ? '#099268' : '#1e293b', fontSize: '14px' }}>{dt.name}</div>
                                                         <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Module: {mod ? mod.name : 'Unknown'}</div>
                                                     </div>
-                                                    {!dt.is_system && (
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); handleDeleteDocType(dt.id, dt.name); }}
                                                             style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
-                                                            title="Delete Custom DocType"
+                                                            title="Delete DocType"
                                                         >
                                                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                                         </button>
-                                                    )}
                                                 </li>
                                             );
                                         })}
@@ -279,7 +264,7 @@ const AdminSettings = () => {
                         <div style={{ textAlign: 'center', maxWidth: '300px' }}>
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="48" style={{ marginBottom: '16px', opacity: 0.5, color: '#94a3b8' }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" /></svg>
                             <p style={{ fontSize: '16px', fontWeight: '600', color: '#475569', marginBottom: '8px', fontFamily: "'Sora', sans-serif" }}>Select a DocType</p>
-                            <p style={{ fontSize: '14px', lineHeight: '1.5' }}>Choose a DocType from the left panel to start configuring its dynamic fields.</p>
+                            <p style={{ fontSize: '14px', lineHeight: '1.5' }}>Choose a DocType from the left panel to start configuring its Dynamic fields.</p>
                         </div>
                     </div>
                 )}
@@ -290,3 +275,5 @@ const AdminSettings = () => {
 };
 
 export default AdminSettings;
+
+

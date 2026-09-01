@@ -25,19 +25,25 @@ async def get_exchange_rate(db: Session, from_currency: str, to_currency: str):
 
     # 1. Check DB cache
     cached_rate = db.query(ExchangeRate).filter(
-        ExchangeRate.from_currency == from_currency,
-        ExchangeRate.to_currency == to_currency,
+        ExchangeRate.from_currency.like(f"{from_currency}%"),
+        ExchangeRate.to_currency.like(f"{to_currency}%"),
         ExchangeRate.rate_date == today
     ).first()
 
     if cached_rate:
         return {
-            "from_currency": cached_rate.from_currency,
-            "to_currency": cached_rate.to_currency,
+            "from_currency": from_currency,
+            "to_currency": to_currency,
             "rate": cached_rate.rate,
             "rate_date": cached_rate.rate_date.isoformat(),
             "source": cached_rate.source
         }
+
+    # 1.5 Check Reverse DB cache for latest rate
+    reverse_cached_rate = db.query(ExchangeRate).filter(
+        ExchangeRate.from_currency.like(f"{to_currency}%"),
+        ExchangeRate.to_currency.like(f"{from_currency}%")
+    ).order_by(ExchangeRate.rate_date.desc()).first()
 
     # 2. If not in DB, call API
     url = f"https://v6.exchangerate-api.com/v6/{api_key}/latest/{from_currency}"

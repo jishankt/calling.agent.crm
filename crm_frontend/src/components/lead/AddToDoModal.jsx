@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import { X } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -184,7 +184,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
           </button>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div style={{ padding: "28px 32px" }}>
 
           {/* Assign to me checkbox */}
@@ -272,7 +272,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
                         >
                           <div style={{ fontWeight: 500 }}>{user.email}</div>
                           <div style={{ fontSize: "12px", color: "#868e96" }}>
-                            {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                            {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                           </div>
                         </div>
                       ))
@@ -418,7 +418,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
             </div>
           </div>
 
-          {/* Comment - Text Area */}
+          {/* Comment - Text area */}
           <div style={{ marginBottom: "24px" }}>
             <label style={{
               fontSize: "13px", fontWeight: 600, color: "#374151",
@@ -468,3 +468,5 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
     document.body
   );
 }
+
+

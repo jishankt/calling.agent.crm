@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   Target, 
@@ -173,7 +173,7 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body - Centered content */
+        /* body - Centered content */
         .segment-body {
           flex: 1;
           overflow-y: auto;
@@ -461,13 +461,13 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="segment-title">
                 Add Market Segment
-                <span className="segment-subtitle">· Establish target audience classification</span>
+                <span className="segment-subtitle">— Establish target audience classification</span>
               </h2>
             </div>
-            <button className="segment-close" onClick={onClose}>×</button>
+            <button className="segment-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body - Vertically centered */}
+          {/* body - Vertically centered */}
           <div className="segment-body">
             <div className="segment-container">
               {/* Error Banner */}
@@ -550,3 +550,5 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+

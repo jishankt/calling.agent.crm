@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../../config';
 
 /**
- * Custom hook to fetch all DocTypes dynamically from the backend.
+ * Custom hook to fetch all DocTypes Dynamically from the backend.
  * It prevents hardcoding of DocTypes in frontend components.
  */
 export const useDoctypes = () => {
@@ -39,3 +39,4 @@ export const useDoctypes = () => {
 
     return { doctypes, loading, error };
 };
+

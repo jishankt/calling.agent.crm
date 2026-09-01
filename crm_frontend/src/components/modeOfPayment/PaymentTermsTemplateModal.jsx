@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import {
   X,
   Calendar,
@@ -64,7 +64,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
             onMouseLeave={e => e.currentTarget.style.background = "transparent"}
           >
-            ×
+            —
           </button>
         </div>
         <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -288,8 +288,8 @@ function SearchablePaymentTermSelect({
                   >
                     <div className="dropdown-item-name">{term.term_name}</div>
                     <div className="dropdown-item-detail">
-                      {term.due_date_based_on} • {term.credit_days} days
-                      {term.discount_value > 0 && ` • ${term.discount_value}${term.discount_type === "Percentage" ? "%" : " fixed"} discount`}
+                      {term.due_date_based_on} — {term.credit_days} days
+                      {term.discount_value > 0 && ` — ${term.discount_value}${term.discount_type === "Percentage" ? "%" : " fixed"} discount`}
                     </div>
                   </div>
                 ))
@@ -1327,10 +1327,10 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
               </div>
               <h2 className="template-title">
                 {isEditing ? "Edit Payment Template" : "New Payment Template"}
-                <span className="template-subtitle">· {isEditing ? "Modify payment schedule" : "Create payment schedule"}</span>
+                <span className="template-subtitle">— {isEditing ? "Modify payment schedule" : "Create payment schedule"}</span>
               </h2>
             </div>
-            {!isPage && <button className="template-close" onClick={onClose}>×</button>}
+            {!isPage && <button className="template-close" onClick={onClose}>—</button>}
           </div>
 
           <div className="template-body">
@@ -1409,7 +1409,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
                           <th>Invoice Portion (%)</th>
                           <th>Due Date Based On</th>
                           <th>Credit Days</th>
-                          <th style={{ width: '40px' }}></th>
+                          <th style={{ width: '40px' }}>✕</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1497,7 +1497,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
                       background: '#e0f2e9',
                       color: '#0a6b50'
                     }}>
-                      ✓ Perfect! Total portion equals 100%
+                      ? Perfect! Total portion equals 100%
                     </div>
                   )}
                 </div>
@@ -1573,3 +1573,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
     </>
   );
 }
+
+
+
+

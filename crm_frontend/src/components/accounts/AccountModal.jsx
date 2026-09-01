@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Building2,
@@ -11,9 +11,9 @@ import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 //  SearchableSelect — with scroll handling and navigation fix
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 function SearchableSelect({
     options = [],
     value = "",
@@ -205,9 +205,9 @@ function SearchableSelect({
     );
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 //  AdvancedSearchModal (with better styling)
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
     const [pattern, setPattern] = useState("");
     const filtered = (options || []).filter((opt) => {
@@ -238,7 +238,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
                     <h4 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>Advanced Search — {title}</h4>
-                    <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer" }}>×</button>
+                    <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer" }}>—</button>
                 </div>
                 <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <div style={{ marginBottom: "16px" }}>
@@ -290,9 +290,9 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
     );
 }
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 //  Constants
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 const INITIAL_FORM = {
     account_name: "",
     account_number: "",
@@ -315,9 +315,9 @@ const ACCOUNT_TYPE_OPTIONS = [
     "Payable", "Receivable", "Round Off", "Stock", "Tax", "Temporary",
 ];
 
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 //  Main Component
-// ─────────────────────────────────────────────
+// ---------------------------------------------
 export default function AccountModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
     const navigate = useNavigate();
     const location = useLocation();
@@ -348,7 +348,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     const currentPathRef = useRef(window.location.pathname + window.location.search);
 
-    // ── Resolve Helpers ──────
+    // -- Resolve Helpers ------
     const getCompanyDisplayName = (id) => {
         if (!id) return "";
         const found = companiesData.find((c) => c.id === id);
@@ -385,7 +385,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return found?.id || name;
     };
 
-    // ── Session Handling & Navigation Tracking ──
+    // -- Session Handling & Navigation Tracking --
     const saveModalState = () => {
         sessionStorage.setItem("accountModalFormData", JSON.stringify(formData));
         sessionStorage.setItem("navigatingFromAccountModal", "true");
@@ -406,7 +406,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return false;
     };
 
-    // ── Handle return from detail page ──
+    // -- Handle return from detail page --
     useEffect(() => {
         const shouldReturn = sessionStorage.getItem("returnToAccountModal");
         const savedFormData = sessionStorage.getItem("accountModalFormData");
@@ -433,7 +433,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         navigate(path);
     };
 
-    // ── Data Fetching ────────────────────────────
+    // -- Data Fetching ----------------------------
     const fetchCompanies = async () => {
         setLoadingCompanies(true);
         try {
@@ -484,7 +484,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return [];
     };
 
-    // ── Browser Back Button Handling ──
+    // -- Browser Back Button Handling --
     const isSubmodalOpen = showCreateCompanyModal || showCreateCurrencyModal || !!activeAdvSearch;
 
     useEffect(() => {
@@ -524,7 +524,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return () => window.removeEventListener('popstate', handlePopState);
     }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, activeAdvSearch, onClose]);
 
-    // ── Open Lifecycle and Restorations ──
+    // -- Open Lifecycle and Restorations --
     useEffect(() => {
         if (!isOpen) return;
 
@@ -563,7 +563,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
     const handleChange = (field, value) => setFormData((p) => ({ ...p, [field]: value }));
 
-    // ── Form Submit ──
+    // -- Form Submit --
     const handleSubmit = async () => {
         setSaving(true);
         setError("");
@@ -746,17 +746,17 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                             <h2 className="ac-title">
                                 {isEditing ? "Edit Account" : "New Account"}
                                 <span className="ac-subtitle">
-                                    · {isEditing ? "Modify account details" : "Create a chart of account entry"}
+                                    — {isEditing ? "Modify account details" : "Create a chart of account entry"}
                                 </span>
                             </h2>
                         </div>
-                        <button className="ac-close" onClick={onClose}>×</button>
+                        <button className="ac-close" onClick={onClose}>—</button>
                     </div>
 
-                    {/* Body */}
+                    {/* body */}
                     <div className="ac-body">
-                        {error && <div className="ac-alert ac-alert-error"> <AlertCircle size={16} /> {error} <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button></div>}
-                        {success && <div className="ac-alert ac-alert-success"><CheckCircle2 size={16} /> {success} <button onClick={() => setSuccess("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button></div>}
+                        {error && <div className="ac-alert ac-alert-error"> <AlertCircle size={16} /> {error} <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>—</button></div>}
+                        {success && <div className="ac-alert ac-alert-success"><CheckCircle2 size={16} /> {success} <button onClick={() => setSuccess("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>—</button></div>}
 
                         {/* Section 1: Basic Info */}
                         <div className="ac-section">
@@ -963,3 +963,5 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         </>
     );
 }
+
+

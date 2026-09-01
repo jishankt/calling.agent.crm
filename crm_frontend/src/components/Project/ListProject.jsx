@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -132,7 +132,7 @@ const ListProject = () => {
       overflow: hidden;
     }
     
-    /* Header Area */
+    /* Header area */
     .list-header { 
       display: flex; 
       justify-content: space-between; 
@@ -485,3 +485,5 @@ const ListProject = () => {
 };
 
 export default ListProject;
+
+

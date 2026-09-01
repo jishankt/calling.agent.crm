@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -142,3 +142,6 @@ const CreateBankAccountType = () => {
 };
 
 export default CreateBankAccountType;
+
+
+

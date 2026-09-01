@@ -23,12 +23,13 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         raise HTTPException(403, "You do not have permission to create quotations")
 
     try:
-        valid_till_date = None
-        if data.valid_till:
-            if isinstance(data.valid_till, str) and data.valid_till.strip():
-                valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date()
-            else:
-                valid_till_date = data.valid_till
+        if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
+            raise HTTPException(status_code=400, detail="Valid Till is mandatory")
+
+        if isinstance(data.valid_till, str):
+            valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date()
+        else:
+            valid_till_date = data.valid_till
 
         generated_series = make_autoname(data.series, db)
 
@@ -269,6 +270,9 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         raise HTTPException(status_code=400, detail="Cannot edit a submitted or cancelled quotation. Use Amend to create a new version.")
 
     try:
+        if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
+            raise HTTPException(status_code=400, detail="Valid Till is mandatory")
+
         valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
 
         db_quotation.date = data.date

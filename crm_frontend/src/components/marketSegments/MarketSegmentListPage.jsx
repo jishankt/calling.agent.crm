@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -62,7 +62,7 @@ export default function MarketSegmentListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
-    if (!canDelete) return; // ← ADD THIS
+    if (!canDelete) return; // ? ADD THIS
     if (!window.confirm("Are you sure you want to delete this segment?")) return;
 
     try {
@@ -509,3 +509,5 @@ export default function MarketSegmentListPage() {
     </div>
   );
 }
+
+

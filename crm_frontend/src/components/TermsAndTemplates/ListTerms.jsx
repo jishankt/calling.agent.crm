@@ -159,7 +159,7 @@ const ListTerms = () => {
             </div>
             <span className="lt-topbar-title">
               Terms &amp; Conditions
-              <span className="lt-topbar-sub">· {termsList.length} term{termsList.length > 1 ? 's' : ''}</span>
+              <span className="lt-topbar-sub">— {termsList.length} term{termsList.length > 1 ? 's' : ''}</span>
             </span>
           </div>
 
@@ -174,12 +174,12 @@ const ListTerms = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="lt-btn-icon">⋮</button>
+            <button type="button" className="lt-btn-icon">✕</button>
             <button type="button" className="lt-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="lt-body">
 
           {/* SIDEBAR */}
@@ -206,7 +206,7 @@ const ListTerms = () => {
                 <div className="lt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="lt-meta-item-left">{item.label}</div>
                   <button className="lt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -310,7 +310,7 @@ const ListTerms = () => {
                         <tr>
                           <td colSpan="4">
                             <div className="lt-empty-state">
-                              <div className="lt-empty-icon">📄</div>
+                              <div className="lt-empty-icon">📦</div>
                               <div className="lt-empty-title">
                                 {searchTerm ? "No matching terms found" : "No terms created yet"}
                               </div>
@@ -357,3 +357,5 @@ const ListTerms = () => {
 };
 
 export default ListTerms;
+
+

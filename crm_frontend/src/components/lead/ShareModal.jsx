@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { API_BASE_URL } from "../../config";
@@ -297,7 +297,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
           </button>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div style={{ padding: "28px 32px" }}>
           
           {/* Existing Permissions */}
@@ -389,7 +389,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                       title="Remove permission"
                     >
-                      ×
+                      —
                     </button>
                   </div>
                   <Checkbox 
@@ -497,7 +497,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                         >
                           <div style={{ fontWeight: 500 }}>{user.email}</div>
                           <div style={{ fontSize: "12px", color: "#868e96" }}>
-                            {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                            {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
                           </div>
                         </div>
                       ))
@@ -558,3 +558,5 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     document.body
   );
 }
+
+

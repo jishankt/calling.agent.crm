@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -158,7 +158,7 @@ const CreateBank = () => {
                     </div>
                 </div>
 
-                {/* BODY */}
+                {/* body */}
                 <div className="so-body">
                     <main className="so-main">
                         <form>
@@ -272,3 +272,6 @@ const CreateBank = () => {
 };
 
 export default CreateBank;
+
+
+

@@ -557,7 +557,7 @@ export default function CostCenterDetail() {
           </div>
         </div>
 
-        {/* BODY WRAPPER */}
+        {/* body WRAPPER */}
         <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
 
           {/* LEFT SIDEBAR */}
@@ -652,7 +652,7 @@ export default function CostCenterDetail() {
             </div>
           </div>
 
-          {/* MAIN CONTENT AREA */}
+          {/* MAIN CONTENT area */}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', height: 'calc(100vh - 64px)' }}>
 
             <div className="cc-page-body">
@@ -801,3 +801,7 @@ export default function CostCenterDetail() {
     </>
   );
 }
+
+
+
+

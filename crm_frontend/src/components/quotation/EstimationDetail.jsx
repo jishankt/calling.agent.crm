@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { ArrowLeft, Edit, FileText, Calendar, Hash, Tag, Activity } from 'lucide-react';
@@ -269,7 +269,7 @@ const EstimationDetail = () => {
                         <table className="items-table">
                             <thead>
                                 <tr>
-                                    <th>Item</th>
+                                    <th>Item Code</th>
                                     <th>Description</th>
                                     <th>Qty</th>
                                     <th>Amount</th>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -337,7 +337,7 @@ const CreatePurchaseChargeTemplate = () => {
       box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
     }
 
-    /* 👇 പുതിയ Dropdown Styles */
+    /* ?? ????? Dropdown Styles */
     .custom-dropdown-menu {
       position: absolute;
       top: 100%;
@@ -370,7 +370,7 @@ const CreatePurchaseChargeTemplate = () => {
       background: #f8fafc;
       color: #099268;
     }
-    /* 👆 Dropdown Styles End */
+    /* ?? Dropdown Styles End */
 
     .checkbox-group {
       display: flex;
@@ -671,7 +671,7 @@ const CreatePurchaseChargeTemplate = () => {
                 <input type="text" name="title" value={template.title} onChange={handleTemplateChange} placeholder="e.g., Standard VAT, Interstate GST" />
               </div>
 
-              {/* 👇 Company Dropdown ഫീൽഡ് */}
+              {/* ?? Company Dropdown ????? */}
               <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowCompanyMenu(false), 200)}>
                 <label>Company <span className="required-star">*</span></label>
                 <input
@@ -731,7 +731,7 @@ const CreatePurchaseChargeTemplate = () => {
                   </div>
                 )}
               </div>
-              {/* 👆 Company Dropdown End */}
+              {/* ?? Company Dropdown End */}
 
               <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTaxMenu(false), 200)}>
                 <label>Tax Category</label>
@@ -793,7 +793,7 @@ const CreatePurchaseChargeTemplate = () => {
                   </div>
                 )}
               </div>
-              {/* 👆 Tax Category Dropdown End */}
+              {/* ?? Tax Category Dropdown End */}
               <div className="checkbox-group">
                 <div className="checkbox-item">
                   <input type="checkbox" name="is_default" checked={template.is_default} onChange={handleTemplateChange} id="defaultCheck" />
@@ -968,3 +968,6 @@ const CreatePurchaseChargeTemplate = () => {
 };
 
 export default CreatePurchaseChargeTemplate;
+
+
+

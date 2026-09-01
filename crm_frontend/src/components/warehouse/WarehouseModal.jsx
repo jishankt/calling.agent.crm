@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
@@ -278,7 +278,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         fontSize: 24, cursor: "pointer", color: "#64748b",
                         padding: "4px 8px", borderRadius: "8px", transition: "all 0.15s"
                     }}>
-                        ×
+                        —
                     </button>
                 </div>
                 <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -1022,10 +1022,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                             </div>
                             <h2 className="wh-title">
                                 {isEditing ? "Edit Warehouse" : "New Warehouse"}
-                                <span className="wh-subtitle">· {isEditing ? "Modify warehouse details" : "Create warehouse location"}</span>
+                                <span className="wh-subtitle">— {isEditing ? "Modify warehouse details" : "Create warehouse location"}</span>
                             </h2>
                         </div>
-                        <button className="wh-close" onClick={onClose}>×</button>
+                        <button className="wh-close" onClick={onClose}>—</button>
                     </div>
 
                     <div className="wh-body">
@@ -1403,3 +1403,5 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
         </>
     );
 }
+
+

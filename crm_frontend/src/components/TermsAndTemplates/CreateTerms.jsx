@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+﻿import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -199,7 +199,7 @@ const CreateTerms = () => {
             </div>
             <span className="tc-topbar-title">
               Create Terms &amp; Conditions
-              <span className="tc-topbar-sub">· Fill all required fields</span>
+              <span className="tc-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -222,12 +222,12 @@ const CreateTerms = () => {
                 </>
               )}
             </button>
-            <button type="button" className="tc-btn-icon">⋮</button>
+            <button type="button" className="tc-btn-icon">✕</button>
             <button type="button" className="tc-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="tc-body">
 
           {/* SIDEBAR */}
@@ -254,7 +254,7 @@ const CreateTerms = () => {
                 <div className="tc-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="tc-meta-item-left">{item.label}</div>
                   <button className="tc-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -343,7 +343,7 @@ const CreateTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
+                        { cmd: "insertUnorderedList", icon: "=", title: "Bullet List" },
                         { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
                       ].map(({ cmd, icon, title }) => (
                         <button
@@ -359,8 +359,8 @@ const CreateTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "outdent", icon: "←", title: "Outdent" },
-                        { cmd: "indent", icon: "→", title: "Indent" },
+                        { cmd: "outdent", icon: "?", title: "Outdent" },
+                        { cmd: "indent", icon: "?", title: "Indent" },
                       ].map(({ cmd, icon, title }) => (
                         <button
                           key={cmd}
@@ -375,9 +375,9 @@ const CreateTerms = () => {
                       <div className="divider" />
                       
                       {[
-                        { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                        { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                        { cmd: "justifyRight", icon: "➡", title: "Align Right" },
+                        { cmd: "justifyLeft", icon: "?", title: "Align Left" },
+                        { cmd: "justifyCenter", icon: "?", title: "Center" },
+                        { cmd: "justifyRight", icon: "?", title: "Align Right" },
                       ].map(({ cmd, icon, title }) => (
                         <button
                           key={cmd}
@@ -424,3 +424,7 @@ const CreateTerms = () => {
 };
 
 export default CreateTerms;
+
+
+
+

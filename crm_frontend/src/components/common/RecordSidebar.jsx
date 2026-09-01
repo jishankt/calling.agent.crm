@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { User, Paperclip, Tag, Share2, Plus, X, ImageIcon, FileText, FileSpreadsheet } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -758,3 +758,4 @@ export default function RecordSidebar({
     </div>
   );
 }
+

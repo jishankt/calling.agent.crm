@@ -70,7 +70,7 @@ export default function CompanyCreationList() {
   }, []);
 
   const handleDelete = async (id, name) => {
-    if (!canDelete) return; // ← ADD THIS
+    if (!canDelete) return; // ? ADD THIS
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -404,3 +404,4 @@ export default function CompanyCreationList() {
     </div>
   );
 }
+

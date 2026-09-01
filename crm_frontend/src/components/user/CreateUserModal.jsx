@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+﻿import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -586,7 +586,7 @@ function LanguageSelector({ value, onChange }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Language</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>×</button>
+              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Languages</label>
@@ -755,7 +755,7 @@ function TimezoneSelector({ value, onChange }) {
             className="ls-adv"
             onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
           >
-            🔍 Browse All Timezones
+            ?? Browse All Timezones
           </button>
         </div>
       )}
@@ -765,7 +765,7 @@ function TimezoneSelector({ value, onChange }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Timezone</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>×</button>
+              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Timezones</label>
@@ -921,7 +921,7 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
             className="ls-adv"
             onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
           >
-            🔍 Browse All Countries
+            ?? Browse All Countries
           </button>
         </div>
       )}
@@ -931,7 +931,7 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Country</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>×</button>
+              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Countries</label>
@@ -1213,14 +1213,14 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
               if (location.state?.returnUrl) { navigate(location.state.returnUrl, { replace: true }); }
               else if (finalClose) finalClose();
               else window.history.back();
-            }}>☰</button>
+            }}>✕</button>
             <h1 className="fu-title">{isEditing ? "Edit User" : "New User"}</h1>
             <span className="fu-badge">Not Saved</span>
           </div>
           <div className="fu-topbar-right">
             <button className="fu-btn-ghost">Create User Email</button>
             <button className="fu-btn-ghost">Impersonate</button>
-            <button className="fu-btn-dots">···</button>
+            <button className="fu-btn-dots">———</button>
             <button className="fu-btn-save" onClick={handleSubmit} disabled={loading}>
               {loading ? (isEditing ? "Updating..." : "Saving...") : "Save"}
             </button>
@@ -1441,3 +1441,6 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     </>
   );
 }
+
+
+

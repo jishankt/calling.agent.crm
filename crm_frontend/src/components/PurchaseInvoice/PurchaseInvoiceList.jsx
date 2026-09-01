@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -46,7 +46,7 @@ const css = `
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body { font-family: var(--font-sans); font-size: var(--font-size-base); line-height: 1.5; color: var(--gray-800); background: var(--gray-50); }
+  Body { font-family: var(--font-sans); font-size: var(--font-size-base); line-height: 1.5; color: var(--gray-800); background: var(--gray-50); }
 
   .app-container { display: flex; height: calc(100vh - 72px); overflow: hidden; }
 
@@ -299,7 +299,7 @@ const PurchaseInvoiceList = () => {
                                     <th>Date</th>
                                     <th>Grand Total</th>
                                     <th>ID</th>
-                                    <th style={{ textAlign: "right", fontWeight: "normal", color: "#64748b" }}></th>
+                                    <th style={{ textAlign: "right", fontWeight: "normal", color: "#64748b" }}>✕</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -346,3 +346,4 @@ const PurchaseInvoiceList = () => {
 };
 
 export default PurchaseInvoiceList;
+

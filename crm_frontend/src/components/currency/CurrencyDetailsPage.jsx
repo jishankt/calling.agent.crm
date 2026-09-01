@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Coins,
@@ -98,7 +98,7 @@ export default function CurrencyDetailsPage() {
   };
 
   const handleDelete = async () => {
-    if (!canDelete) return; // ← ADD THIS
+    if (!canDelete) return; // ? ADD THIS
     if (!window.confirm("Are you sure you want to delete this currency?")) return;
 
     try {
@@ -545,7 +545,7 @@ export default function CurrencyDetailsPage() {
                       className="premium-input-field"
                       value={formData.currency_name}
                       onChange={e => handleChange("currency_name", e.target.value)}
-                      disabled={!canWrite} // ← ADD THIS
+                      disabled={!canWrite} // ? ADD THIS
                       style={{ background: !canWrite ? '#f8fafc' : 'white', cursor: !canWrite ? 'not-allowed' : 'text' }}
                     />
                   </div>
@@ -556,7 +556,7 @@ export default function CurrencyDetailsPage() {
                         type="checkbox"
                         checked={formData.enabled}
                         onChange={e => handleChange("enabled", e.target.checked)}
-                        disabled={!canWrite} // ← ADD THIS
+                        disabled={!canWrite} // ? ADD THIS
                       />
                       <span>Active Status</span>
                     </label>
@@ -577,7 +577,7 @@ export default function CurrencyDetailsPage() {
                     className="premium-input-field"
                     value={formData.fraction || ""}
                     onChange={e => handleChange("fraction", e.target.value)}
-                    disabled={!canWrite} // ← ADD THIS
+                    disabled={!canWrite} // ? ADD THIS
                   />
                 </div>
                 <div className="data-point-grid">
@@ -626,7 +626,7 @@ export default function CurrencyDetailsPage() {
                         type="checkbox"
                         checked={formData.symbol_on_right}
                         onChange={e => handleChange("symbol_on_right", e.target.checked)}
-                        disabled={!canWrite} // ← ADD THIS
+                        disabled={!canWrite} // ? ADD THIS
                       />
                       <span>Right Aligned</span>
                     </label>
@@ -638,7 +638,7 @@ export default function CurrencyDetailsPage() {
                     className="premium-input-field"
                     value={formData.number_format || "#,###.##"}
                     onChange={e => handleChange("number_format", e.target.value)}
-                    disabled={!canWrite} // ← ADD THIS
+                    disabled={!canWrite} // ? ADD THIS
                   >
                     <option value="#,###.##">#,###.##</option>
                     <option value="#,##,###.##">#,##,###.##</option>
@@ -677,3 +677,5 @@ export default function CurrencyDetailsPage() {
     </div>
   );
 }
+
+

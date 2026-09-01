@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   RefreshCw,
@@ -221,7 +221,7 @@ export default function UOMConversion() {
           </button>
         </div>
 
-        {/* Content Area */}
+        {/* Content area */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px' }}>
           {/* Stats Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
@@ -283,7 +283,7 @@ export default function UOMConversion() {
                 <thead>
                   <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                     <th style={{ padding: '14px 20px', textAlign: 'left', fontWeight: '600', color: '#475569' }}>From</th>
-                    <th style={{ padding: '14px 20px', textAlign: 'center', fontWeight: '600', color: '#475569' }}>→</th>
+                    <th style={{ padding: '14px 20px', textAlign: 'center', fontWeight: '600', color: '#475569' }}>✕</th>
                     <th style={{ padding: '14px 20px', textAlign: 'left', fontWeight: '600', color: '#475569' }}>To</th>
                     <th style={{ padding: '14px 20px', textAlign: 'center', fontWeight: '600', color: '#475569' }}>Factor</th>
                     <th style={{ padding: '14px 20px', textAlign: 'center', fontWeight: '600', color: '#475569' }}>Status</th>
@@ -428,7 +428,7 @@ export default function UOMConversion() {
                 color: '#7a788e'
               }}
             >
-              ×
+              —
             </button>
           </div>
 
@@ -633,3 +633,7 @@ export default function UOMConversion() {
     </div>
   );
 }
+
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -139,7 +139,7 @@ const CreateLeaveBlockList = () => {
               <th style={{ width: 50 }}>No.</th>
               <th>Block Date <span className="cl-star">*</span></th>
               <th>Reason <span className="cl-star">*</span></th>
-              <th style={{ width: 50, textAlign: "center" }}></th>
+              <th style={{ width: 50, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -147,7 +147,7 @@ const CreateLeaveBlockList = () => {
               <tr>
                 <td colSpan="5">
                   <div style={{ textAlign: "center", padding: "32px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 32, marginBottom: 4 }}>📅</div>
+                    <div style={{ fontSize: 32, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No block dates added yet</div>
                     <button
                       type="button"
@@ -189,7 +189,7 @@ const CreateLeaveBlockList = () => {
                       onClick={() => removeDateRow(idx)}
                       disabled={formData.leave_block_list_dates.length <= 1}
                     >
-                      ✕
+                      ?
                     </button>
                   </td>
                 </tr>
@@ -234,7 +234,7 @@ const CreateLeaveBlockList = () => {
               <th style={{ width: 40 }}><input type="checkbox" /></th>
               <th style={{ width: 50 }}>No.</th>
               <th>Allow User <span className="cl-star">*</span></th>
-              <th style={{ width: 50, textAlign: "center" }}></th>
+              <th style={{ width: 50, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -242,7 +242,7 @@ const CreateLeaveBlockList = () => {
               <tr>
                 <td colSpan="4">
                   <div style={{ textAlign: "center", padding: "32px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 32, marginBottom: 4 }}>👤</div>
+                    <div style={{ fontSize: 32, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No users added yet</div>
                     <button
                       type="button"
@@ -276,7 +276,7 @@ const CreateLeaveBlockList = () => {
                       onClick={() => removeAllowedRow(idx)}
                       disabled={formData.leave_block_list_allowed.length <= 1}
                     >
-                      ✕
+                      ?
                     </button>
                   </td>
                 </tr>
@@ -397,7 +397,7 @@ const CreateLeaveBlockList = () => {
             </div>
             <span className="cl-topbar-title">
               Create Leave Block List
-              <span className="cl-topbar-sub">· Fill all required fields</span>
+              <span className="cl-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -425,12 +425,12 @@ const CreateLeaveBlockList = () => {
                 </>
               )}
             </button>
-            <button type="button" className="cl-btn-icon">⋮</button>
+            <button type="button" className="cl-btn-icon">✕</button>
             <button type="button" className="cl-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="cl-body">
 
           {/* SIDEBAR */}
@@ -457,7 +457,7 @@ const CreateLeaveBlockList = () => {
                 <div className="cl-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="cl-meta-item-left">{item.label}</div>
                   <button className="cl-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -586,3 +586,7 @@ const CreateLeaveBlockList = () => {
 };
 
 export default CreateLeaveBlockList;
+
+
+
+

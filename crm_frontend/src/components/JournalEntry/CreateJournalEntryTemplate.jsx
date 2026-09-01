@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -555,7 +555,7 @@ export default function CreateJournalEntryTemplate() {
                     <th style={{ width: 40, padding: '14px 16px' }}><input type="checkbox" disabled /></th>
                     <th style={{ width: 60 }}>No.</th>
                     <th>Account <span className="required-star">*</span></th>
-                    <th style={{ width: 40 }}></th>
+                    <th style={{ width: 40 }}>✕</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -574,7 +574,7 @@ export default function CreateJournalEntryTemplate() {
                         />
                       </td>
                       <td>
-                        <button className="remove-btn" onClick={() => removeAccountRow(index)}>×</button>
+                        <button className="remove-btn" onClick={() => removeAccountRow(index)}>—</button>
                       </td>
                     </tr>
                   ))}
@@ -601,3 +601,6 @@ export default function CreateJournalEntryTemplate() {
     </>
   );
 }
+
+
+

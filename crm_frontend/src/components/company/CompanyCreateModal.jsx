@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -26,7 +26,7 @@ const INITIAL_FORM = {
   registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
 };
 
-// ─── ADVANCED SEARCH MODAL ───
+// --- ADVANCED SEARCH MODAL ---
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
 
@@ -66,7 +66,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
             onMouseLeave={e => e.currentTarget.style.background = "transparent"}
           >
-            ×
+            —
           </button>
         </div>
         <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -149,7 +149,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   );
 }
 
-// ─── SEARCHABLE SELECT SUB-COMPONENT ───
+// --- SEARCHABLE SELECT SUB-COMPONENT ---
 function SearchableSelect({
   options = [],
   value,
@@ -335,7 +335,7 @@ function SearchableSelect({
   );
 }
 
-// ─── MAIN COMPONENT ───
+// --- MAIN COMPONENT ---
 export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -496,7 +496,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
   const getCurrencyId = (name) => {
     if (!name) return "";
-    // Currency name might have symbol like "INR (₹)"
+    // Currency name might have symbol like "INR (?)"
     const cleanName = name.split(' ')[0];
     const found = currenciesRaw.find(c => c.currency_name === cleanName);
     return found ? found.id : "";
@@ -918,13 +918,13 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
               </div>
               <h2 className="company-title">
                 {isEditing ? "Edit Company" : "New Company"}
-                <span className="company-subtitle">· {isEditing ? "Modify core information" : "Initialize organizational entity"}</span>
+                <span className="company-subtitle">— {isEditing ? "Modify core information" : "Initialize organizational entity"}</span>
               </h2>
             </div>
-            <button className="company-close" onClick={onClose}>×</button>
+            <button className="company-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="company-body">
             <div className="company-layout">
               {/* Left Column */}
@@ -1302,3 +1302,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     </>
   );
 }
+
+
+

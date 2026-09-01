@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -245,7 +245,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
           <button onClick={onClose} style={{
             background: "none", border: "none",
             fontSize: 24, cursor: "pointer", color: "#64748b"
-          }}>×</button>
+          }}>—</button>
         </div>
         <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
           <div style={{ marginBottom: 16 }}>
@@ -691,7 +691,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       return;
     }
 
-    // Resolve names → IDs at submit time
+    // Resolve names ? IDs at submit time
     const resolvedDefaults = formData.defaults.map(d => ({
       ...d,
       company_id: companiesData.find(c => c.company_name === d.company_id || c.id === d.company_id)?.id || d.company_id,
@@ -1322,10 +1322,10 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
               </div>
               <h2 className="itemgroup-title">
                 {isEditing ? "Edit Item Group" : "New Item Group"}
-                <span className="itemgroup-subtitle">· {isEditing ? "Modify existing group" : "Create new item category"}</span>
+                <span className="itemgroup-subtitle">— {isEditing ? "Modify existing group" : "Create new item category"}</span>
               </h2>
             </div>
-            <button className="itemgroup-close" onClick={onClose}>×</button>
+            <button className="itemgroup-close" onClick={onClose}>—</button>
           </div>
 
           <div className="itemgroup-body">
@@ -1333,14 +1333,14 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
               <div className="error-banner">
                 <AlertCircle size={18} color="#e74c3c" />
                 <div style={{ fontSize: '13px', color: '#b02020', flex: 1 }}>{error}</div>
-                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
             {success && (
               <div className="error-banner" style={{ background: '#e0f2e9', color: '#0a6b50', borderLeftColor: '#0e8a66' }}>
                 <CheckCircle2 size={18} />
                 <div style={{ flex: 1 }}>{success}</div>
-                <button onClick={() => setSuccess('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>×</button>
+                <button onClick={() => setSuccess('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
 
@@ -1439,7 +1439,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                           <th>Company <span style={{ color: '#ef4444' }}>*</span></th>
                           <th>Default Warehouse</th>
                           <th>Default Price List</th>
-                          <th style={{ width: '50px' }}></th>
+                          <th style={{ width: '50px' }}>✕</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1563,7 +1563,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                           <th>Valid From</th>
                           <th>Min Net Rate</th>
                           <th>Max Net Rate</th>
-                          <th style={{ width: '50px' }}></th>
+                          <th style={{ width: '50px' }}>✕</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1862,3 +1862,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     </>
   );
 }
+
+
+
+

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Globe,
@@ -171,7 +171,7 @@ export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body - Full width */
+        /* body - Full width */
         .country-body {
           flex: 1;
           overflow-y: auto;
@@ -459,13 +459,13 @@ export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="country-title">
                 New Country
-                <span className="country-subtitle">· Establish international regional standards</span>
+                <span className="country-subtitle">— Establish international regional standards</span>
               </h2>
             </div>
-            <button className="country-close" onClick={onClose}>×</button>
+            <button className="country-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body - Full width content */}
+          {/* body - Full width content */}
           <div className="country-body">
             {/* Card 1: Identity & Region */}
             <div className="country-card">
@@ -592,3 +592,6 @@ export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+
+

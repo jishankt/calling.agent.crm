@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -218,7 +218,7 @@ const ListReport = () => {
                                         <th>Report Name</th>
                                         <th>Report Type</th>
                                         <th>Ref DocType</th>
-                                        <th>Is Standard</th>
+
                                         <th>Status</th>
                                         <th style={{ width: "80px", textAlign: "center" }}>Actions</th>
                                     </tr>
@@ -250,7 +250,7 @@ const ListReport = () => {
                                                 </td>
                                                 <td>{report.report_type}</td>
                                                 <td>{report.ref_doctype}</td>
-                                                <td>{report.is_standard}</td>
+
                                                 <td>
                                                     <span className={`status-badge ${report.disabled ? "status-disabled" : "status-active"}`}>
                                                         {report.disabled ? "Disabled" : "Active"}

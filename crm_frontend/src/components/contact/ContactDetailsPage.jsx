@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { User, Mail, Briefcase, Phone, Globe, Shield, ArrowLeft, Loader2, Plus, Trash2, CheckCircle2, ExternalLink, X } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -366,7 +366,7 @@ function ContactDetailsPage() {
           background-color: #f5f4fb !important;
         }
 
-        /* Body */
+        /* body */
         .contact-body {
           flex: 1;
           overflow-y: auto;
@@ -705,7 +705,7 @@ function ContactDetailsPage() {
             </div>
             <h2 className="contact-title">
               {formData.first_name} {formData.middle_name ? formData.middle_name + ' ' : ''}{formData.last_name}
-              <span className="contact-subtitle">· Profile Master Coordinates</span>
+              <span className="contact-subtitle">— Profile Master Coordinates</span>
             </h2>
           </div>
           
@@ -720,7 +720,7 @@ function ContactDetailsPage() {
           </span>
         </div>
 
-        {/* BODY WORKSPACE */}
+        {/* body WORKSPACE */}
         <div className="contact-body">
           <div className="contact-container">
             
@@ -877,7 +877,7 @@ function ContactDetailsPage() {
                                 transition: 'all 0.15s'
                               }}
                             >
-                              Details ➜
+                              Details ?
                             </button>
                           )}
                         </div>
@@ -1064,3 +1064,6 @@ function ContactDetailsPage() {
 }
 
 export default ContactDetailsPage;
+
+
+

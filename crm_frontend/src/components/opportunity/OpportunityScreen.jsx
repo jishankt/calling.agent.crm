@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -7,7 +7,7 @@ import { API_BASE_URL } from "../../config";
 const css = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body, #root { height: 100%; width: 100%; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; color: #1e293b; }
+  Body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; color: #1e293b; }
   .opportunity-container { height: 100vh; width: 100%; background: #f5f7fa; display: flex; flex-direction: column; overflow: hidden; }
   .top-nav { background: white; border-bottom: 1px solid #e2e8f0; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .nav-left { display: flex; align-items: center; gap: 16px; }
@@ -309,7 +309,7 @@ export default function OpportunityScreen() {
                 <span className={`badge ${getStageClass(opportunity.stage)}`}>{opportunity.stage}</span>
                 <span className="badge badge-info">{opportunity.priority} Priority</span>
               </div>
-              <div className="title">{opportunity.company} · Lead: {opportunity.leadName}</div>
+              <div className="title">{opportunity.company} — Lead: {opportunity.leadName}</div>
               <div className="info-row">
                 <span className="info-item">{Icons.briefcase} Deal Value: {formatCurrency(opportunity.deal_value, opportunity.currency)}</span>
                 <span className="info-item">{Icons.calendar} Closing: {formatDate(opportunity.closing_date)}</span>
@@ -376,3 +376,6 @@ export default function OpportunityScreen() {
     </>
   );
 }
+
+
+

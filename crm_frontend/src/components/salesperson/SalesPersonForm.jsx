@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "../item/ItemGroupCreate";
 import SearchableSelect from "../common/SearchableSelect";
 
-/* ─────────────────────────── STYLES ─────────────────────────── */
+/* --------------------------- STYLES --------------------------- */
 const css = `
 
   .sp-page {
@@ -19,7 +19,7 @@ const css = `
     line-height: 1.5;
   }
 
-  /* ── ACTION BAR ── */
+  /* -- ACTION BAR -- */
   .sp-action-bar {
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
@@ -70,7 +70,7 @@ const css = `
     border-color: #94a3b8;
   }
 
-  /* ── SCROLLABLE BODY ── */
+  /* -- SCROLLABLE Body -- */
   .sp-body {
     flex: 1;
     overflow-y: auto;
@@ -80,7 +80,7 @@ const css = `
     gap: 12px;
   }
 
-  /* ── SECTION CARD ── */
+  /* -- SECTION CARD -- */
   .sp-card {
     background: #fff;
     border: 1px solid #e2e8f0;
@@ -96,7 +96,7 @@ const css = `
     border-bottom: 1px solid #f1f5f9;
   }
 
-  /* ── GRID ── */
+  /* -- GRID -- */
   .sp-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -108,7 +108,7 @@ const css = `
     gap: 10px 20px;
   }
 
-  /* ── FORM GROUP ── */
+  /* -- FORM GROUP -- */
   .sp-form-group { display: flex; flex-direction: column; gap: 4px; }
   .sp-form-group label {
     font-size: 14px;
@@ -131,7 +131,7 @@ const css = `
   .sp-form-group input:focus,
   .sp-form-group select:focus { border-color: #099268; }
 
-  /* ── CHECKBOX ROW ── */
+  /* -- CHECKBOX ROW -- */
   .sp-checkbox-row {
     display: flex;
     align-items: center;
@@ -149,7 +149,7 @@ const css = `
     accent-color: #099268;
   }
 
-  /* ── CHILD TABLE ── */
+  /* -- CHILD TABLE -- */
   .sp-table-wrap {
     border: 1px solid #e2e8f0;
     border-radius: 8px;
@@ -235,7 +235,7 @@ const css = `
   .btn-add-row:hover { background: #f1f5f9; }
 `;
 
-/* ─────────────────────────── GRID TABLE ─────────────────────── */
+/* --------------------------- GRID TABLE ----------------------- */
 const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
     <div className="sp-table-wrap">
         <div className="sp-table-header">
@@ -258,7 +258,7 @@ const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
                     <thead>
                         <tr>
                             {columns.map(c => <th key={c.key}>{c.label}</th>)}
-                            <th style={{ width: 36 }}></th>
+                            <th style={{ width: 36 }}>✕</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -309,7 +309,7 @@ const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
 
 let pageLoadDetected = false;
 
-/* ─────────────────────────── MAIN PAGE ─────────────────────── */
+/* --------------------------- MAIN PAGE ----------------------- */
 const SalesPersonForm = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -537,7 +537,7 @@ const SalesPersonForm = () => {
             <style>{css}</style>
             <div className="sp-page">
 
-                {/* ── Action Bar ── */}
+                {/* -- Action Bar -- */}
                 <div className="sp-action-bar">
                     <h2>New Sales Person</h2>
                     <div className="bar-right">
@@ -553,10 +553,10 @@ const SalesPersonForm = () => {
                     </div>
                 </div>
 
-                {/* ── Scrollable Body ── */}
+                {/* -- Scrollable Body -- */}
                 <div className="sp-body">
 
-                    {/* Card 1 – Name and Employee ID */}
+                    {/* Card 1 — Name and Employee ID */}
                     <div className="sp-card">
                         <div className="sp-card-title">Name and Employee ID</div>
                         <div className="sp-grid-2">
@@ -649,7 +649,7 @@ const SalesPersonForm = () => {
                         </div>
                     </div>
 
-                    {/* Card 2 – Sales Person Targets */}
+                    {/* Card 2 — Sales Person Targets */}
                     <div className="sp-card">
                         <div className="sp-card-title">Sales Person Targets</div>
                         <GridTable
@@ -718,3 +718,5 @@ const SalesPersonForm = () => {
 };
 
 export default SalesPersonForm;
+
+

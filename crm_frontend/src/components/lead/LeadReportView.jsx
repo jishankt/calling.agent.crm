@@ -270,7 +270,7 @@ export default function LeadReportView() {
               </button>
               <button className="report-action-btn" onClick={handleSort}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>
-                Last Updated On {sortConfig.direction === 'desc' ? '↓' : '↑'}
+                Last Updated On {sortConfig.direction === 'desc' ? '?' : '?'}
               </button>
             </div>
           </div>
@@ -360,3 +360,4 @@ export default function LeadReportView() {
     </>
   );
 }
+

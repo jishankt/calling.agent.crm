@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import AccountModal from '../accounts/AccountModal';
 
 const styles = `
@@ -240,7 +240,7 @@ const TaxTableComponent = ({
                             <th style={{ textAlign: 'right', width: 120 }}>Tax Rate</th>
                             <th style={{ textAlign: 'right', width: 140 }}>Amount</th>
                             <th style={{ textAlign: 'right', width: 140 }}>Total</th>
-                            <th style={{ width: 45 }}>⚙</th>
+                            <th style={{ width: 45 }}>✕</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -350,7 +350,7 @@ const TaxTableComponent = ({
                                                 onClick={() => handleRemove(row.id)}
                                                 title="Remove row"
                                             >
-                                                ✕
+                                                ?
                                             </button>
                                         )}
                                     </td>
@@ -395,3 +395,5 @@ const TaxTableComponent = ({
 };
 
 export default TaxTableComponent;
+
+

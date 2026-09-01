@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     X,
@@ -410,13 +410,13 @@ export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initi
                             </div>
                             <h2 className="tc-title">
                                 {isEditing ? "Edit Tax Category" : "New Tax Category"}
-                                <span className="tc-subtitle">· {isEditing ? "Modify tax category" : "Create tax category"}</span>
+                                <span className="tc-subtitle">— {isEditing ? "Modify tax category" : "Create tax category"}</span>
                             </h2>
                         </div>
-                        <button className="tc-close" onClick={onClose}>×</button>
+                        <button className="tc-close" onClick={onClose}>—</button>
                     </div>
 
-                    {/* Body */}
+                    {/* body */}
                     <div className="tc-body">
                         <div className="tc-section">
                             <div className="tc-section-header">
@@ -492,3 +492,6 @@ export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initi
         </>
     );
 }
+
+
+

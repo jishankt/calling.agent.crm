@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -323,7 +323,7 @@ const ListPurchaseReceipt = () => {
                         <th>Date</th>
                         <th>Grand Total</th>
                         <th>ID</th>
-                        <th></th>
+                        <th>✕</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -398,3 +398,4 @@ const ListPurchaseReceipt = () => {
 };
 
 export default ListPurchaseReceipt;
+

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 
@@ -36,7 +36,7 @@ const DeliveryTripStopsTable = ({ stops, setStops, customers = [], addresses = [
                             <th style={{ textAlign: 'center' }}>Locked</th>
                             <th>Delivery Note</th>
                             <th>Estimated Arrival</th>
-                            <th style={{ width: '60px' }}></th>
+                            <th style={{ width: '60px' }}>✕</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -87,3 +87,4 @@ const DeliveryTripStopsTable = ({ stops, setStops, customers = [], addresses = [
 };
 
 export default DeliveryTripStopsTable;
+

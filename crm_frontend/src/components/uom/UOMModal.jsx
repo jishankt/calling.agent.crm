@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import {
     X,
     Package,
@@ -121,7 +121,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
-    // ── Barcode handlers ────────────────────────────────────────────
+    // -- Barcode handlers --------------------------------------------
     const handleBarcodeChange = (index, field, value) => {
         const updatedBarcodes = [...formData.barcodes];
         updatedBarcodes[index][field] = value;
@@ -140,7 +140,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
         setFormData(prev => ({ ...prev, barcodes: updatedBarcodes }));
     };
 
-    // ── Conversion handlers ──────────────────────────────────────────
+    // -- Conversion handlers ------------------------------------------
     const handleConversionChange = (index, field, value) => {
         const updatedConversions = [...formData.conversions];
         updatedConversions[index][field] = value;
@@ -159,7 +159,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
         setFormData(prev => ({ ...prev, conversions: updatedConversions }));
     };
 
-    // ── Submit ──────────────────────────────────────────────────────
+    // -- Submit ------------------------------------------------------
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -225,7 +225,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
             });
 
             if (response.ok) {
-                // ✅ FIX: declare responseData BEFORE using it in setTimeout
+                // ? FIX: declare responseData BEFORE using it in setTimeout
                 const responseData = await response.json();
                 setSuccess(isEditing ? "UOM updated successfully!" : "UOM created successfully!");
 
@@ -399,7 +399,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
         .uom-body {
           flex: 1;
           overflow-y: auto;
@@ -837,13 +837,13 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                             </div>
                             <h2 className="uom-title">
                                 {isEditing ? "Edit UOM" : "New UOM"}
-                                <span className="uom-subtitle">· {isEditing ? "Modify unit of measurement" : "Create new unit of measurement"}</span>
+                                <span className="uom-subtitle">— {isEditing ? "Modify unit of measurement" : "Create new unit of measurement"}</span>
                             </h2>
                         </div>
-                        <button className="uom-close" onClick={onClose}>×</button>
+                        <button className="uom-close" onClick={onClose}>—</button>
                     </div>
 
-                    {/* Body */}
+                    {/* body */}
                     <div className="uom-body">
                         <div className="uom-layout">
                             {/* Left Column - Basic Info */}
@@ -1078,7 +1078,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                                             <th style={{ width: '30px' }}>#</th>
                                                             <th>Barcode</th>
                                                             <th>Type</th>
-                                                            <th style={{ width: '40px' }}></th>
+                                                            <th style={{ width: '40px' }}>✕</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -1153,7 +1153,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                                             <th>Target UOM</th>
                                                             <th>Conversion Factor</th>
                                                             <th>Depends on Density</th>
-                                                            <th style={{ width: '40px' }}></th>
+                                                            <th style={{ width: '40px' }}>✕</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -1274,3 +1274,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
         </>
     );
 }
+
+
+
+

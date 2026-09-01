@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   TrendingUp, 
@@ -57,11 +57,11 @@ export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isE
         const savedStage = await response.json();
         if (onSuccess) onSuccess(savedStage.name);
         
-        // 👈 4. പ്രധാന മാറ്റം ഇവിടെയാണ് 👇
+        // ?? 4. ?????? ?????? ????????? ??
         if (onClose) {
-          onClose(); // മോഡൽ ആയി തുറന്നാൽ ഇത് വർക്ക് ആവും
+          onClose(); // ???? ??? ???????? ??? ?????? ????
         } else {
-          navigate(-1); // നേരിട്ട് പേജ് ആയി തുറന്നാൽ തൊട്ടു മുൻപത്തെ പേജിലേക്ക് (Opportunity) തിരികെ പോകും
+          navigate(-1); // ???????? ???? ??? ???????? ?????? ???????? ?????????? (Opportunity) ?????? ?????
         }
 
       } else {
@@ -80,7 +80,7 @@ export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isE
     setDescription("");
     setError("");
     
-    // 👈 5. ക്യാൻസൽ ചെയ്യുമ്പോഴും ഈ മാറ്റം വരുത്തണം 👇
+    // ?? 5. ??????? ????????????? ? ?????? ???????? ??
     if (onClose) {
       onClose();
     } else {
@@ -480,10 +480,10 @@ export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isE
               </div>
               <h2 className="salesstage-title">
                 {isEditing ? "Modify Sales Stage" : "Create New Sales Stage"}
-                <span className="salesstage-subtitle">· Define sales pipeline stage</span>
+                <span className="salesstage-subtitle">— Define sales pipeline stage</span>
               </h2>
             </div>
-            <button className="salesstage-close" onClick={handleClose}>×</button>
+            <button className="salesstage-close" onClick={handleClose}>—</button>
           </div>
 
           <div className="salesstage-body">
@@ -575,3 +575,6 @@ export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isE
     </>
   );
 }
+
+
+

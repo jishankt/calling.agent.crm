@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
     X,
@@ -298,7 +298,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
                         onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                     >
-                        ×
+                        —
                     </button>
                 </div>
                 <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -1183,10 +1183,10 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
                             </div>
                             <h2 className="cg-title">
                                 {isEditing ? "Edit Customer Group" : "New Customer Group"}
-                                <span className="cg-subtitle">· {isEditing ? "Modify group settings" : "Create customer segment"}</span>
+                                <span className="cg-subtitle">— {isEditing ? "Modify group settings" : "Create customer segment"}</span>
                             </h2>
                         </div>
-                        <button className="cg-close" onClick={onClose}>×</button>
+                        <button className="cg-close" onClick={onClose}>—</button>
                     </div>
 
                     <div className="cg-body">
@@ -1347,7 +1347,7 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
                                                 <th>Company</th>
                                                 <th style={{ width: '200px' }}>Credit Limit</th>
                                                 <th style={{ width: '200px' }}>Bypass Check</th>
-                                                <th style={{ width: '50px' }}></th>
+                                                <th style={{ width: '50px' }}>✕</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1545,3 +1545,6 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
         </>
     );
 }
+
+
+

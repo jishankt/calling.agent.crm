@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Printer, Trash2 } from "lucide-react";
@@ -383,7 +383,7 @@ const DetailsDeliveryTrip = () => {
               <ArrowLeft size={16} />
             </button>
             <div className="so-topbar-icon" style={{ marginLeft: '12px' }}>
-              🚚
+              ??
             </div>
             <span className="so-topbar-title">
               {formData.series || "Delivery Trip"}
@@ -587,3 +587,5 @@ const DetailsDeliveryTrip = () => {
 };
 
 export default DetailsDeliveryTrip;
+
+

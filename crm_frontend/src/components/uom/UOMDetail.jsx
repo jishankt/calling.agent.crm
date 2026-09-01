@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -557,7 +557,7 @@ export default function UOMDetail() {
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '14px', color: '#64748b' }}>
                 {uom.uom_short_name && `(${uom.uom_short_name})`}
-                {uom.uom_code && ` • ${uom.uom_code}`}
+                {uom.uom_code && ` — ${uom.uom_code}`}
               </span>
               <span style={{
                 padding: '4px 12px',
@@ -927,7 +927,7 @@ export default function UOMDetail() {
                     <thead>
                       <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                         <th style={{ padding: '10px 16px', textAlign: 'left', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>From</th>
-                        <th style={{ padding: '10px 16px', textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>→</th>
+                        <th style={{ padding: '10px 16px', textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>✕</th>
                         <th style={{ padding: '10px 16px', textAlign: 'left', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>To</th>
                         <th style={{ padding: '10px 16px', textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Factor</th>
                         <th style={{ padding: '10px 16px', textAlign: 'center', fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Status</th>
@@ -1021,7 +1021,7 @@ export default function UOMDetail() {
                       <Box size={16} style={{ marginRight: '8px', color: '#64748b' }} />
                       <span style={{ fontSize: '14px', fontWeight: '500', color: '#1e293b' }}>{item.uom_name}</span>
                       <span style={{ fontSize: '12px', color: '#94a3b8', marginLeft: '8px' }}>
-                        × {item.cumulative_factor_from_base}
+                        — {item.cumulative_factor_from_base}
                       </span>
                     </div>
                   ))}
@@ -1176,3 +1176,7 @@ export default function UOMDetail() {
     </div>
   );
 }
+
+
+
+

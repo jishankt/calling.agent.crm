@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
     Warehouse,
@@ -470,3 +470,5 @@ export default function WarehouseTypeDetail() {
         </div>
     );
 }
+
+

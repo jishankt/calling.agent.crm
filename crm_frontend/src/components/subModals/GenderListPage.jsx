@@ -51,7 +51,7 @@ export default function GenderListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
-    if (!canDelete) return; // ← ADD THIS
+    if (!canDelete) return; // ? ADD THIS
     if (!window.confirm("Permanently remove this classification?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -84,7 +84,7 @@ export default function GenderListPage() {
       if (!token) return;
       try {
         const decoded = JSON.parse(atob(token.split('.')[1]));
-        console.log('🔍 User role from token:', decoded.role);
+        console.log('?? User role from token:', decoded.role);
 
         // FIX: Remove the duplicate /api - API_BASE_URL already has it
         const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
@@ -94,10 +94,10 @@ export default function GenderListPage() {
         console.log('Response status:', res.status);
 
         const data = await res.json();
-        console.log('📋 Permissions data:', data);
+        console.log('?? Permissions data:', data);
 
         const perm = data.permissions?.find(p => p.doctype === "Gender");
-        console.log('🚻 Gender permission:', perm);
+        console.log('?? Gender permission:', perm);
 
         setCanCreate(perm?.can_create || false);
         setCanDelete(perm?.can_delete || false);
@@ -505,3 +505,4 @@ export default function GenderListPage() {
     </div>
   );
 }
+

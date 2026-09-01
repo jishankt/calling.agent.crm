@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { 
   Type, 
   X, 
@@ -53,7 +53,7 @@ const handleSave = async (e) => {
       const errorData = await res.json();
       detail = errorData.detail || detail;
     } catch {
-      // response body wasn't JSON — use the status text
+      // response Body wasn't JSON — use the status text
       detail = res.statusText || detail;
     }
     setError(detail);
@@ -174,7 +174,7 @@ const handleSave = async (e) => {
           border-color: #c0bde0;
         }
 
-        /* Body - Centered content */
+        /* body - Centered content */
         .salutation-body {
           flex: 1;
           overflow-y: auto;
@@ -462,13 +462,13 @@ const handleSave = async (e) => {
               </div>
               <h2 className="salutation-title">
                 Add Honorific Title
-                <span className="salutation-subtitle">· Configure official salutations</span>
+                <span className="salutation-subtitle">— Configure official salutations</span>
               </h2>
             </div>
-            <button className="salutation-close" onClick={onClose}>×</button>
+            <button className="salutation-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body - Vertically centered */}
+          {/* body - Vertically centered */}
           <div className="salutation-body">
             <div className="salutation-container">
               {/* Error Banner */}
@@ -551,3 +551,5 @@ const handleSave = async (e) => {
     </>
   );
 }
+
+

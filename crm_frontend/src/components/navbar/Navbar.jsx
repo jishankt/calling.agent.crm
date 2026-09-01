@@ -525,7 +525,7 @@ const navbarCss = `
   }
 `;
 
-const PAGES = [
+export const PAGES = [
   { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
   { title: "Leads", path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
@@ -563,7 +563,6 @@ const PAGES = [
   { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
   { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier", "suppliers"] },
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
-  { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Item Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute", "attributes", "variants", "properties"] },
   { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] },
   { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"] },
@@ -573,7 +572,6 @@ const PAGES = [
   { title: "Purchase Receipts", path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt", "purchase receipts", "receipt list", "pre", "pr"] },
   { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
-  { title: "Cost Center List", path: "/cost-centers", icon: "CC", keywords: ["cost", "center", "cost list", "cc", "costcenter"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
   { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] },
@@ -605,7 +603,8 @@ const PAGES = [
   { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "reports", "report builder", "analytics"] },
   { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings", "admin settings"] },
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
-
+  { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency", "exchange", "rate", "currency exchange", "exchange rates"] },
+  { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules", "list", "system modules"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -632,7 +631,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/territories/new") return "New Territory";
   if (pathname === "/market-segments") return "Market Segments";
   if (pathname === "/industries") return "Industries";
+  if (pathname === "/campaigns") return "Campaigns";
   if (pathname === "/campaigns/new") return "New Campaign";
+  if (pathname.includes("/campaigns/") && pathname !== "/campaigns" && pathname !== "/campaigns/new") return "Campaign Details";
   if (pathname === "/opportunity-types") return "Opportunity Types";
   if (pathname === "/sales-stages") return "Sales Stages";
   if (pathname === "/customer-groups") return "Customer Groups";
@@ -665,8 +666,6 @@ const getPageTitle = (pathname) => {
   if (pathname === "/cost-centers") return "Cost Centers";
   if (pathname === "/delivery-notes") return "Delivery Notes";
   if (pathname === "/delivery-notes/new") return "Create Delivery Note";
-  if (pathname === "/sales-returns") return "Sales Returns";
-  if (pathname === "/sales-returns/new") return "Create Sales Return";
   if (pathname === "/sales-orders") return "Sales Orders";
   if (pathname === "/sales-orders/new") return "Create Sales Order";
   if (pathname === "/sales-invoices") return "Sales Invoices";
@@ -712,6 +711,17 @@ const getPageTitle = (pathname) => {
   if (pathname === "/employee-create") return "Create Employee";
   if (pathname === "/reports") return "Reports";
   if (pathname === "/reports/new") return "Create Report";
+  if (pathname === "/modules") return "Modules";
+  if (pathname.includes("/modules/") && pathname !== "/modules") return "Edit Module";
+  if (pathname === "/exchange-rates") return "Currency Exchange";
+  if (pathname === "/create-exchange-rate") return "Create Currency Exchange";
+  if (pathname.includes("/exchange-rates/") && pathname !== "/exchange-rates") return "Currency Exchange Details";
+  if (pathname === "/price-lists") return "Price Lists";
+  if (pathname === "/price-lists/new") return "Create Price List";
+  if (pathname.includes("/price-lists/") && pathname !== "/price-lists" && pathname !== "/price-lists/new") return "Price List Details";
+  if (pathname === "/tax-categories") return "Tax Categories";
+  if (pathname === "/tax-categories/new") return "Create Tax Category";
+  if (pathname.includes("/tax-categories/") && pathname !== "/tax-categories" && pathname !== "/tax-categories/new") return "Tax Category Details";
 
 
   if (pathname === "/salesperson") return "Sales Person";
@@ -749,7 +759,6 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/journal-entry-templates/") && pathname !== "/journal-entry-templates" && pathname !== "/journal-entry-templates/new") return "Journal Entry Template Details";
   if (pathname.includes("/sales-invoices/") && pathname !== "/sales-invoices" && pathname !== "/sales-invoices/new") return "Sales Invoice Details";
   if (pathname.includes("/delivery-notes/") && pathname !== "/delivery-notes" && pathname !== "/delivery-notes/new") return "Delivery Note Details";
-  if (pathname.includes("/sales-returns/") && pathname !== "/sales-returns" && pathname !== "/sales-returns/new") return "Sales Return Details";
   if (pathname.includes("/purchase-orders/") && pathname !== "/purchase-orders" && pathname !== "/purchase-orders/new") return "Purchase Order Details";
   if (pathname.includes("/purchase-receipts/") && pathname !== "/purchase-receipts" && pathname !== "/purchase-receipts/new") return "Purchase Receipt Details";
   if (pathname.includes("/purchase-invoices/") && pathname !== "/purchase-invoices" && pathname !== "/purchase-invoices/new") return "Purchase Invoice Details";
@@ -813,8 +822,6 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Sales Invoice": { title: "Sales Invoices", path: "/sales-invoices" },
     "Delivery Note Details": { title: "Delivery Notes", path: "/delivery-notes" },
     "Create Delivery Note": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Sales Return Details": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Create Sales Return": { title: "Delivery Notes", path: "/delivery-notes" },
     "Purchase Order Details": { title: "Purchase Orders", path: "/purchase-orders" },
     "Purchase Receipt Details": { title: "Purchase Receipts", path: "/purchase-receipts" },
     "Purchase Invoice Details": { title: "Purchase Invoices", path: "/purchase-invoices" },
@@ -862,7 +869,16 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Employee": { title: "Employees", path: "/employee-list" },
     "Reports": { title: "Reports", path: "/reports" },
     "Create Report": { title: "Reports", path: "/reports" },
+    "Edit Module": { title: "Modules", path: "/modules" },
     "Report Details": { title: "Reports", path: "/reports" },
+    "Create Currency Exchange": { title: "Currency Exchange", path: "/exchange-rates" },
+    "Currency Exchange Details": { title: "Currency Exchange", path: "/exchange-rates" },
+    "Create Price List": { title: "Price Lists", path: "/price-lists" },
+    "Price List Details": { title: "Price Lists", path: "/price-lists" },
+    "Create Tax Category": { title: "Tax Categories", path: "/tax-categories" },
+    "Tax Category Details": { title: "Tax Categories", path: "/tax-categories" },
+    "New Campaign": { title: "Campaigns", path: "/campaigns" },
+    "Campaign Details": { title: "Campaigns", path: "/campaigns" },
   };
   return map[pageTitle] || null;
 };
@@ -873,7 +889,7 @@ export default function Navbar() {
   const [searchHistory, setSearchHistory] = useState([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [user, setUser] = useState(null);
-  const [dynamicPages, setDynamicPages] = useState([]);
+  const [DynamicPages, setDynamicPages] = useState([]);
   const searchRef = useRef(null);
   const userRef = useRef(null);
   const navigate = useNavigate();
@@ -910,7 +926,13 @@ export default function Navbar() {
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      try { setSearchHistory(JSON.parse(saved)); } catch { }
+      try { 
+        let history = JSON.parse(saved);
+        // Filter out buggy D B suffixes that may have been cached
+        history = history.filter(h => !h.title.includes(" D B"));
+        setSearchHistory(history);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+      } catch { }
     }
   }, []);
 
@@ -974,345 +996,348 @@ export default function Navbar() {
       try {
         const token = localStorage.getItem("token") || localStorage.getItem("access_token");
         if (!token) return;
-        const res = await axios.get(`${API_BASE_URL}/system/doctypes?fetch_type=dynamic`, {
+        const res = await axios.get(`${API_BASE_URL}/system/doctypes?fetch_type=Dynamic`, {
           headers: { Authorization: `Bearer ${token}` }
         });
 
-  if (res.data && res.data.doctypes) {
-    const newPages = res.data.doctypes
-      .filter(dt => !PAGES.some(p => p.title.toLowerCase() === dt.toLowerCase() || p.title.toLowerCase() === dt.toLowerCase() + "s" || p.title.toLowerCase() === dt.toLowerCase() + " list"))
-      .map(dt => ({
-        title: dt,
-        path: `/app/dynamic/${dt.replace(/\s+/g, '').toLowerCase()}`,
-        icon: dt.charAt(0).toUpperCase(),
-        keywords: [dt.toLowerCase(), "custom", "doctype", "list", dt]
-      }));
-    setDynamicPages(newPages);
-  }
-} catch (err) {
-  console.error("Error fetching doctypes for search:", err);
-}
+        if (res.data && res.data.doctypes) {
+          const newPages = res.data.doctypes
+            .filter(dt => !dt.includes(" D B"))
+            .filter(dt => !PAGES.some(p => p.title.toLowerCase() === dt.toLowerCase() || p.title.toLowerCase() === dt.toLowerCase() + "s" || p.title.toLowerCase() === dt.toLowerCase() + " list"))
+            .map(dt => ({
+              title: dt,
+              path: `/app/Dynamic/${dt.replace(/\s+/g, '').toLowerCase()}`,
+              icon: dt.charAt(0).toUpperCase(),
+              keywords: [dt.toLowerCase(), "custom", "doctype", "list", dt]
+            }));
+          setDynamicPages(newPages);
+        }
+      } catch (err) {
+        console.error("Error fetching doctypes for search:", err);
+      }
     };
-fetchDynamicDoctypes();
+    fetchDynamicDoctypes();
   }, []);
 
-useEffect(() => {
-  const handleKey = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "g") {
-      e.preventDefault();
-      searchRef.current?.querySelector("input")?.focus();
-      setShowResults(true);
-    }
+  useEffect(() => {
+    const handleKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "g") {
+        e.preventDefault();
+        searchRef.current?.querySelector("input")?.focus();
+        setShowResults(true);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
+
+  const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
+  if (isAuthPage) return null;
+
+  const allPages = [...PAGES, ...DynamicPages];
+  const filteredPages = allPages.filter(page => {
+    const term = searchTerm.toLowerCase();
+    return (
+      page.title.toLowerCase().includes(term) ||
+      page.path.toLowerCase().includes(term) ||
+      page.keywords.some(k => k.toLowerCase().includes(term))
+    );
+  });
+
+  const saveToHistory = (page) => {
+    const newHistory = [page, ...searchHistory.filter(h => h.path !== page.path)].slice(0, MAX_HISTORY);
+    setSearchHistory(newHistory);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
   };
-  document.addEventListener("keydown", handleKey);
-  return () => document.removeEventListener("keydown", handleKey);
-}, []);
 
-const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
-if (isAuthPage) return null;
+  const handleNavigate = (page) => {
+    saveToHistory(page);
+    setSearchTerm("");
+    setShowResults(false);
+    // Ensure the path is absolute to prevent relative navigation errors from old cached history
+    const targetPath = page.path.startsWith('/') ? page.path : '/' + page.path;
+    navigate(targetPath);
+  };
 
-const allPages = [...PAGES, ...dynamicPages];
-const filteredPages = allPages.filter(page => {
-  const term = searchTerm.toLowerCase();
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user_email");
+    localStorage.removeItem("login_provider");
+    navigate("/login");
+  };
+
+  const getUserInitials = () => {
+    if (!user) return "U";
+    const firstName = user.first_name || "";
+    const lastName = user.last_name || "";
+    if (firstName && lastName) return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+    if (firstName) return firstName.charAt(0).toUpperCase();
+    return "U";
+  };
+
+  const currentPageTitle = getPageTitle(location.pathname);
+  const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
+  const parentPath = getParentBreadcrumb(currentPageTitle);
+
   return (
-    page.title.toLowerCase().includes(term) ||
-    page.path.toLowerCase().includes(term) ||
-    page.keywords.some(k => k.toLowerCase().includes(term))
-  );
-});
+    <>
+      <style>{navbarCss}</style>
+      <nav className="navbar">
+        <div className="navbar-container">
 
-const saveToHistory = (page) => {
-  const newHistory = [page, ...searchHistory.filter(h => h.path !== page.path)].slice(0, MAX_HISTORY);
-  setSearchHistory(newHistory);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
-};
+          {/* Left: Logo + Path */}
+          <div className="navbar-left">
+            <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
+              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
+              <span className="logo-text">KyleCRM</span>
+            </div>
 
-const handleNavigate = (page) => {
-  saveToHistory(page);
-  setSearchTerm("");
-  setShowResults(false);
-  // Ensure the path is absolute to prevent relative navigation errors from old cached history
-  const targetPath = page.path.startsWith('/') ? page.path : '/' + page.path;
-  navigate(targetPath);
-};
+            {showPath && (
+              <div className="page-path">
+                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                  </svg>
+                  Dashboard
+                </Link>
 
-const handleLogout = () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("access_token");
-  localStorage.removeItem("user_email");
-  localStorage.removeItem("login_provider");
-  navigate("/login");
-};
-
-const getUserInitials = () => {
-  if (!user) return "U";
-  const firstName = user.first_name || "";
-  const lastName = user.last_name || "";
-  if (firstName && lastName) return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  if (firstName) return firstName.charAt(0).toUpperCase();
-  return "U";
-};
-
-const currentPageTitle = getPageTitle(location.pathname);
-const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
-const parentPath = getParentBreadcrumb(currentPageTitle);
-
-return (
-  <>
-    <style>{navbarCss}</style>
-    <nav className="navbar">
-      <div className="navbar-container">
-
-        {/* Left: Logo + Path */}
-        <div className="navbar-left">
-          <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
-            <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
-            <span className="logo-text">KyleCRM</span>
+                {currentPageTitle !== "Dashboard" && (
+                  <>
+                    <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                    {parentPath && (
+                      <>
+                        <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
+                        <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                      </>
+                    )}
+                    <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          {showPath && (
-            <div className="page-path">
-              <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                </svg>
-                Dashboard
-              </Link>
+          {/* Right Section */}
+          <div className="navbar-right">
 
-              {currentPageTitle !== "Dashboard" && (
-                <>
-                  <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
-                  {parentPath && (
-                    <>
-                      <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
-                      <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
-                    </>
+            {daysLeft !== null && (
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: '16px',
+                fontSize: '11px',
+                fontWeight: '600',
+                whiteSpace: 'nowrap',
+                letterSpacing: '0.01em',
+                lineHeight: '1',
+                cursor: 'default',
+                background: '#dcfce7',
+                color: '#166534',
+                border: '1px solid #bbf7d0',
+              }}>
+                <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  <span style={{
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#16a34a',
+                    display: 'block',
+                    position: 'relative',
+                    zIndex: 1,
+                  }} />
+                </span>
+                {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+              </div>
+            )}
+
+
+
+            {/* Search Bar */}
+            <div className="nav-search-container" ref={searchRef}>
+              <div className="nav-search-wrapper">
+                <span className="nav-search-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  className="nav-search-input"
+                  placeholder="Quick search... (Ctrl + G)"
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
+                  onFocus={() => setShowResults(true)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
+                />
+                {searchTerm ? (
+                  <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
+                ) : (
+                  <div className="nav-search-shortcut">
+                    <kbd>✕</kbd>
+                    <kbd>G</kbd>
+                  </div>
+                )}
+              </div>
+
+              {showResults && (searchTerm || searchHistory.length > 0) && (
+                <div className="nav-search-dropdown">
+                  {searchTerm && filteredPages.length > 0 && (
+                    <div className="nav-search-section">
+                      <div className="nav-search-section-title">Search Results</div>
+                      {filteredPages.map(page => (
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                          <div className="nav-search-item-icon">{page.icon}</div>
+                          <div className="nav-search-item-info">
+                            <div className="nav-search-item-title">{page.title}</div>
+                            <div className="nav-search-item-path">{page.path}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                  <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Right Section */}
-        <div className="navbar-right">
-
-          {daysLeft !== null && (
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '4px 12px',
-              borderRadius: '16px',
-              fontSize: '11px',
-              fontWeight: '600',
-              whiteSpace: 'nowrap',
-              letterSpacing: '0.01em',
-              lineHeight: '1',
-              cursor: 'default',
-              background: '#dcfce7',
-              color: '#166534',
-              border: '1px solid #bbf7d0',
-            }}>
-              <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <span style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  backgroundColor: '#16a34a',
-                  display: 'block',
-                  position: 'relative',
-                  zIndex: 1,
-                }} />
-              </span>
-              {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
-            </div>
-          )}
-
-
-
-          {/* Search Bar */}
-          <div className="nav-search-container" ref={searchRef}>
-            <div className="nav-search-wrapper">
-              <span className="nav-search-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-              </span>
-              <input
-                type="text"
-                className="nav-search-input"
-                placeholder="Quick search... (Ctrl + G)"
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
-                onFocus={() => setShowResults(true)}
-                onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
-              />
-              {searchTerm ? (
-                <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
-              ) : (
-                <div className="nav-search-shortcut">
-                  <kbd>⌘</kbd>
-                  <kbd>G</kbd>
+                  {searchTerm && filteredPages.length === 0 && (
+                    <div className="nav-search-section">
+                      <div className="nav-search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
+                        No matches found
+                      </div>
+                    </div>
+                  )}
+                  {!searchTerm && searchHistory.length > 0 && (
+                    <div className="nav-search-section">
+                      <div className="nav-search-section-title">Recent Pages</div>
+                      {searchHistory.map(page => (
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                          <div className="nav-search-item-icon">{page.icon}</div>
+                          <div className="nav-search-item-info">
+                            <div className="nav-search-item-title">{page.title}</div>
+                            <div className="nav-search-item-path">{page.path}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
-            {showResults && (searchTerm || searchHistory.length > 0) && (
-              <div className="nav-search-dropdown">
-                {searchTerm && filteredPages.length > 0 && (
-                  <div className="nav-search-section">
-                    <div className="nav-search-section-title">Search Results</div>
-                    {filteredPages.map(page => (
-                      <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
-                        <div className="nav-search-item-icon">{page.icon}</div>
-                        <div className="nav-search-item-info">
-                          <div className="nav-search-item-title">{page.title}</div>
-                          <div className="nav-search-item-path">{page.path}</div>
-                        </div>
-                      </div>
-                    ))}
+            <div className="nav-divider"></div>
+
+            {/* User Profile */}
+            {user && (
+              <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
+                <div className="user-avatar">{getUserInitials()}</div>
+                <div className="user-info-text">
+                  <div className="user-name">{user.first_name}</div>
+                  <div className="user-role">
+                    {user.role === "super_admin" ? "ADMINISTRATOR" :
+                      user.role === "admin" ? "ADMINISTRATOR" :
+                        (user.role ? user.role.toUpperCase() : "USER")}
                   </div>
-                )}
-                {searchTerm && filteredPages.length === 0 && (
-                  <div className="nav-search-section">
-                    <div className="nav-search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
-                      No matches found
+                </div>
+                <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+
+                {showUserMenu && (
+                  <div className="user-dropdown">
+                    <div className="user-dropdown-header">
+                      <div className="user-dropdown-avatar">{getUserInitials()}</div>
+                      <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
+                      <div className="user-dropdown-email">{user.email}</div>
                     </div>
-                  </div>
-                )}
-                {!searchTerm && searchHistory.length > 0 && (
-                  <div className="nav-search-section">
-                    <div className="nav-search-section-title">Recent Pages</div>
-                    {searchHistory.map(page => (
-                      <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
-                        <div className="nav-search-item-icon">{page.icon}</div>
-                        <div className="nav-search-item-info">
-                          <div className="nav-search-item-title">{page.title}</div>
-                          <div className="nav-search-item-path">{page.path}</div>
-                        </div>
-                      </div>
-                    ))}
+                    <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                      </svg>
+                      Account Settings
+                    </div>
+                    <div className="user-dropdown-divider" />
+                    <div className="user-dropdown-item logout-item" onClick={handleLogout}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                      </svg>
+                      Sign Out
+                    </div>
                   </div>
                 )}
               </div>
             )}
           </div>
 
-          <div className="nav-divider"></div>
-
-          {/* User Profile */}
-          {user && (
-            <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
-              <div className="user-avatar">{getUserInitials()}</div>
-              <div className="user-info-text">
-                <div className="user-name">{user.first_name}</div>
-                <div className="user-role">
-                  {user.role === "super_admin" ? "ADMINISTRATOR" :
-                    user.role === "admin" ? "ADMINISTRATOR" :
-                      (user.role ? user.role.toUpperCase() : "USER")}
-                </div>
-              </div>
-              <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </span>
-
-              {showUserMenu && (
-                <div className="user-dropdown">
-                  <div className="user-dropdown-header">
-                    <div className="user-dropdown-avatar">{getUserInitials()}</div>
-                    <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
-                    <div className="user-dropdown-email">{user.email}</div>
-                  </div>
-                  <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    Account Settings
-                  </div>
-                  <div className="user-dropdown-divider" />
-                  <div className="user-dropdown-item logout-item" onClick={handleLogout}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                      <polyline points="16 17 21 12 16 7"></polyline>
-                      <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
-                    Sign Out
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
-
-      </div>
-    </nav>
+      </nav>
 
 
-    {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
-      <div style={{
-        backgroundColor: '#fffbeb',
-        borderBottom: '1px solid #fde68a',
-        color: '#92400e',
-        padding: '10px 24px',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: '12px',
-        fontSize: '13px',
-        fontWeight: '600',
-        position: 'relative',
-        zIndex: 999,
-        animation: 'slideDown 0.3s ease-out'
-      }}>
-        <span style={{ fontSize: '16px' }}>⚠️</span>
-        <span>
-          Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
-        </span>
-        <button
-          onClick={() => {/*  */ }}
-          style={{
-            backgroundColor: '#d97706',
-            color: 'white',
-            border: 'none',
-            padding: '4px 12px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            fontWeight: '700',
-            cursor: 'pointer',
-            marginLeft: '10px',
-            transition: 'all 0.2s'
-          }}
-        >
-          Upgrade Now
-        </button>
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
+        <div style={{
+          backgroundColor: '#fffbeb',
+          borderBottom: '1px solid #fde68a',
+          color: '#92400e',
+          padding: '10px 24px',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '12px',
+          fontSize: '13px',
+          fontWeight: '600',
+          position: 'relative',
+          zIndex: 999,
+          animation: 'slideDown 0.3s ease-out'
+        }}>
+          <span style={{ fontSize: '16px' }}>⚠️</span>
+          <span>
+            Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
+          </span>
+          <button
+            onClick={() => {/*  */ }}
+            style={{
+              backgroundColor: '#d97706',
+              color: 'white',
+              border: 'none',
+              padding: '4px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              marginLeft: '10px',
+              transition: 'all 0.2s'
+            }}
+          >
+            Upgrade Now
+          </button>
 
-        {/* Close Button */}
-        <button
-          onClick={() => setShowWarning(false)}
-          style={{
-            position: 'absolute',
-            right: '20px',
-            background: 'transparent',
-            border: 'none',
-            color: '#b45309',
-            cursor: 'pointer',
-            fontSize: '14px',
-            fontWeight: 'bold'
-          }}
-        >
-          ✕
-        </button>
-      </div>
-    )}
+          {/* Close Button */}
+          <button
+            onClick={() => setShowWarning(false)}
+            style={{
+              position: 'absolute',
+              right: '20px',
+              background: 'transparent',
+              border: 'none',
+              color: '#b45309',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 'bold'
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
 
-  </>
-);
+    </>
+  );
 }
+
+

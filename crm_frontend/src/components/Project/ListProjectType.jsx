@@ -159,7 +159,7 @@ const ListProjectType = () => {
             </div>
             <span className="lpt-topbar-title">
               Project Types
-              <span className="lpt-topbar-sub">· {projectTypes.length} type{projectTypes.length > 1 ? 's' : ''}</span>
+              <span className="lpt-topbar-sub">— {projectTypes.length} type{projectTypes.length > 1 ? 's' : ''}</span>
             </span>
           </div>
 
@@ -174,12 +174,12 @@ const ListProjectType = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="lpt-btn-icon">⋮</button>
+            <button type="button" className="lpt-btn-icon">✕</button>
             <button type="button" className="lpt-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="lpt-body">
 
           {/* SIDEBAR */}
@@ -206,7 +206,7 @@ const ListProjectType = () => {
                 <div className="lpt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="lpt-meta-item-left">{item.label}</div>
                   <button className="lpt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -320,7 +320,7 @@ const ListProjectType = () => {
                         <tr>
                           <td colSpan="4">
                             <div className="lpt-empty-state">
-                              <div className="lpt-empty-icon">📋</div>
+                              <div className="lpt-empty-icon">📦</div>
                               <div className="lpt-empty-title">
                                 {searchTerm ? "No matching types found" : "No project types created yet"}
                               </div>
@@ -367,3 +367,5 @@ const ListProjectType = () => {
 };
 
 export default ListProjectType;
+
+

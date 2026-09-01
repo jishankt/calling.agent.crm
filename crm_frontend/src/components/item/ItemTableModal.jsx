@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
 import { API_BASE_URL } from '../../config';
@@ -164,7 +164,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
     <div>
       <div style={styles.sectionHeader} onClick={() => toggleSection(id)}>
         <h5 style={styles.sectionTitle}>{title}</h5>
-        <span style={{ ...styles.caret, transform: openSections[id] ? "rotate(180deg)" : "rotate(90deg)" }}>▲</span>
+        <span style={{ ...styles.caret, transform: openSections[id] ? "rotate(180deg)" : "rotate(90deg)" }}>✕</span>
       </div>
       {openSections[id] && <div>{children}</div>}
       <div style={styles.divider} />
@@ -261,7 +261,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
             <label style={styles.label}>Description</label>
             <div>
               <div style={styles.richTextToolbar}>
-                <span>Normal ⏷</span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span>🔗 🖼️</span> | <span>Table ⏷</span>
+                <span>Normal ?</span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span>?? ???</span> | <span>Table ?</span>
               </div>
               <textarea name="description" value={formData.description} onChange={handleChange} style={{ ...styles.textarea, borderRadius: "0 0 6px 6px", minHeight: "120px" }} />
             </div>
@@ -273,7 +273,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
 
           {/* Image Section */}
           <Section title="Image" id="image">
-            <div style={styles.imageBox}>🚫</div>
+            <div style={styles.imageBox}>⚠️</div>
           </Section>
 
           {/* Quantity and Rate */}
@@ -619,3 +619,8 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
 };
 
 export default ItemTableModal;
+
+
+
+
+

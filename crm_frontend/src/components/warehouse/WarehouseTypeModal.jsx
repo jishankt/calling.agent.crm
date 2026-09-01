@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
@@ -477,13 +477,13 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                             </div>
                             <h2 className="wt-title">
                                 {isEditing ? "Edit Warehouse Type" : "New Warehouse Type"}
-                                <span className="wt-subtitle">· {isEditing ? "Modify warehouse type" : "Create warehouse classification"}</span>
+                                <span className="wt-subtitle">— {isEditing ? "Modify warehouse type" : "Create warehouse classification"}</span>
                             </h2>
                         </div>
-                        <button className="wt-close" onClick={onClose}>×</button>
+                        <button className="wt-close" onClick={onClose}>—</button>
                     </div>
 
-                    {/* Body */}
+                    {/* body */}
                     <div className="wt-body">
                         <div className="wt-section">
                             <div className="wt-section-header">
@@ -551,3 +551,6 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
         </>
     );
 }
+
+
+

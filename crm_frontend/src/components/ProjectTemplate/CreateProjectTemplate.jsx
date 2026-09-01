@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -174,7 +174,7 @@ const CreateProjectTemplate = () => {
             </div>
             <span className="pt-topbar-title">
               Create Project Template
-              <span className="pt-topbar-sub">· Fill all required fields</span>
+              <span className="pt-topbar-sub">— Fill all required fields</span>
             </span>
           </div>
 
@@ -188,12 +188,12 @@ const CreateProjectTemplate = () => {
               </svg>
               Save Template
             </button>
-            <button type="button" className="pt-btn-icon">⋮</button>
+            <button type="button" className="pt-btn-icon">✕</button>
             <button type="button" className="pt-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="pt-body">
 
           {/* SIDEBAR */}
@@ -220,7 +220,7 @@ const CreateProjectTemplate = () => {
                 <div className="pt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="pt-meta-item-left">{item.label}</div>
                   <button className="pt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -279,7 +279,7 @@ const CreateProjectTemplate = () => {
                       <tr>
                         <th style={{ width: "45%" }}>Task <span className="pt-star">*</span></th>
                         <th style={{ width: "45%" }}>Subject</th>
-                        <th style={{ width: "10%", textAlign: "center" }}></th>
+                        <th style={{ width: "10%", textAlign: "center" }}>✕</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -310,7 +310,7 @@ const CreateProjectTemplate = () => {
                               onClick={() => removeTaskRow(index)}
                               className="pt-del-btn"
                             >
-                              ✕
+                              ?
                             </button>
                           </td>
                         </tr>
@@ -356,3 +356,7 @@ const CreateProjectTemplate = () => {
 };
 
 export default CreateProjectTemplate;
+
+
+
+

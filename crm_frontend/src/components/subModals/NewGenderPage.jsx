@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { 
   Users, 
   X, 
@@ -157,7 +157,7 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body - Centered content */
+        /* body - Centered content */
         .gender-body {
           flex: 1;
           overflow-y: auto;
@@ -445,13 +445,13 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
               </div>
               <h2 className="gender-title">
                 Add Identity Classification
-                <span className="gender-subtitle">· Define gender attributes</span>
+                <span className="gender-subtitle">— Define gender attributes</span>
               </h2>
             </div>
-            <button className="gender-close" onClick={onClose}>×</button>
+            <button className="gender-close" onClick={onClose}>—</button>
           </div>
 
-          {/* Body - Vertically centered */}
+          {/* body - Vertically centered */}
           <div className="gender-body">
             <div className="gender-container">
               {/* Error Banner */}
@@ -534,3 +534,5 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
     </>
   );
 }
+
+

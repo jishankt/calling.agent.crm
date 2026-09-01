@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { 
   Tag, 
   X, 
@@ -183,7 +183,7 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
           border-color: #c0bde0;
         }
 
-        /* Body */
+        /* body */
         .opptype-body {
           flex: 1;
           overflow-y: auto;
@@ -478,13 +478,13 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
               </div>
               <h2 className="opptype-title">
                 {isEditing ? "Modify Opportunity Type" : "Create New Opportunity Type"}
-                <span className="opptype-subtitle">· Define classification category</span>
+                <span className="opptype-subtitle">— Define classification category</span>
               </h2>
             </div>
-            <button className="opptype-close" onClick={handleClose}>×</button>
+            <button className="opptype-close" onClick={handleClose}>—</button>
           </div>
 
-          {/* Body */}
+          {/* body */}
           <div className="opptype-body">
             <div className="opptype-container">
               {/* Error Banner */}
@@ -578,3 +578,6 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
     </>
   );
 }
+
+
+

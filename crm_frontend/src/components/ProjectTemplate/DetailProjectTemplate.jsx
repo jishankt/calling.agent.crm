@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -215,7 +215,7 @@ const DetailProjectTemplate = () => {
         <div className="pt-shell">
           <div className="pt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
             <div style={{ textAlign: "center", color: "#94a3b8" }}>
-              <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+              <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
               <div style={{ fontSize: 16, fontWeight: 500 }}>Loading template details...</div>
             </div>
           </div>
@@ -240,7 +240,7 @@ const DetailProjectTemplate = () => {
             <span className="pt-topbar-title">
               {isEditing ? "Edit Project Template" : "Project Template Details"}
               <span className="pt-topbar-sub">
-                {isEditing ? "· Update fields" : `· #${template.id}`}
+                {isEditing ? "— Update fields" : `— #${template.id}`}
               </span>
             </span>
           </div>
@@ -269,7 +269,7 @@ const DetailProjectTemplate = () => {
               </>
             ) : (
               <>
-                <span className="pt-status-badge edit">✏️ Editing</span>
+                <span className="pt-status-badge edit">?? Editing</span>
                 <button 
                   type="button" 
                   className="pt-btn pt-btn-secondary" 
@@ -307,12 +307,12 @@ const DetailProjectTemplate = () => {
                 </button>
               </>
             )}
-            <button type="button" className="pt-btn-icon">⋮</button>
+            <button type="button" className="pt-btn-icon">✕</button>
             <button type="button" className="pt-btn-icon" onClick={() => navigate("/project-templates")}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="pt-body">
 
           {/* SIDEBAR */}
@@ -339,7 +339,7 @@ const DetailProjectTemplate = () => {
                 <div className="pt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="pt-meta-item-left">{item.label}</div>
                   <button className="pt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -405,7 +405,7 @@ const DetailProjectTemplate = () => {
                       <tr>
                         <th style={{ width: "45%" }}>Task <span className="pt-star">*</span></th>
                         <th style={{ width: "45%" }}>Subject</th>
-                        <th style={{ width: "10%", textAlign: "center" }}></th>
+                        <th style={{ width: "10%", textAlign: "center" }}>✕</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -439,7 +439,7 @@ const DetailProjectTemplate = () => {
                               disabled={!isEditing || tasks.length <= 1}
                               className="pt-del-btn"
                             >
-                              ✕
+                              ?
                             </button>
                           </td>
                         </tr>
@@ -481,14 +481,14 @@ const DetailProjectTemplate = () => {
                   className="pt-btn pt-btn-secondary" 
                   onClick={() => navigate("/project-templates")}
                 >
-                  ← Back to List
+                  ? Back to List
                 </button>
                 <button 
                   type="button" 
                   className="pt-btn pt-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ✏️ Edit Template
+                  ?? Edit Template
                 </button>
               </>
             ) : (
@@ -539,3 +539,6 @@ const DetailProjectTemplate = () => {
 };
 
 export default DetailProjectTemplate;
+
+
+

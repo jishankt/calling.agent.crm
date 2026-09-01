@@ -411,7 +411,7 @@ export default function CreateJournalEntry() {
             </div>
             <span className="so-topbar-title">
               Create Journal Entry
-              <span className="so-topbar-sub">Â· Record accounting entries</span>
+              <span className="so-topbar-sub">· Record accounting entries</span>
             </span>
           </div>
 
@@ -655,3 +655,5 @@ export default function CreateJournalEntry() {
     </>
   );
 }
+
+

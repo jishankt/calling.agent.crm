@@ -90,7 +90,7 @@ const EmailLogin = () => {
           overflow: hidden;
         }
 
-        /* ── LEFT PANEL ── */
+        /* -- LEFT PANEL -- */
         .kyle-left {
           flex: 1;
           position: relative;
@@ -233,7 +233,7 @@ const EmailLogin = () => {
           text-transform: uppercase;
         }
 
-        /* ── RIGHT PANEL ── */
+        /* -- RIGHT PANEL -- */
         .kyle-right {
           width: 480px;
           min-width: 420px;
@@ -451,7 +451,7 @@ const EmailLogin = () => {
 
       <div className="kyle-root">
 
-        {/* ── LEFT PANEL ── */}
+        {/* -- LEFT PANEL -- */}
         <div className="kyle-left">
           <div className="kyle-grid" />
           <div className="kyle-shape kyle-shape-1" />
@@ -470,7 +470,7 @@ const EmailLogin = () => {
               workspace
             </h1>
             <p>
-              Manage clients, deals, and your team — all in one powerful platform built for modern businesses.
+              Manage clients, deals, and your team � all in one powerful platform built for modern businesses.
             </p>
 
             <div className="kyle-stats">
@@ -483,14 +483,14 @@ const EmailLogin = () => {
                 <span className="kyle-stat-label">Uptime</span>
               </div>
               <div className="kyle-stat">
-                <span className="kyle-stat-num">4.9★</span>
+                <span className="kyle-stat-num">4.9?</span>
                 <span className="kyle-stat-label">Rating</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── RIGHT PANEL ── */}
+        {/* -- RIGHT PANEL -- */}
         <div className="kyle-right">
           <div className="kyle-card">
 
@@ -501,7 +501,7 @@ const EmailLogin = () => {
             </div>
 
             <h2>Create your workspace</h2>
-            <p className="kyle-sub">Get started free — no credit card required.</p>
+            <p className="kyle-sub">Get started free � no credit card required.</p>
 
             {/* Form */}
             <form onSubmit={handleContinue}>
@@ -592,7 +592,7 @@ const EmailLogin = () => {
             </div>
 
             <div className="kyle-login-row">
-              Already have an account? <a href="#" onClick={(e) => { e.preventDefault(); navigate('/login'); }}>Log In</a>
+              already have an account? <a href="#" onClick={(e) => { e.preventDefault(); navigate('/login'); }}>Log In</a>
             </div>
 
           </div>
@@ -603,3 +603,4 @@ const EmailLogin = () => {
 };
 
 export default EmailLogin;
+

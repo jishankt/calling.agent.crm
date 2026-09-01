@@ -9,7 +9,7 @@ import {
 } from 'react-icons/fi';
 import { API_BASE_URL } from '../../config';
 
-/* ─── Animated background orbs ─── */
+/* --- Animated background orbs --- */
 const BG_ORBS = [
     { size: 520, top: '-12%', left: '-10%', color: 'radial-gradient(circle, rgba(139,92,246,0.55) 0%, transparent 70%)', dur: 18 },
     { size: 420, top: '55%', left: '-8%', color: 'radial-gradient(circle, rgba(236,72,153,0.45) 0%, transparent 70%)', dur: 22 },
@@ -23,7 +23,7 @@ const SETUP_NODES = [
     { label: 'Opportunity', icon: <FiBriefcase size={22} /> },
     { label: 'Lead', icon: <FiTarget size={22} /> },
 ];
-const SETUP_MSGS = ['Connecting your data…', 'Building your pipeline…', 'Almost there…'];
+const SETUP_MSGS = ['Connecting your data', 'Building your pipeline', 'Almost there'];
 
 const SetupLoader = () => {
     const [active, setActive] = React.useState(0);
@@ -34,7 +34,7 @@ const SetupLoader = () => {
     }, []);
 
     // The 'positions' array has been completely removed.
-    // Alignment is now handled dynamically by the angle math below.
+    // Alignment is now handled Dynamically by the angle math below.
 
     return (
         <div style={{ textAlign: 'center' }}>
@@ -42,7 +42,7 @@ const SetupLoader = () => {
                 Setting up your workspace
             </h2>
             <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.8rem', marginBottom: 40 }}>
-                Just a moment while we get things ready…
+                Just a moment while we get things ready
             </p>
 
             {/* Cycle ring */}
@@ -67,7 +67,7 @@ const SetupLoader = () => {
 
                 {/* Nodes - Aligned using pure angular math */}
                 {SETUP_NODES.map((n, i) => {
-                    // 0° (Top), 120° (Bottom Right), 240° (Bottom Left)
+                    // 0 (Top), 120 (Bottom Right), 240 (Bottom Left)
                     const angle = i * 120;
                     // Pushes nodes exactly to the edge of the 220px container
                     const radius = 110;
@@ -140,7 +140,7 @@ const Onboarding = () => {
     const [step, setStep] = useState(isGoogle ? 2 : 1);
     const [loading, setLoading] = useState(false);
 
-    // 🌟 NEW OTP STATES 🌟
+    // ?? NEW OTP STATES ??
     const [otp, setOtp] = useState('');
     const [verifyingOtp, setVerifyingOtp] = useState(false);
     const [isEmailVerified, setIsEmailVerified] = useState(isGoogle ? true : false);
@@ -220,7 +220,7 @@ const Onboarding = () => {
 
 
 
-    // 🌟 SHIFTED STEP VALIDATION (+1) 🌟
+    // ?? SHIFTED STEP VALIDATION (+1) ??
     const isStepValid = () => {
         if (step === 1) return otp.length >= 4; // OTP Validation
         if (step === 2) return formData.companyName && formData.businessModel;
@@ -233,12 +233,12 @@ const Onboarding = () => {
     };
     // ELEVEN   
 
-    // 🌟 SHIFTED MAX STEPS TO 7 🌟
+    // ?? SHIFTED MAX STEPS TO 7 ??
     const handleNext = () => step < 7 && setStep(step + 1);
     const handleBack = () => step > 1 && setStep(step - 1);
     const handleSkip = () => step < 7 && setStep(step + 1);
 
-    // 🌟 NEW OTP VERIFICATION FUNCTION 🌟
+    // ?? NEW OTP VERIFICATION FUNCTION ??
     const handleVerifyOTP = async () => {
         if (!otp || otp.length !== 6) {
             alert("Please enter a valid 6-digit OTP");
@@ -340,7 +340,7 @@ const Onboarding = () => {
             overflow: 'hidden'
         }}>
 
-            {/* ── Animated aurora orbs ── */}
+            {/* -- Animated aurora orbs -- */}
             {BG_ORBS.map((orb, i) => (
                 <motion.div
                     key={i}
@@ -370,7 +370,7 @@ const Onboarding = () => {
                 />
             ))}
 
-            {/* ── Fine dot-grid overlay ── */}
+            {/* -- Fine dot-grid overlay -- */}
             <div style={{
                 position: 'absolute',
                 inset: 0,
@@ -380,7 +380,7 @@ const Onboarding = () => {
                 zIndex: 1,
             }} />
 
-            {/* ── Grain noise texture (SVG filter) ── */}
+            {/* -- Grain noise texture (SVG filter) -- */}
             <svg style={{ position: 'absolute', width: 0, height: 0 }}>
                 <filter id="grain">
                     <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" stitchTiles="stitch" />
@@ -397,7 +397,7 @@ const Onboarding = () => {
                 zIndex: 2,
             }} />
 
-            {/* ── Diagonal light sweep ── */}
+            {/* -- Diagonal light sweep -- */}
             <motion.div
                 animate={{ x: ['-100%', '200%'] }}
                 transition={{ duration: 8, repeat: Infinity, ease: 'linear', repeatDelay: 6 }}
@@ -414,7 +414,7 @@ const Onboarding = () => {
                 }}
             />
 
-            {/* ── Floating glassy particles ── */}
+            {/* -- Floating glassy particles -- */}
             {[...Array(12)].map((_, i) => (
                 <motion.div
                     key={`p-${i}`}
@@ -461,7 +461,7 @@ const Onboarding = () => {
                     transition={{ duration: 0.5 }}
                     style={{ width: '100%', maxWidth: '420px' }}
                 >
-                    {/* 🌟 PROGRESS CIRCLES (UPDATED TO 7 STEPS) 🌟 */}
+                    {/* ?? PROGRESS CIRCLES (UPDATED TO 7 STEPS) ?? */}
                     <div style={{ marginBottom: '48px' }}>
                         <div style={{
                             display: 'flex',
@@ -527,7 +527,7 @@ const Onboarding = () => {
                                 transition={{ duration: 0.3 }}
                                 style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
                             >
-                                {/* 🌟 NEW STEP 1: OTP VERIFICATION 🌟 */}
+                                {/* ?? NEW STEP 1: OTP VERIFICATION ?? */}
                                 {step === 1 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -584,7 +584,7 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 2: COMPANY DETAILS 🌟 */}
+                                {/* ?? SHIFTED STEP 2: COMPANY DETAILS ?? */}
                                 {step === 2 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -679,7 +679,7 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 3: TEAM SIZE 🌟 */}
+                                {/* ?? SHIFTED STEP 3: TEAM SIZE ?? */}
                                 {step === 3 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -716,7 +716,7 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 4: CONTACT INFO 🌟 */}
+                                {/* ?? SHIFTED STEP 4: CONTACT INFO ?? */}
                                 {step === 4 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -749,7 +749,7 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 5: INDUSTRY 🌟 */}
+                                {/* ?? SHIFTED STEP 5: INDUSTRY ?? */}
                                 {step === 5 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -786,8 +786,8 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 6: ROLE 🌟 */}
-                                {/* 🌟 SHIFTED STEP 6: ROLE (Cleaned Up) 🌟 */}
+                                {/* ?? SHIFTED STEP 6: ROLE ?? */}
+                                {/* ?? SHIFTED STEP 6: ROLE (Cleaned Up) ?? */}
                                 {step === 6 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -826,7 +826,7 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* 🌟 SHIFTED STEP 7: GOAL 🌟 */}
+                                {/* ?? SHIFTED STEP 7: GOAL ?? */}
                                 {step === 7 && (
                                     <div>
                                         <div style={{ marginBottom: '32px' }}>
@@ -874,7 +874,7 @@ const Onboarding = () => {
                                     paddingTop: '32px',
                                     gap: '12px'
                                 }}>
-                                    {/* 🌟 USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED 🌟 */}
+                                    {/* ?? USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED ?? */}
                                     {step > 2 && (
                                         <motion.button
                                             whileHover={{ x: -2 }}
@@ -898,7 +898,7 @@ const Onboarding = () => {
 
                                     <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
 
-                                        {/* Skip button ഇവിടുന്ന് remove ചെയ്തു */}
+                                        {/* Skip button ????????? remove ?????? */}
 
                                         {step < 7 ? (
                                             <motion.button
@@ -991,3 +991,4 @@ const Onboarding = () => {
 };
 
 export default Onboarding;
+

@@ -219,6 +219,16 @@ class OpportunityAddressResponse(BaseModel):
     city: Optional[str] = None
     country: Optional[str] = None
     address_type: Optional[str] = None
+    address_line1: Optional[str] = None
+    address_line2: Optional[str] = None
+    state: Optional[str] = None
+    postal_code: Optional[str] = None
+    email_id: Optional[str] = None
+    phone: Optional[str] = None
+    fax: Optional[str] = None
+    tax_category: Optional[str] = None
+    county: Optional[str] = None
+    emirate: Optional[str] = None
     is_primary_address: Optional[bool] = False
     is_shipping_address: Optional[bool] = False
 
@@ -5406,6 +5416,32 @@ class ReportCreate(BaseModel):
 class ReportResponse(ReportCreate):
     id: int
     created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+# --- Exchange Rate Schemas ---
+
+class ExchangeRateBase(BaseModel):
+    from_currency: str
+    to_currency: str
+    rate: float
+    rate_date: date
+    source: Optional[str] = None
+
+class ExchangeRateCreate(ExchangeRateBase):
+    pass
+
+class ExchangeRateUpdate(BaseModel):
+    from_currency: Optional[str] = None
+    to_currency: Optional[str] = None
+    rate: Optional[float] = None
+    rate_date: Optional[date] = None
+    source: Optional[str] = None
+
+class ExchangeRateResponse(ExchangeRateBase):
+    id: int
+    last_updated: Optional[datetime] = None
 
     class Config:
         from_attributes = True

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL, MEDIA_URL } from "../../config";
-import { useParams, useNavigate } from 'react-router-dom';
+import GlobalAddressSection from "../common/GlobalAddressSection";
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import AccountModal from '../accounts/AccountModal';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
@@ -25,6 +26,7 @@ import SearchableSelect from '../common/SearchableSelect';
 const QuotationDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const companyCurrency = useCompanyCurrency();
 
   // ---------- Tab State ----------
@@ -43,6 +45,18 @@ const QuotationDetail = () => {
   const [showAttachments, setShowAttachments] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const moreOptionsRef = React.useRef(null);
+
+  useEffect(() => {
+    if (location.state?.newCustomerId) {
+      setQuotationTo('Customer');
+      setSelectedParty(location.state.newCustomerId);
+      setHeader(prev => ({ 
+        ...prev, 
+        quotation_to: 'Customer', 
+        customer: String(location.state.newCustomerId) 
+      }));
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -310,9 +324,9 @@ const QuotationDetail = () => {
           series: data.series || 'SAL-QTN-.YYYY.-',
           date: data.date || new Date().toISOString().split('T')[0],
           order_type: data.order_type || 'Sales',
-          quotation_to: data.quotation_to || 'Customer',
+          quotation_to: location.state?.newCustomerId ? 'Customer' : (data.quotation_to || 'Customer'),
           valid_till: data.valid_till || '',
-          customer: data.customer || '',
+          customer: location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || ''),
           scan_barcode: data.scan_barcode || '',
           tax_category: data.tax_category || '',
           shipping_rule: data.shipping_rule || '',
@@ -335,9 +349,9 @@ const QuotationDetail = () => {
           referral_sales_partner: data.referral_sales_partner || '',
         });
 
-        const partyType = data.quotation_to || 'Customer';
+        const partyType = location.state?.newCustomerId ? 'Customer' : (data.quotation_to || 'Customer');
         setQuotationTo(partyType);
-        setSelectedParty(data.customer || data.lead || '');
+        setSelectedParty(location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || data.lead || ''));
 
         // Fetch the correct party list immediately so getSelectedPartyName() works on first render
         const partyEndpoint = partyType === 'Customer' ? '/customers' : '/leads';
@@ -347,7 +361,7 @@ const QuotationDetail = () => {
           const list = r.data;
           setPartyList(list);
 
-          const selectedId = data.customer || data.lead;
+          const selectedId = location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || data.lead);
           if (selectedId && !list.find(p => String(p.id) === String(selectedId))) {
             axios.get(`${API_BASE_URL}${partyEndpoint}/${selectedId}`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -814,14 +828,14 @@ const QuotationDetail = () => {
         setHeader(prev => ({ 
           ...prev, 
           exchange_rate: data.rate,
-          base_currency: data.from_currency,
+          base_currency: data.to_currency,
           rate_date: data.rate_date || new Date().toISOString().split("T")[0],
           rate_source: data.source || "System"
         }));
       }
     } catch (error) {
       console.error("Error fetching exchange rate:", error);
-      alert(`Could not fetch live exchange rate: ${error.message}.`);
+
     }
   };
 
@@ -992,6 +1006,11 @@ const QuotationDetail = () => {
       }
       return rest;
     });
+    if (!header.valid_till) {
+      alert("Please enter a Valid Till date before updating.");
+      return;
+    }
+
     const finalHeader = { ...header };
     if (finalHeader.valid_till === "") finalHeader.valid_till = null;
     if (finalHeader.date === "") finalHeader.date = null;
@@ -1088,7 +1107,7 @@ const QuotationDetail = () => {
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #f4f5fa; font-family: 'DM Sans', sans-serif; }
+    Body { background: #f4f5fa; font-family: 'DM Sans', sans-serif; }
     .quotation-container { background: #f4f5fa; min-height: 100vh; padding: 32px 40px; }
     .quotation-main-card { background: #ffffff; border-radius: 24px; box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.05); overflow: hidden; display: flex; flex-direction: column; width: 100%; }
     .quotation-header { padding: 20px 32px; border-bottom: 1px solid #e9ecf2; display: flex; align-items: center; gap: 16px; background: #ffffff; }
@@ -1237,7 +1256,7 @@ const QuotationDetail = () => {
   return (
     <>
       <style>{styles}</style>
-      <div className="quotation-container">
+      <div className="quotation-detail-container">
         <div className="quotation-main-card" style={{ flexDirection: 'row' }}>
 
           {/* LEFT SIDEBAR */}
@@ -1347,6 +1366,8 @@ const QuotationDetail = () => {
                           const prefillData = {
                             customer: header.quotation_to === 'Customer' ? partyName : "",
                             currency: header.currency,
+                            exchange_rate: header.exchange_rate,
+                            base_currency: header.base_currency,
                             price_list: header.price_list,
                             tax_category: header.tax_category,
                             sales_taxes_template: header.tax_template,
@@ -1385,7 +1406,6 @@ const QuotationDetail = () => {
                             territory: partyObj?.territory || "",
                             currency: partyObj?.currency || "",
                             lead_source: partyObj?.source || partyObj?.lead_source || "",
-                            account_manager: partyObj?.leadOwner || partyObj?.lead_owner || "",
                             campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
                             annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
                             employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
@@ -1397,7 +1417,7 @@ const QuotationDetail = () => {
                           };
                           sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
                           sessionStorage.setItem('customerModalIsOpen', 'true');
-                          navigate('/customers');
+                          navigate('/customers/new', { state: { ...customerPrefill, returnUrl: `/quotations/${id}` } });
                         }}
                         onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
                         onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
@@ -1471,7 +1491,7 @@ const QuotationDetail = () => {
 
             {/* Tabs moved to sidebar */}
 
-            {/* Body Forms */}
+            {/* body Forms */}
             <div className="quotation-body">
               <form id="quotationForm" onSubmit={(e) => { e.preventDefault(); handleUpdate(e); }}>
                   {/* ========== DETAILS TAB ========== */}
@@ -1567,7 +1587,7 @@ const QuotationDetail = () => {
                                       };
                                       sessionStorage.setItem(`quotationDetailFormState_${id}`, JSON.stringify(state));
                                       setShowPartyMenu(false);
-                                      navigate('/customers');
+                                      navigate('/customers/new', { state: { returnUrl: `/quotations/${id}` } });
                                     }}
                                   >
                                     + Create a new Customer
@@ -1602,7 +1622,7 @@ const QuotationDetail = () => {
                             </select>
                           </div>
                           <div className="form-group">
-                            <label>Valid Till</label>
+                            <label>Valid Till <span className="required-star">*</span></label>
                             <input type="date" name="valid_till" value={header.valid_till} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} />
                           </div>
                         </div>
@@ -1899,76 +1919,7 @@ const QuotationDetail = () => {
                           <div className="section-number">1</div>
                           <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                         </div>
-
-                        <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                          <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                          <input
-                            type="text"
-                            className="search-as-you-type-input-box"
-                            placeholder="🔍 Search address title or city locations..."
-                            value={addressSearchQuery}
-                            onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
-                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                            onChange={(e) => setAddressSearchQuery(e.target.value)}
-                            style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                          />
-
-                          {showAddressDropdown && (
-                            <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                              {filteredSearchOptions.length > 0 ? (
-                                filteredSearchOptions.map(mAddr => (
-                                  <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                                    <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                                    <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                                  </div>
-                                ))
-                              ) : (
-                                <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                              )}
-                              <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                ➕  Create New Address Node Inline ➡️
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {addresses.length === 0 ? (
-                          <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                            No physical address nodes mapped to this quotation yet. Use the search input box above to generate records layout.
-                          </div>
-                        ) : (
-                          <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                            {addresses.map((addr, idx) => (
-                              <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                                <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                  <h4
-                                    className="card-index-header-title hover:text-blue-600 transition-colors"
-                                    style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                                    onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                                  >
-                                    Linked Corporate Address Card #{idx + 1}
-                                  </h4>
-                                  <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                                </div>
-                                <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                                  <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                                  <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                                    <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                      <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                                      Primary Global Node
-                                    </label>
-                                    <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                      <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                                      Routing/Shipping Site
-                                    </label>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                       </div>
                       </fieldset>
                     </>
@@ -2274,21 +2225,75 @@ const QuotationDetail = () => {
             boxShadow: '0 4px 20px rgba(0,0,0,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'
           }}>
             <div style={{ fontSize: '15px', fontWeight: 600, color: '#333', marginBottom: '16px' }}>
-              {window.location.host} says
+              Action Required
             </div>
             <div style={{ fontSize: '14px', color: '#444', marginBottom: '24px', lineHeight: '1.5' }}>
-              Please change Quotation To from Lead to Customer before creating a Sales Order.
+              To create a Sales Order, you must first create a Customer from this Lead and change the "Quotation To" field to Customer.
+              <br /><br />
+              Would you like to create a customer now?
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button
-                onClick={() => setShowLeadAlert(false)}
+                onClick={() => {
+                  setShowLeadAlert(false);
+                  const leadObj = partyList.find(p => String(p.id) === String(selectedParty));
+                  const stateData = {};
+                  if (leadObj) {
+                    stateData.customer_name = leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.full_name || leadObj.lead_name || (leadObj.first_name ? `${leadObj.first_name} ${leadObj.last_name || ''}`.trim() : '');
+                    stateData.email_id = leadObj.email || leadObj.email_id || '';
+                    stateData.mobile_no = leadObj.mobile_no || leadObj.mobile || '';
+                    stateData.phone_no = leadObj.phone || leadObj.phone_no || '';
+                    stateData.whatsapp_no = leadObj.whatsapp || leadObj.whatsapp_no || '';
+                    stateData.primary_contact_number = leadObj.primary_contact_number || leadObj.mobile_no || leadObj.phone || '';
+                    stateData.website = leadObj.website || '';
+                    stateData.customer_type = (leadObj.lead_type === 'Individual' || leadObj.lead_type === 'Person') ? 'Individual' : 'Company';
+                    stateData.territory = leadObj.territory || '';
+                    stateData.currency = leadObj.currency || '';
+                    stateData.lead_source = leadObj.source || leadObj.lead_source || '';
+                    stateData.annual_revenue = leadObj.annualRevenue || leadObj.annual_revenue || '';
+                    stateData.employee_count = leadObj.noOfEmployees || leadObj.no_of_employees || leadObj.employee_count || '';
+                    stateData.salutation = leadObj.salutation || '';
+                    stateData.gender = leadObj.gender || '';
+                    
+                    if (leadObj.address_line_1 || leadObj.addressLine1 || leadObj.city || leadObj.state_province || leadObj.stateProvince || leadObj.country) {
+                      stateData.addresses = [{
+                        id: 'temp-' + Date.now(),
+                        address_title: leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.full_name || leadObj.lead_name || (leadObj.first_name ? `${leadObj.first_name} ${leadObj.last_name || ''}`.trim() : '') || 'Office Address',
+                        address_type: leadObj.address_type || 'Office',
+                        address_line1: leadObj.address_line_1 || leadObj.addressLine1 || '',
+                        address_line2: leadObj.address_line_2 || leadObj.addressLine2 || '',
+                        city: leadObj.city || '',
+                        state: leadObj.state_province || leadObj.stateProvince || leadObj.state || '',
+                        country: leadObj.country || 'India',
+                        postal_code: leadObj.postal_code || leadObj.postalCode || '',
+                        is_primary_address: true,
+                        is_shipping_address: true,
+                        is_billing_address: true
+                      }];
+                      stateData.primary_address_id = stateData.addresses[0].id;
+                      stateData.primary_address_text = `${stateData.addresses[0].address_type || 'Office'}: ${stateData.addresses[0].address_line1 || ''} ${stateData.addresses[0].address_line2 || ''}, ${stateData.addresses[0].city || ''}`;
+                    }
+                  }
+                  stateData.returnUrl = `/quotations/${id}`;
+                  navigate('/customers/new', { state: stateData });
+                }}
                 style={{
                   backgroundColor: '#0d6efd', color: '#fff', border: 'none',
                   borderRadius: '20px', padding: '8px 24px', fontSize: '14px',
                   fontWeight: 600, cursor: 'pointer'
                 }}
               >
-                OK
+                Yes
+              </button>
+              <button
+                onClick={() => setShowLeadAlert(false)}
+                style={{
+                  backgroundColor: '#6c757d', color: '#fff', border: 'none',
+                  borderRadius: '20px', padding: '8px 24px', fontSize: '14px',
+                  fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                No
               </button>
             </div>
           </div>
@@ -2299,5 +2304,8 @@ const QuotationDetail = () => {
 };
 
 export default QuotationDetail;
+
+
+
 
 

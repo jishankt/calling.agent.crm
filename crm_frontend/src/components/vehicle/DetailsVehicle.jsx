@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Menu, Trash2 } from "lucide-react";
@@ -456,3 +456,5 @@ const DetailsVehicle = () => {
 };
 
 export default DetailsVehicle;
+
+

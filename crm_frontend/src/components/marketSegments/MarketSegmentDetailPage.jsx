@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Target,
@@ -68,7 +68,7 @@ export default function MarketSegmentDetailPage() {
   };
 
   const handleUpdate = async () => {
-    if (!permissionsLoaded || !canWrite) return; // ← ADD THIS
+    if (!permissionsLoaded || !canWrite) return; // ? ADD THIS
     if (!editName.trim()) return alert("Name cannot be empty");
 
     setSaving(true);
@@ -98,7 +98,7 @@ export default function MarketSegmentDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!permissionsLoaded || !canDelete) return; // ← ADD THIS
+    if (!permissionsLoaded || !canDelete) return; // ? ADD THIS
     if (!window.confirm(`Delete "${segment?.name}"?`)) return;
     setDeleteLoading(true);
     try {
@@ -636,3 +636,6 @@ export default function MarketSegmentDetailPage() {
     </div>
   );
 }
+
+
+

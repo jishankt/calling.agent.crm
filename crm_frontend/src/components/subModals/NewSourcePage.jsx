@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   X, 
@@ -175,7 +175,7 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
           border-color: #c0bde0;
         }
 
-        /* Body - Centered content */
+        /* body - Centered content */
         .source-body {
           flex: 1;
           overflow-y: auto;
@@ -481,13 +481,13 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
               </div>
               <h2 className="source-title">
                 Configure Acquisition Channel
-                <span className="source-subtitle">· Define new lead origins</span>
+                <span className="source-subtitle">— Define new lead origins</span>
               </h2>
             </div>
-            <button className="source-close" onClick={handleClose}>×</button>
+            <button className="source-close" onClick={handleClose}>—</button>
           </div>
 
-          {/* Body - Vertically centered */}
+          {/* body - Vertically centered */}
           <div className="source-body">
             <div className="source-container">
               {/* Error Banner */}
@@ -582,3 +582,6 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
     </>
   );
 }
+
+
+

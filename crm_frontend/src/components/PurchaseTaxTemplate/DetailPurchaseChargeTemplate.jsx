@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
@@ -162,7 +162,7 @@ const DetailPurchaseChargeTemplate = () => {
       --radius-lg: 16px;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); }
+    Body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); }
     .lead-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     .topbar { height: 72px; background: #fff; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; flex-shrink: 0; }
     .topbar-left { display: flex; align-items: center; gap: 16px; }
@@ -232,7 +232,7 @@ const DetailPurchaseChargeTemplate = () => {
         <style>{styles}</style>
         <div className="lead-page">
           <div className="error-container" style={{ padding: 40, textAlign: 'center' }}>
-            <p style={{ color: '#c5221f' }}>⚠️ {error}</p>
+            <p style={{ color: '#c5221f' }}>?? {error}</p>
             <button className="retry-btn" onClick={fetchTemplate} style={{ marginTop: 16, padding: '8px 16px', background: '#099268', color: 'white', border: 'none', borderRadius: 8 }}>Retry</button>
           </div>
         </div>
@@ -264,7 +264,7 @@ const DetailPurchaseChargeTemplate = () => {
           </div>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div className="body-wrap">
           <div className="so-meta-list" style={{ width: '280px', flexShrink: 0, borderRight: '1px solid var(--border-color)', background: 'white' }}>
             <div className="avatar-box" style={{ padding: '24px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -290,7 +290,7 @@ const DetailPurchaseChargeTemplate = () => {
             />
           </div>
 
-          {/* Right Area */}
+          {/* Right area */}
           <div className="right-area">
             <div className="tabs-bar">
               {['Details', 'Connections', 'Comments', 'Activity'].map(tab => (
@@ -306,7 +306,7 @@ const DetailPurchaseChargeTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
                     <span className="section-title">Template Information</span>
-                    <span>{collapsed.main ? '▼' : '▲'}</span>
+                    <span>{collapsed.main ? '?' : '?'}</span>
                   </div>
                   {!collapsed.main && (
                     <div className="section-body">
@@ -337,14 +337,14 @@ const DetailPurchaseChargeTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('taxes')}>
                     <span className="section-title">Sales Taxes and Charges</span>
-                    <span>{collapsed.taxes ? '▼' : '▲'}</span>
+                    <span>{collapsed.taxes ? '?' : '?'}</span>
                   </div>
                   {!collapsed.taxes && (
                     <div className="section-body">
                       <div className="table-container">
                         <table className="tax-table">
                           <thead>
-                            <tr><th>#</th><th>Type *</th><th>Account Head *</th><th className="text-end">Tax Rate (%)</th><th className="text-end">Amount</th><th className="text-end">Total</th><th></th></tr>
+                            <tr><th>#</th><th>Type *</th><th>Account Head *</th><th className="text-end">Tax Rate (%)</th><th className="text-end">Amount</th><th className="text-end">Total</th><th>✕</th></tr>
                           </thead>
                           <tbody>
                             {taxes.map((tax, idx) => (
@@ -411,12 +411,12 @@ const DetailPurchaseChargeTemplate = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>A</div>
-                        <div><strong>admin@company.com</strong> created this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.created_at)}</span></div>
+                        <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> created this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.created_at)}</span></div>
                       </div>
                       {template?.updated_at && template?.updated_at !== template?.created_at && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>U</div>
-                          <div><strong>admin@company.com</strong> updated this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span></div>
+                          <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> updated this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span></div>
                         </div>
                       )}
                     </div>
@@ -432,3 +432,6 @@ const DetailPurchaseChargeTemplate = () => {
 };
 
 export default DetailPurchaseChargeTemplate;
+
+
+

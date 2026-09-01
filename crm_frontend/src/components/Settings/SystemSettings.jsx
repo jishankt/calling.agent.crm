@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -28,8 +28,8 @@ const SystemSettings = () => {
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const tabs = [
-    { name: 'Email Server', icon: '📧' },
-    { name: 'Integrations', icon: '🔌' },
+    { name: 'Email Server', icon: '??' },
+    { name: 'Integrations', icon: '??' },
   ];
 
   useEffect(() => {
@@ -210,7 +210,7 @@ const SystemSettings = () => {
             </div>
             <span className="ss-topbar-title">
               System Settings
-              <span className="ss-topbar-sub">· Configure system preferences</span>
+              <span className="ss-topbar-sub">— Configure system preferences</span>
             </span>
           </div>
 
@@ -238,12 +238,12 @@ const SystemSettings = () => {
                 </>
               )}
             </button>
-            <button type="button" className="ss-btn-icon">⋮</button>
+            <button type="button" className="ss-btn-icon">✕</button>
             <button type="button" className="ss-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="ss-body">
 
 
@@ -269,7 +269,7 @@ const SystemSettings = () => {
 
               {success && (
                 <div className="ss-success">
-                  ✅ {success}
+                  ? {success}
                 </div>
               )}
 
@@ -487,3 +487,6 @@ const SystemSettings = () => {
 };
 
 export default SystemSettings;
+
+
+

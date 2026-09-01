@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -15,7 +16,8 @@ import {
   MoreVertical,
   Tag,
   CheckCircle2,
-  XCircle
+  XCircle,
+  X
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PriceListModal from "./PriceListModal";
@@ -32,6 +34,13 @@ export default function PriceListDetail() {
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
+  const [activeHistoryDropdownIndex, setActiveHistoryDropdownIndex] = useState(null);
+  const [historyDropdownPos, setHistoryDropdownPos] = useState({ top: 0, left: 0, width: 350 });
+  const historyInputRefs = useRef({});
+  const [rowViewingIndex, setRowViewingIndex] = useState(null);
+  const [editingItemData, setEditingItemData] = useState(null);
+  const [isSavingRow, setIsSavingRow] = useState(false);
+
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
   const fetchPriceList = async () => {
@@ -42,7 +51,7 @@ export default function PriceListDetail() {
       if (res.ok) {
         const data = await res.json();
         setPriceList(data);
-        
+
         // Fetch parent name
         if (data.parent_price_list_id) {
           const parentRes = await fetch(`${API_BASE_URL}/price-lists/${data.parent_price_list_id}`, {
@@ -101,6 +110,73 @@ export default function PriceListDetail() {
     setIsEditModalOpen(false);
   };
 
+  const handleRowItemChange = (field, value) => {
+    if (!editingItemData) return;
+    let item = { ...editingItemData };
+    item[field] = value;
+
+    // Auto-calculations
+    const basePrice = parseFloat(item.price);
+    const proposedPct = parseFloat(item.proposed_percentage);
+
+    if (!isNaN(basePrice) && !isNaN(proposedPct)) {
+      const actual = basePrice + (basePrice * (proposedPct / 100));
+      item.actual_price = actual.toFixed(2);
+    }
+
+    const suggested = parseFloat(item.suggested_price);
+    if (!isNaN(basePrice) && !isNaN(suggested) && suggested !== 0) {
+      const margin = ((suggested - basePrice) / suggested) * 100;
+      item.margin = margin.toFixed(2) + "% Margin";
+    }
+
+    setEditingItemData(item);
+  };
+
+  const handleSaveRowItem = async () => {
+    if (rowViewingIndex === null || !editingItemData) return;
+    setIsSavingRow(true);
+    try {
+      const updatedItems = [...priceList.items];
+
+      // Add history entry if price changed
+      const oldPrice = parseFloat(updatedItems[rowViewingIndex].price) || 0;
+      const newPrice = parseFloat(editingItemData.price) || 0;
+      let historyStr = editingItemData.price_history || "";
+      if (oldPrice !== newPrice) {
+        const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+        const newHistoryLine = `[${dateStr}] Changed from ${oldPrice.toFixed(2)} to ${newPrice.toFixed(2)}`;
+        historyStr = historyStr ? `${newHistoryLine}\n${historyStr}` : newHistoryLine;
+        editingItemData.price_history = historyStr;
+      }
+
+      updatedItems[rowViewingIndex] = editingItemData;
+      const payload = { ...priceList, items: updatedItems };
+
+      const res = await fetch(`${API_BASE_URL}/price-lists/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        await fetchPriceList();
+        setRowViewingIndex(null);
+        setEditingItemData(null);
+      } else {
+        alert("Failed to update item details.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("An error occurred while updating.");
+    } finally {
+      setIsSavingRow(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this price list?")) return;
     try {
@@ -121,7 +197,7 @@ export default function PriceListDetail() {
       <div className="spinner"></div>
     </div>
   );
-  
+
   if (!priceList) return null;
 
   return (
@@ -531,9 +607,9 @@ export default function PriceListDetail() {
                 Countries where this price list is applicable.
               </div>
               {priceList.applicable_for_countries?.length === 0 ? (
-                <div style={{ 
-                  padding: '40px', 
-                  textAlign: 'center', 
+                <div style={{
+                  padding: '40px',
+                  textAlign: 'center',
                   color: '#94a3b8',
                   border: '1px dashed #e2e8f0',
                   borderRadius: '12px'
@@ -610,6 +686,7 @@ export default function PriceListDetail() {
                       <th>Suggested Price</th>
                       <th>Margin %</th>
                       <th>Price History</th>
+                      <th style={{ width: '60px', textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -633,22 +710,37 @@ export default function PriceListDetail() {
                         <td>
                           <input type="text" className="pl-input" value={item.margin || ""} readOnly />
                         </td>
-                        <td>
-                          <textarea 
-                            className="pl-input" 
-                            value={item.price_history || ""} 
-                            readOnly 
-                            style={{ height: '34px', padding: '4px 12px', resize: 'vertical', fontSize: '12px' }}
-                          />
+                        <td style={{ minWidth: '200px' }}>
+                          <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'flex-start' }}>
+                            <textarea
+                              className="pl-input"
+                              value={item.price_history || ""}
+                              readOnly
+                              style={{ height: '34px', width: '100%', padding: '4px 8px', resize: 'none', fontSize: '12px' }}
+                            />
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center', height: '100%', paddingTop: '10px' }}>
+                          <button
+                            className="country-action-btn edit"
+                            onClick={() => {
+                              setRowViewingIndex(index);
+                              setEditingItemData({ ...priceList.items[index] });
+                            }}
+                            title="Edit Item Details"
+                            style={{ color: '#0ea5e9', border: 'none', background: 'none', cursor: 'pointer' }}
+                          >
+                            <Edit3 size={16} />
+                          </button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               ) : (
-                <div style={{ 
-                  padding: '40px', 
-                  textAlign: 'center', 
+                <div style={{
+                  padding: '40px',
+                  textAlign: 'center',
                   color: '#94a3b8',
                   border: '1px dashed #e2e8f0',
                   borderRadius: '12px'
@@ -661,7 +753,6 @@ export default function PriceListDetail() {
           </div>
         </div>
       </div>
-
       {/* Edit Modal */}
       {isEditModalOpen && permissionsLoaded && canWrite && (
         <PriceListModal
@@ -672,6 +763,80 @@ export default function PriceListDetail() {
           isEditing={true}
         />
       )}
+
+      {/* Row View Sub-Modal */}
+      {rowViewingIndex !== null && editingItemData && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#ffffff', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Edit Item Details</h3>
+              <button onClick={() => { setRowViewingIndex(null); setEditingItemData(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }} disabled={isSavingRow}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '24px', overflowY: 'auto', maxHeight: '70vh', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Item</label>
+                <input type="text" className="pl-input" value={editingItemData.item || ''} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Price</label>
+                  <input type="number" className="pl-input" value={editingItemData.price || ''} onChange={(e) => handleRowItemChange('price', e.target.value)} disabled={isSavingRow} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Proposed %</label>
+                  <input type="number" className="pl-input" value={editingItemData.proposed_percentage || ''} onChange={(e) => handleRowItemChange('proposed_percentage', e.target.value)} disabled={isSavingRow} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Actual Price</label>
+                  <input type="number" className="pl-input" value={editingItemData.actual_price || ''} onChange={(e) => handleRowItemChange('actual_price', e.target.value)} disabled={isSavingRow} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Suggested Price</label>
+                  <input type="number" className="pl-input" value={editingItemData.suggested_price || ''} onChange={(e) => handleRowItemChange('suggested_price', e.target.value)} disabled={isSavingRow} />
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Margin %</label>
+                  <input type="text" className="pl-input" value={editingItemData.margin || ''} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                </div>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Price History</label>
+                <div
+                  className="pl-input"
+                  style={{
+                    background: '#f8fafc',
+                    color: '#64748b',
+                    height: 'auto',
+                    minHeight: '100px',
+                    paddingTop: '8px',
+                    paddingBottom: '8px',
+                    lineHeight: '1.5',
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'break-word',
+                    cursor: 'default'
+                  }}
+                >
+                  {editingItemData.price_history || 'No history available.'}
+                </div>
+              </div>
+            </div>
+            <div style={{ padding: '16px 24px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+              <button onClick={() => { setRowViewingIndex(null); setEditingItemData(null); }} style={{ padding: '8px 16px', background: 'none', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', color: '#475569' }} disabled={isSavingRow}>
+                Cancel
+              </button>
+              <button onClick={handleSaveRowItem} style={{ padding: '8px 16px', background: '#099268', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', color: '#fff' }} disabled={isSavingRow}>
+                {isSavingRow ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-}
+};
+
+
+
+

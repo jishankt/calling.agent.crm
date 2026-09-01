@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -176,7 +176,7 @@ function SearchableSelect({
           )}
         </div>
 
-        {/* ✅ INFO BUTTON REMOVED COMPLETELY HERE */}
+        {/* ? INFO BUTTON REMOVED COMPLETELY HERE */}
         {/* The canNavigate prop controls this. If false, the button never renders. */}
 
       </div>
@@ -673,7 +673,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
             </div>
             <h2 className="cc-title">
               {isEditing ? "Edit Cost Center" : "New Cost Center"}
-              <span className="cc-subtitle">· {isEditing ? "Modify cost center" : "Create cost center"}</span>
+              <span className="cc-subtitle">— {isEditing ? "Modify cost center" : "Create cost center"}</span>
             </h2>
           </div>
 
@@ -698,7 +698,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
           </button>
         </div>
 
-        {/* Body */}
+        {/* body */}
         <div className="cc-body">
           <form onSubmit={handleSubmit}>
             {/* Section 1: Cost Center Details */}
@@ -771,7 +771,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
                       onChange={(val) => handleChange("parent_cost_center_id", getCostCenterId(val))}
                       placeholder="Select parent cost center..."
                       entityName="Cost Center"
-                      canNavigate={false} // ✅ Info button removed
+                      canNavigate={false} // ? Info button removed
                     />
                   </div>
 
@@ -783,7 +783,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
                       onChange={(val) => handleChange("company_id", getCompanyId(val))}
                       placeholder="Select company..."
                       entityName="Company"
-                      canNavigate={false} // ✅ Info button removed
+                      canNavigate={false} // ? Info button removed
                       required={true}
                       onCreateNew={() => setShowCreateCompanyModal(true)}
                     />
@@ -803,10 +803,10 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
               isOpen={true}
               onClose={() => setShowCreateCompanyModal(false)}
               onSuccess={async (newCompany) => {
-                // ⏳ Step 1: Add a small delay to let PostgreSQL finish committing
+                // ? Step 1: Add a small delay to let PostgreSQL finish committing
                 await new Promise(resolve => setTimeout(resolve, 200));
 
-                // ⏳ Step 2: Fetch fresh companies list
+                // ? Step 2: Fetch fresh companies list
                 await fetchCompanies();
 
                 if (newCompany?.company_name) {
@@ -828,3 +828,5 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
     </>
   );
 }
+
+

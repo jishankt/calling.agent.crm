@@ -7,8 +7,11 @@ export const getExchangeRate = async (fromCurrency, toCurrency) => {
         headers["Authorization"] = `Bearer ${token}`;
     }
 
+    // We swap the arguments in the query because the application always calls this with 
+    // (baseCompanyCurrency, documentCurrency), but the math and UI expect the exchange rate
+    // to be "1 documentCurrency = X baseCompanyCurrency", which is from_currency=toCurrency & to_currency=fromCurrency.
     const response = await fetch(
-        `${API_BASE_URL}/exchange-rate?from_currency=${fromCurrency}&to_currency=${toCurrency}`,
+        `${API_BASE_URL}/exchange-rate?from_currency=${toCurrency}&to_currency=${fromCurrency}`,
         { headers }
     );
 

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
+import ReportBuilderModal from "./ReportBuilderModal";
 
 const DetailsReport = () => {
     const { id } = useParams();
@@ -29,6 +30,8 @@ const DetailsReport = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
+    const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [columns, setColumns] = useState([]);
 
     const docTypeOptions = [
         "Sales Order",
@@ -114,6 +117,9 @@ const DetailsReport = () => {
             if (data.tags) {
                 setTags(data.tags.split(",").map((t) => t.trim()).filter(Boolean));
             }
+            if (data.columns) {
+                setColumns(data.columns);
+            }
         } catch (err) {
             console.error("Error fetching report details:", err);
             setError(err.message);
@@ -162,7 +168,7 @@ const DetailsReport = () => {
             tags: tags.join(", "),
             roles: roles.map((r) => ({ role: r.role })),
             filters: [],
-            columns: []
+            columns: columns
         };
 
         try {
@@ -351,7 +357,7 @@ const DetailsReport = () => {
                     </div>
                 </div>
 
-                {/* BODY */}
+                {/* body */}
                 <div className="so-body">
                     {/* SIDEBAR */}
                     <aside className="so-sidebar">
@@ -411,20 +417,6 @@ const DetailsReport = () => {
                                         />
                                     </div>
 
-                                    <div className="so-fg">
-                                        <label className="so-label">
-                                            Is Standard <span className="so-star">*</span>
-                                        </label>
-                                        <select
-                                            className="so-select"
-                                            name="is_standard"
-                                            value={formData.is_standard}
-                                            onChange={handleInputChange}
-                                        >
-                                            <option value="No">No</option>
-                                            <option value="Yes">Yes</option>
-                                        </select>
-                                    </div>
 
                                     <div className="so-fg">
                                         <label className="so-label">Module</label>
@@ -445,9 +437,21 @@ const DetailsReport = () => {
                                 {/* RIGHT COLUMN */}
                                 <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                                     <div className="so-fg">
-                                        <label className="so-label">
-                                            Report Type <span className="so-star">*</span>
-                                        </label>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <label className="so-label">
+                                                Report Type <span className="so-star">*</span>
+                                            </label>
+                                            {formData.report_type === "Report Builder" && formData.ref_doctype && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsBuilderOpen(true)}
+                                                    className="so-btn so-btn-secondary"
+                                                    style={{ height: '26px', fontSize: '11px', padding: '0 8px' }}
+                                                >
+                                                    Edit Columns
+                                                </button>
+                                            )}
+                                        </div>
                                         <select
                                             className="so-select"
                                             name="report_type"
@@ -591,7 +595,7 @@ const DetailsReport = () => {
                                                                 onClick={() => handleRemoveRoleRow(r.id)}
                                                                 title="Delete Row"
                                                             >
-                                                                ✕
+                                                                ?
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -610,8 +614,24 @@ const DetailsReport = () => {
                     </main>
                 </div>
             </div>
+
+            {/* Drag and Drop Builder Modal */}
+            <ReportBuilderModal
+                isOpen={isBuilderOpen}
+                onClose={() => setIsBuilderOpen(false)}
+                refDocType={formData.ref_doctype}
+                initialColumns={columns}
+                onSave={({ columns }) => {
+                    setColumns(columns);
+                    setIsBuilderOpen(false);
+                    // We don't auto-save here in Details view to allow users to review before clicking 'Update'
+                    // If you prefer auto-save: handleUpdate() can be called if we pass it, but the state wouldn't have updated synchronously.
+                }}
+            />
         </>
     );
 };
 
 export default DetailsReport;
+
+

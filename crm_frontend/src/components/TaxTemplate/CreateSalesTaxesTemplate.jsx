@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -51,6 +51,12 @@ const CreateSalesTaxesTemplate = () => {
     fetchCompanies();
     fetchTaxCategories();
     fetchAccounts();
+
+    const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+    if (newTaxCategory) {
+      setTemplate(prev => ({ ...prev, tax_category: newTaxCategory }));
+      sessionStorage.removeItem('newlyCreatedTaxCategory');
+    }
   }, []);
 
   const fetchCompanies = async () => {
@@ -129,7 +135,14 @@ const CreateSalesTaxesTemplate = () => {
     setLoading(true);
     setError('');
 
-    const finalData = { ...template, taxes };
+    const cleanedTaxes = taxes.map(({ id, ...rest }) => ({
+      ...rest,
+      tax_rate: parseFloat(rest.tax_rate) || 0,
+      amount: parseFloat(rest.amount) || 0,
+      total: parseFloat(rest.total) || 0
+    }));
+
+    const finalData = { ...template, taxes: cleanedTaxes };
 
     try {
       const token = localStorage.getItem('access_token');
@@ -341,7 +354,7 @@ const CreateSalesTaxesTemplate = () => {
       box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
     }
 
-    /* 👇 പുതിയ Dropdown Styles */
+    /* ?? ????? Dropdown Styles */
     .custom-dropdown-menu {
       position: absolute;
       top: 100%;
@@ -374,7 +387,7 @@ const CreateSalesTaxesTemplate = () => {
       background: #f8fafc;
       color: #099268;
     }
-    /* 👆 Dropdown Styles End */
+    /* ?? Dropdown Styles End */
 
     .checkbox-group {
       display: flex;
@@ -675,7 +688,7 @@ const CreateSalesTaxesTemplate = () => {
                 <input type="text" name="title" value={template.title} onChange={handleTemplateChange} placeholder="e.g., Standard VAT, Interstate GST" />
               </div>
 
-              {/* 👇 Company Dropdown ഫീൽഡ് */}
+              {/* ?? Company Dropdown ????? */}
               <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowCompanyMenu(false), 200)}>
                 <label>Company <span className="required-star">*</span></label>
                 <input
@@ -735,7 +748,7 @@ const CreateSalesTaxesTemplate = () => {
                   </div>
                 )}
               </div>
-              {/* 👆 Company Dropdown End */}
+              {/* ?? Company Dropdown End */}
 
               <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTaxMenu(false), 200)}>
                 <label>Tax Category</label>
@@ -781,23 +794,24 @@ const CreateSalesTaxesTemplate = () => {
                       </div>
                     )}
 
-                    {/* Advanced Search Button */}
+                    {/* Create New Tax Category Button */}
                     <div
                       className="dropdown-item"
                       style={{ borderTop: '1px solid #f1f5f9', fontWeight: 600, color: '#099268' }}
                       onMouseDown={(e) => e.preventDefault()}
                       onTouchStart={(e) => e.preventDefault()}
                       onClick={() => {
-                        setShowAdvancedTaxSearch(true);
-                        setShowTaxMenu(false);
+                        navigate('/create-tax-category', { state: { returnUrl: location.pathname + (location.search || '') } });
                       }}
                     >
-                      Advanced Search
+                      + Create a new Tax Category
                     </div>
+
+
                   </div>
                 )}
               </div>
-              {/* 👆 Tax Category Dropdown End */}
+              {/* ?? Tax Category Dropdown End */}
               <div className="checkbox-group">
                 <div className="checkbox-item">
                   <input type="checkbox" name="is_default" checked={template.is_default} onChange={handleTemplateChange} id="defaultCheck" />
@@ -972,3 +986,6 @@ const CreateSalesTaxesTemplate = () => {
 };
 
 export default CreateSalesTaxesTemplate;
+
+
+

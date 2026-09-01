@@ -21,6 +21,9 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
     if fetch_type != "dynamic":
         for name, obj in models.__dict__.items():
             if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+                # Strip "DB" suffix if present
+                if name.endswith("DB"):
+                    name = name[:-2]
                 # Convert 'SalesOrder' to 'Sales Order'
                 formatted_name = re.sub(r'(?<!^)(?=[A-Z])', ' ', name)
                 doctype_set.add(formatted_name)
@@ -49,7 +52,13 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     model_class = None
     for name, obj in models.__dict__.items():
         if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
-            if name.lower() == doctype.lower():
+            # Normalize names by removing spaces and lowercasing
+            clean_doctype = doctype.lower().replace(" ", "")
+            clean_model = name.lower()
+            if clean_model.endswith("db"):
+                clean_model = clean_model[:-2]
+                
+            if clean_model == clean_doctype or name.lower() == clean_doctype:
                 model_class = obj
                 break
     

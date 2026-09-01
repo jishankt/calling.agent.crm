@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -389,7 +389,7 @@ export default function OpportunityTypeListScreen() {
       {error && (
         <div className="error-banner">
           <span>⚠️ {error}</span>
-          <button onClick={() => setError('')} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>×</button>
+          <button onClick={() => setError('')} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>—</button>
         </div>
       )}
 
@@ -497,3 +497,6 @@ export default function OpportunityTypeListScreen() {
     </div>
   );
 }
+
+
+

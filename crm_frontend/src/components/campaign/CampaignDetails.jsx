@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   UserPlus,
@@ -320,7 +320,7 @@ const CampaignDetails = () => {
                     className="field-input"
                     value={campaign.campaign_name}
                     onChange={e => setCampaign({ ...campaign, campaign_name: e.target.value })}
-                    disabled={!canWrite} // ← ADD THIS
+                    disabled={!canWrite} // ? ADD THIS
                     style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                   />
                 </div>
@@ -330,7 +330,7 @@ const CampaignDetails = () => {
                     className="field-input"
                     value={campaign.status}
                     onChange={e => setCampaign({ ...campaign, status: e.target.value })}
-                    disabled={!canWrite} // ← ADD THIS
+                    disabled={!canWrite} // ? ADD THIS
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -350,7 +350,7 @@ const CampaignDetails = () => {
                     <th style={{ width: '60px', paddingLeft: '24px' }}>No.</th>
                     <th>Email Template</th>
                     <th style={{ width: '180px' }}>Wait (Days)</th>
-                    <th style={{ width: '60px' }}></th>
+                    <th style={{ width: '60px' }}>✕</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -372,7 +372,7 @@ const CampaignDetails = () => {
                             value={row.email_template}
                             onChange={e => updateRow(row.id, 'email_template', e.target.value)}
                             placeholder="Template name..."
-                            disabled={!canWrite} // ← ADD THIS
+                            disabled={!canWrite} // ? ADD THIS
                           />
                         </td>
                         <td>
@@ -409,7 +409,7 @@ const CampaignDetails = () => {
                 value={campaign.description}
                 onChange={e => setCampaign({ ...campaign, description: e.target.value })}
                 placeholder="Describe your campaign goals..."
-                disabled={!canWrite} // ← ADD THIS
+                disabled={!canWrite} // ? ADD THIS
               />
             </div>
           </div>
@@ -420,3 +420,8 @@ const CampaignDetails = () => {
 };
 
 export default CampaignDetails;
+
+
+
+
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -161,7 +161,7 @@ const DetailDepartment = () => {
               {isEditingMode && <th style={{ width: 40 }}><input type="checkbox" /></th>}
               <th style={{ width: 50 }}>No.</th>
               <th>Approver {isEditingMode && <span className="dd-star">*</span>}</th>
-              {isEditingMode && <th style={{ width: 50, textAlign: "center" }}></th>}
+              {isEditingMode && <th style={{ width: 50, textAlign: "center" }}>✕</th>}
             </tr>
           </thead>
           <tbody>
@@ -169,7 +169,7 @@ const DetailDepartment = () => {
               <tr>
                 <td colSpan={isEditingMode ? 4 : 3}>
                   <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 24, marginBottom: 4 }}>👤</div>
+                    <div style={{ fontSize: 24, marginBottom: 4 }}>⚠️</div>
                     <div style={{ fontSize: 13 }}>No approvers added yet</div>
                     {isEditingMode && (
                       <button
@@ -210,7 +210,7 @@ const DetailDepartment = () => {
                         onClick={() => removeApproverRow(type, idx)}
                         disabled={formData[type].length <= 1}
                       >
-                        ✕
+                        ?
                       </button>
                     </td>
                   )}
@@ -240,7 +240,7 @@ const DetailDepartment = () => {
       <div className="dd-shell">
         <div className="dd-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>Loading department details...</div>
           </div>
         </div>
@@ -253,7 +253,7 @@ const DetailDepartment = () => {
       <div className="dd-shell">
         <div className="dd-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
           <div style={{ textAlign: "center", color: "#ef4444" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>❌</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
             <button 
               className="dd-btn dd-btn-primary" 
@@ -380,7 +380,7 @@ const DetailDepartment = () => {
             <span className="dd-topbar-title">
               {isEditing ? "Edit Department" : "Department Details"}
               <span className="dd-topbar-sub">
-                {isEditing ? "· Update fields" : `· #${dept.id}`}
+                {isEditing ? "— Update fields" : `— #${dept.id}`}
               </span>
             </span>
           </div>
@@ -388,7 +388,7 @@ const DetailDepartment = () => {
           <div className="dd-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dd-status-badge view">👁️ View Mode</span>
+                <span className="dd-status-badge view">??? View Mode</span>
                 <button 
                   type="button" 
                   className="dd-btn dd-btn-warning" 
@@ -410,7 +410,7 @@ const DetailDepartment = () => {
               </>
             ) : (
               <>
-                <span className="dd-status-badge edit">✏️ Editing</span>
+                <span className="dd-status-badge edit">?? Editing</span>
                 <button 
                   type="button" 
                   className="dd-btn dd-btn-secondary" 
@@ -455,12 +455,12 @@ const DetailDepartment = () => {
                 </button>
               </>
             )}
-            <button type="button" className="dd-btn-icon">⋮</button>
+            <button type="button" className="dd-btn-icon">✕</button>
             <button type="button" className="dd-btn-icon" onClick={() => navigate("/departments")}>✕</button>
           </div>
         </div>
 
-        {/* BODY */}
+        {/* body */}
         <div className="dd-body">
 
           {/* SIDEBAR */}
@@ -487,7 +487,7 @@ const DetailDepartment = () => {
                 <div className="dd-meta-item" onClick={() => toggleSidebarItem(item.key)}>
                   <div className="dd-meta-item-left">{item.label}</div>
                   <button className="dd-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+                    {expandedSidebarItems[item.key] ? "-" : "+"}
                   </button>
                 </div>
                 {expandedSidebarItems[item.key] && (
@@ -652,14 +652,14 @@ const DetailDepartment = () => {
                   className="dd-btn dd-btn-secondary" 
                   onClick={() => navigate("/departments")}
                 >
-                  ← Back to List
+                  ? Back to List
                 </button>
                 <button 
                   type="button" 
                   className="dd-btn dd-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ✏️ Edit Department
+                  ?? Edit Department
                 </button>
               </>
             ) : (
@@ -717,3 +717,6 @@ const DetailDepartment = () => {
 };
 
 export default DetailDepartment;
+
+
+
