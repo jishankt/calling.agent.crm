@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
+import { WANTED_DOCTYPES } from '../../utils/constants';
 
 const CreateModule = () => {
   const navigate = useNavigate();
@@ -10,7 +11,7 @@ const CreateModule = () => {
     icon: '',
     sequence: 0,
   });
-  
+
   const [systemDoctypes, setSystemDoctypes] = useState([]);
   const [registeredDoctypes, setRegisteredDoctypes] = useState([]);
   const [selectedDoctypes, setSelectedDoctypes] = useState([]);
@@ -44,7 +45,7 @@ const CreateModule = () => {
   }, []);
 
   const handleCheckboxChange = (doctypeName) => {
-    setSelectedDoctypes((prev) => 
+    setSelectedDoctypes((prev) =>
       prev.includes(doctypeName)
         ? prev.filter(name => name !== doctypeName)
         : [...prev, doctypeName]
@@ -53,11 +54,11 @@ const CreateModule = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     // Check for duplicate name or label before submitting
     const nameExists = existingModules.some(m => m.name.toLowerCase() === formData.name.toLowerCase());
     const labelExists = existingModules.some(m => m.label.toLowerCase() === formData.label.toLowerCase());
-    
+
     if (nameExists || labelExists) {
       alert(`A module with this ${nameExists ? 'name' : 'label'} already exists!`);
       return;
@@ -66,7 +67,7 @@ const CreateModule = () => {
     setLoading(true);
 
     const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-    const headers = { 
+    const headers = {
       'Content-Type': 'application/json',
       ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
@@ -78,14 +79,14 @@ const CreateModule = () => {
         headers,
         body: JSON.stringify(formData)
       });
-      
+
       if (!moduleRes.ok) {
         const errorData = await moduleRes.json().catch(() => ({}));
         throw new Error(errorData.detail || "Failed to create module");
       }
-      
+
       const newModule = await moduleRes.json();
-      
+
       // 2. Update or Create selected Doctypes to belong to this new module
       for (const dtName of selectedDoctypes) {
         const existing = registeredDoctypes.find(r => r.name === dtName);
@@ -235,23 +236,23 @@ const CreateModule = () => {
               <div style={{ flex: 1 }}>
                 <div className="cm-form-group">
                   <label>Module Label (Display Name)</label>
-                  <input 
-                    type="text" 
-                    required 
+                  <input
+                    type="text"
+                    required
                     placeholder="e.g. Sales, HR, Logistics"
                     value={formData.label}
-                    onChange={(e) => setFormData({...formData, label: e.target.value, name: e.target.value.trim().toLowerCase().replace(/\s+/g, '_')})}
+                    onChange={(e) => setFormData({ ...formData, label: e.target.value, name: e.target.value.trim().toLowerCase().replace(/\s+/g, '_') })}
                   />
                 </div>
               </div>
               <div style={{ flex: 1 }}>
                 <div className="cm-form-group">
                   <label>Module Name (System Name)</label>
-                  <input 
-                    type="text" 
-                    required 
+                  <input
+                    type="text"
+                    required
                     value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                 </div>
               </div>
@@ -277,18 +278,22 @@ const CreateModule = () => {
               </label>
               <div className="cm-doctype-list">
                 {systemDoctypes
-                  .filter(dtName => !dtName.includes(" D B"))
+                  .filter(dtName => {
+                    // Always allow custom dynamic doctypes if they don't look like standard static ones (optional)
+                    // But to strictly follow instructions, we just check against wanted list.
+                    return WANTED_DOCTYPES.includes(dtName);
+                  })
                   .filter(dtName => dtName.toLowerCase().includes(doctypeSearch.toLowerCase()))
                   .map(dtName => (
-                  <label key={dtName} className="cm-doctype-item">
-                    <input 
-                      type="checkbox" 
-                      checked={selectedDoctypes.includes(dtName)}
-                      onChange={() => handleCheckboxChange(dtName)}
-                    />
-                    {dtName}
-                  </label>
-                ))}
+                    <label key={dtName} className="cm-doctype-item">
+                      <input
+                        type="checkbox"
+                        checked={selectedDoctypes.includes(dtName)}
+                        onChange={() => handleCheckboxChange(dtName)}
+                      />
+                      {dtName}
+                    </label>
+                  ))}
               </div>
             </div>
 

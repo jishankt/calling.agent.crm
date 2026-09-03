@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { Eye, Edit3, ArrowLeft } from "lucide-react";
 
 const DetailTerms = () => {
   const { id } = useParams();
@@ -276,7 +277,7 @@ const DetailTerms = () => {
           <div className="dt-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dt-status-badge view">??? View Mode</span>
+                <span className="dt-status-badge view"><Eye size={16} /> View Mode</span>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-warning" 
@@ -298,7 +299,7 @@ const DetailTerms = () => {
               </>
             ) : (
               <>
-                <span className="dt-status-badge edit">?? Editing</span>
+                <span className="dt-status-badge edit"><Edit3 size={16} /> Editing</span>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-secondary" 
@@ -542,14 +543,14 @@ const DetailTerms = () => {
                   className="dt-btn dt-btn-secondary" 
                   onClick={() => navigate("/terms")}
                 >
-                  ? Back to List
+                  <ArrowLeft size={16} /> Back to List
                 </button>
                 <button 
                   type="button" 
                   className="dt-btn dt-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ?? Edit Term
+                  <Edit3 size={16} /> Edit Term
                 </button>
               </>
             ) : (

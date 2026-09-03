@@ -398,11 +398,20 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                     db_filters = report_module.get_filters()
                 except Exception:
                     pass
+
+            db_columns = []
+            for c in getattr(report, "columns", []):
+                db_columns.append({
+                    "label": getattr(c, "label", ""),
+                    "fieldname": getattr(c, "fieldname", ""),
+                    "fieldtype": getattr(c, "fieldtype", ""),
+                    "width": getattr(c, "width", "auto")
+                })
                 
             return {
                 "report_name": report.report_name,
                 "filters": db_filters,
-                "columns": columns,
+                "columns": db_columns if db_columns else columns,
                 "data": data
             }
 
@@ -523,7 +532,7 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
     auto_filters = []
     
     important_filter_fields = {
-        "date", "customer", "company", "company_tax_id", "doc_status", 
+        "date", "customer", "company", "company_tax_id", 
         "status", "assigned_to", "cost_center", "project", "name", "id", "payment_due_date"
     }
     

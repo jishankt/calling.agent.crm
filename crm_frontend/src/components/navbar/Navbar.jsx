@@ -581,6 +581,7 @@ export const PAGES = [
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department", "departments", "dept", "dp"] },
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave", "block", "list", "lbl", "leaveblocklist"] },
   { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] },
+  { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings", "email server", "email servers", "server", "servers"] },
   { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server", "email servers", "server", "servers"] },
   { title: "Sales Invoices", path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "sales invoices", "invoice", "invoices"] },
   { title: "Delivery Notes", path: "/delivery-notes", icon: "DN", keywords: ["delivery note", "delivery notes", "note", "notes"] },
@@ -926,7 +927,7 @@ export default function Navbar() {
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      try { 
+      try {
         let history = JSON.parse(saved);
         // Filter out buggy D B suffixes that may have been cached
         history = history.filter(h => !h.title.includes(" D B"));

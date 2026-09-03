@@ -146,6 +146,81 @@ const Sidebar = ({ currentModule }) => {
   const navigate = useNavigate();
   const [sidebarData, setSidebarData] = useState([]);
   const [expandedModules, setExpandedModules] = useState({});
+  const [dragItem, setDragItem] = useState(null);
+  const [dragOverItem, setDragOverItem] = useState(null);
+
+  const handleDragStart = (e, type, item, parentId = null) => {
+    setDragItem({ type, id: item.id, parentId });
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragEnter = (e, type, item, parentId = null) => {
+    if (!dragItem) return;
+    if (dragItem.type !== type) return;
+    if (type === 'doctype' && dragItem.parentId !== parentId) return;
+
+    setDragOverItem({ type, id: item.id, parentId });
+  };
+
+  const handleDragEnd = async () => {
+    if (!dragItem || !dragOverItem) {
+      setDragItem(null);
+      setDragOverItem(null);
+      return;
+    }
+    
+    if (dragItem.id === dragOverItem.id) {
+      setDragItem(null);
+      setDragOverItem(null);
+      return;
+    }
+
+    const newSidebarData = [...sidebarData];
+
+    if (dragItem.type === 'module') {
+      const draggedIndex = newSidebarData.findIndex(m => m.id === dragItem.id);
+      const overIndex = newSidebarData.findIndex(m => m.id === dragOverItem.id);
+      if (draggedIndex > -1 && overIndex > -1) {
+        const [movedItem] = newSidebarData.splice(draggedIndex, 1);
+        newSidebarData.splice(overIndex, 0, movedItem);
+        setSidebarData(newSidebarData);
+        
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+        const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) };
+        fetch(`${API_BASE_URL}/modules/reorder`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ module_ids: newSidebarData.map(m => m.id) })
+        }).catch(err => console.error("Reorder modules failed", err));
+      }
+    } else if (dragItem.type === 'doctype') {
+      const moduleIndex = newSidebarData.findIndex(m => m.id === dragItem.parentId);
+      if (moduleIndex > -1) {
+        const mod = { ...newSidebarData[moduleIndex] };
+        const newDoctypes = [...mod.doctypes];
+        const draggedIndex = newDoctypes.findIndex(d => d.id === dragItem.id);
+        const overIndex = newDoctypes.findIndex(d => d.id === dragOverItem.id);
+        if (draggedIndex > -1 && overIndex > -1) {
+          const [movedItem] = newDoctypes.splice(draggedIndex, 1);
+          newDoctypes.splice(overIndex, 0, movedItem);
+          mod.doctypes = newDoctypes;
+          newSidebarData[moduleIndex] = mod;
+          setSidebarData(newSidebarData);
+          
+          const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+          const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) };
+          fetch(`${API_BASE_URL}/modules/reorder-doctypes`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ doctype_ids: newDoctypes.map(d => d.id) })
+          }).catch(err => console.error("Reorder doctypes failed", err));
+        }
+      }
+    }
+
+    setDragItem(null);
+    setDragOverItem(null);
+  };
 
   useEffect(() => {
     const fetchSidebar = async () => {
@@ -156,7 +231,7 @@ const Sidebar = ({ currentModule }) => {
         if (res.ok) {
           const data = await res.json();
           setSidebarData(data || []);
-          
+
           // Expand all by default initially
           const initialExpanded = {};
           (data || []).forEach(mod => {
@@ -180,13 +255,13 @@ const Sidebar = ({ currentModule }) => {
 
   const resolveRoute = (modName, dt) => {
     if (dt.route) return dt.route;
-    
+
     const match = PAGES.find(p => {
       const pTitle = p.title.toLowerCase();
       const dtName = dt.name.toLowerCase();
       return pTitle === dtName || pTitle === dtName + 's' || pTitle === dtName + ' list';
     });
-    
+
     if (match) return match.path;
     return `/app/${modName}/${dt.name}`;
   };
@@ -203,7 +278,7 @@ const Sidebar = ({ currentModule }) => {
           <p>Sales Management Hub</p>
         </div>
         <div className="nav-items">
-          
+
           {/* Static Dashboard Item */}
           <div
             className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
@@ -228,19 +303,37 @@ const Sidebar = ({ currentModule }) => {
           {/* Dynamic Module Groups */}
           {sidebarData.map((mod) => (
             <div key={mod.id} className="module-group">
-              <div 
+              <div
                 className="module-label"
                 onClick={() => toggleModule(mod.id)}
+                draggable
+                onDragStart={(e) => handleDragStart(e, 'module', mod)}
+                onDragEnter={(e) => handleDragEnter(e, 'module', mod)}
+                onDragOver={(e) => e.preventDefault()}
+                onDragEnd={handleDragEnd}
               >
-                <span>{mod.label}</span>
-                <svg 
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {mod.name.toLowerCase() === 'crm' ? (
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                  ) : mod.name.toLowerCase() === 'sales' ? (
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                  ) : mod.name.toLowerCase() === 'purchase' ? (
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                  ) : mod.name.toLowerCase() === 'team' ? (
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                  ) : (
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+                  )}
+                  <span>{mod.label}</span>
+                </div>
+                <svg
                   width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                   style={{ transform: expandedModules[mod.id] ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 >
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </div>
-              
+
               {expandedModules[mod.id] && (
                 <div className="module-doctypes">
                   {mod.doctypes.map(dt => (
@@ -248,10 +341,13 @@ const Sidebar = ({ currentModule }) => {
                       key={dt.id}
                       className={`nav-item ${currentModule === dt.id ? 'active' : ''}`}
                       onClick={() => navigate(resolveRoute(mod.name, dt))}
+                      style={{ paddingLeft: '40px' }}
+                      draggable
+                      onDragStart={(e) => { e.stopPropagation(); handleDragStart(e, 'doctype', dt, mod.id); }}
+                      onDragEnter={(e) => { e.stopPropagation(); handleDragEnter(e, 'doctype', dt, mod.id); }}
+                      onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                      onDragEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
                     >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
                       <span>{dt.label}</span>
                     </div>
                   ))}
@@ -263,10 +359,10 @@ const Sidebar = ({ currentModule }) => {
         </div>
         <div className="sidebar-footer">
           <span>v1.2.0</span>
-          <svg 
-            onClick={() => navigate('/create-module')}
-            className="edit-icon" 
-            fill="none" stroke="currentColor" viewBox="0 0 24 24" 
+          <svg
+            onClick={() => navigate('/modules')}
+            className="edit-icon"
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
             style={{ width: '16px', height: '16px' }}
             title="Manage Modules"
           >

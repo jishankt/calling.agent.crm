@@ -1902,13 +1902,15 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       if (response.ok) {
         const resData = await response.json();
         if (onSuccess) onSuccess(resData);
+        alert(editingCustomer ? "Customer updated successfully" : "Customer created successfully");
 
         sessionStorage.removeItem('customerModalFormData');
         sessionStorage.removeItem('customerModalIsOpen');
         sessionStorage.removeItem('navigatingFromCustomerModal');
 
         if (location.state?.returnUrl) {
-          navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name, newCustomerId: resData.id } });
+          const returnState = location.state.returnState || {};
+          navigate(location.state.returnUrl, { replace: true, state: { ...returnState, newCustomer: resData.customer_name || resData.name, newCustomerId: resData.id } });
         } else if (typeof onClose === 'function') {
           handleMainClose();
         } else {
@@ -2422,6 +2424,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     }
                   }}
                   label="Currency"
+                  required={true}
                   className="customer-input"
                 />
 

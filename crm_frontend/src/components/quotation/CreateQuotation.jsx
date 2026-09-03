@@ -2105,7 +2105,14 @@ const CreateQuotation = () => {
                                       onMouseDown={(e) => e.preventDefault()}
                                       onClick={() => {
                                         setSelectedParty(party.id);
-                                        setHeader(prev => ({ ...prev, customer: party.id }));
+                                        setHeader(prev => ({ 
+                                          ...prev, 
+                                          customer: party.id,
+                                          ...(party.currency ? { currency: party.currency } : {}) 
+                                        }));
+                                        if (party.currency) {
+                                          fetchExchangeRate(party.currency);
+                                        }
                                         setPartySearch('');
                                         setShowPartyMenu(false);
                                         hasPrefilledAddresses.current = false;

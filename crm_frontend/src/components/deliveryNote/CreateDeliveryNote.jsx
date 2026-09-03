@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -688,19 +688,32 @@ const CreateDeliveryNote = () => {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        if (name === "currency" && value) {
-            fetchExchangeRate(value);
-        }
         setFormData(prev => {
             const newData = { ...prev, [name]: type === 'checkbox' ? checked : value };
             if (name === "customer" && value) {
                 const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
-                if (foundCustomer && foundCustomer.price_list) {
-                    newData.price_list = foundCustomer.price_list;
+                if (foundCustomer) {
+                    if (foundCustomer.price_list) {
+                        newData.price_list = foundCustomer.price_list;
+                    }
+                    if (foundCustomer.currency) {
+                        newData.currency = foundCustomer.currency;
+                    }
                 }
             }
             return newData;
         });
+
+        if (name === "currency" && value) {
+            fetchExchangeRate(value);
+        }
+        
+        if (name === "customer" && value) {
+            const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+            if (foundCustomer && foundCustomer.currency) {
+                fetchExchangeRate(foundCustomer.currency);
+            }
+        }
     };
 
     const launchItemCreationForm = (rowIndex) => {
@@ -893,7 +906,7 @@ const CreateDeliveryNote = () => {
                 amount: parseFloat(item.amount) || 0,
                 serial_batch_bundle: item.serial_batch_bundle || null
             })),
-            sales_taxes: sales_taxes.map(tax => ({
+            sales_taxes: sales_taxes.filter(tax => tax.type && tax.account_head).map(tax => ({
                 type: tax.type,
                 account_head: tax.account_head,
                 tax_rate: parseFloat(tax.tax_rate) || 0,
@@ -943,12 +956,7 @@ const CreateDeliveryNote = () => {
             }
         }
 
-        for (let i = 0; i < sales_taxes.length; i++) {
-            if (!sales_taxes[i].type || !sales_taxes[i].account_head) {
-                alert(`Please select both Type and Account Head for Tax Row ${i + 1}`);
-                return;
-            }
-        }
+
 
         try {
             const payload = getPayload();
@@ -1044,12 +1052,7 @@ const CreateDeliveryNote = () => {
             }
         }
 
-        for (let i = 0; i < sales_taxes.length; i++) {
-            if (!sales_taxes[i].type || !sales_taxes[i].account_head) {
-                alert(`Please select both Type and Account Head for Tax Row ${i + 1}`);
-                return;
-            }
-        }
+
 
         try {
             const payload = getPayload("Submitted");

@@ -136,6 +136,45 @@ def get_customer(
     
     return customer
 
+@router.get("/api/customers/{customer_id}/has-transactions")
+def check_customer_has_transactions(
+    customer_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Check if customer has any submitted transactions (to lock currency field)"""
+    if not has_permission(db, current_user["role"], "Customer", "read"):
+        raise HTTPException(403, "No permission to view customers")
+    
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(404, "Customer not found")
+    
+    from app.models import SalesOrder, SalesInvoice, Quotation, DeliveryNote
+    
+    customer_name = customer.customer_name
+    cid = customer.id
+    
+    # Quotation uses docstatus (Integer: 1=Submitted), others use doc_status (String)
+    # Check Quotation separately
+    q_count = db.query(Quotation).filter(
+        ((Quotation.customer == customer_name) | (Quotation.customer == cid)),
+        Quotation.docstatus == 1
+    ).limit(1).count()
+    if q_count > 0:
+        return {"has_transactions": True}
+    
+    # Check SalesOrder, SalesInvoice, DeliveryNote (all use doc_status string)
+    for Model in [SalesOrder, SalesInvoice, DeliveryNote]:
+        count = db.query(Model).filter(
+            ((Model.customer == customer_name) | (Model.customer == cid)),
+            Model.doc_status == "Submitted"
+        ).limit(1).count()
+        if count > 0:
+            return {"has_transactions": True}
+    
+    return {"has_transactions": False}
+
 @router.get("/api/customers/{customer_id}/credit-status")
 def get_customer_credit_status(
     customer_id: str,

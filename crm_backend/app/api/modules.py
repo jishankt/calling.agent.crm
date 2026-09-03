@@ -6,19 +6,19 @@ import uuid
 from app.database import get_db
 from app.meta_models.module import Module
 from app.meta_models.doctype import DocType
-from app.meta_schemas.module import ModuleCreate, ModuleUpdate, ModuleOut
+from app.meta_schemas.module import ModuleCreate, ModuleUpdate, ModuleOut, ModuleReorder, DoctypeReorder
 
 router = APIRouter(prefix="/api/modules", tags=["Modules"])
 
 @router.get("/", response_model=List[ModuleOut])
 def get_modules(db: Session = Depends(get_db)):
     """List all modules."""
-    return db.query(Module).order_by(Module.sequence).all()
+    return db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
 
 @router.get("/sidebar")
 def get_sidebar(db: Session = Depends(get_db)):
     """Fetch structured data for the dynamic sidebar."""
-    modules = db.query(Module).order_by(Module.sequence).all()
+    modules = db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
     sidebar_data = []
     
     for mod in modules:
@@ -53,6 +53,30 @@ def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
     if not db_module:
         raise HTTPException(status_code=404, detail="Module not found")
     return db_module
+
+@router.post("/reorder")
+def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db)):
+    """Reorder modules based on a list of IDs."""
+    for i, mod_id in enumerate(reorder.module_ids):
+        try:
+            uid = uuid.UUID(mod_id)
+            db.query(Module).filter(Module.id == uid).update({"sequence": i})
+        except ValueError:
+            pass # Invalid UUID string
+    db.commit()
+    return {"message": "Modules reordered successfully"}
+
+@router.post("/reorder-doctypes")
+def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db)):
+    """Reorder doctypes based on a list of IDs."""
+    for i, dt_id in enumerate(reorder.doctype_ids):
+        try:
+            uid = uuid.UUID(dt_id)
+            db.query(DocType).filter(DocType.id == uid).update({"sequence": i})
+        except ValueError:
+            pass # Invalid UUID string
+    db.commit()
+    return {"message": "Doctypes reordered successfully"}
 
 @router.post("/", response_model=ModuleOut)
 def create_module(module: ModuleCreate, db: Session = Depends(get_db)):
@@ -89,9 +113,21 @@ def delete_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Module not found")
         
     # Check if module has associated doctypes
-    has_doctypes = db.query(DocType).filter(DocType.module_id == module_id).first()
-    if has_doctypes:
-        raise HTTPException(status_code=400, detail="Cannot delete module. It has associated DocTypes. Please delete them first.")
+    associated_doctypes = db.query(DocType).filter(DocType.module_id == module_id).all()
+    if associated_doctypes:
+        # Find or create a fallback module for orphaned doctypes
+        fallback = db.query(Module).filter(Module.name == "unassigned").first()
+        if not fallback:
+            fallback = Module(name="unassigned", label="Unassigned", is_system=True, sequence=999)
+            db.add(fallback)
+            db.commit()
+            db.refresh(fallback)
+            
+        for dt in associated_doctypes:
+            dt.module_id = fallback.id
+            dt.is_active = False  # Keep them hidden
+            
+        db.commit()
         
     db.delete(db_module)
     db.commit()

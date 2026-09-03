@@ -10,13 +10,6 @@ def get_filters():
             "mandatory": False
         },
         {
-            "label": "Document Status",
-            "fieldname": "doc_status",
-            "fieldtype": "Select",
-            "options": "Draft\nSubmitted\nCancelled",
-            "mandatory": False
-        },
-        {
             "label": "From Date",
             "fieldname": "from_date",
             "fieldtype": "Date",
@@ -296,9 +289,13 @@ def execute(filters=None, db=None):
             safe_name = "".join([c if c.isalnum() else "_" for c in acc]).lower()
             row[safe_name] = invoice_tax_map.get(si_id_str, {}).get(acc, 0.0)
             
+        # Add all fields from the model by default
+        for model_col in model_class.__table__.columns:
+            row[model_col.name] = getattr(inv, model_col.name, None)
+            
         for col in columns:
-            if col["fieldname"] in row:
-                continue # Already populated by dynamic accounts
+            if col["fieldname"] in row and not col["fieldname"] in ["voucher_type", "net_total", "customer_name", "customer_group", "territory", "customer_tax_id", "receivable_account", "mode_of_payment", "warehouse"]:
+                continue # Already populated by dynamic accounts or model fields
                 
             # Safely get the value. If the column doesn't exist in the DB, it returns an empty string
             val = getattr(inv, col["fieldname"], "")

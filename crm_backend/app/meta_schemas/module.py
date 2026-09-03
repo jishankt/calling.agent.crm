@@ -23,3 +23,9 @@ class ModuleOut(ModuleBase):
 
     class Config:
         from_attributes = True
+
+class ModuleReorder(BaseModel):
+    module_ids: list[str]
+
+class DoctypeReorder(BaseModel):
+    doctype_ids: list[str]

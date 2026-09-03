@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -46,17 +46,7 @@ const QuotationDetail = () => {
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const moreOptionsRef = React.useRef(null);
 
-  useEffect(() => {
-    if (location.state?.newCustomerId) {
-      setQuotationTo('Customer');
-      setSelectedParty(location.state.newCustomerId);
-      setHeader(prev => ({ 
-        ...prev, 
-        quotation_to: 'Customer', 
-        customer: String(location.state.newCustomerId) 
-      }));
-    }
-  }, [location.state]);
+
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -324,9 +314,9 @@ const QuotationDetail = () => {
           series: data.series || 'SAL-QTN-.YYYY.-',
           date: data.date || new Date().toISOString().split('T')[0],
           order_type: data.order_type || 'Sales',
-          quotation_to: location.state?.newCustomerId ? 'Customer' : (data.quotation_to || 'Customer'),
+          quotation_to: data.quotation_to || 'Customer',
           valid_till: data.valid_till || '',
-          customer: location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || ''),
+          customer: data.customer || '',
           scan_barcode: data.scan_barcode || '',
           tax_category: data.tax_category || '',
           shipping_rule: data.shipping_rule || '',
@@ -349,9 +339,9 @@ const QuotationDetail = () => {
           referral_sales_partner: data.referral_sales_partner || '',
         });
 
-        const partyType = location.state?.newCustomerId ? 'Customer' : (data.quotation_to || 'Customer');
+        const partyType = data.quotation_to || 'Customer';
         setQuotationTo(partyType);
-        setSelectedParty(location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || data.lead || ''));
+        setSelectedParty(data.customer || data.lead || '');
 
         // Fetch the correct party list immediately so getSelectedPartyName() works on first render
         const partyEndpoint = partyType === 'Customer' ? '/customers' : '/leads';
@@ -361,7 +351,7 @@ const QuotationDetail = () => {
           const list = r.data;
           setPartyList(list);
 
-          const selectedId = location.state?.newCustomerId ? String(location.state.newCustomerId) : (data.customer || data.lead);
+          const selectedId = data.customer || data.lead;
           if (selectedId && !list.find(p => String(p.id) === String(selectedId))) {
             axios.get(`${API_BASE_URL}${partyEndpoint}/${selectedId}`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -808,16 +798,16 @@ const QuotationDetail = () => {
       return;
     }
     let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
-    
+
     let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
 
     if (!targetCode || targetCode === baseCompanyCurrency) {
-      setHeader(prev => ({ 
-        ...prev, 
-        exchange_rate: 1, 
-        base_currency: baseCompanyCurrency, 
-        rate_source: "System Default", 
-        rate_date: new Date().toISOString().split("T")[0] 
+      setHeader(prev => ({
+        ...prev,
+        exchange_rate: 1,
+        base_currency: baseCompanyCurrency,
+        rate_source: "System Default",
+        rate_date: new Date().toISOString().split("T")[0]
       }));
       return;
     }
@@ -825,8 +815,8 @@ const QuotationDetail = () => {
     try {
       const data = await getExchangeRate(baseCompanyCurrency, targetCode);
       if (data.rate) {
-        setHeader(prev => ({ 
-          ...prev, 
+        setHeader(prev => ({
+          ...prev,
           exchange_rate: data.rate,
           base_currency: data.to_currency,
           rate_date: data.rate_date || new Date().toISOString().split("T")[0],
@@ -843,7 +833,7 @@ const QuotationDetail = () => {
     if (header.currency && companyCurrency && !header.base_currency) {
       fetchExchangeRate(header.currency);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [header.currency, companyCurrency, header.base_currency]);
 
   const handleHeaderChange = (e) => {
@@ -1355,8 +1345,65 @@ const QuotationDetail = () => {
                       </div>
                       <div
                         style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        onMouseDown={() => {
+                        onMouseDown={async () => {
                           if (header.quotation_to === 'Lead') {
+                            try {
+                              const token = localStorage.getItem('access_token');
+                              const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+                              const customers = response.data.data || response.data || [];
+
+                              const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+                              if (leadObj) {
+                                const leadName = leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '';
+                                const leadEmail = leadObj.email_id || leadObj.email || '';
+                                const existingCustomer = customers.find(c => {
+                                  const cName = String(c.customer_name || '').trim().toLowerCase();
+                                  const lName = String(leadName || '').trim().toLowerCase();
+                                  const cEmail = String(c.email_id || '').trim().toLowerCase();
+                                  const lEmail = String(leadEmail || '').trim().toLowerCase();
+                                  const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+                                  const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+
+                                  return (
+                                    (lName && cName === lName) ||
+                                    (lEmail && cEmail === lEmail) ||
+                                    (lPhone && cPhone === lPhone)
+                                  );
+                                });
+
+                                if (existingCustomer) {
+                                  // Customer exists, skip popup and go straight to Sales Order!
+                                  const prefillData = {
+                                    customer: existingCustomer.customer_name || existingCustomer.name || existingCustomer.id,
+                                    currency: header.currency,
+                                    exchange_rate: header.exchange_rate,
+                                    base_currency: header.base_currency,
+                                    price_list: header.price_list,
+                                    tax_category: header.tax_category,
+                                    sales_taxes_template: header.tax_template,
+                                    items: items,
+                                    sales_taxes: taxes,
+                                    payment_schedule: paymentSchedules,
+                                    payment_terms: termsData.payment_terms_template,
+                                    tc_name: termsData.terms,
+                                    tc_details: termsData.term_details,
+                                    quotation: id,
+                                    addresses: [],
+                                  };
+                                  sessionStorage.removeItem('soFormData');
+                                  sessionStorage.removeItem('soItemsData');
+                                  sessionStorage.removeItem('soSalesTaxesData');
+                                  sessionStorage.removeItem('soPaymentScheduleData');
+                                  sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
+                                  navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
+                                  return;
+                                }
+                              }
+                            } catch (err) {
+                              console.error("Error checking for existing customer:", err);
+                            }
+
+                            // If no existing customer found, show the alert popup
                             setShowLeadAlert(true);
                             return;
                           }
@@ -1394,7 +1441,40 @@ const QuotationDetail = () => {
                       </div>
                       <div
                         style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        onMouseDown={() => {
+                        onMouseDown={async () => {
+                          if (header.quotation_to === 'Lead') {
+                            try {
+                              const token = localStorage.getItem('access_token');
+                              const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+                              const customers = response.data.data || response.data || [];
+                              const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+
+                              if (leadObj) {
+                                const existingCustomer = customers.find(c => {
+                                  const cName = String(c.customer_name || '').trim().toLowerCase();
+                                  const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
+                                  const cEmail = String(c.email_id || '').trim().toLowerCase();
+                                  const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
+                                  const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+                                  const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+
+                                  return (
+                                    (lName && cName === lName) ||
+                                    (lEmail && cEmail === lEmail) ||
+                                    (lPhone && cPhone === lPhone)
+                                  );
+                                });
+
+                                if (existingCustomer) {
+                                  alert('A Customer has already been created for this Lead!');
+                                  return;
+                                }
+                              }
+                            } catch (err) {
+                              console.error("Error checking for existing customer:", err);
+                            }
+                          }
+
                           const partyObj = partyList.find(p => String(p.id) === String(header.customer));
                           const customerPrefill = {
                             customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
@@ -1494,10 +1574,10 @@ const QuotationDetail = () => {
             {/* body Forms */}
             <div className="quotation-body">
               <form id="quotationForm" onSubmit={(e) => { e.preventDefault(); handleUpdate(e); }}>
-                  {/* ========== DETAILS TAB ========== */}
-                  {activeTab === 'Details' && (
-                    <>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                {/* ========== DETAILS TAB ========== */}
+                {activeTab === 'Details' && (
+                  <>
+                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Main Information" />
                         <div className="two-column-grid">
@@ -1658,65 +1738,65 @@ const QuotationDetail = () => {
                             </div>
 
 
-                              {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                                <>
-                                  <div className="form-group">
-                                    <label>Exchange Rate <span className="required-star">*</span></label>
-                                    <input 
-                                      type="number" 
-                                      name="exchange_rate" 
-                                      value={header.exchange_rate ?? ''} 
-                                      onChange={handleHeaderChange}
-                                      step="any" 
-                                    />
-                                    <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                      1 = {header.currency || '[?]'} {companyCurrency || ''}
-                                    </div>
+                            {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                              <>
+                                <div className="form-group">
+                                  <label>Exchange Rate <span className="required-star">*</span></label>
+                                  <input
+                                    type="number"
+                                    name="exchange_rate"
+                                    value={header.exchange_rate ?? ''}
+                                    onChange={handleHeaderChange}
+                                    step="any"
+                                  />
+                                  <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                    1 = {header.currency || '[?]'} {companyCurrency || ''}
                                   </div>
-                                  
-                                  <div className="form-group">
-                                    <label>Base Currency</label>
-                                    <input
-                                      type="text"
-                                      name="base_currency"
-                                      value={header.base_currency || ''}
-                                      readOnly
-                                      className="bg-gray-50"
-                                    />
-                                  </div>
-                                  
-                                  <div className="form-group">
-                                    <label>Base Amount</label>
-                                    <input
-                                      type="number"
-                                      name="base_amount"
-                                      value={totals.base_amount ?? ''}
-                                      onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
-                                    />
-                                  </div>
-                                </>
-                              )}
+                                </div>
+
+                                <div className="form-group">
+                                  <label>Base Currency</label>
+                                  <input
+                                    type="text"
+                                    name="base_currency"
+                                    value={header.base_currency || ''}
+                                    readOnly
+                                    className="bg-gray-50"
+                                  />
+                                </div>
+
+                                <div className="form-group">
+                                  <label>Base Amount</label>
+                                  <input
+                                    type="number"
+                                    name="base_amount"
+                                    value={totals.base_amount ?? ''}
+                                    onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
+                                  />
+                                </div>
+                              </>
+                            )}
 
                           </div>
                         )}
                       </div>
 
-                      </fieldset>
-                      {/* Items Table */}
-                      <ItemTable
-                        items={items}
-                        setItems={setItems}
-                        currency={header.currency || ""}
-                        sectionNumber={3}
-                        isReadOnly={header.docstatus > 0}
-                        onCreateNewItem={(index) => {
-                          setPendingItemRowIndex(index);
-                          setShowItemModal(true);
-                        }}
-                      />
+                    </fieldset>
+                    {/* Items Table */}
+                    <ItemTable
+                      items={items}
+                      setItems={setItems}
+                      currency={header.currency || ""}
+                      sectionNumber={3}
+                      isReadOnly={header.docstatus > 0}
+                      onCreateNewItem={(index) => {
+                        setPendingItemRowIndex(index);
+                        setShowItemModal(true);
+                      }}
+                    />
 
-                      {/* Taxes Section */}
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                    {/* Taxes Section */}
+                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={4} title="Taxes and Charges" />
                         <div className="two-column-grid">
@@ -1816,104 +1896,104 @@ const QuotationDetail = () => {
                         </div>
                       </div>
 
-                      </fieldset>
-                      {/* Totals Block */}
-                      <div className="form-section-card">
-                        <SectionHeader number={5} title="Totals" />
-                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                          <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
-                            <div className="form-group">
-                              <label>Grand Total ({header.currency || companyCurrency})</label>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <span>{header.currency || companyCurrency}</span>
-                                <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
-                              </div>
+                    </fieldset>
+                    {/* Totals Block */}
+                    <div className="form-section-card">
+                      <SectionHeader number={5} title="Totals" />
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
+                          <div className="form-group">
+                            <label>Grand Total ({header.currency || companyCurrency})</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <span>{header.currency || companyCurrency}</span>
+                              <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
                             </div>
-                            <div className="form-group">
-                              <label>In Words ({header.currency || companyCurrency})</label>
-                              <input type="text" readOnly value={totals.in_words} />
-                            </div>
+                          </div>
+                          <div className="form-group">
+                            <label>In Words ({header.currency || companyCurrency})</label>
+                            <input type="text" readOnly value={totals.in_words} />
                           </div>
                         </div>
                       </div>
+                    </div>
 
-                      {/* Additional Discount Section */}
-                      <div className="form-section-card" style={{ marginTop: 24 }}>
-                        <div
-                          className="section-title-wrapper"
-                          style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
-                          onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
-                        >
-                          <div className="section-number">6</div>
-                          <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
-                          <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                          </span>
-                        </div>
-
-                        {showAdditionalDiscount && (
-                          <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                            <div className="form-group">
-                              <label>Apply Additional Discount On</label>
-                              <select
-                                name="apply_additional_discount_on"
-                                value={header.apply_additional_discount_on || 'Grand Total'}
-                                onChange={handleHeaderChange}
-                              >
-                                <option value="Grand Total">Grand Total</option>
-                                <option value="Net Total">Net Total</option>
-                              </select>
-                            </div>
-                            <div className="form-group">
-                              <label>Additional Discount Percentage</label>
-                              <input
-                                type="number"
-                                name="additional_discount_percentage"
-                                value={header.additional_discount_percentage || ''}
-                                onChange={handleHeaderChange}
-                                placeholder="0.00"
-                              />
-                            </div>
-
-                            <div className="form-group">
-                              <label>Coupon Code</label>
-                              <input
-                                type="text"
-                                name="coupon_code"
-                                value={header.coupon_code || ''}
-                                onChange={handleHeaderChange}
-                              />
-                            </div>
-                            <div className="form-group">
-                              <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
-                              <input
-                                type="number"
-                                name="additional_discount_amount"
-                                value={header.additional_discount_amount || ''}
-                                onChange={handleHeaderChange}
-                                placeholder="0.00"
-                              />
-                            </div>
-
-                            <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
-                              <label>Referral Sales Partner</label>
-                              <input
-                                type="text"
-                                name="referral_sales_partner"
-                                value={header.referral_sales_partner || ''}
-                                onChange={handleHeaderChange}
-                              />
-                            </div>
-                          </div>
-                        )}
+                    {/* Additional Discount Section */}
+                    <div className="form-section-card" style={{ marginTop: 24 }}>
+                      <div
+                        className="section-title-wrapper"
+                        style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
+                        onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
+                      >
+                        <div className="section-number">6</div>
+                        <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
+                        <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
                       </div>
-                    </>
-                  )}
 
-                  {/* ========== ADDRESS TAB ========== */}
-                  {activeTab === 'Address' && (
-                    <>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                      {showAdditionalDiscount && (
+                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                          <div className="form-group">
+                            <label>Apply Additional Discount On</label>
+                            <select
+                              name="apply_additional_discount_on"
+                              value={header.apply_additional_discount_on || 'Grand Total'}
+                              onChange={handleHeaderChange}
+                            >
+                              <option value="Grand Total">Grand Total</option>
+                              <option value="Net Total">Net Total</option>
+                            </select>
+                          </div>
+                          <div className="form-group">
+                            <label>Additional Discount Percentage</label>
+                            <input
+                              type="number"
+                              name="additional_discount_percentage"
+                              value={header.additional_discount_percentage || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label>Coupon Code</label>
+                            <input
+                              type="text"
+                              name="coupon_code"
+                              value={header.coupon_code || ''}
+                              onChange={handleHeaderChange}
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
+                            <input
+                              type="number"
+                              name="additional_discount_amount"
+                              value={header.additional_discount_amount || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+
+                          <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
+                            <label>Referral Sales Partner</label>
+                            <input
+                              type="text"
+                              name="referral_sales_partner"
+                              value={header.referral_sales_partner || ''}
+                              onChange={handleHeaderChange}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* ========== ADDRESS TAB ========== */}
+                {activeTab === 'Address' && (
+                  <>
+                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
                         <div className="section-title-wrapper">
                           <div className="section-number">1</div>
@@ -1921,14 +2001,14 @@ const QuotationDetail = () => {
                         </div>
                         <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                       </div>
-                      </fieldset>
-                    </>
-                  )}
+                    </fieldset>
+                  </>
+                )}
 
-                  {/* ========== TERMS TAB ========== */}
-                  {activeTab === 'Terms' && (
-                    <>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                {/* ========== TERMS TAB ========== */}
+                {activeTab === 'Terms' && (
+                  <>
+                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Payment Terms" />
                         <div className="two-column-grid">
@@ -1980,14 +2060,14 @@ const QuotationDetail = () => {
                         termsList={termsList}
                         isReadOnly={false}
                       />
-                      </fieldset>
-                    </>
-                  )}
+                    </fieldset>
+                  </>
+                )}
 
-                  {/* ========== MORE INFO TAB ========== */}
-                  {activeTab === 'More Info' && (
-                    <>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                {/* ========== MORE INFO TAB ========== */}
+                {activeTab === 'More Info' && (
+                  <>
+                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Lost Reasons & Competitors" />
                         <div className="two-column-grid">
@@ -2051,9 +2131,9 @@ const QuotationDetail = () => {
                           </div>
                         </div>
                       </div>
-                      </fieldset>
-                    </>
-                  )}
+                    </fieldset>
+                  </>
+                )}
 
               </form>
             </div>
@@ -2254,7 +2334,7 @@ const QuotationDetail = () => {
                     stateData.employee_count = leadObj.noOfEmployees || leadObj.no_of_employees || leadObj.employee_count || '';
                     stateData.salutation = leadObj.salutation || '';
                     stateData.gender = leadObj.gender || '';
-                    
+
                     if (leadObj.address_line_1 || leadObj.addressLine1 || leadObj.city || leadObj.state_province || leadObj.stateProvince || leadObj.country) {
                       stateData.addresses = [{
                         id: 'temp-' + Date.now(),
@@ -2273,9 +2353,34 @@ const QuotationDetail = () => {
                       stateData.primary_address_id = stateData.addresses[0].id;
                       stateData.primary_address_text = `${stateData.addresses[0].address_type || 'Office'}: ${stateData.addresses[0].address_line1 || ''} ${stateData.addresses[0].address_line2 || ''}, ${stateData.addresses[0].city || ''}`;
                     }
+
+                    const prefillData = {
+                      customer: "",
+                      currency: header.currency,
+                      exchange_rate: header.exchange_rate,
+                      base_currency: header.base_currency,
+                      price_list: header.price_list,
+                      tax_category: header.tax_category,
+                      sales_taxes_template: header.tax_template,
+                      items: items,
+                      sales_taxes: taxes,
+                      payment_schedule: paymentSchedules,
+                      payment_terms: termsData.payment_terms_template,
+                      tc_name: termsData.terms,
+                      tc_details: termsData.term_details,
+                      quotation: id,
+                      addresses: addresses,
+                    };
+                    sessionStorage.removeItem('soFormData');
+                    sessionStorage.removeItem('soItemsData');
+                    sessionStorage.removeItem('soSalesTaxesData');
+                    sessionStorage.removeItem('soPaymentScheduleData');
+                    sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
+
+                    stateData.returnUrl = '/sales-orders/new';
+                    stateData.returnState = { soPrefillData: prefillData };
+                    navigate('/customers/new', { state: stateData });
                   }
-                  stateData.returnUrl = `/quotations/${id}`;
-                  navigate('/customers/new', { state: stateData });
                 }}
                 style={{
                   backgroundColor: '#0d6efd', color: '#fff', border: 'none',

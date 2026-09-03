@@ -5355,7 +5355,7 @@ class EstimationBasedOnResponse(EstimationBasedOnBase):
     id: int
     model_config = ConfigDict(from_attributes=True)
 
-# ── REPORT DOCTYPE SCHEMAS ──────────────────────────────────────
+# --- REPORT DOCTYPE SCHEMAS --------------------------------------
 
 class ReportRoleSchema(BaseModel):
     id: Optional[int] = None

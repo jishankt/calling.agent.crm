@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -366,6 +366,14 @@ const CreateSalesOrder = () => {
     let updated = false;
     const nextState = location.state ? { ...location.state } : {};
 
+    const newCustomer = nextState.newCustomer || sessionStorage.getItem('newlyCreatedCustomer');
+    if (newCustomer) {
+      setFormData(prev => ({ ...prev, customer: newCustomer }));
+      delete nextState.newCustomer;
+      delete nextState.newCustomerId;
+      sessionStorage.removeItem('newlyCreatedCustomer');
+      updated = true;
+    }
 
     const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
     if (newCostCenter) {
@@ -491,11 +499,11 @@ const CreateSalesOrder = () => {
                   .then(res => res.json())
                   .then(leadData => {
                     const leadName = [leadData.first_name, leadData.last_name].filter(Boolean).join(" ") || leadData.company || data.customer;
-                    setFormData(prev => ({ ...prev, customer: leadName }));
+                    setFormData(prev => prev.customer && prev.customer !== data.customer ? prev : ({ ...prev, customer: leadName }));
                   })
-                  .catch(() => setFormData(prev => ({ ...prev, customer: data.customer })));
+                  .catch(() => setFormData(prev => prev.customer && prev.customer !== data.customer ? prev : ({ ...prev, customer: data.customer })));
               } else {
-                setFormData(prev => ({ ...prev, customer: data.customer }));
+                setFormData(prev => prev.customer && prev.customer !== data.customer ? prev : ({ ...prev, customer: data.customer }));
               }
             }
           })
@@ -778,8 +786,13 @@ const CreateSalesOrder = () => {
 
       if (name === "customer" && value) {
         const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
-        if (foundCustomer && foundCustomer.price_list) {
-          newData.price_list = foundCustomer.price_list;
+        if (foundCustomer) {
+          if (foundCustomer.price_list) {
+            newData.price_list = foundCustomer.price_list;
+          }
+          if (foundCustomer.currency) {
+            newData.currency = foundCustomer.currency;
+          }
         }
       }
 
@@ -810,6 +823,13 @@ const CreateSalesOrder = () => {
 
     if (name === "currency" && value) {
       fetchExchangeRate(value);
+    }
+    
+    if (name === "customer" && value) {
+      const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+      if (foundCustomer && foundCustomer.currency) {
+        fetchExchangeRate(foundCustomer.currency);
+      }
     }
   };
 

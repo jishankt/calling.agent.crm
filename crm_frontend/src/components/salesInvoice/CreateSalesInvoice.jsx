@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -60,6 +60,9 @@ const CreateSalesInvoice = () => {
             data.posting_time = new Date().toTimeString().split(' ')[0];
             data.sales_order = salesOrderIdParam || data.sales_order || "";
             data.delivery_note = deliveryNoteIdParam || "";
+            if (location.state.sourceData && location.state.sourceData.currency) {
+                data.currency = location.state.sourceData.currency;
+            }
             return data;
         }
         return {
@@ -385,8 +388,15 @@ const CreateSalesInvoice = () => {
                     company_contact_person: "",
                     company_trn: "",
                     company_address_display: "",
-                    price_list: prev.price_list || selectedCustomerObj.price_list || ""
+                    price_list: prev.price_list || selectedCustomerObj.price_list || "",
+                    currency: selectedCustomerObj.currency || prev.currency || ""
                 }));
+
+                // Auto-fetch exchange rate when customer currency is set
+                const autoCurrency = selectedCustomerObj.currency;
+                if (autoCurrency) {
+                    fetchExchangeRate(autoCurrency);
+                }
 
             } catch (err) {
                 console.error("Error auto-fetching customer address & contact:", err);
@@ -555,12 +565,22 @@ const CreateSalesInvoice = () => {
                 if (foundCustomer && foundCustomer.price_list) {
                     newData.price_list = foundCustomer.price_list;
                 }
+                if (foundCustomer && foundCustomer.currency) {
+                    newData.currency = foundCustomer.currency;
+                }
             }
             return newData;
         });
 
         if (name === "currency" && value) {
             fetchExchangeRate(value);
+        }
+        
+        if (name === "customer" && value) {
+            const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+            if (foundCustomer && foundCustomer.currency) {
+                fetchExchangeRate(foundCustomer.currency);
+            }
         }
 
         setIsDirty(true);

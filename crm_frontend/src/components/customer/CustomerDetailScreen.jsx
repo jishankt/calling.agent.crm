@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 // Import all necessary modal components
+import SearchableSelect from "../common/SearchableSelect";
 import RecordSidebar from "../common/RecordSidebar";
 import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
@@ -353,7 +354,7 @@ const css = `
     position: relative;
   }
   .info-card:focus-within {
-    z-index: 10;
+    z-index: 100;
   }
 
   .card-header {
@@ -394,6 +395,9 @@ const css = `
     gap: 8px;
     position: relative;
   }
+  .info-field:focus-within {
+    z-index: 1000;
+  }
 
   .info-label {
     font-size: 11px;
@@ -418,6 +422,21 @@ const css = `
   .field-input:focus, .field-select:focus {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+  }
+
+  .field-input-wrapper {
+    position: relative;
+    z-index: 5;
+  }
+  .field-input-wrapper:focus-within {
+    z-index: 1000;
+  }
+  .so-select-wrapper {
+    position: relative;
+    z-index: 5;
+  }
+  .so-select-wrapper:focus-within {
+    z-index: 50;
   }
 
   .field-textarea {
@@ -753,140 +772,6 @@ const statusColors = {
 
 const SECTIONS = ['Details', 'Addresses', 'Contacts', 'Documents', 'Bank Accounts', 'Activity'];
 
-// SearchableSelect component with fixed positioning (copied from CustomerModal)
-function SearchableSelect({
-  options = [],
-  value,
-  onChange,
-  placeholder,
-  entityName,
-  onCreateNew,
-  onAdvancedSearch,
-  onNavigateToDetail,
-  canNavigate = false,
-  loading = false,
-  label = "",
-  required = false
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef(null);
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target)
-      ) {
-        setIsOpen(false);
-        setSearchTerm("");
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const displayValue = value || searchTerm;
-
-  const filteredOptions = (options || []).filter(opt => {
-    if (!opt || opt === undefined) return false;
-    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
-  });
-
-  return (
-    <div className="info-field">
-      {label && (
-        <label className={`info-label ${required ? 'customer-label-required' : ''}`}>
-          {label}
-        </label>
-      )}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div style={{ flex: 1, position: "relative" }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="field-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
-            }}
-            placeholder={loading ? `Loading ${entityName}...` : placeholder}
-            disabled={loading}
-          />
-          {isOpen && !loading && (
-            <div ref={dropdownRef} className="dropdown-list">
-              <input
-                type="text"
-                className="field-input"
-                style={{
-                  margin: "8px",
-                  width: "calc(100% - 16px)",
-                  height: "36px",
-                  fontSize: "13px",
-                }}
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                autoFocus
-              />
-              {filteredOptions.length > 0 ? (
-                filteredOptions.slice(0, 20).map((opt) => (
-                  <div
-                    key={opt}
-                    className="dropdown-item"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onChange(opt);
-                      setIsOpen(false);
-                      setSearchTerm("");
-                    }}
-                  >
-                    {opt}
-                  </div>
-                ))
-              ) : (
-                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                  No results found
-                </div>
-              )}
-              <div style={{ borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onCreateNew?.();
-                  setIsOpen(false);
-                }}
-              >
-                + Create New {entityName}
-              </div>
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onAdvancedSearch?.();
-                  setIsOpen(false);
-                }}
-              >
-                🔍 Advanced Search
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
 
@@ -1010,6 +895,7 @@ export default function CustomerDetailScreen() {
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [showActionDropdown, setShowActionDropdown] = useState(false);
   const [currentUserEmail, setCurrentUserEmail] = useState("");
+  const [currencyLocked, setCurrencyLocked] = useState(false);
 
   // Bank Account states (inline editing like Customer Modal)
   const [showAddBankAccount, setShowAddBankAccount] = useState(false);
@@ -1352,6 +1238,19 @@ export default function CustomerDetailScreen() {
         documents: data.documents || []
       });
       setIsDirty(false);
+
+      // Check if customer has submitted transactions (lock currency if so)
+      try {
+        const txRes = await fetch(`${API_BASE_URL}/customers/${id}/has-transactions`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (txRes.ok) {
+          const txData = await txRes.json();
+          setCurrencyLocked(txData.has_transactions === true);
+        }
+      } catch (e) {
+        console.error("Error checking transactions:", e);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -1467,6 +1366,29 @@ export default function CustomerDetailScreen() {
       link.click();
     } else {
       alert("No attachment found");
+    }
+  };
+
+  const handleDeleteCustomer = async () => {
+    if (!window.confirm("Are you sure you want to delete this customer? This action cannot be undone.")) return;
+    
+    try {
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        navigate('/customers');
+      } else {
+        const errorData = await response.json();
+        alert(`Failed to delete customer: ${errorData.detail || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error("Error deleting customer:", error);
+      alert("Error deleting customer");
     }
   };
 
@@ -1894,7 +1816,7 @@ export default function CustomerDetailScreen() {
                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
                 minWidth: '150px', padding: '8px 0', marginTop: '6px'
               }}>
-                <div style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', color: 'red' }}>
+                <div style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', color: 'red' }} onClick={handleDeleteCustomer}>
                   Delete
                 </div>
               </div>
@@ -1969,9 +1891,9 @@ export default function CustomerDetailScreen() {
                       <div className="info-field"><label className="info-label">{form.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Customer Type</label><select className="field-select" value={form.customer_type} onChange={e => handleChange("customer_type", e.target.value)}><option value="Individual">Individual</option><option value="Company">Company</option><option value="Partnership">Partnership</option></select></div>
 
-                      <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => openSubModal('new-customer-group')} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} />
+                      <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => openSubModal('new-customer-group')} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} className="field-input" />
 
-                      <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} />
+                      <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} className="field-input" />
 
                       <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                     </div>
@@ -2023,9 +1945,9 @@ export default function CustomerDetailScreen() {
 
                       <div className="info-field"><label className="info-label">Primary Contact Number</label><input className="field-input" value={form.primary_contact_number || ""} onChange={e => handleChange("primary_contact_number", e.target.value)} /></div>
 
-                      <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} onAdvancedSearch={() => openAdvSearch("salutation")} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" />
+                      <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} onAdvancedSearch={() => openAdvSearch("salutation")} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" className="field-input" />
 
-                      <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" />
+                      <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" className="field-input" />
                     </div>
                   </div>
                 </div>
@@ -2036,14 +1958,21 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><CreditCard size={20} color="#099268" /><h3>Financial Settings</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={currenciesData.map(c => c.currency_name)} value={form.currency} onChange={(val) => handleChange("currency", val)} placeholder="Select currency..." entityName="Currency" onCreateNew={() => openSubModal('new-currency')} onAdvancedSearch={() => openAdvSearch("currency")} canNavigate={true} onNavigateToDetail={handleNavigateToCurrency} label="Currency" />
+                      <div style={{ position: 'relative' }}>
+                        {currencyLocked && (
+                          <span style={{ position: 'absolute', right: 0, top: '-2px', color: '#000000', fontSize: '11px', fontWeight: 600, zIndex: 1 }}>
+                            Locked (Has transactions)
+                          </span>
+                        )}
+                        <SearchableSelect options={currenciesData.map(c => c.currency_name)} value={form.currency} onChange={(val) => handleChange("currency", val)} placeholder="Select currency..." entityName="Currency" onCreateNew={() => openSubModal('new-currency')} onAdvancedSearch={() => openAdvSearch("currency")} canNavigate={true} onNavigateToDetail={handleNavigateToCurrency} label="Currency" required={true} isReadOnly={currencyLocked} className="field-input" />
+                      </div>
 
-                      <SearchableSelect options={priceListsData.map(pl => pl.price_list_name)} value={form.price_list} onChange={(val) => handleChange("price_list", val)} placeholder="Select price list..." entityName="Price List" onCreateNew={() => openSubModal('new-price-list')} onAdvancedSearch={() => openAdvSearch("price_list")} canNavigate={true} onNavigateToDetail={handleNavigateToPriceList} label="Price List" />
+                      <SearchableSelect options={priceListsData.map(pl => pl.price_list_name)} value={form.price_list} onChange={(val) => handleChange("price_list", val)} placeholder="Select price list..." entityName="Price List" onCreateNew={() => openSubModal('new-price-list')} onAdvancedSearch={() => openAdvSearch("price_list")} canNavigate={true} onNavigateToDetail={handleNavigateToPriceList} label="Price List" className="field-input" />
 
                       <SearchableSelect
                         options={paymentTermsTemplatesData.map(t => t.template_name)}
-                        value={form.payment_terms}  // Changed from form.payment_terms_template
-                        onChange={(val) => handleChange("payment_terms", val)}  // Changed field name
+                        value={form.payment_terms}
+                        onChange={(val) => handleChange("payment_terms", val)}
                         placeholder="Select payment terms..."
                         entityName="Payment Terms Template"
                         onCreateNew={() => openSubModal('new-payment-terms-template')}
@@ -2051,6 +1980,7 @@ export default function CustomerDetailScreen() {
                         canNavigate={true}
                         onNavigateToDetail={handleNavigateToPaymentTerms}
                         label="Payment Terms Template"
+                        className="field-input"
                       />
 
                       <div className="info-field"><label className="info-label">Credit Limit</label><input type="number" className="field-input" value={form.credit_limit} onChange={e => handleChange("credit_limit", e.target.value)} /></div>
@@ -2066,7 +1996,7 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><Building size={20} color="#099268" /><h3>Tax & Legal Information</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={taxCategoriesData.map(tc => tc.title)} value={form.tax_category} onChange={(val) => handleChange("tax_category", val)} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => openSubModal('new-tax-category')} onAdvancedSearch={() => openAdvSearch("tax_category")} canNavigate={true} onNavigateToDetail={handleNavigateToTaxCategory} label="Tax Category" />
+                      <SearchableSelect options={taxCategoriesData.map(tc => tc.title)} value={form.tax_category} onChange={(val) => handleChange("tax_category", val)} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => openSubModal('new-tax-category')} onAdvancedSearch={() => openAdvSearch("tax_category")} canNavigate={true} onNavigateToDetail={handleNavigateToTaxCategory} label="Tax Category" className="field-input" />
 
                       <div className="info-field"><label className="info-label">Tax Registration No / TRN</label><input className="field-input" value={form.tax_registration_no} onChange={e => handleChange("tax_registration_no", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Trade License No</label><input className="field-input" value={form.trade_license_no} onChange={e => handleChange("trade_license_no", e.target.value)} /></div>
@@ -2082,14 +2012,14 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><TrendingUp size={20} color="#099268" /><h3>CRM & Sales</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={sourcesData} value={form.lead_source} onChange={(val) => handleChange("lead_source", val)} placeholder="Select lead source..." entityName="Source" onCreateNew={() => openSubModal('new-lead-source')} onAdvancedSearch={() => openAdvSearch("lead_source")} canNavigate={true} onNavigateToDetail={handleNavigateToSource} label="Lead Source" />
+                      <SearchableSelect options={sourcesData} value={form.lead_source} onChange={(val) => handleChange("lead_source", val)} placeholder="Select lead source..." entityName="Source" onCreateNew={() => openSubModal('new-lead-source')} onAdvancedSearch={() => openAdvSearch("lead_source")} canNavigate={true} onNavigateToDetail={handleNavigateToSource} label="Lead Source" className="field-input" />
 
-                      <SearchableSelect options={salesStagesData.map(s => s.name)} value={form.sales_stage} onChange={(val) => handleChange("sales_stage", val)} placeholder="Select sales stage..." entityName="Sales Stage" onCreateNew={() => openSubModal('new-sales-stage')} onAdvancedSearch={() => openAdvSearch("sales_stage")} canNavigate={true} onNavigateToDetail={handleNavigateToSalesStage} label="Sales Stage" />
+                      <SearchableSelect options={salesStagesData.map(s => s.name)} value={form.sales_stage} onChange={(val) => handleChange("sales_stage", val)} placeholder="Select sales stage..." entityName="Sales Stage" onCreateNew={() => openSubModal('new-sales-stage')} onAdvancedSearch={() => openAdvSearch("sales_stage")} canNavigate={true} onNavigateToDetail={handleNavigateToSalesStage} label="Sales Stage" className="field-input" />
 
                       <div className="info-field"><label className="info-label">Sales Person</label><input className="field-input" value={form.sales_person} onChange={e => handleChange("sales_person", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Account Manager</label><input className="field-input" value={form.account_manager} onChange={e => handleChange("account_manager", e.target.value)} /></div>
 
-                      <SearchableSelect options={campaignsData.map(c => c.campaign_name)} value={form.campaign} onChange={(val) => handleChange("campaign", val)} placeholder="Select campaign..." entityName="Campaign" onCreateNew={() => openSubModal('new-campaign')} onAdvancedSearch={() => openAdvSearch("campaign")} canNavigate={true} onNavigateToDetail={handleNavigateToCampaign} label="Campaign" />
+                      <SearchableSelect options={campaignsData.map(c => c.campaign_name)} value={form.campaign} onChange={(val) => handleChange("campaign", val)} placeholder="Select campaign..." entityName="Campaign" onCreateNew={() => openSubModal('new-campaign')} onAdvancedSearch={() => openAdvSearch("campaign")} canNavigate={true} onNavigateToDetail={handleNavigateToCampaign} label="Campaign" className="field-input" />
 
                       <div className="info-field"><label className="info-label">Annual Revenue</label><input type="number" className="field-input" value={form.annual_revenue} onChange={e => handleChange("annual_revenue", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Employee Count</label><input type="number" className="field-input" value={form.employee_count} onChange={e => handleChange("employee_count", e.target.value)} /></div>

@@ -1,5 +1,5 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
-import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck, Warehouse as WarehouseIcon, Ruler, Package, CreditCard, Undo2, Landmark, Headphones, LifeBuoy, Briefcase, UserCircle, Banknote } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck, Warehouse as WarehouseIcon, Ruler, Package, CreditCard, Undo2, Landmark, Headphones, LifeBuoy, Briefcase, UserCircle, Banknote, Building2, Megaphone, MapPin, Calendar, Contact } from 'lucide-react';
 
 const getDocsContent = (setInfoDocModal) => ({
   introduction: {
@@ -83,58 +83,67 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>When you add or edit a Lead, you are presented with a detailed form. Here is exactly what every field means:</p>
 
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Main Information</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Series:</strong> Auto-generated ID series for the lead (e.g., CRM-LEAD-.YYYY.-). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
                   <li><strong>First, Middle, Last Name:</strong> The full name of the lead contact person. <em>(First Name Mandatory)</em></li>
-                  <li><strong>Salutation & Gender:</strong> Title (Mr, Miss) and Gender (Male, Female). Selecting Gender automatically updates Salutation.</li>
+                  <li><strong>Salutation <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Salutation Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Professional Titles', exampleText: 'Using correct salutations like "Dr." or "Prof." shows respect in professional communications.', record: { 'Salutation Name': 'The actual title prefix (e.g., Mr, Mrs, Ms, Dr, Prof).', 'Description': 'Optional context for when this salutation is appropriate.' } })} /> :</strong> Title (e.g., Mr, Miss).</li>
+                  <li><strong>Gender <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Gender Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Automated Salutations', exampleText: 'Selecting a Gender (like Female) can automatically map to a standard Salutation (like Ms. or Mrs.) based on configuration.', record: { 'Gender Name': 'The classification (e.g., Male, Female, Other).', 'Description': 'Any additional notes regarding gender policies.' } })} /> :</strong> Gender (Male, Female). Selecting Gender automatically updates Salutation.</li>
                   <li><strong>Job Title:</strong> The contact's designation within their company.</li>
-                  <li><strong>Lead Owner <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Lead Owner Details', value: 'john.doe@example.com', record: { name: 'John Doe', role: 'Sales Executive', phone: '+1 234 567 890' } })} /> :</strong> The specific Sales Person or User assigned to manage this lead.</li>
-                  <li><strong>Status:</strong> Tracks the lifecycle of the lead. <em style={{ color: '#ef4444' }}>(Mandatory)</em><br /><span style={{ color: '#64748b', fontSize: '13px' }}>Options: Lead, Open, Replied, Opportunity, Quotation, Lost Quotation, Interested, Converted, Do Not Contact</span></li>
-                  <li><strong>Lead Category & Type:</strong> Category (Individual, Corporate) and Type (Client, Channel Partner, Consultant).</li>
-                  <li><strong>Request Type & Source:</strong> What they asked for (Product Enquiry, etc.) and where they came from (e.g. Ad, Referral).</li>
+                  <li><strong>Lead Owner <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'User (Lead Owner) Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Sales Team Assignment', exampleText: 'Suppose you have a Sales Executive named John Doe. You create a User profile for him. When a new Lead from his territory comes in, you assign John as the Lead Owner. Now, John will receive notifications for this lead, and his performance can be tracked through sales reports.', record: { 'First Name & Last Name': "The user's real name.", 'Email Address': 'Used for login and notifications. Must be unique.', 'Role / Designation': "The user's position (e.g., Sales Rep, Manager). Controls access permissions.", 'Contact Number': 'Direct phone number for the user.', 'Department': 'The business unit the user belongs to.', 'Active Status': 'Only active users can log in and be assigned to records.', 'Assigned Territory': 'Default territory this user manages.' } })} /> :</strong> The specific Sales Person or User assigned to manage this lead.</li>
+                  <li><strong>Status <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Lead Status Overview', value: 'Lifecycle Breakdown', exampleTitle: 'Real-world Example: Lead Progression', exampleText: 'A lead typically starts as "Open". Once you send an email, it becomes "Replied". If they ask for pricing, you issue a "Quotation". If they decide to buy, it becomes "Converted". If they stop responding, it becomes "Do Not Contact".', record: { 'Open': 'Newly created lead, no action taken yet.', 'Replied': 'Initial contact has been established.', 'Opportunity': 'Lead has shown strong interest.', 'Converted': 'Lead has become a paying Customer.', 'Do Not Contact': 'Lead explicitly asked to be removed from lists.' } })} /> :</strong> Tracks the lifecycle of the lead. <em style={{ color: '#ef4444' }}>(Mandatory)</em><br /><span style={{ color: '#64748b', fontSize: '13px' }}>Options: Lead, Open, Replied, Opportunity, Quotation, Lost Quotation, Interested, Converted, Do Not Contact</span></li>
+                  <li><strong>Lead Category <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Lead Category Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: B2B vs B2C', exampleText: 'Classifying a lead as "Corporate" versus "Individual" allows you to run different sales strategies and assign them to specialized sales teams.', record: { 'Category Name': 'The name of the category (e.g., Corporate, Individual, Government).', 'Description': 'Detailed notes about what constitutes this category.' } })} /> :</strong> Broad classification (e.g., Individual, Corporate).</li>
+                  <li><strong>Lead Type <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Lead Type Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Channel Management', exampleText: 'Identifying a lead as a "Channel Partner" rather than a "Client" helps tailor partnership agreements and commission structures.', record: { 'Type Name': 'The specific relationship type (e.g., Client, Channel Partner, Consultant).', 'Description': 'Detailed definition of this lead type.' } })} /> :</strong> Specific relationship type (e.g., Client, Consultant).</li>
+                  <li><strong>Request Type <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Request Type Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Identifying Intent', exampleText: 'If a lead fills out a contact form asking about pricing, the Request Type would be "Product Enquiry". This helps sales teams prioritize leads based on their immediate needs.', record: { 'Request Type Name': 'The category of intent (e.g., Product Enquiry, Support, Demo Request).', 'Description': 'Guidelines on what constitutes this specific request type.' } })} /> :</strong> What they asked for (e.g., Product Enquiry, Support).</li>
+                  <li><strong>Source <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Source Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Marketing Attribution', exampleText: 'If a lead comes in after clicking a Facebook Ad, the Source would be "Facebook Ad". This helps calculate marketing ROI.', record: { 'Source Name': 'The origin channel (e.g., Word of Mouth, Cold Calling, LinkedIn, Google Ads).', 'Source Type': 'Broader category (e.g., Social Media, Direct, Organic Search).', 'Description': 'Specific details about this acquisition channel.' } })} /> :</strong> Where the lead came from (e.g. Ad, Referral).</li>
                   <li><strong>Date & Next Follow-Up:</strong> Date of lead creation and the scheduled date for the next follow-up.</li>
                   <li><strong>Estimated Value:</strong> The potential monetary value this lead could bring.</li>
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Organization</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Organization Name:</strong> The name of the lead's company or business.</li>
-                  <li><strong>Annual Revenue & Currency:</strong> The yearly revenue of their company and their preferred currency (e.g., USD, INR).</li>
-                  <li><strong>Territory <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Territory Details', value: 'North America', record: { region: 'NA', manager: 'Sarah Smith', code: 'NA-01' } })} /> :</strong> The geographical territory this lead belongs to.</li>
-                  <li><strong>Industry <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Industry Details', value: 'Technology', record: { sector: 'IT Services', category: 'Software' } })} /> :</strong> The specific industry sector they operate in.</li>
+                  <li><strong>Annual Revenue:</strong> The yearly revenue of their company.</li>
+                  <li><strong>Currency <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Currency Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Multi-Currency Tracking', exampleText: 'If your business is in India (INR) but this lead is from the US, you can set their Currency to USD. This helps in accurate financial reporting and quoting.', record: { 'Currency Name': 'The standard 3-letter code for the currency (e.g., USD, EUR, INR).', 'Symbol': 'The visual symbol used for the currency (e.g., $, €, ₹).', 'Fraction': 'The sub-unit name of the currency (e.g., Cents, Paise).', 'Fraction Units': 'How many fractions make up one full unit (typically 100).', 'Smallest Currency Fraction Value': 'The minimum decimal value allowed (e.g., 0.01).', 'Number Format': 'The formatting rule for displaying amounts (e.g., "#,###.##").', 'Active': 'Whether this currency is currently active and allowed in transactions.' } })} /> :</strong> Their preferred currency (e.g., USD, INR).</li>
+                  <li><strong>Company <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Company Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Multi-Company Setup', exampleText: 'If your organization operates "Tech Solutions LLC" and "Marketing Pro Inc" under the same CRM, you can link this Lead specifically to "Tech Solutions LLC". All accounting and reporting for this lead will be tied to that specific company.', record: { 'Company Name': 'The registered name of your business entity.', 'Abbreviation': 'A short code used in naming documents (e.g., TSL).', 'Default Currency': 'The primary currency used for accounting by this company.', 'Chart of Accounts': 'The financial structure for tracking income and expenses.', 'Tax ID / Registration': 'Official tax or company registration numbers.', 'Default Letter Head': 'The default branding used when printing documents for this company.', 'Addresses & Contacts': 'The official headquarters and key contacts for the company.' } })} /> :</strong> The internal company or business unit this lead is assigned to.</li>
+                  <li><strong>Territory <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Territory Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: State & District Hierarchy', exampleText: 'Imagine your company operates across India. You can create "India" as a Group territory. Under it, you create "Kerala" as a Group territory. Finally, you create "Ernakulam" as a standard territory (not a group) and assign a Sales Manager to it with specific targets. When creating a Lead from Kochi, you link them to the "Ernakulam" territory.', record: { 'Territory Name': 'A unique identifier for the geographical region (e.g., "North America", "Kerala South"). Mandatory.', 'Parent Territory': 'Used to build a hierarchy. For example, "Kerala South" can have "Kerala" as its parent territory.', 'Is Group': 'Check this box if the territory will have sub-territories beneath it. Group territories cannot be directly assigned to leads.', 'Country': 'The nation this territory resides in. Selecting a country may restrict state/region choices. Mandatory.', 'Territory Manager': 'The designated Sales Manager responsible for all operations, leads, and quotas within this territory.', 'Sales Targets (Item Group)': 'You can define specific sales targets for different product categories within this territory.', 'Target Fiscal Year': 'The financial year for which the sales targets are applicable.', 'Target Quantity': 'The number of units the territory manager is expected to sell in the specified fiscal year.', 'Target Amount': 'The total revenue goal for this territory in the specified fiscal year.', 'Reporting & Analytics': 'Leads, Opportunities, and Sales Orders are grouped by territory in the analytics dashboards.', 'Security & Permissions': 'Users can be restricted to only view and manage records that fall within their assigned territories.' } })} /> :</strong> The geographical territory this lead belongs to.</li>
+                  <li><strong>Industry <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Industry Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: B2B Segmentation', exampleText: 'If you sell CRM software, you might want to know which industries buy from you the most. You create Industries like "Technology", "Healthcare", and "Finance". When creating a Lead, you select "Technology". Later, you can run reports to see that 60% of your revenue comes from the Technology sector.', record: { 'Industry Name': 'The name of the business sector (e.g., Healthcare, Manufacturing). Mandatory.', 'Industry Group / Parent': 'Used for hierarchy. For example, "Software" can be under the "Technology" group.', 'Description': 'A brief note about what this industry covers.', 'Is Group': 'Check this if you plan to add sub-industries under this one.' } })} /> :</strong> The specific industry sector they operate in.</li>
                   <li><strong>No of Employees:</strong> Company size (e.g., 1-10, 51-200, 1000+).</li>
-                  <li><strong>Market Segment:</strong> Specific market segment they target (e.g., Enterprise, SMB).</li>
+                  <li><strong>Market Segment <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Market Segment Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Targeting Strategy', exampleText: 'If you sell both accessible and premium software, you can tag leads with "SMB" (Small-Medium Business) or "Enterprise". This allows your sales team to prioritize larger Enterprise deals.', record: { 'Market Segment Name': 'The target market slice (e.g., SMB, Enterprise, Public Sector).', 'Description': 'Criteria used to define who falls into this segment.' } })} /> :</strong> Specific market segment they target (e.g., Enterprise, SMB).</li>
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Address & Location</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
-                  <li><strong>Address Details:</strong> Address Line 1, Line 2, and Landmark for physical location.</li>
-                  <li><strong>City, State & Country:</strong> Geographic location. Selecting UAE changes State to Emirate. Includes Postal Code.</li>
+                  <li><strong>Address Details <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Address Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Multiple Addresses', exampleText: 'A Lead might have a Corporate Office and a separate Factory location. You can create multiple Address records for a single Lead, marking one as the Billing Address and the other as the Shipping Address.', record: { 'Address Title': 'A recognizable name for this address (e.g., "HQ", "Mumbai Branch").', 'Address Type': 'Categorization such as Billing, Shipping, Office, Plant, or Postal.', 'Address Lines': 'Detailed street address, building, and apartment number.', 'City, State, Country & PIN': 'Geographical locators. Selecting Country often filters the available States.', 'Contact Details': 'Specific Email, Phone, or Fax tied to this particular branch.', 'Linked Records': 'An address can be dynamically linked to Leads, Customers, or Suppliers.' } })} /> :</strong> Address Line 1, Line 2, and Landmark for physical location.</li>
+                  <li><strong>City & Postal Code:</strong> Geographic city location and ZIP/postal code.</li>
+                  <li><strong>State / Province <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'State / Province Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Dynamic Filtering', exampleText: 'When a user selects a Country like "United Arab Emirates", the State field will automatically show a dropdown of Emirates (like Dubai, Abu Dhabi). This ensures valid addresses.', record: { 'State Name': 'The official name of the state, province, or emirate (e.g., California, Kerala, Dubai).', 'Country': 'The parent country this state belongs to. Mandatory for linking.', 'Custom Code': 'Optional short code for the state (e.g., CA, KL).' } })} /> :</strong> Geographic state or province. Selecting a Country dynamically filters the available States.</li>
+                  <li><strong>Country <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Country Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Global Operations', exampleText: 'Countries dictate default date formats, timezones, and valid states. Selecting a Country automatically updates these region-specific settings across the CRM.', record: { 'Country Name': 'The official name of the country (e.g., United States, India).', 'Code': 'The standard ISO 2-letter or 3-letter country code.', 'Date & Time Format': 'Default formatting rules for dates and times specific to this country.', 'Time Zones': 'Supported time zones within the country for scheduling.' } })} /> :</strong> The highest level geographical location. Dictates available states and regional settings.</li>
                   <li><strong>Address Type:</strong> Categorizes the address (e.g., Office, Home, Billing).</li>
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>4. Contact Information</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Primary Contact:</strong> Preferred communication method (Email, Mobile No, Phone, WhatsApp).</li>
                   <li><strong>Phone & Mobile:</strong> Mobile No, Landline Phone, and Phone Extension.</li>
                   <li><strong>Email & WhatsApp:</strong> Email address and WhatsApp number for direct messaging.</li>
+                  <li><strong>Fax:</strong> The fax number for the lead.</li>
                   <li><strong>Website:</strong> The lead's company website URL.</li>
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>5. Qualification & Settings</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Qualification Details:</strong> Qualification Status (e.g., Qualified, Unqualified), Qualified By (User), and Qualified On (Date).</li>
-                  <li><strong>Campaign Name <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Campaign Details', value: 'Summer 2024 Promo', record: { status: 'Active', budget: '$5000', startDate: '2024-06-01' } })} /> :</strong> The marketing campaign that brought in this lead.</li>
+                  <li><strong>Campaign Name <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Marketing Campaign Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: ROI Tracking', exampleText: 'You run a "Summer 2024 Social Media Promo" campaign with a budget of $5,000. You create this Campaign record in the CRM. Any leads generated from those ads are tagged with this Campaign. If 10 leads convert and generate $25,000, the system instantly shows a 5x ROI for this specific campaign.', record: { 'Campaign Name': 'The unique name of the marketing effort. Mandatory.', 'Status': 'Current state (e.g., Planned, Active, Completed, Cancelled).', 'Start Date & End Date': 'The timeframe during which the campaign is running.', 'Campaign Budget': 'The allocated financial budget for running this campaign.', 'Expected Revenue': 'The target revenue this campaign should generate.', 'Expected Leads': 'The target number of new leads.', 'Actual Cost': 'The real amount spent, updated as the campaign progresses.' } })} /> :</strong> The marketing campaign that brought in this lead.</li>
+                  <li><strong>Print Language <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Print Language Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Localized Documents', exampleText: 'If a lead is from France, you can set their Print Language to "French". When you generate a Quotation, the system will automatically print the document using French translations.', record: { 'Language Name': 'The language used for printing (e.g., English, French, Arabic).', 'Language Code': 'Standard locale code (e.g., en, fr, ar).' } })} /> :</strong> The preferred language for printing or sending documents to this lead.</li>
                   <li><strong>System Checkboxes:</strong> Settings to mark if the lead is Disabled, has Unsubscribed from emails, or is a Blog Subscriber.</li>
                 </ul>
               </div>
@@ -163,7 +172,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>When a Lead is ready to do business, you should update their Status to <strong>Converted</strong>. Depending on your business flow, this typically triggers the creation of a formal <em>Customer</em> record and potentially an <em>Opportunity</em> or <em>Quotation</em>.</p>
 
             <h2 id="lead-business-logic">Business Logic & Rules</h2>
-            <div className="premium-card" style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', borderLeft: '4px solid #099268', marginBottom: '24px' }}>
+            <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 12px 0', color: '#0f172a' }}>Role Permissions & Data Security</h4>
               <ul style={{ margin: 0, paddingLeft: '20px', color: '#475569', lineHeight: '1.6' }}>
                 <li style={{ marginBottom: '8px' }}><strong>Deletion Rules:</strong> Only users with <strong>Admin</strong> or <strong>Super Admin</strong> roles can delete a lead. This prevents accidental data loss from regular sales staff.</li>
@@ -196,7 +205,7 @@ const getDocsContent = (setInfoDocModal) => ({
           <div className="main-text">
             <p>The Opportunities module helps your sales team track qualified leads and existing customers who have shown a clear interest in purchasing your products or services. It allows you to monitor the sales pipeline and forecast potential revenue.</p>
 
-            <div className="premium-card" style={{ borderLeft: '4px solid #099268', marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 12px 0' }}>What is an Opportunity?</h4>
               <p style={{ margin: 0, lineHeight: '1.6' }}>While a <strong>Lead</strong> is an unqualified contact, an <strong>Opportunity</strong> is a deal in progress. You've verified they have the budget, authority, and need, and now you are actively working to close the sale.</p>
             </div>
@@ -205,7 +214,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Below is a complete breakdown of every field in the Opportunity form, sourced directly from the database schema.</p>
 
             {/* Section 1 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>1. Opportunity Details</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -219,32 +228,32 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Series</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Auto-generated Opportunity ID series (e.g., CRM-OPP-.YYYY.-). Used for tracking and referencing the record.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Opportunity From</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Source of this opportunity — either a Lead or a Customer.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Lead / Customer Name
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Lead / Customer Name', value: 'Acme Corporation', record: { type: 'Lead', name: 'Acme Corporation', status: 'Opportunity', owner: 'John Doe' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Corporate Account', exampleText: 'Suppose you are closing a B2B deal with Acme Corp. You create a Customer record for them. All their Quotations, Sales Orders, and Invoices will be linked directly to this Customer profile, giving you a 360-degree view of their purchase history.', record: { 'Customer Name': 'The registered business name of the client.', 'Customer Group': 'Used to classify customers (e.g., Commercial, Non-Profit, Government).', 'Territory': 'Geographical region they operate in.', 'Tax ID': 'Their registered tax identification number for legal billing.', 'Default Price List': 'Which price list automatically applies to their orders.', 'Default Currency': 'Their preferred currency for invoices.', 'Address & Contacts': 'Their billing/shipping addresses and point of contact details.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The linked Lead or Customer record this opportunity belongs to. Clicking the icon shows the linked record details.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Title</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>A short, descriptive name for the deal (e.g., "Bulk Software License - Acme Corp").</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The company or organization associated with this opportunity.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Status</td>
@@ -261,7 +270,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 2 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>2. Deal Information</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -275,11 +284,11 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Sales Stage</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Current phase of the deal. Options: Prospecting, Qualification, Proposal, Negotiation, Closed Won, Closed Lost.</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Probability (%)</td>
-                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Estimated likelihood (0—100%) of winning this deal. Defaults to 50%.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Estimated likelihood (0–100%) of winning this deal. Defaults to 50%.</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Default: 50%</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -295,13 +304,13 @@ const getDocsContent = (setInfoDocModal) => ({
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Expected Closing Date</td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The projected date by which this deal will be closed (won or lost).</td>
-                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>? Mandatory</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Territory
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Territory Details', value: 'South India', record: { region: 'South India', manager: 'Arjun Kumar', code: 'SI-01', countries: 'India' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Territory Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: State & District Hierarchy', exampleText: 'Imagine your company operates across India. You can create "India" as a Group territory. Under it, you create "Kerala" as a Group territory. Finally, you create "Ernakulam" as a standard territory (not a group) and assign a Sales Manager to it with specific targets. When creating a Lead from Kochi, you link them to the "Ernakulam" territory.', record: { 'Territory Name': 'A unique identifier for the geographical region (e.g., "North America", "Kerala South"). Mandatory.', 'Parent Territory': 'Used to build a hierarchy. For example, "Kerala South" can have "Kerala" as its parent territory.', 'Is Group': 'Check this box if the territory will have sub-territories beneath it. Group territories cannot be directly assigned to leads.', 'Country': 'The nation this territory resides in. Selecting a country may restrict state/region choices. Mandatory.', 'Territory Manager': 'The designated Sales Manager responsible for all operations, leads, and quotas within this territory.', 'Sales Targets (Item Group)': 'You can define specific sales targets for different product categories within this territory.', 'Target Fiscal Year': 'The financial year for which the sales targets are applicable.', 'Target Quantity': 'The number of units the territory manager is expected to sell in the specified fiscal year.', 'Target Amount': 'The total revenue goal for this territory in the specified fiscal year.', 'Reporting & Analytics': 'Leads, Opportunities, and Sales Orders are grouped by territory in the analytics dashboards.', 'Security & Permissions': 'Users can be restricted to only view and manage records that fall within their assigned territories.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Geographical territory this opportunity falls under (e.g., South India, UAE). Click the icon to see territory details.</td>
@@ -312,7 +321,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 3 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>3. Source & Assignment</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -327,7 +336,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Lead Source
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Lead Source Details', value: 'Advertisement', record: { source: 'Advertisement', category: 'Digital Marketing', platform: 'Google Ads', created: '2024-01-01' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Lead Source Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Event Tracking', exampleText: 'You attend a major tech conference. You can create a Lead Source called "Tech Expo 2024". Any contacts you meet there can be tagged with this source. At the end of the year, you can check exactly how much revenue was generated specifically from "Tech Expo 2024".', record: { 'Source Name': 'The name of the channel (e.g., Trade Show, Google Ads, Cold Calling).', 'Source Type': 'Broader categorization like Digital, Traditional, or Referral.', 'Description': 'Internal notes about how this source is managed.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The channel through which this opportunity was identified (e.g., Advertisement, Referral, Cold Call). Click to see source details.</td>
@@ -337,7 +346,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Opportunity Type
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Type Details', value: 'Sales', record: { type: 'Sales', description: 'New product or service sale', category: 'Revenue Generating' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Type Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Deal Categorization', exampleText: 'You can have two opportunity types: "New Business" and "Upsell". When a sales rep talks to an existing customer about upgrading their plan, they create an "Upsell" opportunity. This helps sales directors forecast how much of the pipeline is coming from new vs. existing clients.', record: { 'Type Name': 'The classification of the opportunity (e.g., Sales, Maintenance, Partnership).', 'Description': 'Guidelines on when sales reps should select this type.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Category of the deal (e.g., Sales, Maintenance, Support, Renewal). Click to see type details.</td>
@@ -347,7 +356,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Opportunity Owner
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Owner Details', value: 'sarah.jones@company.com', record: { name: 'Sarah Jones', role: 'Senior Sales Executive', phone: '+91 98765 43210', team: 'Enterprise Sales' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'User (Owner) Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Sales Team Assignment', exampleText: 'Suppose you have a Sales Executive named Sarah. You create a User profile for her. When she starts working on a deal, you assign her as the Opportunity Owner. Now, Sarah will receive notifications, and her conversion rate can be tracked through sales reports.', record: { 'First Name & Last Name': "The user's real name.", 'Email Address': 'Used for login and notifications. Must be unique.', 'Role / Designation': "The user's position (e.g., Sales Rep, Manager). Controls access permissions.", 'Contact Number': 'Direct phone number for the user.', 'Department': 'The business unit the user belongs to.', 'Active Status': 'Only active users can log in and be assigned to records.', 'Assigned Territory': 'Default territory this user manages.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The primary sales user responsible for managing and closing this deal. Click to view the user profile.</td>
@@ -357,7 +366,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         Assigned To
-                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Assigned To Details', value: 'rahul.sharma@company.com', record: { name: 'Rahul Sharma', role: 'Sales Executive', phone: '+91 87654 32109', team: 'SMB Sales' } })} />
+                        <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'User (Assigned To) Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Team Collaboration', exampleText: 'An opportunity might be owned by a Senior Sales Rep, but they need help from a Pre-Sales Engineer (e.g., Rahul). Rahul is added to the "Assigned To" field, granting him permission to view and edit the opportunity to upload technical specs.', record: { 'First Name & Last Name': "The user's real name.", 'Email Address': 'Used for login and notifications. Must be unique.', 'Role / Designation': "The user's position (e.g., Sales Rep, Manager). Controls access permissions.", 'Contact Number': 'Direct phone number for the user.', 'Department': 'The business unit the user belongs to.', 'Active Status': 'Only active users can log in and be assigned to records.', 'Assigned Territory': 'Default territory this user manages.' } })} />
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>An additional team member or agent assigned to assist with this opportunity. Click to view the user profile.</td>
@@ -368,7 +377,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 4 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>4. Contact Information</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -399,7 +408,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 5 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>5. Organization Details</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -431,7 +440,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 6 */}
-            <div className="premium-card" style={{ marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>6. Additional Information</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -475,7 +484,7 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="opp-business-logic">Business Logic & Rules</h2>
             <ul style={{ paddingLeft: '20px', marginBottom: '20px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-              <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Auto-Probability:</strong> The system updates the Probability (%) automatically based on the selected Sales Stage (e.g., Negotiation ? 80%).</li>
+              <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Auto-Probability:</strong> The system updates the Probability (%) automatically based on the selected Sales Stage (e.g., Negotiation → 80%).</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Closing Date is Mandatory:</strong> Every opportunity must have an expected closing date — this is required by the database schema.</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Lead Conversion:</strong> When a Lead is marked as "Converted", an Opportunity can be automatically generated with pre-filled fields from the lead.</li>
               <li style={{ marginBottom: '8px', paddingLeft: '8px' }}><strong>Item Table:</strong> Each opportunity can have multiple product/service line items. The system tracks Item Code, Description, Qty, Rate, and auto-calculates Amount.</li>
@@ -505,7 +514,7 @@ const getDocsContent = (setInfoDocModal) => ({
           <div className="main-text">
             <p>The Quotations module allows you to create, manage, and send formal price estimates to your prospects and customers. A well-crafted quotation is the final step in converting an opportunity into a confirmed sale.</p>
 
-            <div className="premium-card" style={{ borderLeft: '4px solid #099268', marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 12px 0' }}>What is a Quotation?</h4>
               <p style={{ margin: 0, lineHeight: '1.6' }}>A <strong>Quotation</strong> is a formal document provided to a buyer offering goods or services at a stated price, under specified conditions. Once accepted, it typically becomes a Sales Order.</p>
             </div>
@@ -514,7 +523,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Below is a complete breakdown of every field in the Quotation form, sourced directly from the database schema.</p>
 
             {/* Section 1 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>1. Header Information</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -526,18 +535,18 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Auto-generated ID series for the quotation.', '? Mandatory'],
-                    ['Date', 'The date the quotation is generated.', '? Mandatory'],
+                    ['Series', 'Auto-generated ID series for the quotation.', '✅ Mandatory'],
+                    ['Date', 'The date the quotation is generated.', '✅ Mandatory'],
                     ['Valid Till', 'The expiration date of the pricing offer.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation To <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Quotation To Details', value: 'Customer', record: { type: 'Customer', related_table: 'Customers' } })} /></span>, 'Whether this quotation is for a Lead or a Customer.', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer / Lead Name <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'The linked Customer or Lead record.', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Opportunity <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Details', value: 'Software Upgrade 2024', record: { title: 'Software Upgrade 2024', amount: '$50,000', stage: 'Negotiation', closing_date: '2024-12-31' } })} /></span>, 'The associated Opportunity, if this quotation was created from one.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Order Type <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Order Type Details', value: 'Sales', record: { type: 'Sales', description: 'Standard product sale' } })} /></span>, 'The type of order (e.g., Sales, Maintenance).', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation To <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Quotation To (Lead / Customer)', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Generating a Quote', exampleText: 'If you are sending a quote to a brand new prospect who has not bought anything yet, you select "Lead". If they are an existing client in your database, you select "Customer". This ensures the quote is linked to the correct profile.', record: { 'Link Type': 'Choice between Lead or Customer.', 'Link Name': 'The specific Lead or Customer record.' } })} /></span>, 'Whether this quotation is for a Lead or a Customer.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer / Lead Name <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Corporate Account', exampleText: 'Suppose you are closing a B2B deal with Acme Corp. You create a Customer record for them. All their Quotations, Sales Orders, and Invoices will be linked directly to this Customer profile, giving you a 360-degree view of their purchase history.', record: { 'Customer Name': 'The registered business name of the client.', 'Customer Group': 'Used to classify customers (e.g., Commercial, Non-Profit, Government).', 'Territory': 'Geographical region they operate in.', 'Tax ID': 'Their registered tax identification number for legal billing.', 'Default Price List': 'Which price list automatically applies to their orders.', 'Default Currency': 'Their preferred currency for invoices.', 'Address & Contacts': 'Their billing/shipping addresses and point of contact details.' } })} /></span>, 'The linked Customer or Lead record.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Opportunity <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Opportunity Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Tracking a Deal', exampleText: 'A Lead says they want to buy 50 laptops. You convert that Lead into an Opportunity named "50 Laptops - Q3". You can set the expected closing date and the probability of winning the deal (e.g. 70%). As negotiations progress, you link Quotations to this Opportunity.', record: { 'Opportunity Source': 'Where this deal originated (Lead, Customer, Campaign).', 'Party Name': 'The specific person or business involved.', 'Expected Revenue': 'The total estimated value of the deal.', 'Expected Closing Date': 'When you expect the deal to be finalized.', 'Probability (%)': 'The likelihood of winning the deal.', 'Status': 'Current stage (e.g., Open, Quotation Sent, Converted, Lost).', 'Next Contact By': 'Who needs to follow up and when.' } })} /></span>, 'The associated Opportunity, if this quotation was created from one.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Order Type <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Order Type Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Differentiating Orders', exampleText: 'You can create Order Types like "Product Sale" and "Annual Maintenance Contract (AMC)". When raising a Sales Order for software licenses, you choose "Product Sale". Later, when renewing their support, you choose "AMC". This helps in revenue segmentation.', record: { 'Order Type Name': 'The name of the classification.', 'Description': 'Guidelines on when to use this specific order type.' } })} /></span>, 'The type of order (e.g., Sales, Maintenance).', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -545,7 +554,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 2 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>2. Pricing & Currency</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -558,14 +567,14 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Currency', 'The currency used for pricing (e.g., INR, USD).', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Details', value: 'Standard Retail 2024', record: { name: 'Standard Retail 2024', currency: 'USD', active: 'Yes', valid_from: '2024-01-01' } })} /></span>, 'The selected price list that determines item rates.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Wholesale vs Retail', exampleText: 'You can create a "Retail (USD)" price list for regular customers and a "Wholesale (USD)" price list for distributors. When you select a Wholesale customer on an order, the system automatically fetches the cheaper Wholesale prices for all items.', record: { 'Price List Name': 'A descriptive name (e.g., Standard Retail 2024).', 'Currency': 'The currency in which prices are listed.', 'Is Buying / Is Selling': 'Check if this price list applies to purchasing from suppliers or selling to customers.', 'Active': 'Whether this price list is currently usable in transactions.' } })} /></span>, 'The selected price list that determines item rates.', 'Optional'],
                     ['Exchange Rate', 'The conversion rate if dealing in a foreign currency.', 'Default: 1.0'],
                     ['Ignore Pricing Rule', 'If checked, ignores automated discounts or pricing rules.', 'Default: No'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -573,7 +582,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 3 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>3. Financials & Taxes</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -590,7 +599,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     ['Total Taxes', 'Total tax amount calculated via Tax Template.', 'Auto-calculated'],
                     ['Grand Total', 'Final amount including taxes.', 'Auto-calculated'],
                     ['In Words', 'The Grand Total converted to words.', 'Auto-calculated'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Determines the applicable tax rates.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: VAT Application', exampleText: 'Instead of manually adding a 5% VAT line to every invoice, you create a "Standard VAT 5%" Tax Template. When you select this template on an order, the system automatically appends a 5% tax charge to the final total.', record: { 'Template Name': 'A descriptive title (e.g., Standard GST 18%).', 'Tax Type': 'Whether it is an Actual Amount or a Percentage.', 'Account': 'The financial ledger account where this tax is collected.', 'Rate': 'The percentage or exact amount to charge.' } })} /></span>, 'Determines the applicable tax rates.', 'Optional'],
                     ['Disable Rounded Total', 'If checked, prevents rounding off the Grand Total.', 'Default: No'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -604,7 +613,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 4 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>4. Terms & Additional Info</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -616,12 +625,12 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Details', value: '50% Advance, 50% on Delivery', record: { name: '50-50 Split', type: 'Milestone', advance_required: '50%', balance_due: 'On Delivery' } })} /></span>, 'Template outlining the payment schedule.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Split Payments', exampleText: 'You can create a "50-50 Split" term. When selected, the invoice automatically breaks down into two payment schedules: 50% due immediately as an advance, and the remaining 50% due 30 days after delivery.', record: { 'Template Name': 'A recognizable name for the term (e.g., Net 30, 50-50 Split).', 'Payment Terms (Portion %)': 'What percentage of the invoice is due at this step.', 'Credit Days': 'How many days after the invoice date this portion is due.' } })} /></span>, 'Template outlining the payment schedule.', 'Optional'],
                     ['Terms & Conditions', 'The specific terms and conditions text for this quote.', 'Optional'],
                     ['Incoterm', 'International Commercial Terms (e.g., FOB, CIF).', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Shipping Rule <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Shipping Rule Details', value: 'Free Shipping > $1000', record: { name: 'Free over 1k', min_amount: '$1000', cost: '$0', standard_cost: '$50' } })} /></span>, 'Rules applied for shipping charges.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation Owner <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Owner Details', value: 'jane.doe@company.com', record: { name: 'Jane Doe', role: 'Sales Rep', phone: '+1 234 567 8900' } })} /></span>, 'The user responsible for this quotation.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Territory <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Territory Details', value: 'North America', record: { name: 'North America', region: 'NA', manager: 'John Smith' } })} /></span>, 'Geographical territory linked to this quotation.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Shipping Rule <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Shipping Rule Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Free Shipping Threshold', exampleText: 'You can create a rule called "Free Shipping > $1000". If the order total is below $1000, it automatically adds a $50 shipping charge. If it is above $1000, the shipping charge becomes $0.', record: { 'Rule Name': 'A clear identifier for the rule.', 'Calculate Based On': 'Can be Fixed Amount, Net Total, or Weight.', 'Shipping Charge': 'The amount added to the invoice.' } })} /></span>, 'Rules applied for shipping charges.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Quotation Owner <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'User (Owner) Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Sales Team Assignment', exampleText: 'Suppose you have a Sales Executive named Sarah. You create a User profile for her. When she starts working on a deal, you assign her as the Owner. Now, Sarah will receive notifications, and her conversion rate can be tracked through sales reports.', record: { 'First Name & Last Name': "The user's real name.", 'Email Address': 'Used for login and notifications. Must be unique.', 'Role / Designation': "The user's position (e.g., Sales Rep, Manager). Controls access permissions.", 'Contact Number': 'Direct phone number for the user.', 'Department': 'The business unit the user belongs to.', 'Active Status': 'Only active users can log in and be assigned to records.', 'Assigned Territory': 'Default territory this user manages.' } })} /></span>, 'The user responsible for this quotation.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Territory <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Territory Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: State & District Hierarchy', exampleText: 'Imagine your company operates across India. You can create "India" as a Group territory. Under it, you create "Kerala" as a Group territory. Finally, you create "Ernakulam" as a standard territory (not a group) and assign a Sales Manager to it with specific targets. When creating a Lead from Kochi, you link them to the "Ernakulam" territory.', record: { 'Territory Name': 'A unique identifier for the geographical region (e.g., "North America", "Kerala South"). Mandatory.', 'Parent Territory': 'Used to build a hierarchy. For example, "Kerala South" can have "Kerala" as its parent territory.', 'Is Group': 'Check this box if the territory will have sub-territories beneath it. Group territories cannot be directly assigned to leads.', 'Country': 'The nation this territory resides in. Selecting a country may restrict state/region choices. Mandatory.', 'Territory Manager': 'The designated Sales Manager responsible for all operations, leads, and quotas within this territory.', 'Sales Targets (Item Group)': 'You can define specific sales targets for different product categories within this territory.', 'Target Fiscal Year': 'The financial year for which the sales targets are applicable.', 'Target Quantity': 'The number of units the territory manager is expected to sell in the specified fiscal year.', 'Target Amount': 'The total revenue goal for this territory in the specified fiscal year.', 'Reporting & Analytics': 'Leads, Opportunities, and Sales Orders are grouped by territory in the analytics dashboards.', 'Security & Permissions': 'Users can be restricted to only view and manage records that fall within their assigned territories.' } })} /></span>, 'Geographical territory linked to this quotation.', 'Optional'],
                     ['Campaign / Source / Medium', 'Marketing attribution fields.', 'Optional'],
                     ['Status', 'Current status: Draft, Submitted, Cancelled, Lost.', 'System updated'],
                   ].map(([field, desc, req], i) => (
@@ -677,7 +686,7 @@ const getDocsContent = (setInfoDocModal) => ({
           <div className="main-text">
             <p>A Sales Order is an official agreement between you and your customer. It ensures both you and the customer know exactly what is being sold, how much it costs, and when it will be delivered.</p>
 
-            <div className="premium-card" style={{ marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 12px 0' }}>The Quotation Shortcut</h4>
               <p style={{ margin: 0, lineHeight: '1.6' }}>If you already sent a Quotation to this customer, just open that Quotation and click <strong>Create &gt; Sales Order</strong>. The system will magically fill in all the details for you!</p>
             </div>
@@ -686,7 +695,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Below is a complete breakdown of the fields in the Sales Order form.</p>
 
             {/* Section 1 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>1. General Details</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -698,16 +707,16 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Select the auto-numbering format (e.g., SO-).', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '? Mandatory'],
-                    ['Current Date', 'Automatically set to today.', '? Mandatory'],
-                    ['Delivery Date', 'Choose when the items need to be delivered.', '? Mandatory'],
+                    ['Series', 'Select the auto-numbering format (e.g., SO-).', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Corporate Account', exampleText: 'Suppose you are closing a B2B deal with Acme Corp. You create a Customer record for them. All their Quotations, Sales Orders, and Invoices will be linked directly to this Customer profile, giving you a 360-degree view of their purchase history.', record: { 'Customer Name': 'The registered business name of the client.', 'Customer Group': 'Used to classify customers (e.g., Commercial, Non-Profit, Government).', 'Territory': 'Geographical region they operate in.', 'Tax ID': 'Their registered tax identification number for legal billing.', 'Default Price List': 'Which price list automatically applies to their orders.', 'Default Currency': 'Their preferred currency for invoices.', 'Address & Contacts': 'Their billing/shipping addresses and point of contact details.' } })} /></span>, 'Select an existing customer or create a new Customer.', '✅ Mandatory'],
+                    ['Current Date', 'Automatically set to today.', '✅ Mandatory'],
+                    ['Delivery Date', 'Choose when the items need to be delivered.', '✅ Mandatory'],
                     ['Order Type', 'Choose Sales or Maintenance.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -715,7 +724,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 2 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>2. Accounting & Pricing</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -729,13 +738,13 @@ const getDocsContent = (setInfoDocModal) => ({
                   {[
                     ['Project & Cost Center', 'Link this order to specific projects or departments for accounting.', 'Optional'],
                     ['Currency', 'Set the billing currency.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Details', value: 'Standard Retail 2024', record: { name: 'Standard Retail 2024', currency: 'USD', active: 'Yes', valid_from: '2024-01-01' } })} /></span>, 'Apply a specific pricing tier.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Wholesale vs Retail', exampleText: 'You can create a "Retail (USD)" price list for regular customers and a "Wholesale (USD)" price list for distributors. When you select a Wholesale customer on an order, the system automatically fetches the cheaper Wholesale prices for all items.', record: { 'Price List Name': 'A descriptive name (e.g., Standard Retail 2024).', 'Currency': 'The currency in which prices are listed.', 'Is Buying / Is Selling': 'Check if this price list applies to purchasing from suppliers or selling to customers.', 'Active': 'Whether this price list is currently usable in transactions.' } })} /></span>, 'Apply a specific pricing tier.', 'Optional'],
                     ['Mode of Payment', 'Choose how the customer will pay (Cash, Bank, etc.).', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -743,7 +752,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 3 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>3. Taxes & Terms</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -755,9 +764,9 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: VAT Application', exampleText: 'Instead of manually adding a 5% VAT line to every invoice, you create a "Standard VAT 5%" Tax Template. When you select this template on an order, the system automatically appends a 5% tax charge to the final total.', record: { 'Template Name': 'A descriptive title (e.g., Standard GST 18%).', 'Tax Type': 'Whether it is an Actual Amount or a Percentage.', 'Account': 'The financial ledger account where this tax is collected.', 'Rate': 'The percentage or exact amount to charge.' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
                     ['Advance Paid', 'Record any advance money received from the customer.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Details', value: '50% Advance, 50% on Delivery', record: { name: '50-50 Split', type: 'Milestone', advance_required: '50%', balance_due: 'On Delivery' } })} /></span>, 'Auto-fills the payment schedule grid.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Split Payments', exampleText: 'You can create a "50-50 Split" term. When selected, the invoice automatically breaks down into two payment schedules: 50% due immediately as an advance, and the remaining 50% due 30 days after delivery.', record: { 'Template Name': 'A recognizable name for the term (e.g., Net 30, 50-50 Split).', 'Payment Terms (Portion %)': 'What percentage of the invoice is due at this step.', 'Credit Days': 'How many days after the invoice date this portion is due.' } })} /></span>, 'Auto-fills the payment schedule grid.', 'Optional'],
                     ['Terms & Conditions', 'Select standard T&Cs, which loads rich text into the editor below.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
@@ -815,7 +824,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Below is a complete breakdown of the fields in the Delivery Note form.</p>
 
             {/* Section 1 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>1. General Details</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -828,14 +837,14 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Series', 'Select the auto-numbering format (e.g., DN-).', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', territory: 'North America', status: 'Active' } })} /></span>, 'Select an existing customer.', '? Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Corporate Account', exampleText: 'Suppose you are closing a B2B deal with Acme Corp. You create a Customer record for them. All their Quotations, Sales Orders, and Invoices will be linked directly to this Customer profile, giving you a 360-degree view of their purchase history.', record: { 'Customer Name': 'The registered business name of the client.', 'Customer Group': 'Used to classify customers (e.g., Commercial, Non-Profit, Government).', 'Territory': 'Geographical region they operate in.', 'Tax ID': 'Their registered tax identification number for legal billing.', 'Default Price List': 'Which price list automatically applies to their orders.', 'Default Currency': 'Their preferred currency for invoices.', 'Address & Contacts': 'Their billing/shipping addresses and point of contact details.' } })} /></span>, 'Select an existing customer.', '✅ Mandatory'],
                     ['Date & Posting Time', 'The date and time the delivery is recorded.', 'Optional'],
                     ['Is Return', 'Check if this document is for items returned by the customer.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -843,7 +852,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 2 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>2. Accounting & Pricing</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -857,14 +866,14 @@ const getDocsContent = (setInfoDocModal) => ({
                   {[
                     ['Project & Cost Center', 'Link this delivery to specific projects or departments for accounting.', 'Optional'],
                     ['Currency', 'Set the billing currency.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Details', value: 'Standard Retail 2024', record: { name: 'Standard Retail 2024', currency: 'USD', active: 'Yes', valid_from: '2024-01-01' } })} /></span>, 'Apply a specific pricing tier.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Price List <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Price List Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Wholesale vs Retail', exampleText: 'You can create a "Retail (USD)" price list for regular customers and a "Wholesale (USD)" price list for distributors. When you select a Wholesale customer on an order, the system automatically fetches the cheaper Wholesale prices for all items.', record: { 'Price List Name': 'A descriptive name (e.g., Standard Retail 2024).', 'Currency': 'The currency in which prices are listed.', 'Is Buying / Is Selling': 'Check if this price list applies to purchasing from suppliers or selling to customers.', 'Active': 'Whether this price list is currently usable in transactions.' } })} /></span>, 'Apply a specific pricing tier.', 'Optional'],
                     ['Ignore Pricing Rule', 'Check this to bypass automatic pricing rules.', 'Optional'],
                     ['Group Same Items', 'Check this to group identical items into a single row.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -872,7 +881,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 3 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>3. Address & Contact</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -892,7 +901,7 @@ const getDocsContent = (setInfoDocModal) => ({
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -900,7 +909,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 4 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>4. Items & Taxes</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -913,14 +922,14 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Set Source Warehouse', 'Select the warehouse to deduct stock from.', 'Optional'],
-                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
+                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: VAT Application', exampleText: 'Instead of manually adding a 5% VAT line to every invoice, you create a "Standard VAT 5%" Tax Template. When you select this template on an order, the system automatically appends a 5% tax charge to the final total.', record: { 'Template Name': 'A descriptive title (e.g., Standard GST 18%).', 'Tax Type': 'Whether it is an Actual Amount or a Percentage.', 'Account': 'The financial ledger account where this tax is collected.', 'Rate': 'The percentage or exact amount to charge.' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
                     ['Additional Discount', 'Apply an extra discount on the Net Total or Grand Total.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -967,7 +976,7 @@ const getDocsContent = (setInfoDocModal) => ({
           <div className="main-text">
             <p>A <strong>Sales Invoice</strong> is the final bill you send to your customer to request payment for the products or services you provided.</p>
 
-            <div className="premium-card" style={{ marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 12px 0' }}>Sales Order vs. Sales Invoice</h4>
               <p style={{ margin: 0, lineHeight: '1.6' }}>A <em>Sales Order</em> is a promise: "Yes, we will sell you 10 laptops."<br />A <em>Sales Invoice</em> is the actual bill: "We have provided the 10 laptops, please pay $10,000."</p>
             </div>
@@ -976,7 +985,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Below is a complete breakdown of the fields in the Sales Invoice form.</p>
 
             {/* Section 1 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>1. General Details</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -988,16 +997,16 @@ const getDocsContent = (setInfoDocModal) => ({
                 </thead>
                 <tbody>
                   {[
-                    ['Series', 'Select the auto-numbering format (e.g., SI-).', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Details', value: 'Acme Corp', record: { name: 'Acme Corp', industry: 'Manufacturing', tax_id: 'TRN-987654321', status: 'Active' } })} /></span>, 'Select an existing customer or create a new Customer.', '? Mandatory'],
+                    ['Series', 'Select the auto-numbering format (e.g., SI-).', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Customer <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Customer Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Corporate Account', exampleText: 'Suppose you are closing a B2B deal with Acme Corp. You create a Customer record for them. All their Quotations, Sales Orders, and Invoices will be linked directly to this Customer profile, giving you a 360-degree view of their purchase history.', record: { 'Customer Name': 'The registered business name of the client.', 'Customer Group': 'Used to classify customers (e.g., Commercial, Non-Profit, Government).', 'Territory': 'Geographical region they operate in.', 'Tax ID': 'Their registered tax identification number for legal billing.', 'Default Price List': 'Which price list automatically applies to their orders.', 'Default Currency': 'Their preferred currency for invoices.', 'Address & Contacts': 'Their billing/shipping addresses and point of contact details.' } })} /></span>, 'Select an existing customer or create a new Customer.', '✅ Mandatory'],
                     ['Company Tax ID', 'Enter the tax ID for the company.', 'Optional'],
-                    ['Date & Posting Time', 'The date and time the invoice is recorded.', '? Mandatory'],
-                    ['Payment Due Date', 'Choose when the customer is expected to pay.', '? Mandatory'],
+                    ['Date & Posting Time', 'The date and time the invoice is recorded.', '✅ Mandatory'],
+                    ['Payment Due Date', 'Choose when the customer is expected to pay.', '✅ Mandatory'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1005,7 +1014,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 2 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>2. Items & Taxes</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -1018,15 +1027,15 @@ const getDocsContent = (setInfoDocModal) => ({
                 <tbody>
                   {[
                     ['Update Stock', 'Check this box if you want this invoice to automatically deduct items from your inventory.', 'Optional'],
-                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '? Mandatory'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Details', value: 'Standard GST 18%', record: { name: 'Standard GST 18%', tax_type: 'GST', rate: '18%', applies_to: 'All Products' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
+                    ['Items Table', 'Add products/services, enter Quantity and Rate.', '✅ Mandatory'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Tax Category / Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Tax Template Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: VAT Application', exampleText: 'Instead of manually adding a 5% VAT line to every invoice, you create a "Standard VAT 5%" Tax Template. When you select this template on an order, the system automatically appends a 5% tax charge to the final total.', record: { 'Template Name': 'A descriptive title (e.g., Standard GST 18%).', 'Tax Type': 'Whether it is an Actual Amount or a Percentage.', 'Account': 'The financial ledger account where this tax is collected.', 'Rate': 'The percentage or exact amount to charge.' } })} /></span>, 'Select a preset template to auto-fill the tax table.', 'Optional'],
                     ['Sales Taxes Table', 'Manually add tax rows (e.g., VAT 5%) and link to an Account Head.', 'Optional'],
                     ['Additional Discount', 'Apply an extra discount on the Net Total or Grand Total.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1034,7 +1043,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             {/* Section 3 */}
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 16px 0' }}>3. Payments & Terms</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -1048,13 +1057,13 @@ const getDocsContent = (setInfoDocModal) => ({
                   {[
                     ['Advance Payments', 'Use "Get Advances Received" to pull in money already paid.', 'Optional'],
                     ['Loyalty Points', 'Check the box to allow the customer to redeem their loyalty points for this invoice.', 'Optional'],
-                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Details', value: 'Net 30', record: { name: 'Net 30', type: 'Credit', days: '30' } })} /></span>, 'Auto-fills the payment schedule grid.', 'Optional'],
+                    [<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>Payment Terms Template <ExternalLink size={14} color="#099268" style={{ cursor: 'pointer', flexShrink: 0 }} onClick={() => setInfoDocModal({ title: 'Payment Terms Module Overview', type: 'fullscreen', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Split Payments', exampleText: 'You can create a "50-50 Split" term. When selected, the invoice automatically breaks down into two payment schedules: 50% due immediately as an advance, and the remaining 50% due 30 days after delivery.', record: { 'Template Name': 'A recognizable name for the term (e.g., Net 30, 50-50 Split).', 'Payment Terms (Portion %)': 'What percentage of the invoice is due at this step.', 'Credit Days': 'How many days after the invoice date this portion is due.' } })} /></span>, 'Auto-fills the payment schedule grid.', 'Optional'],
                     ['Terms & Conditions', 'Select standard T&Cs, which loads rich text into the editor below.', 'Optional'],
                   ].map(([field, desc, req], i) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--border-light)' }}>
                       <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{field}</td>
                       <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{desc}</td>
-                      <td style={{ padding: '10px 12px', color: req.startsWith('?') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('?') ? 600 : 400 }}>{req}</td>
+                      <td style={{ padding: '10px 12px', color: req.startsWith('✅') ? '#059669' : 'var(--text-muted)', whiteSpace: 'nowrap', fontWeight: req.startsWith('✅') ? 600 : 400 }}>{req}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1097,22 +1106,83 @@ const getDocsContent = (setInfoDocModal) => ({
     icon: <Users size={24} />,
     content: (
       <div className="doc-section">
-        <h2>Managing your Clients</h2>
-        <p>The Customers module allows you to maintain a comprehensive database of all your clients.</p>
+        <h1 className="page-title">Customers Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Customers module is your central hub for managing your clients. It allows you to maintain a comprehensive database of all your clients.</p>
 
-        <h3>Creating a Customer</h3>
-        <ol className="styled-list">
-          <li>Go to the <strong>Customers</strong> module from the main navigation.</li>
-          <li>Click on the <strong>Add Customer</strong> button.</li>
-          <li>Fill in the primary details including Name, Email, Phone, and Company.</li>
-          <li>Save the record to add them to your database.</li>
-        </ol>
+            <h2 id="customer-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you add or edit a Customer, you are presented with a detailed form grouped into logical sections. Here is exactly what every field means:</p>
 
-        <h3>Data Management</h3>
-        <ul className="styled-list">
-          <li><strong>Edit:</strong> Update contact details or addresses as they change over time.</li>
-          <li><strong>Delete:</strong> Remove obsolete records (restricted to Admin roles for security).</li>
-        </ul>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Organization Information</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Customer / Organization Name:</strong> The official name of the customer or their company. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Customer Type:</strong> The legal structure of the customer (e.g., Individual, Company, Partnership). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Customer Group <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Customer Group Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Segmentation', exampleText: 'You can group customers into "Commercial" vs "Retail" or "High-Value" vs "Standard". This allows applying bulk pricing rules to an entire group.', record: { 'Group Name': 'The identifier for this customer segment.', 'Parent Group': 'Used to build a nested hierarchy of groups.', 'Default Price List': 'Automatically applies specific pricing to customers in this group.', 'Payment Terms': 'Standard payment terms for this group.' } })} /> :</strong> The classification segment this customer belongs to. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Territory <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Territory Module Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Geographical Assignment', exampleText: 'By linking a customer to the "Kerala South" territory, they will automatically be included in reports and sales forecasts generated for that specific region.', record: { 'Territory Name': 'Geographical region identifier.', 'Territory Manager': 'The primary sales manager for this region.' } })} /> :</strong> The geographical territory this customer belongs to. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Customer Since:</strong> The date when they first became a customer.</li>
+                </ul>
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Address & Contact</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Customer Primary Address:</strong> Links to an Address record containing their billing/shipping details.</li>
+                  <li><strong>Customer Primary Contact:</strong> Links to a Contact record representing the main point of communication.</li>
+                  <li><strong>Primary Contact Number:</strong> Direct phone number for immediate contact.</li>
+                  <li><strong>Salutation & Gender:</strong> Their title (e.g., Mr, Mrs) and gender for personalized communication.</li>
+                </ul>
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Tax & Legal Information</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Tax Category <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Tax Category Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: Tax Exemptions', exampleText: 'If a customer is a government entity, you might assign them a "Tax Exempt" category, automatically removing VAT from their invoices.', record: { 'Category Name': 'Name of the tax rule applied (e.g., Standard VAT, Export, Exempt).' } })} /> :</strong> Determines how taxes are calculated for this customer.</li>
+                  <li><strong>Tax Registration No / TRN:</strong> Official tax identification number.</li>
+                  <li><strong>Trade License Details:</strong> License Number, Issue Date, and Expiry Date.</li>
+                  <li><strong>Is Tax Payer?:</strong> A checkbox to indicate if they are registered for tax.</li>
+                </ul>
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>4. Financial Settings</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Currency:</strong> Their default currency for accounting (e.g., USD, INR).</li>
+                  <li><strong>Pricing Type & Price List:</strong> Determines if they use standard pricing or a specific, auto-created custom price list.</li>
+                  <li><strong>Payment Terms Template <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Payment Terms Overview', value: 'Complete Field Breakdown', exampleTitle: 'Real-world Example: 50/50 Split', exampleText: 'You can apply a template where 50% is due immediately and 50% is due in 30 days. The system will track these milestones.', record: { 'Template Name': 'Name of the terms (e.g., Net 30, 50% Advance).', 'Payment Schedules': 'Detailed breakdown of due dates and percentages.' } })} /> :</strong> Standard rules for when and how they must pay invoices.</li>
+                  <li><strong>Credit Limit:</strong> Maximum outstanding balance allowed before preventing new sales.</li>
+                  <li><strong>Bank Accounts:</strong> A table to track their various bank accounts (Bank Name, Account Number, IBAN, SWIFT) and mark a primary account.</li>
+                </ul>
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>5. CRM & Sales</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Lead Source <ExternalLink size={16} color="#099268" style={{ cursor: 'pointer', verticalAlign: 'middle', marginLeft: '4px' }} onClick={() => setInfoDocModal({ title: 'Source Overview', value: 'Tracking Breakdown', exampleTitle: 'Real-world Example: Marketing Attribution', exampleText: 'If this customer was acquired via a Facebook Ad, recording it helps calculate marketing ROI.', record: { 'Source': 'The origin channel (e.g., Ad, Referral).' } })} /> :</strong> Where the customer originally came from.</li>
+                  <li><strong>Sales Stage & Sales Person:</strong> Current state in the sales pipeline and the primary representative assigned.</li>
+                  <li><strong>Account Manager:</strong> The person responsible for maintaining the relationship post-sale.</li>
+                  <li><strong>Campaign:</strong> The marketing campaign that led to acquiring this customer.</li>
+                  <li><strong>Annual Revenue & Employee Count:</strong> Metrics indicating the size of the customer's business.</li>
+                </ul>
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>6. Documents & KYC</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Document Tracking:</strong> A table to upload and manage KYC documents (Passport, Trade License, MOA).</li>
+                  <li><strong>Tracking Details:</strong> For each document, you can track Document Type, Number, Issue/Expiry Dates, Verification Status (Pending, Verified, Rejected), and attach the actual file (PDF/Image).</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="doc-callout">
+              <div className="doc-callout-title">💡 Pro Tip</div>
+              <p>Whenever you see a linked field like <strong>Customer Group</strong> or <strong>Territory</strong>, you can type to search existing records or create a new one directly from the dropdown!</p>
+            </div>
+          </div>
+        </div>
       </div>
     )
   },
@@ -1129,19 +1199,19 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="overview-security">1. Security Model & Architecture</h2>
             <p>KyleCRM uses a robust <strong>Role-Based Access Control (RBAC)</strong> framework combined with <strong>Owner-Level Restrictions</strong> to protect sensitive business data.</p>
-            <div className="premium-card" style={{ borderLeft: '4px solid #099268', marginBottom: '24px' }}>
+            <div style={{ marginBottom: '24px' }}>
               <h4 style={{ margin: '0 0 8px 0', color: '#0f172a' }}>Key Security Guarantees</h4>
               <ul style={{ margin: 0, paddingLeft: '20px', color: '#475569', lineHeight: '1.6' }}>
                 <li style={{ marginBottom: '6px' }}><strong>Authentication:</strong> JWT Token-based secure authentication for all API endpoints.</li>
                 <li style={{ marginBottom: '6px' }}><strong>Workspace Isolation:</strong> User accounts are strictly bounded to their assigned company workspace schema.</li>
-                <li><strong>Granular Guarding:</strong> Navigation links, buttons, and API routes Dynamically enforce assigned role permissions using <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>PermissionGuard</code>.</li>
+                <li><strong>Granular Guarding:</strong> Navigation links, buttons, and API routes dynamically enforce assigned role permissions using <code style={{ background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>PermissionGuard</code>.</li>
               </ul>
             </div>
 
             <h2 id="system-roles">2. System Role Hierarchy</h2>
             <p>Users in KyleCRM are assigned one or more roles that define their access privileges across the application:</p>
 
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Role Breakdown</h3>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                 <thead>
@@ -1238,7 +1308,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <p className="image-caption">Figure 1: Role Permissions Manager Modal - Granular DocType Action Matrix & Owner Restrictions</p>
             </div>
 
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>13 Controlled DocTypes</h3>
               <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '12px' }}>
                 <code>Lead</code>, <code>Opportunity</code>, <code>User</code>, <code>Company</code>, <code>Campaign</code>, <code>Salutation</code>, <code>Source</code>, <code>Territory</code>, <code>Industry</code>, <code>MarketSegment</code>, <code>Gender</code>, <code>Country</code>, <code>Currency</code>.
@@ -1352,7 +1422,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <p className="image-caption">Figure 2: User Details Page - Roles & Permissions Assignment View</p>
             </div>
 
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Information Fields</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
                 <li><strong>Enabled:</strong> Checkbox at the top to activate or suspend account access.</li>
@@ -1407,7 +1477,7 @@ const getDocsContent = (setInfoDocModal) => ({
     searchKeywords: ["user", "create user", "edit user", "employee type", "designation"]
   },
 
-  Dynamic_modules: {
+  dynamic_modules: {
     title: 'Dynamic Modules & Doctypes',
     icon: <Settings size={24} />,
     content: (
@@ -1415,17 +1485,17 @@ const getDocsContent = (setInfoDocModal) => ({
         <h1 className="page-title">Dynamic Modules & Doctypes</h1>
         <div className="content-with-toc">
           <div className="main-text">
-            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to Dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
-            
-            <h2 id="n-overview">1. Core Concepts (Overview)</h2>
-            <p>Instead of hardcoding every feature, KyleCRM's Dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
+            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
+
+            <h2 id="dyn-overview">1. Core Concepts (Overview)</h2>
+            <p>Instead of hardcoding every feature, KyleCRM's dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
             <ul className="styled-list">
               <li><strong>Modules:</strong> These are the main categories or groups in your sidebar (e.g., HR, Asset Management, Fleet Management). A Module acts as a folder that contains related Doctypes.</li>
               <li><strong>Doctypes (Data Types):</strong> These are the specific entities or tables within a module. For example, inside an "HR" Module, you might have "Employee", "Leave Application", and "Payroll" as Doctypes. Each Doctype automatically gets its own List View and Form View.</li>
               <li><strong>Docfields (Fields):</strong> These are the individual properties or inputs of a Doctype. For an "Employee" Doctype, the fields would be "First Name", "Age", "Date of Joining", etc.</li>
             </ul>
 
-            <h2 id="n-modules">2. How to Create a New Module</h2>
+            <h2 id="dyn-modules">2. How to Create a New Module</h2>
             <p>Let's say you want to build a completely new "Vehicle Management" section for your business.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Go to <strong>Admin Settings</strong> from the bottom of the left sidebar.</li>
@@ -1434,7 +1504,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name (e.g., "Vehicle Management") and save it. You have now created a new category!</li>
             </ol>
 
-            <h2 id="n-doctypes">3. How to Create a New Doctype</h2>
+            <h2 id="dyn-doctypes">3. How to Create a New Doctype</h2>
             <p>Now, let's create a form inside that Module.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In Admin Settings, switch to the <em>Doctypes</em> tab.</li>
@@ -1444,7 +1514,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the Doctype.</li>
             </ol>
 
-            <h2 id="n-fields">4. How to Add Fields (Field Manager)</h2>
+            <h2 id="dyn-fields">4. How to Add Fields (Field Manager)</h2>
             <p>Your "Vehicle Details" form is empty. Let's add fields to it.</p>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the Doctypes tab, find "Vehicle Details" and click the <strong>Configure Fields</strong> button next to it.</li>
@@ -1464,25 +1534,25 @@ const getDocsContent = (setInfoDocModal) => ({
             </ol>
             <p><strong>Important Step:</strong> After configuring everything, simply refresh your browser. You will immediately see your new "Vehicle Management" module in the left sidebar, complete with a working list view and form for "Vehicle Details"!</p>
 
-            <h2 id="n-storage">5. How Data is Stored (Technical)</h2>
-            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records Dynamically.</p>
-            <p>We use a single, robust <code>Dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
+            <h2 id="dyn-storage">5. How Data is Stored (Technical)</h2>
+            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records dynamically.</p>
+            <p>We use a single, robust <code>dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
             <p>When you delete a custom Doctype, the system's cascade logic will automatically clean up all associated JSONB data, keeping your database optimized.</p>
 
             <div className="alert-box info-box">
               <Info className="alert-icon" size={20} />
-              <p><strong>Note on Core Doctypes:</strong> Currently, the Dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
+              <p><strong>Note on Core Doctypes:</strong> Currently, the dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
             </div>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
-              <li><a href="#n-overview">1. Core Concepts</a></li>
-              <li><a href="#n-modules">2. Creating Modules</a></li>
-              <li><a href="#n-doctypes">3. Creating Doctypes</a></li>
-              <li><a href="#n-fields">4. Adding Fields</a></li>
-              <li><a href="#n-storage">5. Data Storage</a></li>
+              <li><a href="#dyn-overview">1. Core Concepts</a></li>
+              <li><a href="#dyn-modules">2. Creating Modules</a></li>
+              <li><a href="#dyn-doctypes">3. Creating Doctypes</a></li>
+              <li><a href="#dyn-fields">4. Adding Fields</a></li>
+              <li><a href="#dyn-storage">5. Data Storage</a></li>
             </ul>
           </div>
         </div>
@@ -1503,7 +1573,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>When you create or edit a Warehouse, you will fill out a detailed form. Here is exactly what every field means and how it impacts your inventory management:</p>
 
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Warehouse Name:</strong> A clear, descriptive name for the warehouse (e.g., "Main Store", "Finished Goods"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1515,7 +1585,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Contact & Address Details</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>Maintaining accurate contact info helps your logistics and delivery teams know exactly where to go and who to call.</p>
                 <ul className="styled-list" style={{ margin: 0 }}>
@@ -1524,7 +1594,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Settings & Flags</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Is Group:</strong> Check this if the warehouse is merely a grouping node (like a folder). Group warehouses cannot contain actual stock directly; only their child warehouses can.</li>
@@ -1555,7 +1625,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </ol>
 
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1581,7 +1651,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>Setting up your UOMs correctly from the start ensures accurate stock valuations and seamless conversions during trade. Here is a detailed breakdown of the UOM form:</p>
 
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Identification</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>UOM Name:</strong> The full name of the unit (e.g., "Kilogram", "Box"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1591,7 +1661,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Role Flags (Checkboxes)</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These flags determine where and how this UOM can be used across the CRM:</p>
                 <ul className="styled-list" style={{ margin: 0 }}>
@@ -1602,7 +1672,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Advanced Settings & Tables</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Decimal Precision:</strong> Defines how many decimal places are tracked (e.g., 2 or 3).</li>
@@ -1636,7 +1706,7 @@ const getDocsContent = (setInfoDocModal) => ({
             </ol>
 
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1662,7 +1732,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>When you create or edit a Customer Group, you can define default behaviors that will automatically apply to any customer assigned to this group:</p>
 
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Group Name:</strong> A unique name for the customer group (e.g., "Wholesale"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1671,7 +1741,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Default Settings</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These defaults are automatically fetched when creating a Sales Order or Invoice for a customer in this group.</p>
                 <ul className="styled-list" style={{ margin: 0 }}>
@@ -1680,7 +1750,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Credit Limits (Table)</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>You can set financial boundaries to mitigate risk when dealing with this group of customers.</p>
                 <ul className="styled-list" style={{ margin: 0 }}>
@@ -1710,7 +1780,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Now you can assign real customers to "Retail", and your sales reports will roll up cleanly into "Commercial" and "All Customers".</li>
             </ol>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1733,7 +1803,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>The Tax Template module helps you define standardized tax categories that can be applied to items, sales orders, and invoices. By grouping taxes into templates, you ensure consistency and save time during data entry.</p>
 
             <h2 id="tax-template-fields">Field Breakdown</h2>
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
                 <li><strong>Tax Template Name:</strong> A descriptive name for the tax template (e.g., "Standard VAT 5%", "Zero Rated"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1744,22 +1814,22 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="tax-template-types">Sales vs. Purchase Tax Templates</h2>
             <p>While the Tax Template creation process is simple, it is important to differentiate between templates used for selling and buying, as they often map to different accounting ledgers in the backend.</p>
-            
+
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Sales Tax Templates</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
                   Used when you are selling goods or services to a customer (e.g., Quotations, Sales Orders, Sales Invoices). These templates usually represent <strong>Output Tax</strong> (tax collected from customers that you owe to the government).
-                  <br/><br/>
+                  <br /><br />
                   <em>Example:</em> You might create a template named <strong>"Standard Output VAT 5%"</strong> and set it as the default tax template for your local Customer Groups.
                 </p>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '24px', borderLeft: '4px solid #10b981' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Purchase Tax Templates</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
                   Used when you are buying goods or services from a supplier (e.g., Purchase Orders, Purchase Invoices). These templates usually represent <strong>Input Tax</strong> (tax you paid to suppliers that you can claim back from the government).
-                  <br/><br/>
+                  <br /><br />
                   <em>Example:</em> You might create a template named <strong>"Standard Input VAT 5%"</strong> to apply whenever you receive bills from your local suppliers.
                 </p>
               </div>
@@ -1776,7 +1846,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. You can now apply this template to your sales and purchasing documents.</li>
             </ol>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1801,22 +1871,22 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="items-components">Core Components</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Item</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The actual product or service. Contains pricing, dimensions, tax rates, and inventory details.</p>
               </div>
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Item Group</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to categorize items (e.g., Electronics, Services, Raw Materials). Helps in filtering reports and setting default accounting ledgers.</p>
               </div>
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Item Attribute</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to define variations of an item (e.g., Color, Size). Helps in creating item variants without creating separate independent items.</p>
               </div>
             </div>
 
             <h2 id="items-fields">Field Breakdown (Item)</h2>
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
                 <li><strong>Item Code:</strong> A unique identifier or SKU for the item. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1838,7 +1908,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The item can now be used in Quotations, Orders, and Invoices.</li>
             </ol>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1863,18 +1933,18 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="suppliers-components">Core Components</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Supplier</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The individual or company you are buying from. Contains contact details, addresses, and payment terms.</p>
               </div>
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Supplier Group</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Categorizes suppliers (e.g., Local, Overseas, Hardware, Services). Useful for reporting and defaulting tax templates or payment terms.</p>
               </div>
             </div>
 
             <h2 id="suppliers-fields">Field Breakdown (Supplier)</h2>
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
                 <li><strong>Supplier Name:</strong> The official name of the vendor. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1895,7 +1965,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The supplier can now be selected in Purchase Orders and Purchase Invoices.</li>
             </ol>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1920,7 +1990,7 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="pricelist-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Price List Name:</strong> The name identifying this specific price structure (e.g., Standard Retail, Wholesale). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -1942,7 +2012,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. You can now use this Price List in Orders, Invoices, and Item Pricing.</li>
             </ol>
           </div>
-          
+
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
@@ -1966,7 +2036,7 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="payment-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Payment Type:</strong> Indicates whether this is a 'Receive' (from Customer) or 'Pay' (to Supplier) transaction.</li>
@@ -2011,7 +2081,7 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="salesreturn-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Is Return:</strong> A checkbox indicating that this invoice is actually a return (Credit Note).</li>
@@ -2055,15 +2125,15 @@ const getDocsContent = (setInfoDocModal) => ({
 
             <h2 id="finance-components">Core Components</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Chart of Accounts</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The tree structure of all your financial ledgers (Assets, Liabilities, Equity, Income, Expenses). Every transaction ultimately hits these accounts.</p>
               </div>
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Cost Center</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to track profitability by department, project, or location. Allows you to segment your income and expenses.</p>
               </div>
-              <div className="premium-card" style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Journal Entry</h3>
                 <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The manual method of recording accounting entries (like depreciation, adjustments, or manual bank entries) that don't fit into standard invoices or payments.</p>
               </div>
@@ -2098,10 +2168,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The Sales Support module ensures your sales team has the necessary resources, collateral, and backing to effectively close deals. It bridges the gap between marketing, customer service, and direct sales.</p>
-            
+
             <h2 id="salessupport-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Support Ticket ID:</strong> A unique identifier for the support request. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -2144,10 +2214,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The CRM Support module helps you manage post-sales customer service, ticketing, and issue resolution to ensure high customer satisfaction and retention.</p>
-            
+
             <h2 id="crmsupport-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Issue Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Issue Number:</strong> A unique auto-generated ID for tracking the complaint.</li>
@@ -2190,10 +2260,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The Projects module allows you to track long-term deliverables, manage tasks, and monitor the progress of internal or client-facing initiatives.</p>
-            
+
             <h2 id="projects-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Project Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Project Name:</strong> The title of the initiative. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -2236,10 +2306,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The HR / Employee module is designed to manage your workforce, maintain employee records, and track attendance, leaves, and payroll details.</p>
-            
+
             <h2 id="hr-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Employee Profile</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Employee ID:</strong> A unique identifier for the employee.</li>
@@ -2282,10 +2352,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The Banking module helps you manage your company's bank accounts, track transactions, and perform bank reconciliations.</p>
-            
+
             <h2 id="banking-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Bank Account Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Bank Account Name:</strong> A descriptive name (e.g., Chase Checking). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -2327,10 +2397,10 @@ const getDocsContent = (setInfoDocModal) => ({
         <div className="content-with-toc">
           <div className="main-text">
             <p>The System / Settings module provides global configuration options for your CRM environment, ensuring the software aligns with your specific business rules.</p>
-            
+
             <h2 id="settings-fields">Field Breakdown</h2>
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Global Settings</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Default Company:</strong> The primary company loaded when creating new records.</li>
@@ -2379,7 +2449,7 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>When you create or review a Supplier Quotation, you will work with several key fields. Here is exactly what every field means:</p>
 
             <div className="field-breakdown-sections">
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. General Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Series:</strong> Auto-generated ID series for the quotation (e.g., SQ-.YYYY.-). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
@@ -2390,7 +2460,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Accounting & Currency</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Company:</strong> Your company for which this quotation is being recorded.</li>
@@ -2399,18 +2469,18 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Items Details</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Item Code/Name:</strong> The specific product or service being quoted.</li>
                   <li><strong>Quantity (Qty):</strong> The number of items you intend to purchase.</li>
                   <li><strong>Rate:</strong> The unit price offered by the supplier.</li>
-                  <li><strong>Amount:</strong> The total cost for the item row (Calculated as Qty — Rate).</li>
+                  <li><strong>Amount:</strong> The total cost for the item row (Calculated as Qty × Rate).</li>
                   <p style={{ marginTop: '10px', fontSize: '13px', color: '#64748b' }}>* Note: The <strong>Total Quantity</strong>, <strong>Subtotal</strong>, <strong>Net Total</strong>, and <strong>Grand Total</strong> are calculated automatically by the system based on the items you enter.</p>
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>4. Taxes & Discounts</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Taxes & Charges Template:</strong> A preset template to quickly apply standard tax rules (like VAT 5%) to the quotation.</li>
@@ -2419,7 +2489,7 @@ const getDocsContent = (setInfoDocModal) => ({
                 </ul>
               </div>
 
-              <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>5. Payment & Terms</h3>
                 <ul className="styled-list" style={{ margin: 0 }}>
                   <li><strong>Payment Terms Template:</strong> The agreed schedule for payments (e.g., 50% Advance, 50% on Delivery).</li>
@@ -2443,6 +2513,1127 @@ const getDocsContent = (setInfoDocModal) => ({
             <ul className="toc-list">
               <li><a href="#sq-field-breakdown">Complete Field Breakdown</a></li>
               <li><a href="#sq-workflow">Workflow & Usage</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  report_overview: {
+    title: 'Report Builder Overview',
+    icon: <FileText size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Report Builder Overview</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <h2 id="report-what">What is the Report Builder?</h2>
+            <p>Imagine you have a lot of data in your CRM (like Customers, Leads, or Invoices) and you want to create a custom list or table out of it, exactly the way you want to see it. That is what a Report Builder does. It lets you create custom lists and reports from your data <strong>without any coding knowledge</strong>.</p>
+
+            <h2 id="report-how">How to Create a New Report</h2>
+            <div style={{ marginBottom: '24px' }}>
+              <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', margin: 0, color: '#475569', lineHeight: '1.8' }}>
+                <li>Go to the <strong>Reports</strong> section from the main menu and click on the <strong>+ Add Report</strong> button.</li>
+                <li>Give your report a name (For example: <em>"My Custom Sales Report"</em>).</li>
+                <li>Select <strong>Report Builder</strong> as the Report Type.</li>
+                <li>Choose a <strong>Ref DocType</strong>. (DocType just means the type of data you want to look at. For example, choose "Sales Invoice" if you want to make a report about your invoices).</li>
+                <li>Finally, click the <strong>Open Report Builder</strong> button to start designing it!</li>
+              </ol>
+            </div>
+
+            <h2 id="report-design">How to Design Your Report</h2>
+            <p>Once you open the builder, you will see a screen with two main boxes:</p>
+            <ul className="styled-list" style={{ marginBottom: '20px' }}>
+              <li><strong>Available Fields (Left side):</strong> Think of this as a menu of all possible details you can show (like Customer Name, Date, Total Amount).</li>
+              <li><strong>Selected Fields (Right side):</strong> These are the actual columns that will be printed in your final report.</li>
+            </ul>
+
+            <div className="alert-box info-box" style={{ padding: '16px', borderRadius: '8px', marginBottom: '24px' }}>
+              <strong>How it works:</strong>
+              <p style={{ marginTop: '8px', lineHeight: '1.6' }}>Using your mouse, simply click and drag a field from the left box and drop it into the right box. If you want to change the order of the columns, just drag the items up or down in the right box! To remove something by mistake, click the 'x' icon next to it.</p>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#report-what">What is it?</a></li>
+              <li><a href="#report-how">How to Create</a></li>
+              <li><a href="#report-design">How to Design</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  sales_register_reports: {
+    title: 'Sales Register',
+    icon: <FileText size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Sales Register</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <h2 id="report-types">What is a Sales Register?</h2>
+            <p>It is simply a detailed record of all the sales you have made (all your invoices). In KyleCRM, you will find <strong>two different ways</strong> to look at your Sales Register. Here is a simple explanation of what they are and when you should use them:</p>
+
+            <div style={{ marginBottom: '20px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. The Standard Sales Register (Core)</h3>
+              <p style={{ margin: '0 0 12px 0', color: '#475569', fontSize: '14px' }}>This is a ready-made, built-in report that the system provides by default.</p>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>How it looks:</strong> It is very neat. Even if a single invoice has 50 different items inside it, this report will only show <strong>one single line</strong> for that entire invoice.</li>
+                <li><strong>When to use it:</strong> Use this when you just want a quick summary. For example, if you want to see the total amount you made this month, or your total tax collected.</li>
+              </ul>
+            </div>
+
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. The Custom Sales Register (Report Builder)</h3>
+              <p style={{ margin: '0 0 12px 0', color: '#475569', fontSize: '14px' }}>This is a report YOU create using the Report Builder (by choosing 'Sales Invoice' as your data source).</p>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>How it looks:</strong> This report can be very detailed. If an invoice has 3 different items (like a Pen, a Pencil, and an Eraser), this report will split that single invoice into <strong>3 separate lines</strong> (one line for each item).</li>
+                <li><strong>When to use it:</strong> Use this when you want to know <em>exactly</em> what items you sold. For example, if you want to find out how many 'Pens' were sold today across all invoices.</li>
+              </ul>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#report-types">Sales Register Types</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  item_group: {
+    title: 'Item Group',
+    icon: <Package size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Item Group</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Item Group module is used to categorize your Items & Products into a hierarchical structure (e.g., Electronics &gt; Mobile Phones &gt; Smartphones). This is essential for inventory analytics and setting default properties for groups of items.</p>
+
+            <h2 id="item-group-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <ul className="styled-list">
+                  <li><strong>Item Group Name:</strong> The unique name of the category (e.g., 'Raw Materials'). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Parent Item Group:</strong> Select the parent category if this is a sub-category. Leave blank for root categories.</li>
+                  <li><strong>Is Group:</strong> Check this if the group will have child Item Groups underneath it.</li>
+                  <li><strong>Default Warehouse:</strong> Set a default warehouse. Any new item created under this group will automatically inherit this warehouse.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="item-group-actions">How to Use Item Groups</h2>
+            <ul className="styled-list">
+              <li><strong>Creating a Group:</strong> Go to 'Item Group' -&gt; Click '+ Add'. Enter the name and optionally select a Parent.</li>
+              <li><strong>Filtering Reports:</strong> In Stock Balance or Sales Register reports, you can filter by 'Item Group' to see aggregated data for a whole category.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#item-group-fields">Field Breakdown</a></li>
+              <li><a href="#item-group-actions">How to Use</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  supplier_group: {
+    title: 'Supplier Group',
+    icon: <Users size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Supplier Group</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Supplier Groups allow you to categorize your vendors and suppliers (e.g., Hardware Suppliers, Service Providers, Local Vendors). This makes it easier to analyze your procurement spending.</p>
+
+            <h2 id="supplier-group-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <ul className="styled-list">
+                  <li><strong>Supplier Group Name:</strong> The unique name of the vendor category. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Parent Supplier Group:</strong> For hierarchical grouping (e.g., Vendors &gt; Local Vendors).</li>
+                  <li><strong>Is Group:</strong> Indicates if this node contains sub-groups.</li>
+                  <li><strong>Default Payment Terms Template:</strong> Link a payment term here so all suppliers in this group automatically receive those payment terms.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="supplier-group-actions">How to Use Supplier Groups</h2>
+            <ul className="styled-list">
+              <li><strong>Categorization:</strong> When adding a new Supplier, you must select a Supplier Group.</li>
+              <li><strong>Analytics:</strong> Use the Accounts Payable report filtered by Supplier Group to see exactly which categories of vendors you owe the most money to.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#supplier-group-fields">Field Breakdown</a></li>
+              <li><a href="#supplier-group-actions">How to Use</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  purchase_orders: {
+    title: 'Purchase Order',
+    icon: <ShoppingCart size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Purchase Order</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>A Purchase Order (PO) is a legally binding document sent to a Supplier indicating your intention to purchase Items at agreed-upon prices.</p>
+
+            <h2 id="po-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Main Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Series:</strong> Auto-generated ID (e.g., PUR-ORD-YYYY-). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Supplier:</strong> The vendor you are purchasing from. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Date &amp; Required By:</strong> The date the order is raised, and the date you expect the delivery.</li>
+                </ul>
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Items Table</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Item Code:</strong> Select the item to purchase. The description and UOM will auto-fetch.</li>
+                  <li><strong>Qty &amp; Rate:</strong> How many units you need, and the agreed price per unit.</li>
+                  <li><strong>Amount:</strong> Auto-calculated (Qty × Rate).</li>
+                  <li><strong>Required By (Row Level):</strong> If specific items have different delivery dates.</li>
+                </ul>
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Taxes &amp; Financials</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Taxes and Charges Template:</strong> Select a template to automatically apply standard taxes (like VAT or GST).</li>
+                  <li><strong>Discount Amount / %:</strong> Apply any negotiated discount on the overall total.</li>
+                  <li><strong>Payment Terms Template:</strong> Defines when you will pay the supplier (e.g., 50% Advance, 50% on Delivery).</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="po-actions">Standard Workflow</h2>
+            <ul className="styled-list">
+              <li><strong>Draft:</strong> Creating and saving the PO. It is not active yet.</li>
+              <li><strong>Submit:</strong> Locking the PO. It is now an active commitment to buy.</li>
+              <li><strong>Next Steps:</strong> Once Submitted, you can click 'Create &gt; Purchase Receipt' to receive the goods, or 'Create &gt; Purchase Invoice' to book the bill.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#po-fields">Field Breakdown</a></li>
+              <li><a href="#po-actions">Workflow</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  purchase_receipts: {
+    title: 'Purchase Receipt',
+    icon: <Truck size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Purchase Receipt</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>When the supplier delivers the goods, you create a Purchase Receipt (GRN). This document formally updates your inventory and stock valuation.</p>
+
+            <h2 id="pr-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Main Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Supplier:</strong> The vendor delivering the goods. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Purchase Order:</strong> If linked to a PO, all items and prices will automatically fetch from the order.</li>
+                  <li><strong>Supplier Delivery Note:</strong> The reference number from the supplier's physical delivery challan.</li>
+                </ul>
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Items &amp; Warehousing</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Accepted Warehouse:</strong> Where the received goods will be physically stored. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Rejected Warehouse:</strong> If goods fail quality inspection, they are moved here.</li>
+                  <li><strong>Received Qty &amp; Accepted Qty:</strong> The quantity physically received vs what passed inspection.</li>
+                  <li><strong>Batch / Serial No:</strong> If the item requires tracking, you must assign batch or serial numbers here.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="pr-actions">Standard Workflow</h2>
+            <ul className="styled-list">
+              <li><strong>Inventory Impact:</strong> Submitting a Purchase Receipt instantly increases the stock quantity in the target warehouse.</li>
+              <li><strong>Return:</strong> If goods are faulty, you can open the Submitted PR and click 'Create &gt; Return' to generate a Purchase Return.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#pr-fields">Field Breakdown</a></li>
+              <li><a href="#pr-actions">Workflow</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  purchase_invoices: {
+    title: 'Purchase Invoice',
+    icon: <Receipt size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Purchase Invoice</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>A Purchase Invoice is created when you receive the official bill from the supplier. It records your financial liability (Accounts Payable) to them.</p>
+
+            <h2 id="pi-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Main Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Supplier:</strong> The vendor billing you. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Supplier Invoice No &amp; Date:</strong> The invoice number and date exactly as written on the vendor's physical bill.</li>
+                  <li><strong>Update Stock:</strong> If checked, this invoice will also act as a Purchase Receipt and increase your warehouse stock directly.</li>
+                </ul>
+              </div>
+              <div style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Accounting &amp; Taxes</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Credit To:</strong> The Payable account in your Chart of Accounts where this liability is recorded.</li>
+                  <li><strong>Expense Account (Item Level):</strong> The specific expense ledger where the cost of the items is booked.</li>
+                  <li><strong>Taxes and Charges:</strong> Any additional taxes or shipping costs included in the bill.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="pi-actions">Standard Workflow</h2>
+            <ul className="styled-list">
+              <li><strong>Financial Impact:</strong> Submitting a Purchase Invoice updates your General Ledger and increases your Accounts Payable.</li>
+              <li><strong>Making a Payment:</strong> From a Submitted invoice, click 'Create &gt; Payment Entry' to record the bank transfer or cash payment to the supplier.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#pi-fields">Field Breakdown</a></li>
+              <li><a href="#pi-actions">Workflow</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  warehouse_type: {
+    title: 'Warehouse Type',
+    icon: <WarehouseIcon size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Warehouse Type</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Warehouse Type module is used to classify your physical or logical warehouses into different categories.</p>
+
+            <h2 id="warehouse-type-fields">Complete Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div style={{ marginBottom: '20px' }}>
+                <ul className="styled-list">
+                  <li><strong>Warehouse Type Name:</strong> The unique name of the classification. <em style={{ color: '#ef4444' }}>(Mandatory)</em><br />Examples: 'Retail Store', 'Transit', 'Cold Storage', 'Manufacturing'.</li>
+                  <li><strong>Description:</strong> A brief note explaining what kind of goods this warehouse type handles or any special conditions.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="warehouse-type-actions">How to Use Warehouse Types</h2>
+            <ul className="styled-list">
+              <li><strong>Assigning Types:</strong> When creating a new Warehouse in the system, you can select its 'Warehouse Type'.</li>
+              <li><strong>Aggregated Reporting:</strong> You can generate stock reports filtered by Warehouse Type to see the total inventory across all your 'Retail Stores' combined.</li>
+            </ul>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#warehouse-type-fields">Field Breakdown</a></li>
+              <li><a href="#warehouse-type-actions">How to Use</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  company: {
+    title: 'Company',
+    icon: <Building2 size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Company Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Company module allows you to define the core organizational details of your business entities.</p>
+            <h2 id="company-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The official registered name of the company.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Abbreviation</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>A short code or abbreviation for the company.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Default Currency</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The base currency used for accounting and transactions.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Domain</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The primary business domain or industry of the company.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Country</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The country where the company is headquartered.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Tax ID</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The official tax identification number (e.g., VAT, GST, EIN).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Website</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The official website URL of the company.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Parent Company</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Used to create a group company structure by linking to a parent company.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#company-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  campaign: {
+    title: 'Campaign',
+    icon: <Megaphone size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Campaign Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Track your marketing initiatives and the leads they generate.</p>
+            <h2 id="campaign-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Campaign Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>A unique and descriptive name for the marketing campaign.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Campaign Type</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The channel or type of campaign (e.g., Email, Social Media, Event).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Status</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The current lifecycle stage (e.g., Planning, Active, Completed, Cancelled).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Start Date</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The date the campaign is scheduled to begin.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>End Date</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The date the campaign is scheduled to conclude.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Description</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Detailed information regarding the campaign goals and audience.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#campaign-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  sales_person: {
+    title: 'Sales Person',
+    icon: <UserCircle size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Sales Person Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Manage the individuals or teams responsible for driving revenue.</p>
+            <h2 id="sp-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Sales Person Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The full name of the sales representative.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Employee ID</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The internal ID linking this sales person to an employee record.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Commission Rate</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The standard percentage commission earned by this sales person.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Department</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The internal department this person belongs to.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Territory</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The geographical or logical region this sales person is assigned to.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Targets</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Sales goals and quotas assigned to this person.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#sp-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  address: {
+    title: 'Address',
+    icon: <MapPin size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Address Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Maintain physical locations for customers, suppliers, and your own companies.</p>
+            <h2 id="address-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Address Title</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>A unique title to identify this address (e.g., 'Headquarters', 'Dubai Branch').</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Address Type</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The category of this address. Options include Billing, Shipping, Office, Personal, Plant, Postal, Shop, Subsidiary, Warehouse, Current, Permanent, Other.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Default: Billing</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Address Line 1</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The primary street address information.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Address Line 2</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Additional street address information.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>City</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The city or town of the address.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>State / Emirate</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The state, province, or emirate (e.g., Dubai, Abu Dhabi).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Country</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The country this address is located in.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Default: India</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Postal Code / County</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>ZIP/Postal Code and regional County information.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Contact Info</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Email ID, Phone number, and Fax associated with this specific address.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Tax Category</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Used to determine taxation rules based on this address.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Flags</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Checkboxes to mark this as Primary Address, Shipping Address, Company Address, or Disabled.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Links</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Allows dynamic linking to other records using Link Doctype, Link Name, and Link Title.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#address-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  contact: {
+    title: 'Contact',
+    icon: <Contact size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Contact Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Manage specific individuals associated with your leads, customers, or suppliers.</p>
+            <h2 id="contact-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>First Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The given name of the contact person.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Middle Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The middle name or initial of the contact person.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Last Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The family name or surname of the contact person.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Email Address</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Primary email address for communication.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Designation</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The job title or corporate role of the contact (e.g., CEO, Manager).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Gender</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Gender classification (e.g., Male, Female, Prefer not to say).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Status</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Pipeline status context (Open, Passive, Replied).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Fallback company name if not linked to a specific customer record.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Address Link</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Select an existing Address from the address master to link to this contact.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Supplier ID</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Relational anchor to link this contact to a specific Supplier.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Phone Numbers</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Multiple phone numbers can be added, each with a Type (Mobile, Work, Home) and Number.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Social Links</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Multiple social media profiles can be added with Platform (LinkedIn, Twitter, etc.) and Profile URL.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#contact-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  tax_category: {
+    title: 'Tax Category',
+    icon: <Receipt size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Tax Category</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Categorize transactions to apply the correct Tax Templates automatically.</p>
+            <h2 id="tax-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Title</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The name of the tax category (e.g., Out of State, Inter-state).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Description</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Additional notes on when to apply this category.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Active</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Checkbox to toggle whether this tax category is currently available for use.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#tax-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  mode_of_payment: {
+    title: 'Mode of Payment',
+    icon: <CreditCard size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Mode of Payment</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Define how you receive and make payments (e.g., Cash, Bank Transfer, Credit Card).</p>
+            <h2 id="mop-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Group Name / MOP Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The name of the payment mode (e.g., Bank Transfer, Credit Card).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Parent Group</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Used if grouping payment modes hierarchically.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Group</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check if this is a parent category meant to hold other payment modes, rather than a selectable mode itself.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Default Payment Terms</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Standard payment terms to apply when this mode is selected.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Default Price List</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The standard price list tied to this payment mode.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Credit Limits</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Define maximum credit allowed per company and whether to bypass strict checks.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#mop-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  payment_term: {
+    title: 'Payment Term',
+    icon: <FileText size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Payment Terms</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Set standard payment schedules and conditions for invoices and orders.</p>
+            <h2 id="pt-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Payment Term Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Identifier for the term (e.g., Net 30, 50% Advance).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Due Date Based On</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The trigger condition for the due date (e.g., Day(s) after invoice date).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Credit Days</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The number of days allowed for payment before it becomes overdue.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Discount Type</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Whether early payment discounts are given as a Percentage or absolute Amount.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Discount</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The actual discount value applied if paid early.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Description</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Full text explaining the terms to be printed on invoices.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Active</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Whether this payment term is currently available for selection.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#pt-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  cost_center: {
+    title: 'Cost Center',
+    icon: <Landmark size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Cost Center</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Track expenses and revenues across different divisions or projects in your company.</p>
+            <h2 id="cc-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Cost Center Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The name of the business unit or project.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Cost Center Number</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>An optional alphanumeric code for the cost center.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The company this cost center belongs to.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Parent Cost Center</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The parent node in the cost center hierarchy.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Group</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check if this acts as a folder containing sub-cost centers.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Description</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Details about what expenses/revenues are tracked here.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#cc-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  department: {
+    title: 'Department',
+    icon: <Briefcase size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Department</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Structure your internal organizational units for HR and internal routing.</p>
+            <h2 id="dept-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Department Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The name of the organizational unit.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Company</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The company the department belongs to.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Parent Department</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Used to build the company organizational chart.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Group</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check if this department contains sub-departments.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Disabled</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check to deactivate this department from the system.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Payroll Cost Center</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The default cost center to hit for employee salaries in this department.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Leave Block List</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Periods where employees in this department are restricted from taking leave.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Approvers</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Select the designated employees who can approve Shift Requests, Leaves, and Expenses.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#dept-fields">Field Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  fiscal_year: {
+    title: 'Fiscal Year',
+    icon: <Calendar size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Fiscal Year</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>Define your financial accounting periods for reporting and tax purposes.</p>
+            <h2 id="fy-fields">Complete Field Breakdown</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-nav-hover)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Field Name</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Description</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 600, borderBottom: '1px solid var(--border-color)' }}>Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Year Name</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The identifier for the fiscal period (e.g., FY-2026, 2026-27).</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Year Start Date</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The official beginning date of the fiscal year.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Year End Date</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>The official end date of the fiscal year.</td>
+                    <td style={{ padding: '10px 12px', color: '#059669', whiteSpace: 'nowrap', fontWeight: 600 }}>✅ Mandatory</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Is Short/Long Year</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check if the fiscal year duration is non-standard (not exactly 12 months).</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                  <tr style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Disabled</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>Check to prevent any further transactions from being posted in this fiscal year.</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Optional</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#fy-fields">Field Breakdown</a></li>
             </ul>
           </div>
         </div>
@@ -2570,7 +3761,7 @@ const searchIndex = {
     'Admin: Workspace Administrator with full user management and permission rights.',
     'Sales Manager: Pipeline oversight, view team leads, assign deal owners.',
     'Sales Executive / User: Manage assigned leads, owner-restricted editing.',
-    'Controlled DocTypes: Lead, Opportunity, User, Company, Campaign, Salutation, Source, Territory, Industry, MarketSegment, Gender, Country, Currency.',
+    'Controlled DocTypes: Lead, Opportunity, User, Company, Campaign, Salutation, Source, Territory, Industry, MarketSegment, Gender, Country, Currency, SalesPerson, Customer, CustomerGroup, Item, ItemGroup, Quotation, SalesOrder, DeliveryNote, SalesInvoice, Warehouse, Address, Contact, FiscalYear, PriceList, TaxCategory, ModeOfPayment, PaymentTerm, Supplier, SupplierGroup, CostCenter, Project, Department, State, UOM, PurchaseOrder, PurchaseReceipt, PurchaseInvoice, SupplierQuotation, WarehouseType.',
     'Actions: Create, Read, Write, Delete, Submit, Cancel.',
     'Owner Restrictions: read_if_owner, write_if_owner, delete_if_owner, submit_if_owner, cancel_if_owner.',
     'User Details: Status Enabled, Email Address, First Name, Last Name, Mobile Number, Password.',
@@ -2581,13 +3772,13 @@ const searchIndex = {
     'Managing Role Permissions in Bulk: Role Permission Manager modal, set DocType action rights, Save Bulk Permissions.',
     'Suspending User Access: Edit user account, toggle Status Enabled to OFF to revoke access.'
   ],
-  Dynamic_modules: [
+  dynamic_modules: [
     'Dynamic Modules & Doctypes: Build new Modules, Data Types, and Fields directly from Admin Settings.',
     'Metadata Driven Architecture: Render tables, forms, and database schemas on the fly without writing code.',
     'Modules: Logical groupings (e.g., HR, Asset Management). Doctypes: The specific entities or tables.',
     'Docfields: The properties of a Doctype (e.g., Name, Age). Configure Fields using the Field Manager.',
     'Field Types: Data, Int, Select, Link, JSON.',
-    'Data Storage: Custom records are stored in Dynamic_documents using PostgreSQL native JSONB.',
+    'Data Storage: Custom records are stored in dynamic_documents using PostgreSQL native JSONB.',
   ],
   warehouse: [
     'The Warehouse module allows you to define and manage all your physical and virtual storage locations where inventory is kept.',
@@ -2676,6 +3867,50 @@ const searchIndex = {
     'Item Code/Name, Quantity (Qty), Rate, Amount.',
     'Taxes & Charges Template, Additional Discount On, Additional Discount Amount / %.',
     'Payment Terms Template, Terms & Conditions.'
+  ],
+  report_overview: [
+    'The Report Builder module allows you to create custom reports by selecting fields from any DocType and its related child tables.',
+    'Select a Reference DocType, drag and drop fields, and save the report to generate custom views.'
+  ],
+  sales_register_reports: [
+    'Sales Register Types',
+    'Core Standard Sales Register, Report Builder Custom Sales Register, item-level details, multiple rows'
+  ],
+  company: [
+    'Company Name, Abbreviation, Domain, Tax ID / GSTIN, Registration Details',
+    'Parent Company, Child Companies, Default Currency, Default Letter Head'
+  ],
+  campaign: [
+    'Campaign Name'
+  ],
+  sales_person: [
+    'User, Employee, Parent Sales Person, Commission Rate, Cost Centre'
+  ],
+  address: [
+    'Address Title, Address Line 2, City, Emirate, State/Province, Country, Postal Code',
+    'Email Address, Phone, Fax, Tax Category'
+  ],
+  contact: [
+    'First Name, Middle Name, Last Name, Gender Classification',
+    'Email Address, Designation / Corporate Role, Link Global Address Record'
+  ],
+  tax_category: [
+    'Title, Description'
+  ],
+  mode_of_payment: [
+    'Group Name, Parent Group, Default Payment Terms, Default Price List'
+  ],
+  payment_term: [
+    'Payment Term Name, Due Date Based On, Credit Days, Discount Type, Description'
+  ],
+  cost_center: [
+    'Cost Center Name, Cost Center Number, Company, Parent Cost Center'
+  ],
+  department: [
+    'Parent Department, Leave Block List, Payroll Cost Center'
+  ],
+  fiscal_year: [
+    'Year Name, Year Start Date, Year End Date, Is Short/Long Year, Disabled'
   ]
 };
 
@@ -2735,7 +3970,13 @@ const UserDocumentation = () => {
             { id: 'customer_group', label: 'Customer Group', isLeaf: true },
             { id: 'tax_template', label: 'Tax Template', isLeaf: true },
             { id: 'items', label: 'Items & Products', isLeaf: true },
+            { id: 'item_group', label: 'Item Group', isLeaf: true },
             { id: 'suppliers', label: 'Suppliers', isLeaf: true },
+            { id: 'supplier_group', label: 'Supplier Group', isLeaf: true },
+            { id: 'purchase_orders', label: 'Purchase Order', isLeaf: true },
+            { id: 'purchase_receipts', label: 'Purchase Receipt', isLeaf: true },
+            { id: 'purchase_invoices', label: 'Purchase Invoice', isLeaf: true },
+            { id: 'warehouse_type', label: 'Warehouse Type', isLeaf: true },
             { id: 'price_list', label: 'Price List', isLeaf: true },
             { id: 'payment_entry', label: 'Payment Entry', isLeaf: true },
             { id: 'sales_return', label: 'Sales Return', isLeaf: true },
@@ -2746,17 +3987,37 @@ const UserDocumentation = () => {
             { id: 'hr_employee', label: 'HR / Employee', isLeaf: true },
             { id: 'banking', label: 'Banking', isLeaf: true },
             { id: 'system_settings', label: 'System / Settings', isLeaf: true },
+            { id: 'sales_person', label: 'Sales Person', isLeaf: true },
+            { id: 'address', label: 'Address', isLeaf: true },
+            { id: 'contact', label: 'Contact', isLeaf: true },
+            { id: 'campaign', label: 'Campaign', isLeaf: true },
+            { id: 'tax_category', label: 'Tax Category', isLeaf: true },
+            { id: 'mode_of_payment', label: 'Mode of Payment', isLeaf: true },
+            { id: 'payment_term', label: 'Payment Term', isLeaf: true },
+            { id: 'cost_center', label: 'Cost Center', isLeaf: true },
+            { id: 'company', label: 'Company', isLeaf: true },
+            { id: 'department', label: 'Department', isLeaf: true },
+            { id: 'fiscal_year', label: 'Fiscal Year', isLeaf: true },
+            {
+              id: 'reports',
+              label: 'Report Builder',
+              isCategory: true,
+              children: [
+                { id: 'report_overview', label: 'Overview', isLeaf: true },
+                { id: 'sales_register_reports', label: 'Sales Register', isLeaf: true }
+              ]
+            },
+            {
+              id: 'users_perm',
+              label: 'Users & Permissions',
+              isCategory: true,
+              children: [
+                { id: 'user', label: 'User Management', isLeaf: true },
+                { id: 'role_permissions', label: 'Roles & Permissions', isLeaf: true }
+              ]
+            }
           ]
         }
-      ]
-    },
-    {
-      id: 'users_perm',
-      label: 'Users & Permissions',
-      isCategory: true,
-      children: [
-        { id: 'user', label: 'User Management', isLeaf: true },
-        { id: 'role_permissions', label: 'Roles & Permissions', isLeaf: true }
       ]
     },
     {
@@ -2764,7 +4025,7 @@ const UserDocumentation = () => {
       label: 'Admin Settings',
       isCategory: true,
       children: [
-        { id: 'Dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
+        { id: 'dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
       ]
     }
   ];
@@ -2832,10 +4093,44 @@ const UserDocumentation = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const renderNavItems = (items, level = 0) => {
+    return items.map(item => {
+      const isExp = expandedGroups[item.id];
+      const hasChildren = item.children && item.children.length > 0;
+      const isActive = activeTab === item.id;
+
+      return (
+        <div key={item.id} className={level === 0 ? "nav-tree-group" : "nav-tree-subgroup"}>
+          <div
+            className={`nav-tree-item level-${level > 2 ? 2 : level} ${hasChildren ? 'has-children' : ''} ${isActive ? 'active' : ''}`}
+            onClick={() => {
+              if (hasChildren) toggleGroup(item.id);
+              else if (docsContent[item.id]) {
+                setActiveTab(item.id);
+                setSidebarOpen(false);
+              }
+            }}
+          >
+            <span className="nav-arrow">
+              {hasChildren ? (isExp ? <ChevronDown size={12} /> : <ChevronRight size={12} />) : null}
+            </span>
+            <span className="nav-label">{item.label}</span>
+          </div>
+
+          {hasChildren && isExp && (
+            <div className={level === 0 ? "nav-tree-children" : "nav-tree-subchildren"}>
+              {renderNavItems(item.children, level + 1)}
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
   return (
     <div className={`docs-container ${darkMode ? 'dark' : ''}`}>
       <style>{`
-        /* -- CSS VARIABLES -- */
+        /* ── CSS VARIABLES ── */
         .docs-container {
           --bg-main: #f8fafc;
           --bg-sidebar: #ffffff;
@@ -2845,7 +4140,7 @@ const UserDocumentation = () => {
           --bg-nav-hover: #f1f5f9;
           --bg-search: #f8fafc;
           --bg-search-results: #ffffff;
-          --bg-premium-card: #ffffff;
+          
           --bg-toc: #f8fafc;
           --border-color: #e5e7eb;
           --border-light: #f3f4f6;
@@ -2873,7 +4168,7 @@ const UserDocumentation = () => {
           --bg-nav-hover: rgba(255,255,255,0.05);
           --bg-search: #0f172a;
           --bg-search-results: #1e293b;
-          --bg-premium-card: #1f2937;
+          
           --bg-toc: #111827;
           --border-color: #374151;
           --border-light: #4b5563;
@@ -3198,8 +4493,8 @@ const UserDocumentation = () => {
         }
 
         .page-title {
-          font-size: 2.2rem;
-          font-weight: 800;
+          font-size: 30px;
+          font-weight: 600;
           color: var(--text-primary);
           margin-top: 0;
           margin-bottom: 32px;
@@ -3262,8 +4557,8 @@ const UserDocumentation = () => {
         }
 
         .doc-section h2 {
-          font-size: 1.5rem;
-          font-weight: 700;
+          font-size: 24px;
+          font-weight: 600;
           color: var(--text-primary);
           margin-top: 40px;
           margin-bottom: 16px;
@@ -3274,7 +4569,7 @@ const UserDocumentation = () => {
         }
 
         .doc-section h3 {
-          font-size: 1.1rem;
+          font-size: 20px;
           font-weight: 600;
           color: var(--text-secondary);
           margin-top: 28px;
@@ -3304,19 +4599,9 @@ const UserDocumentation = () => {
           font-weight: 600;
         }
 
-        .premium-card {
-          background: var(--bg-premium-card);
-          border: 1px solid var(--border-color);
-          padding: 20px;
-          border-radius: 6px;
-          margin: 24px 0;
-          transition: background 0.3s ease;
-        }
+        
 
-        .premium-card h3 {
-          margin-top: 0;
-          color: var(--text-secondary);
-        }
+        
 
         .image-container {
           margin: 40px 0;
@@ -3358,15 +4643,15 @@ const UserDocumentation = () => {
 
         /* Typography & Elements */
         .doc-section h2 {
-          font-size: 1.8rem;
-          font-weight: 700;
+          font-size: 24px;
+          font-weight: 600;
           color: #0f172a;
           margin-top: 0;
           margin-bottom: 24px;
         }
 
         .doc-section h3 {
-          font-size: 1.25rem;
+          font-size: 20px;
           font-weight: 600;
           color: #334155;
           margin-top: 32px;
@@ -3395,7 +4680,7 @@ const UserDocumentation = () => {
         }
 
         .styled-list li::before {
-          content: '—';
+          content: '•';
           position: absolute;
           left: 8px;
           color: #6366f1;
@@ -3429,17 +4714,9 @@ const UserDocumentation = () => {
           margin-top: 2px;
         }
 
-        .premium-card {
-          background: linear-gradient(145deg, #f8fafc, #f1f5f9);
-          border: 1px solid #e2e8f0;
-          padding: 24px;
-          border-radius: 12px;
-          margin: 24px 0;
-        }
+        
 
-        .premium-card h3 {
-          margin-top: 0;
-        }
+        
 
         @media (max-width: 768px) {
           .docs-sidebar {
@@ -3469,84 +4746,10 @@ const UserDocumentation = () => {
       {/* Sidebar */}
       <div className={`docs-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="docs-sidebar-header">
-          <h1>ERPNext Documentation</h1>
+          <h1>CRM Documentation</h1>
         </div>
         <div className="docs-nav">
-          {navTree.map(item => {
-            const isExp = expandedGroups[item.id];
-            const hasChildren = item.children && item.children.length > 0;
-            return (
-              <div key={item.id} className="nav-tree-group">
-                <div
-                  className={`nav-tree-item level-0 ${hasChildren ? 'has-children' : ''}`}
-                  onClick={() => {
-                    if (hasChildren) toggleGroup(item.id);
-                    else if (docsContent[item.id]) {
-                      setActiveTab(item.id);
-                      setSidebarOpen(false);
-                    }
-                  }}
-                >
-                  <span className="nav-arrow">
-                    {hasChildren ? (isExp ? <ChevronDown size={12} /> : <ChevronRight size={12} />) : null}
-                  </span>
-                  <span className="nav-label">{item.label}</span>
-                </div>
-
-                {hasChildren && isExp && (
-                  <div className="nav-tree-children">
-                    {item.children.map(child => {
-                      const childIsExp = expandedGroups[child.id];
-                      const childHasChildren = child.children && child.children.length > 0;
-                      const isChildActive = activeTab === child.id;
-
-                      return (
-                        <div key={child.id} className="nav-tree-subgroup">
-                          <div
-                            className={`nav-tree-item level-1 ${childHasChildren ? 'has-children' : ''} ${isChildActive ? 'active' : ''}`}
-                            onClick={() => {
-                              if (childHasChildren) toggleGroup(child.id);
-                              else if (docsContent[child.id]) {
-                                setActiveTab(child.id);
-                                setSidebarOpen(false);
-                              }
-                            }}
-                          >
-                            <span className="nav-arrow">
-                              {childHasChildren ? (childIsExp ? <ChevronDown size={12} /> : <ChevronRight size={12} />) : null}
-                            </span>
-                            <span className="nav-label">{child.label}</span>
-                          </div>
-
-                          {childHasChildren && childIsExp && (
-                            <div className="nav-tree-subchildren">
-                              {child.children.map(subChild => {
-                                const isSubActive = activeTab === subChild.id;
-                                return (
-                                  <div
-                                    key={subChild.id}
-                                    className={`nav-tree-item level-2 ${isSubActive ? 'active' : ''}`}
-                                    onClick={() => {
-                                      if (docsContent[subChild.id]) {
-                                        setActiveTab(subChild.id);
-                                        setSidebarOpen(false);
-                                      }
-                                    }}
-                                  >
-                                    <span className="nav-label">{subChild.label}</span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {renderNavItems(navTree)}
         </div>
       </div>
 
@@ -3596,7 +4799,7 @@ const UserDocumentation = () => {
                       </div>
                     ))}
                     <div className="docs-search-footer">
-                      <span>? to select &nbsp;&nbsp; ?? to navigate</span>
+                      <span>↵ to select &nbsp;&nbsp; ↑↓ to navigate</span>
                       <span>{searchResults.length} result{searchResults.length !== 1 ? 's' : ''}</span>
                     </div>
                   </>
@@ -3645,40 +4848,76 @@ const UserDocumentation = () => {
       </div>
 
       {infoDocModal && (
-        <div className="modal-overlay" onClick={() => setInfoDocModal(null)} style={{ zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 14, 30, 0.35)', backdropFilter: 'blur(8px)' }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '12px', width: '400px', maxWidth: '90vw', overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
-              <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#0f172a' }}>{infoDocModal.title}</h4>
-              <button onClick={() => setInfoDocModal(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
-            </div>
-            <div style={{ padding: '20px' }}>
-              <div style={{ marginBottom: '16px' }}>
-                <h5 style={{ margin: '0 0 8px 0', color: '#475569', fontSize: '13px', textTransform: 'uppercase' }}>Selected Value</h5>
-                <div style={{ fontSize: '16px', fontWeight: '500', color: '#0f172a' }}>{infoDocModal.value}</div>
+        <>
+          <style>
+            {`
+              @keyframes docModalOverlayFade {
+                from { opacity: 0; }
+                to { opacity: 1; }
+              }
+              @keyframes docModalContentScale {
+                from { opacity: 0; transform: scale(0.95) translateY(15px); }
+                to { opacity: 1; transform: scale(1) translateY(0); }
+              }
+            `}
+          </style>
+          <div className="modal-overlay" onClick={() => setInfoDocModal(null)} style={{ zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 14, 30, 0.6)', backdropFilter: 'blur(4px)', animation: 'docModalOverlayFade 0.2s ease-out forwards' }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: '#ffffff', borderRadius: '8px', width: '90vw', height: '90vh', maxWidth: '1200px', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #e2e8f0', animation: 'docModalContentScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 32px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', border: '1px solid #e2e8f0' }}>
+                    <FileText size={24} />
+                  </div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '22px', fontWeight: 600, color: '#0f172a' }}>{infoDocModal.title}</h4>
+                    {infoDocModal.value !== 'Complete Field Breakdown' && (
+                      <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#64748b' }}>{infoDocModal.value}</p>
+                    )}
+                  </div>
+                </div>
+                <button onClick={() => setInfoDocModal(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b', padding: '8px', borderRadius: '4px', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = '#e2e8f0'; e.currentTarget.style.color = '#0f172a'; }} onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#64748b'; }}>
+                  <X size={24} />
+                </button>
               </div>
-              <div style={{ background: '#f1f5f9', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <h5 style={{ margin: '0 0 12px 0', color: '#475569', fontSize: '13px', textTransform: 'uppercase' }}>Record Details (Mock)</h5>
-                <div style={{ display: 'grid', gap: '8px' }}>
+
+              <div style={{ padding: '32px', overflowY: 'auto', flex: 1, background: '#ffffff' }}>
+                {infoDocModal.value === 'Complete Field Breakdown' && (
+                  <div style={{ marginBottom: '24px' }}>
+                    <h5 style={{ margin: '0 0 8px 0', color: '#0f172a', fontSize: '18px', fontWeight: 600 }}>Documentation: Field Breakdown & Logic</h5>
+                    <p style={{ margin: 0, color: '#475569', fontSize: '15px', lineHeight: '1.6' }}>Detailed explanation of all available configurations and their impact on the system.</p>
+                  </div>
+                )}
+
+                {infoDocModal.exampleTitle && (
+                  <div style={{ marginBottom: '32px', padding: '20px', background: '#f8fafc', borderLeft: '4px solid #0f172a', borderRadius: '0 8px 8px 0' }}>
+                    <h6 style={{ margin: '0 0 8px 0', color: '#0f172a', fontSize: '16px', fontWeight: 600 }}>{infoDocModal.exampleTitle}</h6>
+                    <p style={{ margin: 0, color: '#475569', fontSize: '14px', lineHeight: '1.6' }}>{infoDocModal.exampleText}</p>
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: '24px' }}>
                   {Object.entries(infoDocModal.record).map(([key, val]) => (
-                    <div key={key} style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '12px', color: '#64748b', textTransform: 'capitalize' }}>{key}</span>
-                      <span style={{ fontSize: '14px', color: '#1e293b' }}>{String(val)}</span>
+                    <div key={key} style={{ display: 'flex', flexDirection: 'column', padding: '24px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '14px', color: '#0f172a', fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#cbd5e1' }}></div>
+                        {key}
+                      </span>
+                      <span style={{ fontSize: '15px', color: '#475569', lineHeight: '1.6' }}>{String(val)}</span>
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
-            <div style={{ padding: '16px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={() => setInfoDocModal(null)} style={{ padding: '8px 16px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 500, cursor: 'pointer' }}>Close</button>
+
+              <div style={{ padding: '20px 32px', borderTop: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end' }}>
+                <button onClick={() => setInfoDocModal(null)} style={{ padding: '10px 24px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 500, cursor: 'pointer', fontSize: '14px', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = '#334155'; }} onMouseOut={(e) => { e.currentTarget.style.background = '#0f172a'; }}>Close Window</button>
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
 };
 
 export default UserDocumentation;
-
-
-

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
+import { WANTED_DOCTYPES } from '../../utils/constants';
 
 const DetailModule = () => {
   const { id } = useParams();
@@ -54,8 +55,8 @@ const DetailModule = () => {
           setRegisteredDoctypes(regData || []);
           setExistingModules(allMods || []);
 
-          // Find doctypes that already belong to this module
-          const currentDoctypes = (regData || []).filter(dt => dt.module_id === id).map(dt => dt.name);
+          // Find doctypes that already belong to this module and are active
+          const currentDoctypes = (regData || []).filter(dt => dt.module_id === id && dt.is_active).map(dt => dt.name);
           setInitialSelectedDoctypes(currentDoctypes);
           setSelectedDoctypes(currentDoctypes);
         } else {
@@ -286,7 +287,9 @@ const DetailModule = () => {
 
   if (loading) return <div style={{ padding: '24px' }}>Loading module details...</div>;
 
-  const allDoctypes = [...new Set([...systemDoctypes, ...registeredDoctypes.map(r => r.name)])].filter(dt => !dt.includes(" D B"));
+  const allDoctypes = [...new Set([...systemDoctypes, ...registeredDoctypes.map(r => r.name)])]
+    .filter(dt => !dt.includes(" D B"))
+    .filter(dt => WANTED_DOCTYPES.includes(dt));
   const filteredDoctypes = allDoctypes.filter(dt => dt.toLowerCase().includes(doctypeSearch.toLowerCase()));
 
   return (
@@ -376,7 +379,9 @@ const DetailModule = () => {
                         style={{ width: '16px', height: '16px', margin: 0, accentColor: '#099268', cursor: 'pointer' }}
                       />
                       <div style={{ flex: 1, overflow: 'hidden' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{dtName}</div>
+                        <div style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                          {dtName === "Item Master" ? "Item" : dtName}
+                        </div>
                         {isOriginal && <div style={{ fontSize: '11px', color: '#099268', fontWeight: 600 }}>Currently Assigned</div>}
                       </div>
                     </div>
