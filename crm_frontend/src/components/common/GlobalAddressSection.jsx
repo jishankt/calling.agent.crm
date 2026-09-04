@@ -15,7 +15,7 @@ const AddressAccordionItem = ({ address, index, onRemove, onEdit }) => {
       >
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <span style={{ fontSize: "14px", fontWeight: "600", color: "#1e293b" }}>{address.address_type || 'Address'} Details</span>
-          {!isOpen && (
+          {!isOpen && address.address_title && address.address_title.trim() !== '' && (
             <span style={{ fontSize: "13px", color: "#64748b", background: "#e2e8f0", padding: "4px 8px", borderRadius: "4px" }}>
               {address.address_title}
             </span>

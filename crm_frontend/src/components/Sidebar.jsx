@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from '../config';
 import { PAGES } from './navbar/Navbar';
+import { IconMap } from '../utils/IconMap';
 
 const sidebarStyles = `
   .sidebar {
@@ -313,17 +314,24 @@ const Sidebar = ({ currentModule }) => {
                 onDragEnd={handleDragEnd}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {mod.name.toLowerCase() === 'crm' ? (
-                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                  ) : mod.name.toLowerCase() === 'sales' ? (
-                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                  ) : mod.name.toLowerCase() === 'purchase' ? (
-                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                  ) : mod.name.toLowerCase() === 'team' ? (
-                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                  ) : (
-                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
-                  )}
+                  {(() => {
+                    // Default to Grid if no icon is specified or if the specified icon doesn't exist
+                    let IconComponent = IconMap.Grid;
+                    
+                    if (mod.icon && IconMap[mod.icon]) {
+                      IconComponent = IconMap[mod.icon];
+                    } else if (mod.name.toLowerCase() === 'crm') {
+                      IconComponent = IconMap.Briefcase;
+                    } else if (mod.name.toLowerCase() === 'sales') {
+                      IconComponent = IconMap.TrendingUp;
+                    } else if (mod.name.toLowerCase() === 'purchase') {
+                      IconComponent = IconMap.ShoppingCart;
+                    } else if (mod.name.toLowerCase() === 'team') {
+                      IconComponent = IconMap.Users;
+                    }
+                    
+                    return <IconComponent size={16} strokeWidth={2} />;
+                  })()}
                   <span>{mod.label}</span>
                 </div>
                 <svg

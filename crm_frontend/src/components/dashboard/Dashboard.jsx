@@ -1,4 +1,4 @@
-﻿// import { useNavigate, useLocation } from "react-router-dom"; // ?? NEW: Imported useLocation
+// import { useNavigate, useLocation } from "react-router-dom"; // ?? NEW: Imported useLocation
 // import { useEffect, useState } from "react";
 // import axios from "axios";
 // import { API_BASE_URL } from "../../config";
@@ -683,7 +683,7 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import {
-  Users, Briefcase, DollarSign, Check, ChevronDown
+  Users, Briefcase, DollarSign, Check, ChevronDown, TrendingUp
 } from 'lucide-react';
 
 const styles = `
@@ -1203,8 +1203,8 @@ export default function Dashboard() {
                 <div className="stat-info">
                   <div className="label">{conf.label}</div>
                   <div className="value">{val}</div>
-                  <div className="stat-trend">
-                    ? {conf.trend}
+                  <div className="stat-trend" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <TrendingUp size={14} /> {conf.trend}
                   </div>
                 </div>
                 <div className="stat-icon-box" style={{ "--icon-color": conf.color, "--bg-color": conf.bgColor }}>

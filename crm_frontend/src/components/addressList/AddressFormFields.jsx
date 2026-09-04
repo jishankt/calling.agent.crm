@@ -1,4 +1,4 @@
-﻿import "./AddressFormFields.css";
+import "./AddressFormFields.css";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -560,458 +560,458 @@ export default function AddressFormFields({
   }, []);
   return (
     <div className="address-form-fields-container">
-{/* Section 1: Basic Information */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">1</div>
-                <div className="am-section-title">Basic Information</div>
+      {/* Section 1: Basic Information */}
+      <div className="am-section">
+        <div className="am-section-header">
+          <div className="am-section-number">1</div>
+          <div className="am-section-title">Basic Information</div>
+        </div>
+        <div className="am-section-body">
+          <div className="am-grid-2col">
+            {/* Left Column */}
+            <div>
+              <div className="customer-group">
+                <label className="customer-label">Address Title</label>
+                <input disabled={isReadOnly}
+                  type="text"
+                  className="customer-input"
+                  value={formData.address_title}
+                  onChange={(e) =>
+                    handleChange("address_title", e.target.value)
+                  }
+                  placeholder="e.g., Head Office"
+                />
               </div>
-              <div className="am-section-body">
-                <div className="am-grid-2col">
-                  {/* Left Column */}
-                  <div>
-                    <div className="customer-group">
-                      <label className="customer-label">Address Title</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_title}
-                        onChange={(e) =>
-                          handleChange("address_title", e.target.value)
-                        }
-                        placeholder="e.g., Head Office"
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label customer-label-required">
-                        Address Type
-                      </label>
-                      <select disabled={isReadOnly}
-                        className="customer-input"
-                        value={formData.address_type}
-                        onChange={(e) =>
-                          handleChange("address_type", e.target.value)
-                        }
-                      >
-                        {addressTypes.map((type) => (
-                          <option key={type}>{type}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label customer-label-required">
-                        Address Line 1
-                      </label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_line1}
-                        onChange={(e) =>
-                          handleChange("address_line1", e.target.value)
-                        }
-                        placeholder="Street address"
-                        required
-                      />
-                    </div>
-                    {(!isReadOnly || formData.address_line2) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Address Line 2</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_line2}
-                        onChange={(e) =>
-                          handleChange("address_line2", e.target.value)
-                        }
-                        placeholder="Apartment, suite, etc."
-                      />
-                    </div>
-                  )}
-                    {(!isReadOnly || formData.city) && (
-                      <div
-                        className="customer-group"
-                        style={{ marginTop: "16px" }}
-                      >
-                        <label className="customer-label customer-label-required">
-                          City/Town
-                        </label>
-                        <input disabled={isReadOnly}
-                          type="text"
-                          className="customer-input"
-                          value={formData.city}
-                          onChange={(e) => handleChange("city", e.target.value)}
-                          placeholder="City/Town"
-                        />
-                      </div>
-                    )}
-                    {(!isReadOnly || formData.county) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">County</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.county}
-                        onChange={(e) => handleChange("county", e.target.value)}
-                      />
-                    </div>
-                  )}
-                    {(!isReadOnly || formData.state) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">State/Province</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.state}
-                        onChange={(e) => handleChange("state", e.target.value)}
-                      />
-                    </div>
-                  )}
-                  </div>
-
-                  {/* Right Column */}
-                  <div>
-                    {(!isReadOnly || formData.email_id) && (
-                    <div className="customer-group">
-                      <label className="customer-label">Email Address</label>
-                      <input disabled={isReadOnly}
-                        type="email"
-                        className="customer-input"
-                        value={formData.email_id}
-                        onChange={(e) =>
-                          handleChange("email_id", e.target.value)
-                        }
-                        placeholder="email@example.com"
-                      />
-                    </div>
-                  )}
-                    {(!isReadOnly || formData.phone) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Phone</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.phone}
-                        onChange={(e) => handleChange("phone", e.target.value)}
-                        placeholder="Phone number"
-                      />
-                    </div>
-                  )}
-                    {(!isReadOnly || formData.fax) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Fax</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.fax}
-                        onChange={(e) => handleChange("fax", e.target.value)}
-                        placeholder="Fax number"
-                      />
-                    </div>
-                  )}
-                    {(!isReadOnly || formData.tax_category) && (
-                      <div
-                        className="customer-group"
-                        style={{ marginTop: "16px" }}
-                      >
-                        <SearchableSelect disabled={isReadOnly}
-                          options={taxCategories}
-                          value={formData.tax_category}
-                          onChange={(val) => handleChange("tax_category", val)}
-                          placeholder="Select tax category..."
-                          entityName="Tax Category"
-                          onCreateNew={() => {
-                            saveModalState();
-                            setShowCreateTaxCategoryModal(true);
-                          }}
-                          onAdvancedSearch={() =>
-                            handleAdvancedSearch("tax_category")
-                          }
-                          canNavigate={true}
-                          onNavigateToDetail={() => {
-                            if (
-                              formData.tax_category &&
-                              taxCategoriesData.length > 0
-                            ) {
-                              const found = taxCategoriesData.find(
-                                (c) =>
-                                  (c.tax_category_name || c.name || c.title) ===
-                                  formData.tax_category,
-                              );
-                              if (found?.id) {
-                                saveModalState();
-                                navigate(`/tax-categories/${found.id}`);
-                              }
-                            }
-                          }}
-                          label="Tax Category"
-                          required={false}
-                        />
-                      </div>
-                    )}
-                    {(!isReadOnly || formData.emirate) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Emirate</label>
-                      <select disabled={isReadOnly}
-                        className="customer-input"
-                        value={formData.emirate}
-                        onChange={(e) =>
-                          handleChange("emirate", e.target.value)
-                        }
-                      >
-                        <option value="">Select Emirate</option>
-                        {EMIRATES.map((emirate) => (
-                          <option key={emirate} value={emirate}>
-                            {emirate}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <SearchableSelect disabled={isReadOnly}
-                        options={countries}
-                        value={formData.country}
-                        onChange={(val) => handleChange("country", val)}
-                        placeholder="Select country..."
-                        entityName="Country"
-                        showCreateNew={false} // 👈 ഈ ഒരു വരി മാത്രം പുതിയത്
-                        onAdvancedSearch={() => handleAdvancedSearch("country")}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.country && countriesData.length > 0) {
-                            const found = countriesData.find(
-                              (c) => c.country_name === formData.country,
-                            );
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/countries/${found.id}`);
-                            }
-                          }
-                        }}
-                        label="Country"
-                        required={true}
-                      />
-                    </div>
-                    {(!isReadOnly || formData.postal_code) && (
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Postal Code</label>
-                      <input disabled={isReadOnly}
-                        type="text"
-                        className="customer-input"
-                        value={formData.postal_code}
-                        onChange={(e) =>
-                          handleChange("postal_code", e.target.value)
-                        }
-                      />
-                    </div>
-                  )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Flags & Status */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">2</div>
-                <div className="am-section-title">Flags & Status</div>
-              </div>
-              <div className="am-section-body">
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "8px 32px",
-                  }}
+              <div
+                className="customer-group"
+                style={{ marginTop: "16px" }}
+              >
+                <label className="customer-label customer-label-required">
+                  Address Type
+                </label>
+                <select disabled={isReadOnly}
+                  className="customer-input"
+                  value={formData.address_type}
+                  onChange={(e) =>
+                    handleChange("address_type", e.target.value)
+                  }
                 >
-                  <label className="customer-checkbox">
-                    <input disabled={isReadOnly}
-                      type="checkbox"
-                      checked={formData.is_primary_address}
-                      onChange={(e) =>
-                        handleChange("is_primary_address", e.target.checked)
-                      }
-                    />
-                    <span>Preferred Billing Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input disabled={isReadOnly}
-                      type="checkbox"
-                      checked={formData.is_shipping_address}
-                      onChange={(e) =>
-                        handleChange("is_shipping_address", e.target.checked)
-                      }
-                    />
-                    <span>Preferred Shipping Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input disabled={isReadOnly}
-                      type="checkbox"
-                      checked={formData.is_company_address}
-                      onChange={(e) =>
-                        handleChange("is_company_address", e.target.checked)
-                      }
-                    />
-                    <span>Is Your Company Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input disabled={isReadOnly}
-                      type="checkbox"
-                      checked={formData.disabled}
-                      onChange={(e) =>
-                        handleChange("disabled", e.target.checked)
-                      }
-                    />
-                    <span style={{ color: "#dc2626" }}>Disabled</span>
-                  </label>
-                </div>
+                  {addressTypes.map((type) => (
+                    <option key={type}>{type}</option>
+                  ))}
+                </select>
               </div>
+              <div
+                className="customer-group"
+                style={{ marginTop: "16px" }}
+              >
+                <label className="customer-label customer-label-required">
+                  Address Line 1
+                </label>
+                <input disabled={isReadOnly}
+                  type="text"
+                  className="customer-input"
+                  value={formData.address_line1}
+                  onChange={(e) =>
+                    handleChange("address_line1", e.target.value)
+                  }
+                  placeholder="Street address"
+                  required
+                />
+              </div>
+              {(!isReadOnly || formData.address_line2) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">Address Line 2</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.address_line2}
+                    onChange={(e) =>
+                      handleChange("address_line2", e.target.value)
+                    }
+                    placeholder="Apartment, suite, etc."
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.city) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label customer-label-required">
+                    City/Town
+                  </label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.city}
+                    onChange={(e) => handleChange("city", e.target.value)}
+                    placeholder="City/Town"
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.county) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">County</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.county}
+                    onChange={(e) => handleChange("county", e.target.value)}
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.state) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">State/Province</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.state}
+                    onChange={(e) => handleChange("state", e.target.value)}
+                  />
+                </div>
+              )}
             </div>
 
-            {showLinks && (
-<>
-{/* Section 3: Linked Entities */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">3</div>
-                <div className="am-section-title">Links</div>
+            {/* Right Column */}
+            <div>
+              {(!isReadOnly || formData.email_id) && (
+                <div className="customer-group">
+                  <label className="customer-label">Email Address</label>
+                  <input disabled={isReadOnly}
+                    type="email"
+                    className="customer-input"
+                    value={formData.email_id}
+                    onChange={(e) =>
+                      handleChange("email_id", e.target.value)
+                    }
+                    placeholder="email@example.com"
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.phone) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">Phone</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.phone}
+                    onChange={(e) => handleChange("phone", e.target.value)}
+                    placeholder="Phone number"
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.fax) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">Fax</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.fax}
+                    onChange={(e) => handleChange("fax", e.target.value)}
+                    placeholder="Fax number"
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.tax_category) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <SearchableSelect disabled={isReadOnly}
+                    options={taxCategories}
+                    value={formData.tax_category}
+                    onChange={(val) => handleChange("tax_category", val)}
+                    placeholder="Select tax category..."
+                    entityName="Tax Category"
+                    onCreateNew={() => {
+                      saveModalState();
+                      setShowCreateTaxCategoryModal(true);
+                    }}
+                    onAdvancedSearch={() =>
+                      handleAdvancedSearch("tax_category")
+                    }
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (
+                        formData.tax_category &&
+                        taxCategoriesData.length > 0
+                      ) {
+                        const found = taxCategoriesData.find(
+                          (c) =>
+                            (c.tax_category_name || c.name || c.title) ===
+                            formData.tax_category,
+                        );
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/tax-categories/${found.id}`);
+                        }
+                      }
+                    }}
+                    label="Tax Category"
+                    required={false}
+                  />
+                </div>
+              )}
+              {(!isReadOnly || formData.emirate) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">Emirate</label>
+                  <select disabled={isReadOnly}
+                    className="customer-input"
+                    value={formData.emirate}
+                    onChange={(e) =>
+                      handleChange("emirate", e.target.value)
+                    }
+                  >
+                    <option value="">Select Emirate</option>
+                    {EMIRATES.map((emirate) => (
+                      <option key={emirate} value={emirate}>
+                        {emirate}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div
+                className="customer-group"
+                style={{ marginTop: "16px" }}
+              >
+                <SearchableSelect disabled={isReadOnly}
+                  options={countries}
+                  value={formData.country}
+                  onChange={(val) => handleChange("country", val)}
+                  placeholder="Select country..."
+                  entityName="Country"
+                  showCreateNew={false}
+                  onAdvancedSearch={() => handleAdvancedSearch("country")}
+                  canNavigate={false}
+                  onNavigateToDetail={() => {
+                    if (formData.country && countriesData.length > 0) {
+                      const found = countriesData.find(
+                        (c) => c.country_name === formData.country,
+                      );
+                      if (found?.id) {
+                        saveModalState();
+                        navigate(`/countries/${found.id}`);
+                      }
+                    }
+                  }}
+                  label="Country"
+                  required={true}
+                />
               </div>
-              <div className="am-section-body">
-                <div className="links-table-container">
-                  <table className="links-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "40px" }}>No.</th>
-                        <th>Link Document Type</th>
-                        <th>Link Name</th>
-                        <th style={{ width: "100px", textAlign: "right" }}>
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formData.links.length > 0 ? (
-                        formData.links.map((link, index) => (
-                          <tr key={index}>
-                            <td
-                              style={{ textAlign: "center", color: "#9b98b8" }}
-                            >
-                              {index + 1}
-                            </td>
-                            <td>
-                              <input disabled={isReadOnly}
-                                type="text"
-                                className="link-input"
-                                placeholder="Customer/Lead/Contact"
-                                value={link.link_doctype}
-                                onChange={(e) =>
-                                  handleLinkChange(
-                                    index,
-                                    "link_doctype",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input disabled={isReadOnly}
-                                type="text"
-                                className="link-input"
-                                placeholder="Entity ID/Name"
-                                value={link.link_name}
-                                onChange={(e) =>
-                                  handleLinkChange(
-                                    index,
-                                    "link_name",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <div className="link-actions">
-                                <button disabled={isReadOnly}
-                                  className="link-action-btn remove"
-                                  onClick={() => removeLinkRow(index)}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
+              {(!isReadOnly || formData.postal_code) && (
+                <div
+                  className="customer-group"
+                  style={{ marginTop: "16px" }}
+                >
+                  <label className="customer-label">Postal Code</label>
+                  <input disabled={isReadOnly}
+                    type="text"
+                    className="customer-input"
+                    value={formData.postal_code}
+                    onChange={(e) =>
+                      handleChange("postal_code", e.target.value)
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Flags & Status */}
+      <div className="am-section">
+        <div className="am-section-header">
+          <div className="am-section-number">2</div>
+          <div className="am-section-title">Flags & Status</div>
+        </div>
+        <div className="am-section-body">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "8px 32px",
+            }}
+          >
+            <label className="customer-checkbox">
+              <input disabled={isReadOnly}
+                type="checkbox"
+                checked={formData.is_primary_address}
+                onChange={(e) =>
+                  handleChange("is_primary_address", e.target.checked)
+                }
+              />
+              <span>Preferred Billing Address</span>
+            </label>
+            <label className="customer-checkbox">
+              <input disabled={isReadOnly}
+                type="checkbox"
+                checked={formData.is_shipping_address}
+                onChange={(e) =>
+                  handleChange("is_shipping_address", e.target.checked)
+                }
+              />
+              <span>Preferred Shipping Address</span>
+            </label>
+            <label className="customer-checkbox">
+              <input disabled={isReadOnly}
+                type="checkbox"
+                checked={formData.is_company_address}
+                onChange={(e) =>
+                  handleChange("is_company_address", e.target.checked)
+                }
+              />
+              <span>Is Your Company Address</span>
+            </label>
+            <label className="customer-checkbox">
+              <input disabled={isReadOnly}
+                type="checkbox"
+                checked={formData.disabled}
+                onChange={(e) =>
+                  handleChange("disabled", e.target.checked)
+                }
+              />
+              <span style={{ color: "#dc2626" }}>Disabled</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {showLinks && (
+        <>
+          {/* Section 3: Linked Entities */}
+          <div className="am-section">
+            <div className="am-section-header">
+              <div className="am-section-number">3</div>
+              <div className="am-section-title">Links</div>
+            </div>
+            <div className="am-section-body">
+              <div className="links-table-container">
+                <table className="links-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "40px" }}>No.</th>
+                      <th>Link Document Type</th>
+                      <th>Link Name</th>
+                      <th style={{ width: "100px", textAlign: "right" }}>
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formData.links.length > 0 ? (
+                      formData.links.map((link, index) => (
+                        <tr key={index}>
                           <td
-                            colSpan="4"
-                            style={{
-                              padding: "32px",
-                              textAlign: "center",
-                              color: "#9b98b8",
-                            }}
+                            style={{ textAlign: "center", color: "#9b98b8" }}
                           >
-                            <LinkIcon
-                              size={32}
-                              style={{
-                                margin: "0 auto 8px",
-                                display: "block",
-                                opacity: 0.5,
-                              }}
+                            {index + 1}
+                          </td>
+                          <td>
+                            <input disabled={isReadOnly}
+                              type="text"
+                              className="link-input"
+                              placeholder="Customer/Lead/Contact"
+                              value={link.link_doctype}
+                              onChange={(e) =>
+                                handleLinkChange(
+                                  index,
+                                  "link_doctype",
+                                  e.target.value,
+                                )
+                              }
                             />
-                            No links added
+                          </td>
+                          <td>
+                            <input disabled={isReadOnly}
+                              type="text"
+                              className="link-input"
+                              placeholder="Entity ID/Name"
+                              value={link.link_name}
+                              onChange={(e) =>
+                                handleLinkChange(
+                                  index,
+                                  "link_name",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <div className="link-actions">
+                              <button disabled={isReadOnly}
+                                className="link-action-btn remove"
+                                onClick={() => removeLinkRow(index)}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <button disabled={isReadOnly} className="add-row-btn" onClick={addLinkRow}>
-                  <Plus size={14} />
-                  Add Row
-                </button>
-                <div
-                  style={{
-                    fontSize: "12px",
-                    color: "#9b98b8",
-                    marginTop: "8px",
-                  }}
-                >
-                  Link this address to Customers, Leads, or Contacts
-                </div>
+                      ))
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan="4"
+                          style={{
+                            padding: "32px",
+                            textAlign: "center",
+                            color: "#9b98b8",
+                          }}
+                        >
+                          <LinkIcon
+                            size={32}
+                            style={{
+                              margin: "0 auto 8px",
+                              display: "block",
+                              opacity: 0.5,
+                            }}
+                          />
+                          No links added
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <button disabled={isReadOnly} className="add-row-btn" onClick={addLinkRow}>
+                <Plus size={14} />
+                Add Row
+              </button>
+              <div
+                style={{
+                  fontSize: "12px",
+                  color: "#9b98b8",
+                  marginTop: "8px",
+                }}
+              >
+                Link this address to Customers, Leads, or Contacts
               </div>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

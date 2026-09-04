@@ -1484,7 +1484,7 @@ const QuotationDetail = () => {
                             phone_no: partyObj?.phone_no || partyObj?.phone || "",
                             customer_group: partyObj?.customer_group || "",
                             territory: partyObj?.territory || "",
-                            currency: partyObj?.currency || "",
+                            currency: header.currency || partyObj?.currency || "",
                             lead_source: partyObj?.source || partyObj?.lead_source || "",
                             campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
                             annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
@@ -2328,7 +2328,7 @@ const QuotationDetail = () => {
                     stateData.website = leadObj.website || '';
                     stateData.customer_type = (leadObj.lead_type === 'Individual' || leadObj.lead_type === 'Person') ? 'Individual' : 'Company';
                     stateData.territory = leadObj.territory || '';
-                    stateData.currency = leadObj.currency || '';
+                    stateData.currency = header.currency || leadObj.currency || '';
                     stateData.lead_source = leadObj.source || leadObj.lead_source || '';
                     stateData.annual_revenue = leadObj.annualRevenue || leadObj.annual_revenue || '';
                     stateData.employee_count = leadObj.noOfEmployees || leadObj.no_of_employees || leadObj.employee_count || '';

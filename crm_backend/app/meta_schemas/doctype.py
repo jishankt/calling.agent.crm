@@ -4,7 +4,7 @@ from typing import Optional
 class DocTypeBase(BaseModel):
     name: str
     label: str
-    module_id: UUID4
+    module_id: Optional[UUID4] = None
     route: Optional[str] = None
     icon: Optional[str] = None
     is_system: bool = False

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -585,7 +585,7 @@ export default function ItemUOMConversion() {
                     <input
                       type="number"
                       value={formData.conversion_factor}
-                      onChange={e => setFormData({ ...formData, conversion_factor: parseFloat(e.target.value) || 1 })}
+                      onChange={e => setFormData({ ...formData, conversion_factor: e.target.value })}
                       step="0.01"
                       style={{
                         width: '100%',

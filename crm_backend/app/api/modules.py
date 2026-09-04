@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from typing import List
 import uuid
 
@@ -13,11 +14,15 @@ router = APIRouter(prefix="/api/modules", tags=["Modules"])
 @router.get("/", response_model=List[ModuleOut])
 def get_modules(db: Session = Depends(get_db)):
     """List all modules."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     return db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
 
 @router.get("/sidebar")
 def get_sidebar(db: Session = Depends(get_db)):
     """Fetch structured data for the dynamic sidebar."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     modules = db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
     sidebar_data = []
     
@@ -49,6 +54,8 @@ def get_sidebar(db: Session = Depends(get_db)):
 @router.get("/{module_id}", response_model=ModuleOut)
 def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
     """Get a single module by ID."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_module = db.query(Module).filter(Module.id == module_id).first()
     if not db_module:
         raise HTTPException(status_code=404, detail="Module not found")
@@ -57,6 +64,8 @@ def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
 @router.post("/reorder")
 def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db)):
     """Reorder modules based on a list of IDs."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     for i, mod_id in enumerate(reorder.module_ids):
         try:
             uid = uuid.UUID(mod_id)
@@ -69,6 +78,8 @@ def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db)):
 @router.post("/reorder-doctypes")
 def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db)):
     """Reorder doctypes based on a list of IDs."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     for i, dt_id in enumerate(reorder.doctype_ids):
         try:
             uid = uuid.UUID(dt_id)
@@ -81,6 +92,8 @@ def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db)):
 @router.post("/", response_model=ModuleOut)
 def create_module(module: ModuleCreate, db: Session = Depends(get_db)):
     """Create a new module."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     existing = db.query(Module).filter(Module.name == module.name).first()
     if existing:
         raise HTTPException(status_code=400, detail="A module with this name already exists.")
@@ -94,6 +107,8 @@ def create_module(module: ModuleCreate, db: Session = Depends(get_db)):
 @router.put("/{module_id}", response_model=ModuleOut)
 def update_module(module_id: uuid.UUID, module: ModuleUpdate, db: Session = Depends(get_db)):
     """Update an existing module."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_module = db.query(Module).filter(Module.id == module_id).first()
     if not db_module:
         raise HTTPException(status_code=404, detail="Module not found")
@@ -108,6 +123,8 @@ def update_module(module_id: uuid.UUID, module: ModuleUpdate, db: Session = Depe
 @router.delete("/{module_id}")
 def delete_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
     """Delete a module."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_module = db.query(Module).filter(Module.id == module_id).first()
     if not db_module:
         raise HTTPException(status_code=404, detail="Module not found")

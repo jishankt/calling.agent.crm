@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import text, func
 from typing import List
 import uuid
 
@@ -8,18 +9,21 @@ from app.meta_models.doctype import DocType
 from app.meta_models.docfield import DocField
 from app.meta_models.dynamic_document import DynamicDocument
 from app.meta_schemas.doctype import DocTypeCreate, DocTypeUpdate, DocTypeOut
-from sqlalchemy import func
 
 router = APIRouter(prefix="/api/doctypes", tags=["DocTypes"])
 
 @router.get("/", response_model=List[DocTypeOut])
 def get_doctypes(db: Session = Depends(get_db)):
     """List all doctypes."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     return db.query(DocType).order_by(DocType.sequence).all()
 
 @router.get("/{name}", response_model=DocTypeOut)
 def get_doctype_by_name(name: str, db: Session = Depends(get_db)):
     """Get a single doctype by its name."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     doctype = db.query(DocType).filter(DocType.name == name).first()
     if not doctype:
         raise HTTPException(status_code=404, detail="DocType not found")
@@ -28,6 +32,8 @@ def get_doctype_by_name(name: str, db: Session = Depends(get_db)):
 @router.post("/", response_model=DocTypeOut)
 def create_doctype(doctype: DocTypeCreate, db: Session = Depends(get_db)):
     """Create a new doctype."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_doctype = DocType(**doctype.model_dump())
     db.add(db_doctype)
     db.commit()
@@ -37,6 +43,8 @@ def create_doctype(doctype: DocTypeCreate, db: Session = Depends(get_db)):
 @router.put("/{doctype_id}", response_model=DocTypeOut)
 def update_doctype(doctype_id: uuid.UUID, doctype: DocTypeUpdate, db: Session = Depends(get_db)):
     """Update an existing doctype."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_doctype = db.query(DocType).filter(DocType.id == doctype_id).first()
     if not db_doctype:
         raise HTTPException(status_code=404, detail="DocType not found")
@@ -51,6 +59,8 @@ def update_doctype(doctype_id: uuid.UUID, doctype: DocTypeUpdate, db: Session = 
 @router.delete("/{doctype_id}")
 def delete_doctype(doctype_id: uuid.UUID, db: Session = Depends(get_db)):
     """Delete a doctype."""
+    db.active_schema = "public"
+    db.execute(text("SET search_path TO public"))
     db_doctype = db.query(DocType).filter(DocType.id == doctype_id).first()
     if not db_doctype:
         raise HTTPException(status_code=404, detail="DocType not found")

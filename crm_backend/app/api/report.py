@@ -532,11 +532,13 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
     auto_filters = []
     
     important_filter_fields = {
-        "date", "customer", "company", "company_tax_id", 
+        "date", "customer", "company", "territory", 
         "status", "assigned_to", "cost_center", "project", "name", "id", "payment_due_date"
     }
     
     for col in model_class.__table__.columns:
+        if col.name == "company_tax_id":
+            continue
         # Map python type to fieldtype
         col_type = str(col.type).lower()
         fieldtype = "Data"

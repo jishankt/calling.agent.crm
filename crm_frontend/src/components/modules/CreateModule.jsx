@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { WANTED_DOCTYPES } from '../../utils/constants';
+import { IconMap, COMMON_ICONS } from '../../utils/IconMap';
 
 const CreateModule = () => {
   const navigate = useNavigate();
@@ -255,6 +256,39 @@ const CreateModule = () => {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                 </div>
+              </div>
+            </div>
+            
+            <div className="cm-form-group">
+              <label>Module Icon</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '8px' }}>
+                {COMMON_ICONS.map(iconName => {
+                  const IconComponent = IconMap[iconName];
+                  const isSelected = formData.icon === iconName || (!formData.icon && iconName === 'Grid');
+                  return (
+                    <div 
+                      key={iconName}
+                      onClick={() => setFormData({...formData, icon: iconName})}
+                      style={{
+                        padding: '10px', 
+                        border: isSelected ? '2px solid #099268' : '1px solid #cbd5e1',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: isSelected ? '#ebfbee' : 'white',
+                        transition: 'all 0.2s'
+                      }}
+                      title={iconName}
+                    >
+                      <IconComponent size={22} color={isSelected ? '#099268' : '#475569'} strokeWidth={2} />
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '8px' }}>
+                Select an icon to represent this module in the sidebar.
               </div>
             </div>
 
