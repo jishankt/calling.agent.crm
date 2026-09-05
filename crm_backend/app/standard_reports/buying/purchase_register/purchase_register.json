@@ -1,0 +1,8 @@
+{
+    "report_name": "Purchase Register",
+    "ref_doctype": "Purchase Invoice",
+    "module": "",
+    "is_standard": "Yes",
+    "columns": [],
+    "filters": []
+}

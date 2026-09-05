@@ -25,9 +25,9 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
                 const data = await res.json();
                 setAllFields(data);
                 
-                // If no initial columns, default to selecting all fields
+                // By user request, customize form columns should be unchecked by default.
                 if (initialColumns.length === 0) {
-                    setSelectedColumns(data);
+                    setSelectedColumns([]);
                 }
             }
         } catch (error) {

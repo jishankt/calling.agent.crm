@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 
 const ReportViewer = () => {
     const { reportName } = useParams();
@@ -13,6 +14,7 @@ const ReportViewer = () => {
     const [reportConfig, setReportConfig] = useState(null);
     const [filterValues, setFilterValues] = useState({});
     const [data, setData] = useState([]);
+    const [filterOptions, setFilterOptions] = useState({});
 
     useEffect(() => {
         // Initial fetch to load config and data
@@ -60,6 +62,83 @@ const ReportViewer = () => {
             setExecuting(false);
         }
     };
+
+    useEffect(() => {
+        if (!reportConfig?.filters) return;
+        
+        const fetchOptions = async () => {
+            const newOptions = { ...filterOptions };
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const headers = { Authorization: token ? `Bearer ${token}` : "" };
+            
+            for (const f of reportConfig.filters) {
+                if (f.fieldtype === "Link" && f.options && !newOptions[f.fieldname]) {
+                    try {
+                        let endpoint = "";
+                        let labelKey = "name";
+                        let valKey = "name";
+                        
+                        switch(f.options) {
+                            case "Supplier":
+                                endpoint = "/suppliers?limit=1000";
+                                labelKey = "supplier_name";
+                                valKey = "supplier_name";
+                                break;
+                            case "Supplier Group":
+                                endpoint = "/supplier-groups?limit=1000";
+                                labelKey = "supplier_group_name";
+                                valKey = "supplier_group_name";
+                                break;
+                            case "Company":
+                                endpoint = "/companies?limit=1000";
+                                labelKey = "company_name";
+                                valKey = "company_name";
+                                break;
+                            case "Mode of Payment":
+                                endpoint = "/mode-of-payment?limit=1000";
+                                labelKey = "mode_name";
+                                valKey = "mode_name";
+                                break;
+                            case "Cost Center":
+                                endpoint = "/cost-centers?limit=1000";
+                                labelKey = "cost_center_name";
+                                valKey = "cost_center_name";
+                                break;
+                            case "Warehouse":
+                                endpoint = "/warehouses?limit=1000";
+                                labelKey = "warehouse_name";
+                                valKey = "warehouse_name";
+                                break;
+                            case "Item Group":
+                                endpoint = "/items/groups";
+                                labelKey = "item_group_name";
+                                valKey = "item_group_name";
+                                break;
+                            default:
+                                endpoint = null;
+                        }
+                        
+                        if (endpoint) {
+                            // Fetch using the built endpoint. We assume it returns an array directly, or inside 'data'
+                            const res = await fetch(`${API_BASE_URL}${endpoint}`, { headers });
+                            if (res.ok) {
+                                const result = await res.json();
+                                const arr = Array.isArray(result) ? result : (result.data || []);
+                                newOptions[f.fieldname] = arr.map(item => ({
+                                    value: item[valKey] || item.name || item.id,
+                                    label: item[labelKey] || item.name || item.id
+                                }));
+                            }
+                        }
+                    } catch(err) {
+                        console.error(`Error fetching options for ${f.fieldname}:`, err);
+                    }
+                }
+            }
+            setFilterOptions(newOptions);
+        };
+        fetchOptions();
+    }, [reportConfig]);
 
     const handleFilterChange = (fieldname, value) => {
         setFilterValues(prev => ({
@@ -191,15 +270,36 @@ const ReportViewer = () => {
                                 {reportConfig.filters.map((f, idx) => (
                                     <div className="rv-fg" key={idx}>
                                         <label className="rv-label">{f.label}</label>
-                                        <input
-                                            type={f.fieldtype === "Date" ? "date" : "text"}
-                                            className="rv-input"
-                                            placeholder={`Select ${f.label}...`}
-                                            value={filterValues[f.fieldname] || ""}
-                                            onChange={(e) => handleFilterChange(f.fieldname, e.target.value)}
-                                            onClick={(e) => { if(f.fieldtype === "Date") { try { e.target.showPicker() } catch(err) {} } }}
-                                            style={f.fieldtype === "Date" ? { WebkitAppearance: "none" } : {}}
-                                        />
+                                        {f.fieldtype === "Link" ? (
+                                            <div style={{ minWidth: "220px" }}>
+                                                <SearchableSelect
+                                                    options={filterOptions[f.fieldname] || []}
+                                                    value={filterValues[f.fieldname]}
+                                                    onChange={(val) => handleFilterChange(f.fieldname, val)}
+                                                    placeholder={`Select ${f.label}...`}
+                                                />
+                                            </div>
+                                        ) : f.fieldtype === "Check" ? (
+                                            <div style={{ display: 'flex', alignItems: 'center', height: '42px' }}>
+                                                <input
+                                                    type="checkbox"
+                                                    style={{ width: '18px', height: '18px', marginRight: '8px' }}
+                                                    checked={!!filterValues[f.fieldname]}
+                                                    onChange={(e) => handleFilterChange(f.fieldname, e.target.checked)}
+                                                />
+                                                <span style={{ fontSize: '13px', color: '#334155' }}>{f.label}</span>
+                                            </div>
+                                        ) : (
+                                            <input
+                                                type={f.fieldtype === "Date" ? "date" : "text"}
+                                                className="rv-input"
+                                                placeholder={`Select ${f.label}...`}
+                                                value={filterValues[f.fieldname] || ""}
+                                                onChange={(e) => handleFilterChange(f.fieldname, e.target.value)}
+                                                onClick={(e) => { if(f.fieldtype === "Date") { try { e.target.showPicker() } catch(err) {} } }}
+                                                style={f.fieldtype === "Date" ? { WebkitAppearance: "none" } : {}}
+                                            />
+                                        )}
                                     </div>
                                 ))}
                                 <div>

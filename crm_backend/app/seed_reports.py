@@ -7,6 +7,15 @@ REPORTS_DATA = [
         "is_standard": "Yes",
         "module": "Selling",
         "doc_status": "Active"
+    },
+    {
+        "report_name": "Purchase Register",
+        "report_type": "Report Builder",
+        "ref_doctype": "Purchase Invoice",
+        "reference_report": None,
+        "is_standard": "Yes",
+        "module": "Buying",
+        "doc_status": "Active"
     }
 ]
 

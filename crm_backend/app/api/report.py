@@ -408,10 +408,20 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                     "width": getattr(c, "width", "auto")
                 })
                 
+            final_columns = []
+            if columns:
+                final_columns.extend(columns)
+                
+            if db_columns:
+                existing_fieldnames = {c.get("fieldname") for c in final_columns if isinstance(c, dict)}
+                for c in db_columns:
+                    if c.get("fieldname") not in existing_fieldnames:
+                        final_columns.append(c)
+                
             return {
                 "report_name": report.report_name,
                 "filters": db_filters,
-                "columns": db_columns if db_columns else columns,
+                "columns": final_columns if final_columns else db_columns,
                 "data": data
             }
 
