@@ -51,13 +51,20 @@ def create_company(
         db.add(new_company)
         db.flush()   # ID ജനറേറ്റ് ചെയ്യാൻ flush മാത്രം മതി (Tenant DB-യിൽ ഇത് സുരക്ഷിതമാണ്)
         
-        # Create Default COA
-        create_default_coa(new_company.id, new_company.company_name, new_company.abbr, db)
+        # Create Default COA — pass country for localized chart of accounts
+        is_generic = create_default_coa(new_company.id, new_company.company_name, new_company.abbr, new_company.country or "default", db)
         
         db.commit()  # അതിന് ശേഷം പെർമനന്റ് ആയി സേവ് ചെയ്യുന്നു
         
-        # refresh വിളിക്കുന്നതിന് പകരം new_company-യിലെ വിവരങ്ങൾ നേരിട്ട് റിട്ടേൺ ചെയ്യാം
-        return new_company
+        result = schemas.CompanyResponse.model_validate(new_company)
+        result_dict = result.model_dump()
+        if is_generic:
+            result_dict["coa_note"] = (
+                f"We\'ve set up a standard global Chart of Accounts for your company. "
+                f"No specific template was found for \'{new_company.country}\'. "
+                "You can customize it to fit your local tax needs under Accounts."
+            )
+        return result_dict
         
     except Exception as e:
         db.rollback() 
@@ -80,9 +87,12 @@ def setup_default_coa(
         raise HTTPException(status_code=404, detail="Company not found")
         
     try:
-        create_default_coa(company.id, company.company_name, company.abbr, db)
+        is_generic = create_default_coa(company.id, company.company_name, company.abbr, company.country or "default", db)
         db.commit()
-        return {"message": "Chart of Accounts initialized successfully"}
+        msg = "Chart of Accounts initialized successfully."
+        if is_generic:
+            msg += f" Note: No specific template found for '{company.country}'. A standard global template was applied."
+        return {"message": msg}
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")

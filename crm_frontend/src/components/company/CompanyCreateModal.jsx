@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -340,6 +340,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const navigate = useNavigate();
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
+  const [coaNote, setCoaNote] = useState(null);
   
   // Advanced search state
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
@@ -534,10 +535,22 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       if (response.ok) {
         const savedData = await response.json();
-        if (onSubmit) onSubmit(savedData);
-        if (!isEditing) setFormData(INITIAL_FORM);
-        if (onClose) onClose();
-        else window.history.back();
+        // Show info banner if a generic CoA template was applied
+        if (savedData.coa_note) {
+          setCoaNote(savedData.coa_note);
+          setTimeout(() => {
+            if (onSubmit) onSubmit(savedData);
+            if (!isEditing) setFormData(INITIAL_FORM);
+            setCoaNote(null);
+            if (onClose) onClose();
+            else window.history.back();
+          }, 6000);
+        } else {
+          if (onSubmit) onSubmit(savedData);
+          if (!isEditing) setFormData(INITIAL_FORM);
+          if (onClose) onClose();
+          else window.history.back();
+        }
       } else {
         const err = await response.json();
         alert(err.detail || "Error saving company");
@@ -910,6 +923,39 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       <div className="company-overlay" onClick={onClose}>
         <div className="company-modal" onClick={e => e.stopPropagation()}>
+          {/* CoA Generic Template Notification Banner */}
+          {coaNote && (
+            <div style={{
+              background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
+              borderBottom: '1px solid #93c5fd',
+              padding: '14px 32px',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '12px',
+              flexShrink: 0,
+              animation: 'companySlide 0.3s ease'
+            }}>
+              <div style={{
+                width: 32, height: 32, borderRadius: '50%',
+                background: '#3b82f6', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', flexShrink: 0
+              }}>
+                <Info size={16} color="#fff" />
+              </div>
+              <div>
+                <p style={{ margin: 0, fontWeight: 600, fontSize: 14, color: '#1e40af', fontFamily: 'Sora, sans-serif' }}>
+                  Standard Chart of Accounts Applied
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#1d4ed8', lineHeight: 1.5 }}>
+                  {coaNote}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#3b82f6' }}>
+                  This window will close automatically in a few seconds...
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Header */}
           <div className="company-header">
             <div className="company-header-left">

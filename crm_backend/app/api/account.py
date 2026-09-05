@@ -20,7 +20,8 @@ def get_account_or_404(account_id: str, db: Session) -> Account:
 
 def _build_tree(account: Account) -> dict:
     d = {c.name: getattr(account, c.name) for c in account.__table__.columns}
-    d["children"] = [_build_tree(c) for c in (account.children or [])]
+    sorted_children = sorted(account.children or [], key=lambda c: c.account_name.lower())
+    d["children"] = [_build_tree(c) for c in sorted_children]
     return d
 
 
@@ -156,6 +157,40 @@ def update_account(account_id: str, payload: AccountUpdate, db: Session = Depend
     db.commit()
     return account
 
+
+@router.post("/reset")
+def reset_chart_of_accounts(company: str = Query(...), db: Session = Depends(get_db)):
+    """
+    Clears all accounts for a specific company and re-seeds the default template.
+    """
+    entries_exist = db.query(JournalEntryAccountDB).join(Account, JournalEntryAccountDB.account == Account.id)\
+                      .filter(Account.company == company).first()
+    if entries_exist:
+        raise HTTPException(status_code=400, detail="Cannot reset accounts because financial transactions already exist.")
+        
+    from app.models import Company
+    comp = db.query(Company).filter(Company.id == company).first()
+    if not comp:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    try:
+        from sqlalchemy import text
+        db.execute(
+            text("DELETE FROM accounts WHERE company = :company"),
+            {"company": company}
+        )
+        db.flush()
+        
+        from app.services.coa_seeder import create_default_coa
+        words = comp.company_name.split()
+        abbr = "".join([w[0].upper() for w in words if w])[:5] if words else "CO"
+        create_default_coa(comp.id, comp.company_name, comp.abbr or abbr, comp.country or "India", db)
+        
+        db.commit()
+        return {"status": "success", "message": "Chart of accounts reset successfully."}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/{account_id}", status_code=204)
 def delete_account(account_id: str, db: Session = Depends(get_db)):

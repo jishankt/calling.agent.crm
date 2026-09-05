@@ -495,7 +495,7 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             db.commit() 
             
             # Seed default chart of accounts in the tenant schema
-            create_default_coa(new_company_id, data.company_name, abbr, db)
+            create_default_coa(new_company_id, data.company_name, abbr, data.location or "India", db)
             
             # ... (Sequence reset logic) ...
             db.active_schema = "public"
@@ -506,6 +506,10 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             db.active_schema = "public"
             db.execute(text("SET search_path TO public"))
             logger.warning(f"[WARNING] Error seeding tenant schema: {seed_err}")
+            import traceback
+            with open("auth_error.log", "w") as f:
+                f.write(f"Error seeding tenant schema: {seed_err}\n")
+                traceback.print_exc(file=f)
 
         access_token = create_access_token(
             data={

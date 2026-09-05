@@ -1,9 +1,9 @@
-﻿import { useState } from "react";
-import { 
-  Type, 
-  X, 
-  CheckCircle2, 
-  ShieldCheck, 
+import { useState } from "react";
+import {
+  Type,
+  X,
+  CheckCircle2,
+  ShieldCheck,
   Zap,
   Tag,
   Info
@@ -15,57 +15,57 @@ export default function AddSalutation({ isOpen, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-const handleSave = async (e) => {
-  if (e) e.preventDefault();
-  if (!salutation.trim()) {
-    setError("Salutation label required");
-    return;
-  }
-
-  setLoading(true);
-  setError("");
-
-  let res;
-  try {
-    const token = localStorage.getItem("access_token");
-    res = await fetch(`${API_BASE_URL}/salutations/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ name: salutation.trim(), is_active: true }),
-    });
-  } catch (networkError) {
-    // fetch() itself threw — usually means the request never got a response,
-    // but the server MAY have already processed it. Don't show a hard error.
-    setError(
-      "Network issue — the record may have been saved. Please refresh to check before retrying."
-    );
-    setLoading(false);
-    return;
-  }
-
-  // At this point we have a real HTTP response
-  if (!res.ok) {
-    let detail = "Failed to create salutation";
-    try {
-      const errorData = await res.json();
-      detail = errorData.detail || detail;
-    } catch {
-      // response Body wasn't JSON — use the status text
-      detail = res.statusText || detail;
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
+    if (!salutation.trim()) {
+      setError("Salutation label required");
+      return;
     }
-    setError(detail);
-    setLoading(false);
-    return;
-  }
 
-  // Success
-  if (onSuccess) onSuccess(salutation.trim());
-  setLoading(false);
-  onClose();
-};
+    setLoading(true);
+    setError("");
+
+    let res;
+    try {
+      const token = localStorage.getItem("access_token");
+      res = await fetch(`${API_BASE_URL}/salutations/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name: salutation.trim(), is_active: true }),
+      });
+    } catch (networkError) {
+      // fetch() itself threw — usually means the request never got a response,
+      // but the server MAY have already processed it. Don't show a hard error.
+      setError(
+        "Network issue — the record may have been saved. Please refresh to check before retrying."
+      );
+      setLoading(false);
+      return;
+    }
+
+    // At this point we have a real HTTP response
+    if (!res.ok) {
+      let detail = "Failed to create salutation";
+      try {
+        const errorData = await res.json();
+        detail = errorData.detail || detail;
+      } catch {
+        // response Body wasn't JSON — use the status text
+        detail = res.statusText || detail;
+      }
+      setError(detail);
+      setLoading(false);
+      return;
+    }
+
+    // Success
+    if (onSuccess) onSuccess(salutation.trim());
+    setLoading(false);
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -520,17 +520,17 @@ const handleSave = async (e) => {
 
           {/* Footer */}
           <div className="salutation-footer">
-            <button 
-              type="button" 
-              className="salutation-btn salutation-btn-secondary" 
+            <button
+              type="button"
+              className="salutation-btn salutation-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="salutation-btn salutation-btn-primary" 
-              onClick={handleSave} 
+            <button
+              type="button"
+              className="salutation-btn salutation-btn-primary"
+              onClick={handleSave}
               disabled={loading}
             >
               {loading ? (

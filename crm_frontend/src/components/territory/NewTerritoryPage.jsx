@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
@@ -89,7 +89,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = location.state?.returnTo;
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -100,7 +100,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const [country, setCountry] = useState("");
   const [targets, setTargets] = useState([{ item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
   const [allTerritories, setAllTerritories] = useState([]);
-  
+
   const [countryOptions, setCountryOptions] = useState([]);
   const [countriesLoading, setCountriesLoading] = useState(false);
 
@@ -760,7 +760,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
                         {(country ? allTerritories.filter(t => t.country === country) : allTerritories).map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
                       </select>
                     </div>
-                  
+
 
                   </div>
                 </div>

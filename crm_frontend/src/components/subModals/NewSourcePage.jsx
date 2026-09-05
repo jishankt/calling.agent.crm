@@ -1,9 +1,9 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  X, 
-  CheckCircle2, 
-  ShieldCheck, 
+import {
+  X,
+  CheckCircle2,
+  ShieldCheck,
   Magnet,
   Zap,
   Target,
@@ -20,13 +20,13 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
   const [error, setError] = useState("");
   const handleClose = () => {
     if (onClose) {
-      onClose(); 
+      onClose();
     } else {
-   
+
       if (window.history.state && window.history.state.idx > 0) {
         navigate(-1);
       } else {
-        navigate("/"); 
+        navigate("/");
       }
     }
   };
@@ -45,14 +45,14 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/sources`, {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/json", 
-          Authorization: `Bearer ${token}` 
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({ 
-          name: sourceName.trim(), 
+        body: JSON.stringify({
+          name: sourceName.trim(),
           description: description.trim(),
-          is_active: true 
+          is_active: true
         }),
       });
 
@@ -551,17 +551,17 @@ export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
 
           {/* Footer */}
           <div className="source-footer">
-            <button 
-              type="button" 
-              className="source-btn source-btn-secondary" 
+            <button
+              type="button"
+              className="source-btn source-btn-secondary"
               onClick={handleClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="source-btn source-btn-primary" 
-              onClick={handleSave} 
+            <button
+              type="button"
+              className="source-btn source-btn-primary"
+              onClick={handleSave}
               disabled={loading}
             >
               {loading ? (

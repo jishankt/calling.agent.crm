@@ -1,0 +1,51 @@
+{
+  "country_code": "DE",
+  "name": "Deutschland (Germany) Standardkontenrahmen Chart of Accounts",
+  "accounts": [
+    { "code": "0000", "name": "Anlagevermögen (Fixed Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "0100", "name": "Immaterielle Vermögensgegenstände (Intangible Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "0000" },
+    { "code": "0200", "name": "Sachanlagen (Tangible Fixed Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "0000" },
+    { "code": "0800", "name": "Kumulierte Abschreibungen (Accumulated Depreciation)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "0000" },
+
+    { "code": "1000", "name": "Umlaufvermögen (Current Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "1100", "name": "Forderungen aus Lieferungen und Leistungen (Trade Receivables)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000", "account_type": "Receivable" },
+    { "code": "1200", "name": "Bankkonten (Bank Accounts)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000", "account_type": "Bank" },
+    { "code": "1210", "name": "Geschäftskonto EUR (Business Account EUR)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1200", "account_type": "Bank" },
+    { "code": "1600", "name": "Vorsteuer 19% (Input VAT 19%)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1000", "account_type": "Tax" },
+    { "code": "1601", "name": "Vorsteuer 7% (Input VAT 7%)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1000", "account_type": "Tax" },
+    { "code": "1800", "name": "Kasse (Petty Cash)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1000", "account_type": "Cash" },
+
+    { "code": "3000", "name": "Eigenkapital (Equity)", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "3100", "name": "Gezeichnetes Kapital (Share Capital)", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+    { "code": "3200", "name": "Gewinnrücklagen (Retained Earnings)", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+
+    { "code": "4000", "name": "Verbindlichkeiten (Liabilities)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "4400", "name": "Verbindlichkeiten aus Lieferungen und Leistungen (Trade Payables)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "4000", "account_type": "Payable" },
+    { "code": "4800", "name": "Steuern und Abgaben (Taxes and Duties)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "4000" },
+    { "code": "4801", "name": "Umsatzsteuer 19% (Output VAT 19%)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4802", "name": "Umsatzsteuer 7% (Output VAT 7% - Reduced)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4810", "name": "Körperschaftsteuer Payable (Corporate Income Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4820", "name": "Gewerbesteuer Payable (Trade Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4830", "name": "Lohnsteuer Payable (Payroll/Wage Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4840", "name": "Sozialabgaben Payable (Social Security Contributions)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4800", "account_type": "Tax" },
+    { "code": "4900", "name": "Sonstige Verbindlichkeiten (Other Liabilities)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4000" },
+    { "code": "4950", "name": "Langfristige Darlehen (Long Term Loans)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "4000" },
+
+    { "code": "8000", "name": "Umsatzerlöse (Revenue)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "8400", "name": "Umsatzerlöse 19% USt (Revenue at 19% VAT)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "8000" },
+    { "code": "8300", "name": "Umsatzerlöse 7% USt (Revenue at 7% VAT)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "8000" },
+    { "code": "8125", "name": "Steuerfreie Umsätze (Tax-Free Revenue)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "8000" },
+    { "code": "8900", "name": "Sonstige betriebliche Erträge (Other Operating Income)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "8000" },
+
+    { "code": "6000", "name": "Aufwendungen (Expenses)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "6200", "name": "Wareneinsatz (Cost of Goods Sold)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" },
+    { "code": "6300", "name": "Personalkosten (Personnel Costs)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true, "parent_code": "6000" },
+    { "code": "6310", "name": "Löhne und Gehälter (Wages and Salaries)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6300" },
+    { "code": "6320", "name": "Sozialabgaben Arbeitgeber (Employer Social Security)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6300" },
+    { "code": "6400", "name": "Raumkosten (Premises Costs / Rent)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" },
+    { "code": "6500", "name": "Abschreibungen (Depreciation)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" },
+    { "code": "6600", "name": "Zinsaufwendungen (Interest Expense)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" },
+    { "code": "6810", "name": "Körperschaftsteuer Aufwand (Corporate Tax Expense)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" },
+    { "code": "6820", "name": "Gewerbesteuer Aufwand (Trade Tax Expense)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "6000" }
+  ]
+}

@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { Folder, FileText, ChevronRight, ChevronDown } from 'lucide-react';
+import { Folder, FileText, ChevronRight, ChevronDown, MoreVertical } from 'lucide-react';
 
-const AccountNode = ({ node, onAddChild, onEdit, level }) => {
+const AccountNode = ({ node, onAddChild, onEdit, onDelete, onRename, level }) => {
     const [isExpanded, setIsExpanded] = useState(level === 0);
     const [isHovered, setIsHovered] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    
+    const [isRenaming, setIsRenaming] = useState(false);
+    const [newName, setNewName] = useState(node.account_name || "");
 
     const hasChildren = node.children && node.children.length > 0;
     
@@ -11,8 +15,25 @@ const AccountNode = ({ node, onAddChild, onEdit, level }) => {
     const isRoot = !node.parent_account;
 
     const toggleExpand = (e) => {
+        if (isRenaming) return;
         e.stopPropagation();
         setIsExpanded(!isExpanded);
+    };
+
+    const handleRenameSubmit = (e) => {
+        if (e.key === 'Enter') {
+            submitRename();
+        } else if (e.key === 'Escape') {
+            setIsRenaming(false);
+            setNewName(node.account_name);
+        }
+    };
+    
+    const submitRename = () => {
+        if (newName.trim() !== "" && newName !== node.account_name) {
+            onRename(node, newName);
+        }
+        setIsRenaming(false);
     };
 
     return (
@@ -28,7 +49,7 @@ const AccountNode = ({ node, onAddChild, onEdit, level }) => {
                     position: 'relative'
                 }}
                 onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
+                onMouseLeave={() => { setIsHovered(false); setMenuOpen(false); }}
                 onClick={toggleExpand}
             >
                 {/* Expand/Collapse Icon */}
@@ -59,8 +80,21 @@ const AccountNode = ({ node, onAddChild, onEdit, level }) => {
                     alignItems: 'center',
                     gap: '8px'
                 }}>
-                    {node.account_name}
-                    {!node.is_group && node.account_currency && (
+                    {isRenaming ? (
+                        <input 
+                            type="text" 
+                            value={newName} 
+                            onChange={(e) => setNewName(e.target.value)} 
+                            onKeyDown={handleRenameSubmit}
+                            onBlur={submitRename}
+                            autoFocus
+                            style={{ padding: '2px 6px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '14px' }}
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    ) : (
+                        node.account_name
+                    )}
+                    {!node.is_group && node.account_currency && !isRenaming && (
                         <span style={{ fontSize: '11px', background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', color: '#475569' }}>
                             {node.account_currency}
                         </span>
@@ -68,38 +102,82 @@ const AccountNode = ({ node, onAddChild, onEdit, level }) => {
                 </div>
 
                 {/* Hover Actions */}
-                {isHovered && (
-                    <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }} onClick={e => e.stopPropagation()}>
-                        {node.is_group && (
-                            <button 
-                                onClick={() => onAddChild(node)}
-                                style={{ 
-                                    padding: '4px 10px', 
-                                    fontSize: '12px', 
-                                    background: '#f1f5f9', 
-                                    border: '1px solid #cbd5e1', 
-                                    borderRadius: '4px',
-                                    color: '#475569',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                Add Child
-                            </button>
-                        )}
+                {(isHovered || menuOpen) && (
+                    <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px', position: 'relative' }} onClick={e => e.stopPropagation()}>
                         <button 
-                            onClick={() => onEdit(node)}
+                            onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
                             style={{ 
-                                padding: '4px 10px', 
-                                fontSize: '12px', 
-                                background: '#f1f5f9', 
-                                border: '1px solid #cbd5e1', 
+                                padding: '4px', 
+                                background: menuOpen ? '#e2e8f0' : 'transparent', 
+                                border: 'none', 
                                 borderRadius: '4px',
                                 color: '#475569',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                             }}
                         >
-                            {node.is_group ? 'Edit Group' : 'Edit Ledger'}
+                            <MoreVertical size={16} />
                         </button>
+
+                        {menuOpen && (
+                            <div 
+                                style={{
+                                    position: 'absolute',
+                                    top: '100%',
+                                    right: 0,
+                                    marginTop: '4px',
+                                    background: '#fff',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '6px',
+                                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                                    zIndex: 50,
+                                    minWidth: '120px',
+                                    padding: '4px 0'
+                                }}
+                                onMouseLeave={() => setMenuOpen(false)}
+                            >
+                                {node.is_group && (
+                                    <div 
+                                        onClick={() => { setMenuOpen(false); onAddChild(node); }}
+                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
+                                        onMouseEnter={e => e.target.style.background = '#f1f5f9'}
+                                        onMouseLeave={e => e.target.style.background = 'transparent'}
+                                    >
+                                        Add Child
+                                    </div>
+                                )}
+                                <div 
+                                    onClick={() => { setMenuOpen(false); onEdit(node); }}
+                                    style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
+                                    onMouseEnter={e => e.target.style.background = '#f1f5f9'}
+                                    onMouseLeave={e => e.target.style.background = 'transparent'}
+                                >
+                                    {node.is_group ? 'Edit Group' : 'Edit Ledger'}
+                                </div>
+                                {!isRoot && (
+                                    <div 
+                                        onClick={() => { setMenuOpen(false); setIsRenaming(true); }}
+                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
+                                        onMouseEnter={e => e.target.style.background = '#f1f5f9'}
+                                        onMouseLeave={e => e.target.style.background = 'transparent'}
+                                    >
+                                        Rename
+                                    </div>
+                                )}
+                                {!isRoot && (
+                                    <div 
+                                        onClick={() => { setMenuOpen(false); onDelete(node); }}
+                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#ef4444' }}
+                                        onMouseEnter={e => e.target.style.background = '#fef2f2'}
+                                        onMouseLeave={e => e.target.style.background = 'transparent'}
+                                    >
+                                        Remove
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -113,6 +191,8 @@ const AccountNode = ({ node, onAddChild, onEdit, level }) => {
                             node={child} 
                             onAddChild={onAddChild}
                             onEdit={onEdit}
+                            onDelete={onDelete}
+                            onRename={onRename}
                             level={level + 1} 
                         />
                     ))}

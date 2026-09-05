@@ -1,0 +1,27 @@
+{
+  "country_code": "India",
+  "name": "Indian Standard Chart of Accounts",
+  "accounts": [
+    { "code": "1000", "name": "Application of Funds (Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "1100", "name": "Current Assets", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000" },
+    { "code": "1110", "name": "Bank Accounts", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Bank" },
+    { "code": "1120", "name": "Cash In Hand", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100", "account_type": "Cash" },
+    { "code": "1130", "name": "Accounts Receivable", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Receivable" },
+    
+    { "code": "2000", "name": "Source of Funds (Liabilities)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "2100", "name": "Current Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2000" },
+    { "code": "2110", "name": "Accounts Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100", "account_type": "Payable" },
+    { "code": "2120", "name": "Duties and Taxes", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100", "account_type": "Tax" },
+    { "code": "2121", "name": "CGST Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2122", "name": "SGST Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2123", "name": "IGST Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+
+    { "code": "3000", "name": "Equity", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": true },
+    
+    { "code": "4000", "name": "Income", "root_type": "Income", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "4100", "name": "Sales Revenue", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+
+    { "code": "5000", "name": "Expenses", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "5100", "name": "Cost of Goods Sold", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" }
+  ]
+}

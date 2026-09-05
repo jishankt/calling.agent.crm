@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -37,13 +37,13 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
 
       if (response.ok) {
         const data = await response.json();
-        
+
         sessionStorage.setItem('newlyCreatedIndustry', data.industry_name || industryName);
-        
+
         if (onSuccess) {
           onSuccess(data.industry_name || industryName);
         }
-        
+
         if (onClose) {
           onClose();
         } else {

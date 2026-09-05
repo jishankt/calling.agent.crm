@@ -1,0 +1,62 @@
+{
+  "country_code": "US",
+  "name": "United States Standard Chart of Accounts",
+  "accounts": [
+    { "code": "1000", "name": "Application of Funds (Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true },
+
+    { "code": "1100", "name": "Current Assets", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000" },
+    { "code": "1110", "name": "Bank Accounts", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Bank" },
+    { "code": "1111", "name": "Checking Account", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1110", "account_type": "Bank" },
+    { "code": "1112", "name": "Savings Account", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1110", "account_type": "Bank" },
+    { "code": "1120", "name": "Petty Cash", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100", "account_type": "Cash" },
+    { "code": "1130", "name": "Accounts Receivable", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Receivable" },
+    { "code": "1140", "name": "Allowance for Doubtful Accounts", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100" },
+    { "code": "1150", "name": "Sales Tax Receivable", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100", "account_type": "Tax" },
+    { "code": "1160", "name": "Inventory", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100" },
+    { "code": "1170", "name": "Prepaid Expenses", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100" },
+
+    { "code": "1200", "name": "Fixed Assets", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000" },
+    { "code": "1210", "name": "Property, Plant and Equipment", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1200" },
+    { "code": "1220", "name": "Accumulated Depreciation", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1200" },
+
+    { "code": "2000", "name": "Source of Funds (Liabilities)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true },
+
+    { "code": "2100", "name": "Current Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2000" },
+    { "code": "2110", "name": "Accounts Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100", "account_type": "Payable" },
+    { "code": "2120", "name": "Sales Tax Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100", "account_type": "Tax" },
+    { "code": "2130", "name": "Payroll Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100" },
+    { "code": "2131", "name": "FICA Payable (Social Security + Medicare)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2130", "account_type": "Tax" },
+    { "code": "2132", "name": "Federal Income Tax Withholding Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2130", "account_type": "Tax" },
+    { "code": "2133", "name": "State Income Tax Withholding Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2130", "account_type": "Tax" },
+    { "code": "2134", "name": "FUTA Payable (Federal Unemployment Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2130", "account_type": "Tax" },
+    { "code": "2135", "name": "SUTA Payable (State Unemployment Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2130", "account_type": "Tax" },
+    { "code": "2140", "name": "Federal Income Tax Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100", "account_type": "Tax" },
+    { "code": "2150", "name": "Accrued Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100" },
+
+    { "code": "2200", "name": "Long Term Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2000" },
+    { "code": "2210", "name": "Long Term Loans", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2200" },
+
+    { "code": "3000", "name": "Equity", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "3100", "name": "Common Stock", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+    { "code": "3200", "name": "Retained Earnings", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+    { "code": "3300", "name": "Owner's Draw", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+
+    { "code": "4000", "name": "Income", "root_type": "Income", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "4100", "name": "Sales Revenue", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+    { "code": "4200", "name": "Service Revenue", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+    { "code": "4300", "name": "Interest Income", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+
+    { "code": "5000", "name": "Expenses", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "5100", "name": "Cost of Goods Sold", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5200", "name": "Payroll Expenses", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true, "parent_code": "5000" },
+    { "code": "5201", "name": "Salaries and Wages", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5200" },
+    { "code": "5202", "name": "Employer FICA Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5200" },
+    { "code": "5203", "name": "FUTA / SUTA Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5200" },
+    { "code": "5204", "name": "Health Insurance Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5200" },
+    { "code": "5300", "name": "Rent Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5400", "name": "Utilities Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5500", "name": "Depreciation Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5600", "name": "Bank and Interest Charges", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5700", "name": "Federal Income Tax Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" }
+  ]
+}

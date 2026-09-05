@@ -1,9 +1,9 @@
-﻿import { useState } from "react";
-import { 
-  Users, 
-  X, 
-  CheckCircle2, 
-  ShieldCheck, 
+import { useState } from "react";
+import {
+  Users,
+  X,
+  CheckCircle2,
+  ShieldCheck,
   Zap,
   UserCircle2,
   Info
@@ -29,9 +29,9 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/genders`, {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/json", 
-          Authorization: `Bearer ${token}` 
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ name: gender.trim(), is_active: true }),
       });
@@ -40,7 +40,7 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
         const errorData = await res.json();
         throw new Error(errorData.detail || "Database synchronization failed");
       }
-      
+
       if (onSuccess) onSuccess(gender.trim());
       onClose();
     } catch (e) {
@@ -503,17 +503,17 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
 
           {/* Footer */}
           <div className="gender-footer">
-            <button 
-              type="button" 
-              className="gender-btn gender-btn-secondary" 
+            <button
+              type="button"
+              className="gender-btn gender-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="gender-btn gender-btn-primary" 
-              onClick={handleSave} 
+            <button
+              type="button"
+              className="gender-btn gender-btn-primary"
+              onClick={handleSave}
               disabled={loading}
             >
               {loading ? (

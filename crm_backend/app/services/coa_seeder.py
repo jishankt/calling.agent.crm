@@ -1,34 +1,13 @@
 import uuid
+import json
+import os
 from sqlalchemy.orm import Session
 from app.models import Account
 
-DEFAULT_COA = {
-    "Application of Funds (Assets)": {
-        "root_type": "Asset",
-        "report_type": "Balance Sheet"
-    },
-    "Source of Funds (Liabilities)": {
-        "root_type": "Liability",
-        "report_type": "Balance Sheet"
-    },
-    "Equity": {
-        "root_type": "Equity",
-        "report_type": "Balance Sheet"
-    },
-    "Income": {
-        "root_type": "Income",
-        "report_type": "Profit and Loss"
-    },
-    "Expenses": {
-        "root_type": "Expense",
-        "report_type": "Profit and Loss"
-    }
-}
-
-def create_default_coa(company_id: str, company_name: str, company_abbr: str, db: Session):
+def create_default_coa(company_id: str, company_name: str, company_abbr: str, country: str, db: Session):
     """
-    Seeds a default Chart of Accounts for a newly created company.
-    Builds the tree hierarchically.
+    Seeds a default Chart of Accounts for a newly created company based on localization JSON.
+    Uses a flat-list JSON approach with parent_code mappings.
     """
     company_abbr = company_abbr or company_name[:2].upper()
     
@@ -44,29 +23,55 @@ def create_default_coa(company_id: str, company_name: str, company_abbr: str, db
     db.add(company_root)
     db.flush()
 
-    # 2. Recursive function to create children
-    def create_nodes(tree_dict, parent_id, root_type=None, report_type=None):
-        for acc_name, attrs in tree_dict.items():
-            is_group = attrs.get("is_group", True)
-            acc_id = str(uuid.uuid4())
-            curr_root_type = attrs.get("root_type", root_type)
-            curr_report_type = attrs.get("report_type", report_type)
+    # 2. Determine which localization file to load
+    base_dir = os.path.dirname(os.path.dirname(__file__))
+    coa_dir = os.path.join(base_dir, "localization", "coa")
+    
+    country_filename = f"{country.lower()}.json" if country else "default.json"
+    file_path = os.path.join(coa_dir, country_filename)
+    
+    if not os.path.exists(file_path):
+        file_path = os.path.join(coa_dir, "default.json")
+        is_generic = True
+    else:
+        is_generic = False
+        
+    with open(file_path, "r", encoding="utf-8") as f:
+        coa_data = json.load(f)
+        
+    accounts_list = coa_data.get("accounts", [])
+    
+    # 3. First Pass: Generate UUIDs for every account code
+    code_to_uuid = {}
+    for acc in accounts_list:
+        code_to_uuid[acc["code"]] = str(uuid.uuid4())
+        
+    # 4. Second Pass: Create Account objects and map parents
+    for acc in accounts_list:
+        acc_id = code_to_uuid[acc["code"]]
+        
+        # Determine parent_account ID
+        parent_code = acc.get("parent_code")
+        if parent_code:
+            parent_id = code_to_uuid.get(parent_code, company_root_id)
+        else:
+            # If no parent_code is specified in JSON, link to the Company Root
+            parent_id = company_root_id
             
-            acc = Account(
-                id=acc_id,
-                account_name=f"{acc_name} - {company_abbr}",
-                company=company_id,
-                is_group=is_group,
-                parent_account=parent_id,
-                root_type=curr_root_type,
-                report_type=curr_report_type,
-                account_type=attrs.get("account_type")
-            )
-            db.add(acc)
-            db.flush()
-            
-            if "children" in attrs:
-                create_nodes(attrs["children"], acc_id, curr_root_type, curr_report_type)
+        account_name = f"{acc['code']} - {acc['name']} - {company_abbr}" if acc.get('code') else f"{acc['name']} - {company_abbr}"
 
-    # 3. Start creating nodes
-    create_nodes(DEFAULT_COA, company_root_id)
+        new_account = Account(
+            id=acc_id,
+            account_name=account_name,
+            account_number=acc.get("code"),
+            company=company_id,
+            is_group=acc.get("is_group", False),
+            parent_account=parent_id,
+            root_type=acc.get("root_type"),
+            report_type=acc.get("report_type"),
+            account_type=acc.get("account_type")
+        )
+        db.add(new_account)
+        
+    db.flush()
+    return is_generic

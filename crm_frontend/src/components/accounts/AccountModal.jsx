@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Building2,
@@ -347,6 +347,14 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     const currentPathRef = useRef(window.location.pathname + window.location.search);
+    const isMounted = useRef(true);
+
+    useEffect(() => {
+        isMounted.current = true;
+        return () => {
+            isMounted.current = false;
+        };
+    }, []);
 
     // -- Resolve Helpers ------
     const getCompanyDisplayName = (id) => {
@@ -485,38 +493,30 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     };
 
     // -- Browser Back Button Handling --
-    const isSubmodalOpen = showCreateCompanyModal || showCreateCurrencyModal || !!activeAdvSearch;
-
     useEffect(() => {
         if (!isOpen) return;
 
-        // Push state when modal opens
-        if (!window.history.state?.modal === 'account') {
-            window.history.pushState({ modal: 'account' }, '', window.location.href);
-            currentPathRef.current = window.location.pathname + window.location.search;
+        // When the modal opens, push a hash to the URL if it doesn't already have one
+        if (window.location.hash !== '#account-modal') {
+            window.history.pushState(null, '', window.location.pathname + window.location.search + '#account-modal');
         }
     }, [isOpen]);
 
     useEffect(() => {
-        if (!isOpen) return;
-
-        if (isSubmodalOpen) {
-            window.history.pushState({ modal: 'account', submodal: true }, '', window.location.href);
-        }
-    }, [isSubmodalOpen, isOpen]);
-
-    useEffect(() => {
-        const handlePopState = (event) => {
+        const handlePopState = () => {
             if (!isOpen) return;
 
-            if (showCreateCompanyModal || showCreateCurrencyModal || activeAdvSearch) {
-                setShowCreateCompanyModal(false);
-                setShowCreateCurrencyModal(false);
-                setActiveAdvSearch(null);
-                window.history.replaceState({ modal: 'account' }, '', currentPathRef.current);
-                event.preventDefault();
-            } else {
-                onClose();
+            // If the hash is gone, the user clicked Back. Close the modal.
+            if (window.location.hash !== '#account-modal') {
+                // If submodals are open, close them first and restore the hash
+                if (showCreateCompanyModal || showCreateCurrencyModal || activeAdvSearch) {
+                    setShowCreateCompanyModal(false);
+                    setShowCreateCurrencyModal(false);
+                    setActiveAdvSearch(null);
+                    window.history.pushState(null, '', window.location.pathname + window.location.search + '#account-modal');
+                } else {
+                    onClose();
+                }
             }
         };
 
@@ -524,13 +524,22 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return () => window.removeEventListener('popstate', handlePopState);
     }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, activeAdvSearch, onClose]);
 
+    const handleModalClose = () => {
+        // If the hash is ours, go back to remove it cleanly, which triggers popstate -> onClose()
+        if (window.location.hash === '#account-modal') {
+            window.history.back();
+        } else {
+            onClose();
+        }
+    };
+
     // -- Open Lifecycle and Restorations --
     useEffect(() => {
         if (!isOpen) return;
 
         const restored = restoreModalState();
         if (!restored) {
-            if (isEditing && initialData) {
+            if (initialData) {
                 setFormData({
                     account_name: initialData.account_name || "",
                     account_number: initialData.account_number || "",
@@ -645,11 +654,12 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 setSuccess(isEditing ? "Account updated successfully!" : "Account created successfully!");
                 setTimeout(() => { 
+                    if (!isMounted.current) return;
                     if (onSuccess) onSuccess(newAccount); 
                     if (location.state && location.state.returnUrl) {
                         navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccount: newAccount.account_name || newAccount.name } });
                     } else if (onClose) {
-                        onClose(); 
+                        handleModalClose(); 
                     }
                 }, 1500);
             } else {
@@ -750,7 +760,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                                 </span>
                             </h2>
                         </div>
-                        <button className="ac-close" onClick={onClose}>—</button>
+                        <button className="ac-close" onClick={handleModalClose}>—</button>
                     </div>
 
                     {/* body */}
@@ -901,7 +911,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                     <div className="ac-footer">
                         <div className="ac-footer-hint">Fields marked <span>*</span> are required</div>
                         <div className="ac-footer-actions">
-                            <button className="ac-btn ac-btn-secondary" onClick={onClose}>Cancel</button>
+                            <button className="ac-btn ac-btn-secondary" onClick={handleModalClose}>Cancel</button>
                             <button className="ac-btn ac-btn-primary" onClick={handleSubmit} disabled={saving}>
                                 {saving ? <><div className="ac-spinner" /> Saving...</> : <><Save size={16} /> {isEditing ? "Update Account" : "Create Account"}</>}
                             </button>

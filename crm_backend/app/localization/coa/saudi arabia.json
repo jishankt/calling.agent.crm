@@ -1,0 +1,58 @@
+{
+  "country_code": "SA",
+  "name": "Saudi Arabia Standard Chart of Accounts",
+  "accounts": [
+    { "code": "1000", "name": "Application of Funds (Assets)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true },
+
+    { "code": "1100", "name": "Current Assets", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000" },
+    { "code": "1110", "name": "Bank Accounts", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Bank" },
+    { "code": "1111", "name": "SAR Bank Account", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1110", "account_type": "Bank" },
+    { "code": "1112", "name": "USD Bank Account", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1110", "account_type": "Bank" },
+    { "code": "1120", "name": "Cash In Hand", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100", "account_type": "Cash" },
+    { "code": "1130", "name": "Accounts Receivable", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100", "account_type": "Receivable" },
+    { "code": "1140", "name": "VAT Recoverable (Input VAT 15%)", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100", "account_type": "Tax" },
+    { "code": "1150", "name": "Prepaid Expenses", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1100" },
+    { "code": "1160", "name": "Inventory", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1100" },
+
+    { "code": "1200", "name": "Fixed Assets", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": true, "parent_code": "1000" },
+    { "code": "1210", "name": "Property, Plant and Equipment", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1200" },
+    { "code": "1220", "name": "Accumulated Depreciation", "root_type": "Asset", "report_type": "Balance Sheet", "is_group": false, "parent_code": "1200" },
+
+    { "code": "2000", "name": "Source of Funds (Liabilities)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true },
+
+    { "code": "2100", "name": "Current Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2000" },
+    { "code": "2110", "name": "Accounts Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100", "account_type": "Payable" },
+    { "code": "2120", "name": "Duties and Taxes", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2100" },
+    { "code": "2121", "name": "VAT Payable (Output VAT 15%)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2122", "name": "Excise Tax Payable", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2123", "name": "WHT Payable (Withholding Tax on Foreign Payments)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2124", "name": "Zakat Payable (Islamic Corporate Tax)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2120", "account_type": "Tax" },
+    { "code": "2130", "name": "GOSI Payable (Social Insurance Contributions)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100", "account_type": "Tax" },
+    { "code": "2140", "name": "End of Service Liability (EOSB)", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100" },
+    { "code": "2150", "name": "Accrued Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2100" },
+
+    { "code": "2200", "name": "Long Term Liabilities", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": true, "parent_code": "2000" },
+    { "code": "2210", "name": "Long Term Loans", "root_type": "Liability", "report_type": "Balance Sheet", "is_group": false, "parent_code": "2200" },
+
+    { "code": "3000", "name": "Equity", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": true },
+    { "code": "3100", "name": "Paid Up Capital", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+    { "code": "3200", "name": "Retained Earnings", "root_type": "Equity", "report_type": "Balance Sheet", "is_group": false, "parent_code": "3000" },
+
+    { "code": "4000", "name": "Income", "root_type": "Income", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "4100", "name": "Sales Revenue (VAT 15%)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+    { "code": "4200", "name": "Service Revenue (VAT 15%)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+    { "code": "4300", "name": "Zero-Rated Revenue (Exports)", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+    { "code": "4400", "name": "Other Income", "root_type": "Income", "report_type": "Profit and Loss", "is_group": false, "parent_code": "4000" },
+
+    { "code": "5000", "name": "Expenses", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": true },
+    { "code": "5100", "name": "Cost of Goods Sold", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5200", "name": "Salaries and Wages", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5210", "name": "GOSI Expense (Employer Social Insurance)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5220", "name": "End of Service Benefit Expense (EOSB)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5300", "name": "Rent Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5400", "name": "Utilities Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5500", "name": "Depreciation Expense", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5600", "name": "Bank Charges", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" },
+    { "code": "5700", "name": "Zakat Expense (Islamic Corporate Tax)", "root_type": "Expense", "report_type": "Profit and Loss", "is_group": false, "parent_code": "5000" }
+  ]
+}
