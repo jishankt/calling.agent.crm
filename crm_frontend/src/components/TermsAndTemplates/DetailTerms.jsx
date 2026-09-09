@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -388,7 +389,7 @@ const DetailTerms = () => {
               <div className="dt-card">
                 <div className="dt-card-header">
                   <div className="dt-section-badge">1</div>
-                  <span className="dt-card-title">General Details</span>
+                  <span className="dt-card-title"> {getDoctypeAlias('General')} Details </span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     Term #{term.id}
                   </span>

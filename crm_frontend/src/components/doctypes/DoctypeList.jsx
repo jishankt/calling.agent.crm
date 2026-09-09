@@ -1,15 +1,52 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDoctypes } from './Doctypes';
+import { API_BASE_URL } from '../../config';
+import { getDoctypeAlias, pluralize } from '../../utils/doctypeAliases';
 
 const DoctypeList = () => {
     const navigate = useNavigate();
-    const { doctypes, loading, error } = useDoctypes();
+    const { doctypes, loading, error, refetch } = useDoctypes();
     const [searchTerm, setSearchTerm] = useState('');
 
+    const renamableDoctypes = [
+        'Lead', 'Opportunity', 'Customer', 'Quotation', 'Sales Order',
+        'Delivery Note', 'Sales Invoice', 'Supplier', 'Purchase Order',
+        'Purchase Receipt', 'Purchase Invoice', 'Item', 'Warehouse',
+        'Supplier Quotation'
+    ];
+
     const filteredDoctypes = doctypes.filter(dt => 
-        dt.toLowerCase().includes(searchTerm.toLowerCase())
+        getDoctypeAlias(dt).toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const handleRename = async (oldName) => {
+        const newName = window.prompt(`Enter new name for DocType '${getDoctypeAlias(oldName)}':`, getDoctypeAlias(oldName));
+        if (!newName || newName === getDoctypeAlias(oldName)) return;
+
+        try {
+            const token = localStorage.getItem("token");
+            
+            const updateRes = await fetch(`${API_BASE_URL}/doctypes/rename`, {
+                method: "POST",
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ old_name: oldName, new_name: newName })
+            });
+
+            if (updateRes.ok) {
+                alert("DocType renamed successfully!");
+                refetch();
+            } else {
+                const errData = await updateRes.json();
+                alert(`Failed to rename: ${errData.detail || 'Unknown error'}`);
+            }
+        } catch (err) {
+            alert("Error renaming DocType: " + err.message);
+        }
+    };
 
     const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -63,7 +100,7 @@ const DoctypeList = () => {
             <style>{css}</style>
             <div className="list-container">
                 <div className="page-header">
-                    <h1 className="page-title">System DocTypes</h1>
+                    <h1 className="page-title">{pluralize(getDoctypeAlias('System DocType'))}</h1>
                     <button className="btn-primary" onClick={() => navigate("/admin/settings")}>
                         + Create DocType
                     </button>
@@ -96,12 +133,13 @@ const DoctypeList = () => {
                                     <tr>
                                         <th style={{ width: "60px", textAlign: "center" }}>#</th>
                                         <th>DocType Name</th>
+                                        <th style={{ width: "120px", textAlign: "right" }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {filteredDoctypes.length === 0 ? (
                                         <tr>
-                                            <td colSpan="2" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                                            <td colSpan="3" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
                                                 No doctypes found matching "{searchTerm}"
                                             </td>
                                         </tr>
@@ -112,7 +150,28 @@ const DoctypeList = () => {
                                                     {index + 1}
                                                 </td>
                                                 <td style={{ fontWeight: 600, color: "#0f172a" }}>
-                                                    {dt}
+                                                    {getDoctypeAlias(dt)}
+                                                </td>
+                                                <td style={{ textAlign: "right" }}>
+                                                    {renamableDoctypes.includes(dt) && (
+                                                        <button 
+                                                            onClick={() => handleRename(dt)}
+                                                            style={{
+                                                                background: "transparent",
+                                                                border: "1px solid #cbd5e1",
+                                                                borderRadius: "6px",
+                                                                padding: "4px 12px",
+                                                                fontSize: "12px",
+                                                                color: "#475569",
+                                                                cursor: "pointer",
+                                                                transition: "all 0.2s"
+                                                            }}
+                                                            onMouseOver={(e) => { e.target.style.background = "#f1f5f9"; e.target.style.color = "#0f172a"; }}
+                                                            onMouseOut={(e) => { e.target.style.background = "transparent"; e.target.style.color = "#475569"; }}
+                                                        >
+                                                            Rename
+                                                        </button>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))

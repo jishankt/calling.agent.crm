@@ -5,8 +5,10 @@ from typing import List
 import uuid
 
 from app.database import get_db
+from app.auth import get_current_user
 from app.meta_models.module import Module
 from app.meta_models.doctype import DocType
+from app.meta_models.sidebar_config import SidebarConfig
 from app.meta_schemas.module import ModuleCreate, ModuleUpdate, ModuleOut, ModuleReorder, DoctypeReorder
 
 router = APIRouter(prefix="/api/modules", tags=["Modules"])
@@ -19,18 +21,35 @@ def get_modules(db: Session = Depends(get_db)):
     return db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
 
 @router.get("/sidebar")
-def get_sidebar(db: Session = Depends(get_db)):
+def get_sidebar(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Fetch structured data for the dynamic sidebar."""
     db.active_schema = "public"
     db.execute(text("SET search_path TO public"))
-    modules = db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
+    
+    company_id = current_user.get("company_id")
+    config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first() if company_id else None
+
+    # Fetch global default ordered lists
+    all_modules = db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
+    all_doctypes = db.query(DocType).filter(DocType.is_active == True).order_by(DocType.sequence).all()
+    
+    # Optional sorting maps based on tenant config
+    mod_order_list = config.module_order if config and config.module_order else []
+    dt_order_dict = config.doctype_order if config and config.doctype_order else {}
+
+    # Sort modules: Those in module_order by their index, others appended at the end keeping their default order
+    if mod_order_list:
+        all_modules.sort(key=lambda m: mod_order_list.index(str(m.id)) if str(m.id) in mod_order_list else len(mod_order_list) + m.sequence)
+
     sidebar_data = []
     
-    for mod in modules:
-        doctypes = db.query(DocType).filter(
-            DocType.module_id == mod.id,
-            DocType.is_active == True
-        ).order_by(DocType.sequence).all()
+    for mod in all_modules:
+        doctypes = [dt for dt in all_doctypes if dt.module_id == mod.id]
+        
+        # Sort doctypes within this module based on tenant config
+        dt_order_list = dt_order_dict.get(str(mod.id), [])
+        if dt_order_list:
+            doctypes.sort(key=lambda dt: dt_order_list.index(str(dt.id)) if str(dt.id) in dt_order_list else len(dt_order_list) + dt.sequence)
         
         # Include modules that have active doctypes or are system modules
         if doctypes or mod.is_system:
@@ -49,7 +68,10 @@ def get_sidebar(db: Session = Depends(get_db)):
                 } for dt in doctypes]
             })
             
-    return sidebar_data
+    return {
+        "is_customized": bool(mod_order_list or dt_order_dict),
+        "data": sidebar_data
+    }
 
 @router.get("/{module_id}", response_model=ModuleOut)
 def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
@@ -62,32 +84,61 @@ def get_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
     return db_module
 
 @router.post("/reorder")
-def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db)):
-    """Reorder modules based on a list of IDs."""
+def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Reorder modules based on a list of IDs (Tenant Specific)."""
     db.active_schema = "public"
     db.execute(text("SET search_path TO public"))
-    for i, mod_id in enumerate(reorder.module_ids):
-        try:
-            uid = uuid.UUID(mod_id)
-            db.query(Module).filter(Module.id == uid).update({"sequence": i})
-        except ValueError:
-            pass # Invalid UUID string
+    
+    company_id = current_user.get("company_id")
+    if not company_id:
+        raise HTTPException(status_code=400, detail="Company ID not found in token")
+
+    config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first()
+    if not config:
+        config = SidebarConfig(company_id=company_id)
+        db.add(config)
+    
+    config.module_order = reorder.module_ids
+    
+    # Fallback to updating global sequence ONLY if it's the superadmin/setup without tenant
+    # But since we have company_id, we just save to config.
     db.commit()
-    return {"message": "Modules reordered successfully"}
+    return {"message": "Modules reordered successfully for tenant"}
 
 @router.post("/reorder-doctypes")
-def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db)):
-    """Reorder doctypes based on a list of IDs."""
+def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Reorder doctypes based on a list of IDs (Tenant Specific)."""
     db.active_schema = "public"
     db.execute(text("SET search_path TO public"))
-    for i, dt_id in enumerate(reorder.doctype_ids):
-        try:
-            uid = uuid.UUID(dt_id)
-            db.query(DocType).filter(DocType.id == uid).update({"sequence": i})
-        except ValueError:
-            pass # Invalid UUID string
+
+    if not reorder.doctype_ids:
+        return {"message": "Nothing to reorder"}
+
+    company_id = current_user.get("company_id")
+    if not company_id:
+        raise HTTPException(status_code=400, detail="Company ID not found in token")
+
+    config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first()
+    if not config:
+        config = SidebarConfig(company_id=company_id)
+        db.add(config)
+        
+    # We need to know which module these doctypes belong to. 
+    # Just grab the module_id from the first doctype ID passed in.
+    try:
+        first_uid = uuid.UUID(reorder.doctype_ids[0])
+        dt = db.query(DocType).filter(DocType.id == first_uid).first()
+        if dt:
+            mod_id_str = str(dt.module_id)
+            current_order = config.doctype_order or {}
+            current_order[mod_id_str] = reorder.doctype_ids
+            # Since JSON mutations aren't always tracked by SQLAlchemy automatically:
+            config.doctype_order = dict(current_order)
+    except ValueError:
+        pass
+
     db.commit()
-    return {"message": "Doctypes reordered successfully"}
+    return {"message": "Doctypes reordered successfully for tenant"}
 
 @router.post("/", response_model=ModuleOut)
 def create_module(module: ModuleCreate, db: Session = Depends(get_db)):

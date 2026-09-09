@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
@@ -590,7 +591,7 @@ const css = `
   }
 `;
 
-const TABS = ['User Details', 'Roles & Permissions', 'More Information', 'Settings', 'Connections'];
+const TABS = [`\${getDoctypeAlias('User')} Details`, 'Roles & Permissions', 'More Information', 'Settings', 'Connections'];
 
 // Professional SVG Icons
 const PrinterIcon = () => (
@@ -691,7 +692,7 @@ export default function UserDetailPage({ currentModule }) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    const [activeTab, setActiveTab] = useState('User Details');
+    const [activeTab, setActiveTab] = useState(`\${getDoctypeAlias('User')} Details`);
     const [formData, setFormData] = useState({});
     const [comment, setComment] = useState('');
     const [showChangePassword, setShowChangePassword] = useState(false);
@@ -1229,7 +1230,7 @@ export default function UserDetailPage({ currentModule }) {
                             </div>
 
                             {/* Tab content */}
-                            {activeTab === "User Details" && (
+                            {activeTab === `${getDoctypeAlias('User')} Details` && (
                                 <div className="tab-content">
                                     <div className="form-section">
                                         <div className="section-title">Basic Information</div>
@@ -1587,7 +1588,7 @@ export default function UserDetailPage({ currentModule }) {
                             {activeTab === 'More Information' && (
                                 <div className="tab-content">
                                     <div className="form-section">
-                                        <div className="section-title">Additional Details</div>
+                                        <div className="section-title"> {getDoctypeAlias('Additional')} Details </div>
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Gender</label>

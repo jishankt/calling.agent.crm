@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -727,7 +728,7 @@ export default function PriceListDetail() {
                               setRowViewingIndex(index);
                               setEditingItemData({ ...priceList.items[index] });
                             }}
-                            title="Edit Item Details"
+                            title="Edit {getDoctypeAlias('Item')} Details"
                             style={{ color: '#0ea5e9', border: 'none', background: 'none', cursor: 'pointer' }}
                           >
                             <Edit3 size={16} />
@@ -769,7 +770,7 @@ export default function PriceListDetail() {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ background: '#ffffff', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}>Edit Item Details</h3>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#0f172a' }}> {getDoctypeAlias('Edit Item')} Details </h3>
               <button onClick={() => { setRowViewingIndex(null); setEditingItemData(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }} disabled={isSavingRow}>
                 <X size={20} />
               </button>

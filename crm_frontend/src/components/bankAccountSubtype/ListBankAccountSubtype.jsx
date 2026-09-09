@@ -1,3 +1,4 @@
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -258,7 +259,7 @@ const ListBankAccountSubtype = () => {
       <style>{listCss}</style>
       
       <div className="page-header">
-        <h1 className="page-title">Bank Account Subtypes</h1>
+        <h1 className="page-title">{pluralize(getDoctypeAlias('Bank Account Subtype'))}</h1>
         <div>
           {selectedSubtypes.length > 0 && (
             <button className="btn-danger" onClick={handleDeleteSelected}>

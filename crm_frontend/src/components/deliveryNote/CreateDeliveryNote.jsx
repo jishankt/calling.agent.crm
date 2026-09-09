@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -999,7 +1000,7 @@ const CreateDeliveryNote = () => {
                     alert(`Failed to save:\n${JSON.stringify(err.detail || err, null, 2)}`);
                 }
             } else if (isDirty) {
-                const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+                const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                     method: "PUT", headers, body: JSON.stringify(payload)
                 });
                 if (response.ok) {
@@ -1058,7 +1059,7 @@ const CreateDeliveryNote = () => {
             const payload = getPayload("Submitted");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
-            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
             if (res.ok) setDocStatus("Submitted");
@@ -1073,7 +1074,7 @@ const CreateDeliveryNote = () => {
             const payload = getPayload("Cancelled");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
-            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
             if (res.ok) setDocStatus("Cancelled");
@@ -1195,7 +1196,7 @@ const CreateDeliveryNote = () => {
                         <div className="dn-avatar-block">
                             <div className="dn-avatar-box">
                                 <div className="dn-avatar-initials">{formData.customer ? formData.customer.charAt(0).toUpperCase() : "DN"}</div>
-                                <div className="dn-avatar-name">{formData.customer || "Delivery Note"}</div>
+                                <div className="dn-avatar-name">{formData.customer || getDoctypeAlias('Delivery Note')}</div>
                             </div>
                         </div>
 

@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -238,7 +239,7 @@ const CreateProjectTemplate = () => {
               <div className="pt-card">
                 <div className="pt-card-header">
                   <div className="pt-section-badge">1</div>
-                  <span className="pt-card-title">General Details</span>
+                  <span className="pt-card-title"> {getDoctypeAlias('General')} Details </span>
                 </div>
                 <div className="pt-two-col">
                   <div className="pt-fg">

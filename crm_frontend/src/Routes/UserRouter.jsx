@@ -250,12 +250,15 @@ import CreateExchangeRate from '../components/ExchangeRate/CreateExchangeRate'
 import DetailExchangeRate from '../components/ExchangeRate/DetailExchangeRate'
 import ListExchangeRate from '../components/ExchangeRate/ListExchangeRate'
 // ... Keep all your existing imports exactly as they are ...
-
+import { useDoctypes } from '../components/doctypes/Doctypes';
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
   const path = location.pathname;
+  
+  // Call useDoctypes so it fetches and sets aliases on startup
+  useDoctypes();
 
   // Authentication Check: Redirect to login if no token is found in localStorage
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");

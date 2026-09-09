@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Trash2, Edit2 } from "lucide-react";
@@ -168,7 +169,7 @@ export default function GlobalAddressSection({ addresses, setAddresses }) {
               <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
             )}
             <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-              ✨ Create New Address Node Inline ✨
+              ✨ Create New {getDoctypeAlias('Address Node Inline')} ✨
             </div>
           </div>
         )}

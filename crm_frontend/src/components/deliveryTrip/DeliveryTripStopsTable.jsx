@@ -1,4 +1,5 @@
-﻿import React from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 
@@ -51,7 +52,7 @@ const DeliveryTripStopsTable = ({ stops, setStops, customers = [], addresses = [
                                         options={Array.isArray(customers) ? customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name })) : []}
                                         placeholder="Customer..."
                                         onCreateNew={onAddCustomer}
-                                        createNewText="+ Create Customer"
+                                        createNewText={`+ Create ${getDoctypeAlias('Customer')}`}
                                         isReadOnly={isReadOnly}
                                     />
                                 </td>
@@ -62,7 +63,7 @@ const DeliveryTripStopsTable = ({ stops, setStops, customers = [], addresses = [
                                         options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
                                         placeholder="Address..."
                                         onCreateNew={onAddAddress}
-                                        createNewText="+ Create Address"
+                                        createNewText={`+ Create ${getDoctypeAlias('Address')}`}
                                         isReadOnly={isReadOnly}
                                     />
                                 </td>

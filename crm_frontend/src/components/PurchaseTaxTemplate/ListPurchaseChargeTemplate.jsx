@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
  
@@ -425,7 +426,7 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
                 
         <div className="main-content">
           <div className="top-bar">
-            <h2 className="page-title">Sales Taxes and Charges Template</h2>
+            <h2 className="page-title">{pluralize(getDoctypeAlias('Sales Taxes and Charges Template'))}</h2>
             <div className="top-bar-actions">
               <button className="icon-btn" onClick={fetchTemplates} title="Refresh">
                 <RefreshIcon />

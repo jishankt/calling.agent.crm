@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -263,8 +264,7 @@ export default function CompanyCreationDetails() {
 
             {permissionsLoaded && canWrite && (
               <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
-                <Edit3 size={18} /> Edit Details
-              </button>
+                <Edit3 size={18} /> {getDoctypeAlias('Edit')} Details </button>
             )}
 
           </div>
@@ -317,7 +317,7 @@ export default function CompanyCreationDetails() {
                 </div>
               </div>
               <div className="data-item">
-                <div className="item-label">Registration Details</div>
+                <div className="item-label"> {getDoctypeAlias('Registration')} Details </div>
                 <div className="registration-details">
                   {company.registration_details || "No additional registration details provided."}
                 </div>

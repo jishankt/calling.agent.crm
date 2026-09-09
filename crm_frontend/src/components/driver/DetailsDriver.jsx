@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Menu, Trash2 } from "lucide-react";
@@ -326,7 +327,7 @@ const DetailsDriver = () => {
                     <div className="so-topbar-left">
                         <Menu size={20} color="#64748b" style={{ marginRight: '8px', cursor: 'pointer' }} onClick={() => navigate(-1)} />
                         <span className="so-topbar-title">
-                            {formData.full_name || "Driver Details"}
+                            {formData.full_name || `${getDoctypeAlias('Driver')} Details`}
                         </span>
                     </div>
                     <div className="so-topbar-right">
@@ -442,7 +443,7 @@ const DetailsDriver = () => {
                             <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9', margin: '24px -24px' }} />
 
                             <div className="so-card-header" style={{ paddingBottom: '0', borderBottom: 'none', marginBottom: '12px' }}>
-                                <span className="so-card-title" style={{ fontSize: '15px' }}>License Details</span>
+                                <span className="so-card-title" style={{ fontSize: '15px' }}> {getDoctypeAlias('License')} Details </span>
                             </div>
 
                             <div className="so-two-col" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>

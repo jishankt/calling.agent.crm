@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -238,7 +239,7 @@ const DetailProjectTemplate = () => {
               </svg>
             </div>
             <span className="pt-topbar-title">
-              {isEditing ? "Edit Project Template" : "Project Template Details"}
+              {isEditing ? `Edit ${getDoctypeAlias('Project Template')}` : `${getDoctypeAlias('Project Template')} Details`}
               <span className="pt-topbar-sub">
                 {isEditing ? "— Update fields" : `— #${template.id}`}
               </span>
@@ -356,7 +357,7 @@ const DetailProjectTemplate = () => {
               <div className="pt-card">
                 <div className="pt-card-header">
                   <div className="pt-section-badge">1</div>
-                  <span className="pt-card-title">General Details</span>
+                  <span className="pt-card-title"> {getDoctypeAlias('General')} Details </span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     Template #{template.id}
                   </span>

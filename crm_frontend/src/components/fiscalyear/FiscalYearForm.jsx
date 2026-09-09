@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -341,7 +342,7 @@ const FiscalYearForm = () => {
 
                     {/* Card — Fiscal Year Details */}
                     <div className="fy-card">
-                        <div className="fy-card-title">Fiscal Year Details</div>
+                        <div className="fy-card-title"> {getDoctypeAlias('Fiscal Year')} Details </div>
 
                         {/* Year Name */}
                         <div className="fy-grid-2" style={{ marginBottom: 14 }}>
@@ -441,7 +442,7 @@ const FiscalYearForm = () => {
                                                             {companyList.map(name => (
                                                                 <option key={name} value={name}>{name}</option>
                                                             ))}
-                                                            <option value="__create_new__" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New Company</option>
+                                                            <option value="__create_new__" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New {getDoctypeAlias('Company')}</option>
                                                         </select>
                                                     </td>
                                                     <td style={{ textAlign: "center" }}>

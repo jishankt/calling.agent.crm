@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
     X,
@@ -208,7 +209,7 @@ function SearchableSelect({
                                         setIsOpen(false);
                                     }}
                                 >
-                                    + Create New {entityName}
+                                    + Create {getDoctypeAlias('New')} {entityName}
                                 </div>
                             )}
                             {onAdvancedSearch && (
@@ -1182,7 +1183,7 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
                                 <Users size={18} />
                             </div>
                             <h2 className="cg-title">
-                                {isEditing ? "Edit Customer Group" : "New Customer Group"}
+                                {isEditing ? `Edit ${getDoctypeAlias('Customer Group')}` : "New Customer Group"}
                                 <span className="cg-subtitle">— {isEditing ? "Modify group settings" : "Create customer segment"}</span>
                             </h2>
                         </div>

@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -445,9 +446,7 @@ export default function AddressDetail() {
           {/* Address Details */}
           <div className="info-card">
             <div className="card-header">
-              <Home size={18} color="#0e8a66" />
-              Address Details
-            </div>
+              <Home size={18} color="#0e8a66" /> {getDoctypeAlias('Address')} Details </div>
             <div className="card-body">
               <div className="data-grid">
                 <div className="data-item">

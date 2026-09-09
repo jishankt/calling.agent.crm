@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
@@ -36,7 +37,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   useEffect(() => {
     let active = true;
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    fetch(`${API_BASE_URL}/items`, {
+    fetch(`${API_BASE_URL}/items/`, {
       method: "GET",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
     })
@@ -262,7 +263,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
       {!hideHeader && (
         <div className="so-card-header">
           {sectionNumber !== undefined && <div className="so-section-badge">{sectionNumber}</div>}
-          <span className="so-card-title">Item Details</span>
+          <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
         </div>
       )}
 
@@ -319,7 +320,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       <div
                         style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '4px' }}
                         onMouseDown={() => navigate(`/items/${item.item_code}`)}
-                        title="View Item Details"
+                        title="View {getDoctypeAlias('Item')} Details"
                       >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>

@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState } from "react";
 import {
   Type,
@@ -485,7 +486,7 @@ export default function AddSalutation({ isOpen, onClose, onSuccess }) {
               <div className="salutation-card">
                 <div className="salutation-card-header">
                   <div className="salutation-card-number">1</div>
-                  <div className="salutation-card-title">Salutation Details</div>
+                  <div className="salutation-card-title"> {getDoctypeAlias('Salutation')} Details </div>
                 </div>
                 <div className="salutation-card-body">
                   <div className="salutation-group">

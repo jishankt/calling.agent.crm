@@ -1,3 +1,4 @@
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -838,7 +839,7 @@ const QuotationList = ({ currentModule }) => {
       if (!token) throw new Error('No authentication token');
 
       for (const quotationId of selectedQuotations) {
-        const url = `${API_BASE_URL}/quotations/${quotationId}/`;
+        const url = `${API_BASE_URL}/quotations/${quotationId}`;
         const response = await fetch(url, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` },
@@ -897,12 +898,12 @@ const QuotationList = ({ currentModule }) => {
 
     setDeleteLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       if (!token) throw new Error('No authentication token found');
 
-      // Ensure URL matches your backend exactly
-      // Try both with and without trailing slash – adjust to your API
-      const url = `${API_BASE_URL}/quotations/${quotationId}/`; // Added trailing slash
+      // No trailing slash — backend route is /api/quotations/{id} (no slash)
+      // A trailing slash causes a 307 redirect which drops the Authorization header
+      const url = `${API_BASE_URL}/quotations/${quotationId}`;
       console.log('DELETE request to:', url);
 
       const response = await fetch(url, {
@@ -938,7 +939,7 @@ const QuotationList = ({ currentModule }) => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       if (!token) {
         console.error("Token is missing!");
         return;
@@ -947,7 +948,7 @@ const QuotationList = ({ currentModule }) => {
       const [quotationsRes, customersRes, leadsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/quotations/`, { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/customers/`, { headers: { 'Authorization': `Bearer ${token}` } }),
-        fetch(`${API_BASE_URL}/leads/`, { headers: { 'Authorization': `Bearer ${token}` } })
+        fetch(`${API_BASE_URL}/leads`, { headers: { 'Authorization': `Bearer ${token}` } })
       ]);
 
       if (quotationsRes.status === 403) throw new Error('403');
@@ -957,8 +958,15 @@ const QuotationList = ({ currentModule }) => {
       let customers = [];
       let leads = [];
 
-      if (customersRes.ok) customers = await customersRes.json();
-      if (leadsRes.ok) leads = await leadsRes.json();
+      if (customersRes.ok) {
+        const custData = await customersRes.json();
+        // Handle both array and paginated {data: [...]} response
+        customers = Array.isArray(custData) ? custData : (custData.data || custData.customers || []);
+      }
+      if (leadsRes.ok) {
+        const leadData = await leadsRes.json();
+        leads = Array.isArray(leadData) ? leadData : (leadData.data || leadData.leads || []);
+      }
 
       const raw = data.data || data;
       let mappedQuots = (Array.isArray(raw) ? raw : [raw]).map(mapQuotation);
@@ -968,11 +976,16 @@ const QuotationList = ({ currentModule }) => {
       mappedQuots = mappedQuots.map(q => {
         let displayName = q.customer;
         if (q.quotationTo === 'Customer') {
-          const c = customers.find(c => c.id === q.customer);
+          // Match by id OR by customer_name (in case the field stores the name directly)
+          const c = customers.find(c => c.id === q.customer || c.customer_name === q.customer);
           if (c) displayName = c.customer_name || c.full_name || c.name || q.customer;
         } else {
+          // quotation_to === 'Lead': customer field stores the lead UUID
           const l = leads.find(l => String(l.id) === String(q.customer));
-          if (l) displayName = l.lead_name || l.first_name + ' ' + (l.last_name || '') || l.name || q.customer;
+          if (l) {
+            // Lead schema uses full_name, or construct from first_name + last_name
+            displayName = l.full_name || [l.first_name, l.last_name].filter(Boolean).join(' ') || q.customer;
+          }
         }
         return { ...q, customer: displayName };
       });
@@ -1177,7 +1190,7 @@ const QuotationList = ({ currentModule }) => {
         <div className="main-content">
           {/* Top Bar */}
           <div className="top-bar">
-            <h2 className="page-title">Quotations</h2>
+            <h2 className="page-title">{pluralize(getDoctypeAlias('Quotation'))}</h2>
             <div className="top-bar-actions">
               <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
                 <option value="table">List View</option>

@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -480,7 +481,7 @@ const CreateLeaveBlockList = () => {
               <div className="cl-card">
                 <div className="cl-card-header">
                   <div className="cl-section-badge">1</div>
-                  <span className="cl-card-title">General Details</span>
+                  <span className="cl-card-title"> {getDoctypeAlias('General')} Details </span>
                 </div>
                 <div className="cl-two-col">
                   <div className="cl-fg">

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 const css = `
   * {
@@ -718,7 +719,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       <div className="app-container">
         <div className="main-content">
           <div className="top-bar">
-            <h2 className="page-title">Opportunities</h2>
+            <h2 className="page-title">{pluralize(getDoctypeAlias('Opportunity'))}</h2>
             <div className="top-bar-actions">
 
               {/* <button className="btn btn-secondary">Import</button>
@@ -779,7 +780,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 sessionStorage.removeItem('oppItemsData');
                 sessionStorage.removeItem('oppAddressesData');
                 navigate('/opportunities/new');
-              }}>+ Create Opportunity</button>
+              }}>+ Create {getDoctypeAlias('Opportunity')}</button>
             </div>
           </div>
 
@@ -790,7 +791,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 <input
                   type="text"
                   className="search-input"
-                  placeholder="Search opportunities..."
+                  placeholder={`Search ${getDoctypeAlias('Opportunity').toLowerCase()}s...`}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />

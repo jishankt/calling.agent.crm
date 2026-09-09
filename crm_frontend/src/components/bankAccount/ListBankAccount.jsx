@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -229,7 +230,7 @@ const ListBankAccount = () => {
         {/* Header Section */}
             <div className="page-header">
               <div>
-                <h1 className="page-title">Bank Accounts</h1>
+                <h1 className="page-title">{pluralize(getDoctypeAlias('Bank Account'))}</h1>
                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
                   Manage and view all your company bank accounts.
                 </p>
@@ -248,7 +249,7 @@ const ListBankAccount = () => {
                   className="btn-primary"
                   onClick={() => navigate("/bank-accounts/new")}
                 >
-                  + Create New Bank Account
+                  + Create New {getDoctypeAlias('Bank Account')}
                 </button>
               </div>
             </div>

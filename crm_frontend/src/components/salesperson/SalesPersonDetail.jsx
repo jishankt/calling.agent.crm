@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -261,7 +262,7 @@ const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
                                                 {c.options.map(o => <option key={o} value={o}>{o}</option>)}
                                                 {c.onCreateNew && (
                                                     <option value="__create_new__" style={{ fontWeight: "bold", color: "#2563eb" }}>
-                                                        {c.createNewText || `+ Create New ${c.label}`}
+                                                        {c.createNewText || `+ Create {getDoctypeAlias('New')} ${c.label}`}
                                                     </option>
                                                 )}
                                             </select>
@@ -499,7 +500,7 @@ const SalesPersonDetail = () => {
                                     }))}
                                     placeholder="Select Employee"
                                     onCreateNew={() => navigate("/employee-create", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New Employee"
+                                    createNewText="+ Create New {getDoctypeAlias('Employee')}"
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -513,7 +514,7 @@ const SalesPersonDetail = () => {
                                     }))}
                                     placeholder="Select Parent Sales Person"
                                     onCreateNew={() => navigate("/salesperson/new", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New Sales Person"
+                                    createNewText="+ Create New {getDoctypeAlias('Sales Person')}"
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -527,7 +528,7 @@ const SalesPersonDetail = () => {
                                     }))}
                                     placeholder="Select Cost Centre"
                                     onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New Cost Center"
+                                    createNewText="+ Create New {getDoctypeAlias('Cost Center')}"
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -550,7 +551,7 @@ const SalesPersonDetail = () => {
                                     }))}
                                     placeholder="Select User"
                                     onCreateNew={() => navigate("/users/create", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New User"
+                                    createNewText="+ Create New {getDoctypeAlias('User')}"
                                 />
                             </div>
                         </div>
@@ -581,7 +582,7 @@ const SalesPersonDetail = () => {
                                     type: "select",
                                     options: itemGroups,
                                     onCreateNew: () => setShowItemGroupModal(true),
-                                    createNewText: "+ Create New Item Group"
+                                    createNewText: "+ Create New {getDoctypeAlias('Item Group')}"
                                 },
                                 {
                                     key: "fiscal_year",
@@ -589,7 +590,7 @@ const SalesPersonDetail = () => {
                                     type: "select",
                                     options: fiscalYears,
                                     onCreateNew: () => navigate("/fiscal-year/new"),
-                                    createNewText: "+ Create New Fiscal Year"
+                                    createNewText: "+ Create New {getDoctypeAlias('Fiscal Year')}"
                                 },
                                 { key: "target_qty", label: "Target Qty", type: "number" },
                                 { key: "target_amount", label: "Target Amount", type: "number" },

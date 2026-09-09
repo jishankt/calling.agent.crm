@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
@@ -371,7 +372,7 @@ const CreateDepartment = () => {
               <div className="cd-card">
                 <div className="cd-card-header">
                   <div className="cd-section-badge">1</div>
-                  <span className="cd-card-title">General Details</span>
+                  <span className="cd-card-title"> {getDoctypeAlias('General')} Details </span>
                 </div>
                 <div className="cd-two-col">
                   <div className="cd-fg">

@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -110,7 +111,7 @@ function AdvancedSearchableDropdown({
               setSearchTerm("");
             }}
           >
-            + Create New {entityName}
+            + Create {getDoctypeAlias('New')} {entityName}
           </div>
           <div
             className="dropdown-item"

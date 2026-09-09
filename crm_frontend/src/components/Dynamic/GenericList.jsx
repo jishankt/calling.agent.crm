@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
+import { getDoctypeAlias } from '../../utils/doctypeAliases';
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -144,7 +145,7 @@ const GenericList = ({ moduleName, doctype }) => {
         });
     }, [doctype]);
 
-    if (loading) return <div style={{ padding: '2rem', color: '#6b7280' }}>Loading list view for {doctype}...</div>;
+    if (loading) return <div style={{ padding: '2rem', color: '#6b7280' }}>Loading list view for {getDoctypeAlias(doctype)}...</div>;
     if (error) return <div style={{ padding: '2rem', color: '#ef4444' }}>Error: {error}</div>;
 
     const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" width="16" height="16"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
@@ -157,9 +158,9 @@ const GenericList = ({ moduleName, doctype }) => {
                     <div className="list-container">
                         <div className="page-header">
                             <div>
-                                <h1 className="page-title">{doctype}</h1>
+                                <h1 className="page-title">{getDoctypeAlias(doctype)}</h1>
                                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                                    Manage and view all your {doctype.toLowerCase()}s.
+                                    Manage and view all your {getDoctypeAlias(doctype).toLowerCase()}s.
                                 </p>
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
@@ -167,7 +168,7 @@ const GenericList = ({ moduleName, doctype }) => {
                                     className="btn-primary"
                                     onClick={() => navigate(`/app/${moduleName.toLowerCase()}/${doctype.toLowerCase()}/new`)}
                                 >
-                                    + Add {doctype}
+                                    + Add {getDoctypeAlias(doctype)}
                                 </button>
                             </div>
                         </div>

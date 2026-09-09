@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom"; // ← ADD useLocation
 import {
   Plus,
@@ -413,7 +414,7 @@ export default function PriceListList({ currentModule, onModuleChange }) {
             
             {/* Top Bar */}
             <div className="top-bar">
-              <h1 className="page-title">Price Lists</h1>
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Price List'))}</h1>
               <div className="top-bar-actions">
                 <button className="icon-btn" onClick={fetchPriceLists} title="Refresh">
                   <RefreshCw size={16} />

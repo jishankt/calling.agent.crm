@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -569,7 +570,7 @@ export default function TerritoryDetailPage() {
               <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Zap size={18} color="#099268" />
               </div>
-              <h3>Administrative Details</h3>
+              <h3> {getDoctypeAlias('Administrative')} Details </h3>
             </div>
 
             <div className="input-grid-p" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>

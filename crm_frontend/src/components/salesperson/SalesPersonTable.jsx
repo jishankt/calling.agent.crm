@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -131,7 +132,7 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
             onMouseEnter={(e) => e.target.style.backgroundColor = "#f0fdf4"}
             onMouseLeave={(e) => e.target.style.backgroundColor = "#fff"}
           >
-            + Create New Sales Person
+            + Create New {getDoctypeAlias('Sales Person')}
           </div>
         </div>
       )}

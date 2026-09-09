@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User,
@@ -844,7 +845,7 @@ export default function CreateContact() {
                           {showAddressDropdown && (
                             <div className="contact-autocomplete-dropdown">
                               <div className="contact-autocomplete-create-btn" onClick={handleCreateNewAddressRedirect}>
-                                ? + Create New Address Wizard
+                                ? + Create New {getDoctypeAlias('Address Wizard')}
                               </div>
 
                               {filteredAddresses.length > 0 ? (

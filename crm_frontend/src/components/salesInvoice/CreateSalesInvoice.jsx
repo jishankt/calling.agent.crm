@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -738,7 +739,7 @@ const CreateSalesInvoice = () => {
                     alert(errorData.detail || "Failed to save document");
                 }
             } else if (isDirty) {
-                const response = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
+                const response = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}`, {
                     method: "PUT", headers, body: JSON.stringify(payload)
                 });
                 if (response.ok) {
@@ -812,7 +813,7 @@ const CreateSalesInvoice = () => {
             payload.addresses = addresses;
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
+            const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify(payload)
@@ -860,7 +861,7 @@ const CreateSalesInvoice = () => {
             payload.addresses = addresses;
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
+            const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify(payload)
@@ -1286,7 +1287,7 @@ const CreateSalesInvoice = () => {
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">1</div>
-                                                <span className="so-card-title">General Details</span>
+                                                <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                                             </div>
                                             <div className="so-two-col">
                                                 {/* Col 1 */}
@@ -1424,7 +1425,7 @@ const CreateSalesInvoice = () => {
                                                             placeholder="Select Currency..."
                                                             isReadOnly={isReadOnly}
                                                             onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                                                            createNewText="+ Create New Currency"
+                                                            createNewText="+ Create New {getDoctypeAlias('Currency')}"
                                                         />
                                                     </div>
                                                     {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
@@ -1486,7 +1487,7 @@ const CreateSalesInvoice = () => {
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">4</div>
-                                                <span className="so-card-title">Item Details</span>
+                                                <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
                                             </div>
                                             <div className="so-fg" style={{ marginBottom: 16 }}>
                                                 <label className="so-label">Scan Barcode</label>
@@ -1807,7 +1808,7 @@ const CreateSalesInvoice = () => {
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">9</div>
-                                                <span className="so-card-title">Accounting Details</span>
+                                                <span className="so-card-title"> {getDoctypeAlias('Accounting')} Details </span>
                                             </div>
                                             <div className="so-two-col">
                                                 <div className="so-fg">

@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState } from "react";
 import {
   Users,
@@ -468,7 +469,7 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
               <div className="gender-card">
                 <div className="gender-card-header">
                   <div className="gender-card-number">1</div>
-                  <div className="gender-card-title">Identity Details</div>
+                  <div className="gender-card-title"> {getDoctypeAlias('Identity')} Details </div>
                 </div>
                 <div className="gender-card-body">
                   <div className="gender-group">

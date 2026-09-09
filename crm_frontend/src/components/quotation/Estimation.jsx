@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import SearchableSelect from '../common/SearchableSelect';
@@ -343,7 +344,7 @@ const Estimation = () => {
                             <div className="so-card-header">
                                 <div className="so-card-header-left">
                                     <div className="so-section-badge">1</div>
-                                    <span className="so-card-title">Estimation Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Estimation')} Details </span>
                                 </div>
                             </div>
                             <div className="so-two-col">
@@ -380,7 +381,7 @@ const Estimation = () => {
                                             sessionStorage.setItem('estimationFormDraft', JSON.stringify(form));
                                             navigate(`/estimation-based-on/new?returnTo=${encodeURIComponent(location.pathname)}`);
                                         }}
-                                        createNewText="+ Create New Type"
+                                        createNewText="+ Create New {getDoctypeAlias('Type')}"
                                         className="so-input so-select"
                                     />
                                 </div>
@@ -421,7 +422,7 @@ const Estimation = () => {
                             <div className="so-card-header">
                                 <div className="so-card-header-left">
                                     <div className="so-section-badge">2</div>
-                                    <span className="so-card-title">Quotation Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Quotation')} Details </span>
                                 </div>
                                 <button type="button" className="so-btn so-btn-secondary" onClick={addDetailRow}>Add Row</button>
                             </div>

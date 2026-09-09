@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
@@ -194,7 +195,7 @@ function SearchableSelect({
                                     setIsOpen(false);
                                 }}
                             >
-                                + Create New {entityName}
+                                + Create {getDoctypeAlias('New')} {entityName}
                             </div>
                             <div
                                 className="dropdown-item"
@@ -1021,7 +1022,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                 <Warehouse size={18} />
                             </div>
                             <h2 className="wh-title">
-                                {isEditing ? "Edit Warehouse" : "New Warehouse"}
+                                {isEditing ? `Edit ${getDoctypeAlias('Warehouse')}` : "New Warehouse"}
                                 <span className="wh-subtitle">— {isEditing ? "Modify warehouse details" : "Create warehouse location"}</span>
                             </h2>
                         </div>

@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 
 const SearchableSelect = ({ 
@@ -7,7 +8,7 @@ const SearchableSelect = ({
   placeholder = "Select...",
   isReadOnly = false,
   onCreateNew,
-  createNewText = "+ Create New",
+  createNewText = `+ Create ${getDoctypeAlias('New')}`,
   className = "so-select", // class used for native selects in these forms
   onLinkClick,
   onNavigateToDetail, // alias for onLinkClick used by some components

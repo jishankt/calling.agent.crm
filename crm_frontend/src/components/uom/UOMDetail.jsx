@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -698,9 +699,7 @@ export default function UOMDetail() {
               cursor: 'pointer',
               fontSize: '14px'
             }}
-          >
-            UOM Details
-          </button>
+          > {getDoctypeAlias('UOM')} Details </button>
           <button
             onClick={() => setActiveTab("items")}
             style={{

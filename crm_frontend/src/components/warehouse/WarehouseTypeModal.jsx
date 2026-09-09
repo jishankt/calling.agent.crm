@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
@@ -476,7 +477,7 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                                 <Warehouse size={18} />
                             </div>
                             <h2 className="wt-title">
-                                {isEditing ? "Edit Warehouse Type" : "New Warehouse Type"}
+                                {isEditing ? "Edit {getDoctypeAlias('Warehouse')} Type" : "New Warehouse Type"}
                                 <span className="wt-subtitle">— {isEditing ? "Modify warehouse type" : "Create warehouse classification"}</span>
                             </h2>
                         </div>
@@ -488,7 +489,7 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                         <div className="wt-section">
                             <div className="wt-section-header">
                                 <div className="wt-section-number">1</div>
-                                <div className="wt-section-title">Warehouse Type Details</div>
+                                <div className="wt-section-title"> {getDoctypeAlias('Warehouse Type')} Details </div>
                             </div>
                             <div className="wt-section-body">
                                 <div className="wt-field-group">

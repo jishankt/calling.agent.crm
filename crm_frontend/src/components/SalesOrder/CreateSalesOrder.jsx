@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -121,6 +122,7 @@ const CreateSalesOrder = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [orderId, setOrderId] = useState(null);
+  const orderIdRef = useRef(null); // mirrors orderId for synchronous reads after async saves
   const justSaved = useRef(false);
 
   const [docStatus, setDocStatus] = useState("Draft");
@@ -1053,6 +1055,7 @@ const CreateSalesOrder = () => {
           const data = await response.json();
           currentOrderId = data.order_id;
           setOrderId(currentOrderId);
+          orderIdRef.current = currentOrderId; // sync ref for immediate reads
           justSaved.current = true;
           setIsSaved(true);
           setIsDirty(false);
@@ -1062,7 +1065,7 @@ const CreateSalesOrder = () => {
           return alert(`Error: ${JSON.stringify(err)}`);
         }
       } else if (isDirty) {
-        const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+        const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}`, {
           method: "PUT",
           headers: headers,
           body: JSON.stringify(payload)
@@ -1137,6 +1140,18 @@ const CreateSalesOrder = () => {
   const handleSubmitDocument = async () => {
     if (isDirty) return alert("Please save changes before submitting.");
     try {
+      // If the order hasn't been saved yet, auto-save first to get an orderId
+      let currentOrderId = orderIdRef.current || orderId;
+      if (!isSaved || !currentOrderId) {
+        await handleSubmit(null);
+        // After handleSubmit, orderIdRef.current is set synchronously (React state is async)
+        currentOrderId = orderIdRef.current;
+      }
+
+      if (!currentOrderId) {
+        return alert("Please save the Sales Order first before submitting.");
+      }
+
       const itemsPayload = items.map(item => ({
         ...item,
         tax: item.tax !== undefined ? item.tax : 0,
@@ -1177,7 +1192,7 @@ const CreateSalesOrder = () => {
       };
 
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${currentOrderId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -1224,7 +1239,7 @@ const CreateSalesOrder = () => {
       };
 
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -1408,7 +1423,7 @@ const CreateSalesOrder = () => {
               </svg>
             </div>
             <span className="so-topbar-title">
-              Create Sales Order
+              Create {getDoctypeAlias('Sales Order')}
               <span className="so-topbar-sub">· Fill all required fields</span>
             </span>
           </div>
@@ -1572,7 +1587,7 @@ const CreateSalesOrder = () => {
                     <div className="so-card">
                       <div className="so-card-header">
                         <div className="so-section-badge">1</div>
-                        <span className="so-card-title">General Details</span>
+                        <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                       </div>
                       <div className="so-two-col">
 
@@ -1674,7 +1689,7 @@ const CreateSalesOrder = () => {
                             placeholder="Select Currency..."
                             isReadOnly={isReadOnly}
                             onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                            createNewText="+ Create New Currency"
+                            createNewText="+ Create New {getDoctypeAlias('Currency')}"
                           />
                         </div>
 

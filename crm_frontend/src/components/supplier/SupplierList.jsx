@@ -1,4 +1,5 @@
-﻿import { API_BASE_URL } from "../../config";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -116,7 +117,7 @@ export default function SupplierList() {
             className="supplier-btn-create-primary"
             onClick={() => navigate('/create-supplier')}
           >
-            <Plus size={18} /> Create New Supplier
+            <Plus size={18} /> Create New {getDoctypeAlias('Supplier')}
           </button>
         </div>
       </div>

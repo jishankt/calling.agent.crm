@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -476,9 +477,7 @@ export default function UOMConversion() {
                   color: '#1c1b2e',
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px'
-                }}>
-                  Conversion Details
-                </div>
+                }}> {getDoctypeAlias('Conversion')} Details </div>
               </div>
               <div style={{ padding: 24 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>

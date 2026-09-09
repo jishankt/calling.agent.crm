@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate } from 'react-router-dom';
 import { 
   Tag, X, Save, AlertCircle, CheckCircle2, 
@@ -702,7 +703,7 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
                 <Tag size={18} />
               </div>
               <h2 className="itemgroup-title">
-                {isEditing ? "Edit Item Attribute" : "New Item Attribute"}
+                {isEditing ? `Edit ${getDoctypeAlias('Item Attribute')}` : "New Item Attribute"}
                 <span className="itemgroup-subtitle">— {isEditing ? "Modify existing attribute" : "Create new attribute"}</span>
                 <span className="itemgroup-not-saved">Not Saved</span>
               </h2>

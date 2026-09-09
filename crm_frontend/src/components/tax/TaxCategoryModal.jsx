@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     X,
@@ -421,7 +422,7 @@ export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initi
                         <div className="tc-section">
                             <div className="tc-section-header">
                                 <div className="tc-section-number">1</div>
-                                <div className="tc-section-title">Tax Category Details</div>
+                                <div className="tc-section-title"> {getDoctypeAlias('Tax Category')} Details </div>
                             </div>
                             <div className="tc-section-body">
                                 <div className="tc-field">

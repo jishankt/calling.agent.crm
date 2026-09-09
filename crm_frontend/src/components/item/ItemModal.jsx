@@ -1,4 +1,5 @@
-﻿import React from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React from "react";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -1149,7 +1150,7 @@ const INITIAL_FORM = {
     is_customer_provided_item: false,
     delivered_by_supplier: false,
 
-    // Supplier Details (child table)
+    // {getDoctypeAlias('Supplier')} Details (child table)
     supplier_items: [],
 
     // Foreign Trade
@@ -1418,7 +1419,7 @@ function SearchableSelect({
                                         setIsOpen(false);
                                     }}
                                 >
-                                    + Create New {entityName}
+                                    + Create {getDoctypeAlias('New')} {entityName}
                                 </div>
                             )}
 
@@ -2307,7 +2308,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         } catch (e) { console.error("Groups fetch error:", e); }
 
         try {
-            const res = await fetch(`${API_BASE_URL}/uom?limit=500`, {
+            const res = await fetch(`${API_BASE_URL}/uom/?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -2504,7 +2505,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     const refreshUOMs = async () => {
         try {
-            const res = await fetch(`${API_BASE_URL}/uom?limit=500`, {
+            const res = await fetch(`${API_BASE_URL}/uom/?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -3213,7 +3214,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     })),
 
                 // Variant
-                variant_based_on: formData.variant_based_on || "Item Attribute",
+                variant_based_on: formData.variant_based_on || getDoctypeAlias('Item Attribute'),
                 variant_attributes: (formData.variant_attributes || [])
                     .filter(a => a.attribute)
                     .map(a => ({
@@ -3327,7 +3328,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             </button>
 
                             <h2>
-                                {isEditing ? "Edit Item" : "New Item"}
+                                {isEditing ? `Edit ${getDoctypeAlias('Item')}` : "New Item"}
                             </h2>
 
                             <span className="status-badge">
@@ -3424,7 +3425,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     {permissions?.email ? permissions.email.charAt(0).toUpperCase() : "U"}
                                 </div>
                                 <div className="profile-name">
-                                    {permissions?.email?.split('@')[0] || "User"}
+                                    {permissions?.email?.split('@')[0] || getDoctypeAlias('User')}
                                 </div>
                                 <div className="profile-role">
                                     {permissions?.role || ""}
@@ -4121,7 +4122,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     <label>Variant Based On</label>
                                                     <select
                                                         className="searchable-input"
-                                                        value={formData.variant_based_on || "Item Attribute"}
+                                                        value={formData.variant_based_on || getDoctypeAlias('Item Attribute')}
                                                         onChange={e => handleChange("variant_based_on", e.target.value)}
                                                     >
                                                         <option value="Item Attribute">Item Attribute</option>
@@ -4279,11 +4280,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                             </div>
                                         </div>
 
-                                        {/* Card 2: Supplier Details */}
+                                        {/* Card 2: {getDoctypeAlias('Supplier')} Details */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">2</div>
-                                                <h3>Supplier Details</h3>
+                                                <h3> {getDoctypeAlias('Supplier')} Details </h3>
                                             </div>
                                             <DataTable
                                                 columns={[

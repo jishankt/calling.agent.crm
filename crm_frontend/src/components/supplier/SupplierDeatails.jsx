@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
@@ -64,7 +65,7 @@ function SupplierDeatails() {
           style={{ backgroundColor: '#10b981' }} // Match your row actions green
           onClick={() => navigate(`/suppliers/edit/${supplier.id}`)}
         >
-          <Edit2 size={18} /> Edit Supplier Profile
+          <Edit2 size={18} /> Edit {getDoctypeAlias('Supplier')} Profile
         </button>
       </div>
 

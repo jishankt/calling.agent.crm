@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { Trash2 } from 'lucide-react';
@@ -260,7 +261,7 @@ const ListEstimation = () => {
                 <div className="main-content">
                     <div className="list-container">
                         <div className="page-header">
-                            <h2 className="page-title">Estimations</h2>
+                            <h2 className="page-title">{pluralize(getDoctypeAlias('Estimation'))}</h2>
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 {selectedEstimations.length > 0 && (
                                     <button 

@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -238,7 +239,7 @@ const CreateProjectType = () => {
               <div className="pt-card">
                 <div className="pt-card-header">
                   <div className="pt-section-badge">1</div>
-                  <span className="pt-card-title">General Details</span>
+                  <span className="pt-card-title"> {getDoctypeAlias('General')} Details </span>
                 </div>
 
                 {/* Project Type Field */}

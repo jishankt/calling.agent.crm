@@ -49,7 +49,7 @@ const SystemSettings = () => {
 
     const fetchSettings = async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         const res = await fetch(`${API_BASE_URL}/system-settings`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -78,7 +78,7 @@ const SystemSettings = () => {
     setSuccess(null);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/system-settings`, {
         method: "POST",
         headers: {

@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Layers, CreditCard, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Loader2, AlertCircle, Plus, LayoutGrid
@@ -86,7 +87,7 @@ function SupplierGroupList() {
               className="supplier-btn-create-primary"
               onClick={() => navigate('/create-supplier-group')}
             >
-              <Plus size={18} /> Create New Supplier Group
+              <Plus size={18} /> Create New {getDoctypeAlias('Supplier Group')}
             </button>
           </div>
 

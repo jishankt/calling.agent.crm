@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Printer, Trash2 } from "lucide-react";
@@ -386,7 +387,7 @@ const DetailsDeliveryTrip = () => {
               ??
             </div>
             <span className="so-topbar-title">
-              {formData.series || "Delivery Trip"}
+              {formData.series || getDoctypeAlias('Delivery Trip')}
               <span className="so-topbar-sub">
                 <span className="status-badge status-draft" style={{ marginLeft: '6px' }}>{formData.status}</span>
               </span>
@@ -445,7 +446,7 @@ const DetailsDeliveryTrip = () => {
                 <div className="so-card">
                   <div className="so-card-header">
                     <div className="so-section-badge">1</div>
-                    <span className="so-card-title">General Details</span>
+                    <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                   </div>
                   <div className="so-two-col">
                     <div className="so-fg">
@@ -482,7 +483,7 @@ const DetailsDeliveryTrip = () => {
                 <div className="so-card">
                   <div className="so-card-header">
                     <div className="so-section-badge">2</div>
-                    <span className="so-card-title">Delivery Details</span>
+                    <span className="so-card-title"> {getDoctypeAlias('Delivery')} Details </span>
                   </div>
                   <div className="so-two-col">
                     <div className="so-fg">

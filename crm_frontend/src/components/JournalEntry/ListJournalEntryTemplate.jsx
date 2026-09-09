@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, MessageSquare, Heart } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -237,7 +238,7 @@ const ListJournalEntryTemplate = () => {
         <div className="main-content">
           <div className="list-container">
             <div className="page-header">
-              <h1 className="page-title">Journal Entry Template</h1>
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Journal Entry Template'))}</h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {selectedEntries.length > 0 && (
                   <button

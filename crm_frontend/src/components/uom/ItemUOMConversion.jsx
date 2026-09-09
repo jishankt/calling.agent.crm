@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -545,9 +546,7 @@ export default function ItemUOMConversion() {
                   color: '#1c1b2e',
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px'
-                }}>
-                  UOM Mapping Details
-                </div>
+                }}> {getDoctypeAlias('UOM Mapping')} Details </div>
               </div>
               <div style={{ padding: 24 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>

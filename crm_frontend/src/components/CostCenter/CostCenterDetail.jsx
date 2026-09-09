@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -480,9 +481,7 @@ export default function CostCenterDetail() {
             <button type="button" className="cc-back-btn" onClick={() => navigate('/cost-centers')}>
               <ArrowLeft size={18} />
             </button>
-            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
-              Cost Center Details
-              <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 400, borderLeft: "1px solid #cbd5e1", paddingLeft: "10px" }}>
+            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}> {getDoctypeAlias('Cost Center')} Details <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 400, borderLeft: "1px solid #cbd5e1", paddingLeft: "10px" }}>
                 {costCenter.cost_center_name}
               </span>
             </h2>
@@ -658,11 +657,11 @@ export default function CostCenterDetail() {
             <div className="cc-page-body">
               {activeTab === "Details" ? (
                 <div>
-                  {/* Section 1: Cost Center Details */}
+                  {/* Section 1: {getDoctypeAlias('Cost Center')} Details */}
                   <div className="cc-form-section-card">
                     <div className="cc-section-title-wrapper">
                       <div className="cc-section-icon">1</div>
-                      <div className="cc-section-title">Cost Center Details</div>
+                      <div className="cc-section-title"> {getDoctypeAlias('Cost Center')} Details </div>
                     </div>
                     <div className="cc-grid-2col">
 

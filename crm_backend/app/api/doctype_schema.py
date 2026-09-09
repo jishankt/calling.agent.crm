@@ -5,17 +5,21 @@ from sqlalchemy import inspect
 from app.database import get_db
 from app import models
 from app.meta_models.doctype import DocType
+from app.meta_models.doctype_alias import DocTypeAlias
+from app.auth import get_current_user
 
 router = APIRouter(tags=["System Schema"])
 from typing import Optional
 
 @router.get("/api/system/doctypes")
-def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(get_db)):
+def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Returns a list of DocTypes in the system.
     If fetch_type='dynamic', returns only custom DocTypes. Otherwise returns all.
+    Also returns alias mappings for the current company.
     """
     doctype_set = set()
+    company_id = current_user.get("company_id") if current_user else None
     
     # 1. Add static SQLAlchemy models
     if fetch_type != "dynamic":
@@ -37,7 +41,16 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
         # Table might not exist yet during migrations, ignore
         pass
         
-    return {"doctypes": sorted(list(doctype_set))}
+    aliases_dict = {}
+    if company_id:
+        try:
+            aliases = db.query(DocTypeAlias).filter(DocTypeAlias.company_id == company_id).all()
+            for alias in aliases:
+                aliases_dict[alias.name] = alias.alias
+        except Exception:
+            pass
+            
+    return {"doctypes": sorted(list(doctype_set)), "aliases": aliases_dict}
 def _format_label(name: str) -> str:
     """Convert snake_case to Title Case (e.g., first_name -> First Name)"""
     return " ".join(word.capitalize() for word in name.split("_"))

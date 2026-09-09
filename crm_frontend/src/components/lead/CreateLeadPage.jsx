@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
@@ -866,7 +867,7 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
                     setIsOpen(false);
                   }}
                 >
-                  + Create New User
+                  + Create New {getDoctypeAlias('User')}
                 </div>
                 <div
                   className="dropdown-item"
@@ -1145,7 +1146,7 @@ function SearchableDropdown({
             setIsOpen(false);
           }}
         >
-          + Create New {entityName}
+          + Create {getDoctypeAlias('New')} {entityName}
         </div>
       )}
       {onAdvancedSearch && (
@@ -1786,14 +1787,14 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           data.forEach(item => { idMap[item.name] = item.id; });
           setGenderIdMap(idMap);
         } else {
-          setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+          setGenderOptions([]);
         }
       } else {
-        setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+        setGenderOptions([]);
       }
     } catch (err) {
       console.error("Failed to fetch gender options:", err);
-      setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+      setGenderOptions([]);
     } finally { setGendersLoading(false); }
   };
 
@@ -3357,7 +3358,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 color: "#0f172a",
                 margin: 0
               }}>
-                {isEditing ? "Edit Lead" : "New Lead"}
+                {isEditing ? `Edit ${getDoctypeAlias('Lead')}` : "New Lead"}
               </h2>
 
               <span style={{
@@ -3462,7 +3463,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                   {permissions?.email ? permissions.email.charAt(0).toUpperCase() : "U"}
                 </div>
                 <div style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b", marginTop: "4px" }}>
-                  {permissions?.email?.split('@')[0] || "User"}
+                  {permissions?.email?.split('@')[0] || getDoctypeAlias('User')}
                 </div>
                 <div style={{ fontSize: "11px", color: "#64748b" }}>
                   {permissions?.role || ""}

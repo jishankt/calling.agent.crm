@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -509,7 +510,7 @@ const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
                 <Mail size={18} />
               </div>
               <h2 className="campaign-title">
-                Create New Campaign
+                Create New {getDoctypeAlias('Campaign')}
                 <span className="campaign-subtitle">— Define outreach stages and schedule</span>
               </h2>
             </div>

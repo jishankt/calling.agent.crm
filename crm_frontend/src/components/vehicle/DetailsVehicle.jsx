@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Menu, Trash2 } from "lucide-react";
@@ -248,7 +249,7 @@ const DetailsVehicle = () => {
                     <div className="so-topbar-left">
                         <Menu size={20} color="#64748b" style={{ marginRight: '8px', cursor: 'pointer' }} onClick={() => navigate(-1)} />
                         <span className="so-topbar-title">
-                            {formData.license_plate || "Vehicle Details"}
+                            {formData.license_plate || `${getDoctypeAlias('Vehicle')} Details`}
                         </span>
                     </div>
                     <div className="so-topbar-right" style={{ display: 'flex' }}>
@@ -322,7 +323,7 @@ const DetailsVehicle = () => {
 
                             {/* Insurance Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Insurance Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Insurance')} Details </span>
                             </div>
                             <div className="so-two-col" style={{ marginBottom: '16px' }}>
                                 <div className="so-fg">
@@ -368,7 +369,7 @@ const DetailsVehicle = () => {
 
                             {/* Loan Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Loan Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Loan')} Details </span>
                             </div>
                             <div className="so-two-col" style={{ marginBottom: '16px' }}>
                                 <div className="so-fg">
@@ -391,7 +392,7 @@ const DetailsVehicle = () => {
 
                             {/* Additional Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Additional Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Additional')} Details </span>
                             </div>
                             <div className="so-two-col">
                                 <div className="so-fg">

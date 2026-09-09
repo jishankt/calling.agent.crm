@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Plus,
@@ -515,7 +516,7 @@ export default function PaymentTermList({ currentModule, onModuleChange }) {
                                 <div className="main-content">
                     <div className="page-container">
                         <div className="top-bar">
-                            <h1 className="page-title">Payment Terms</h1>
+                            <h1 className="page-title">{pluralize(getDoctypeAlias('Payment Term'))}</h1>
                             <div className="top-bar-actions">
                                 <button className="icon-btn" onClick={fetchTerms} title="Refresh">
                                     <RefreshCw size={16} />

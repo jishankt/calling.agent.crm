@@ -1,4 +1,5 @@
-﻿import React, { useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -162,10 +163,10 @@ const CreateBank = () => {
                 <div className="so-body">
                     <main className="so-main">
                         <form>
-                            {/* Bank Details */}
+                            {/* {getDoctypeAlias('Bank')} Details */}
                             <div className="so-card">
                                 <div className="so-card-header" style={{ cursor: 'default' }}>
-                                    <span className="so-card-title">Bank Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Bank')} Details </span>
                                 </div>
                                 <div className="so-two-col">
                                     <div className="so-fg">

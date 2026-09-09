@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Menu } from "lucide-react";
@@ -376,7 +377,7 @@ const CreateDriver = () => {
                             <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9', margin: '24px -24px' }} />
 
                             <div className="so-card-header" style={{ paddingBottom: '0', borderBottom: 'none', marginBottom: '12px' }}>
-                                <span className="so-card-title" style={{ fontSize: '15px' }}>License Details</span>
+                                <span className="so-card-title" style={{ fontSize: '15px' }}> {getDoctypeAlias('License')} Details </span>
                             </div>
 
                             <div className="so-two-col" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>

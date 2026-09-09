@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -225,7 +226,7 @@ const CreateModule = () => {
       <style>{styles}</style>
       <div className="cm-container">
         <div className="cm-header">
-          <h1 className="cm-title">Create New Module</h1>
+          <h1 className="cm-title">Create New {getDoctypeAlias('Module')}</h1>
           <p style={{ color: '#64748b', fontSize: '14px', marginTop: '4px' }}>
             Define a new module and group existing DocTypes under it.
           </p>

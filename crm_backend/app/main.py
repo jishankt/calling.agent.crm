@@ -144,6 +144,7 @@ db_notes = []
 def safe_hash(password: str):
     return hashlib.sha256(password.encode()).hexdigest()
 
+from app.meta_models.sidebar_config import SidebarConfig
 models.Base.metadata.create_all(bind=engine)
 
 # LOGIN

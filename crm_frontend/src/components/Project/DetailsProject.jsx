@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -263,7 +264,7 @@ const DetailProject = () => {
     return (
       <div className="prj-container">
         <style>{css}</style>
-        <div className="prj-loading">Fetching Project Details...</div>
+        <div className="prj-loading">Fetching {getDoctypeAlias('Project')} Details...</div>
       </div>
     );
   }
@@ -364,10 +365,10 @@ const DetailProject = () => {
               </div>
             </div>
 
-            {/* Customer Details */}
+            {/* {getDoctypeAlias('Customer')} Details */}
             <div className="prj-section">
               <div className="prj-section-header" onClick={() => toggleSection("customerDetails")}>
-                <span>Customer Details</span>
+                <span> {getDoctypeAlias('Customer')} Details </span>
                 <span className={`prj-chevron ${!sections.customerDetails ? "collapsed" : ""}`}>^</span>
               </div>
               {sections.customerDetails && (

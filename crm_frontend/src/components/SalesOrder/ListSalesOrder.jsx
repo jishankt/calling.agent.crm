@@ -1,3 +1,4 @@
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -68,7 +69,7 @@ const ListSalesOrder = () => {
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/sales-orders/${id}/`, {
+      const response = await fetch(`${API_BASE_URL}/sales-orders/${id}`, {
         method: 'DELETE',
         headers: {
           "Authorization": `Bearer ${token}`
@@ -99,7 +100,7 @@ const ListSalesOrder = () => {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       
       const deletePromises = selectedOrders.map(id => 
-        fetch(`${API_BASE_URL}/sales-orders/${id}/`, {
+        fetch(`${API_BASE_URL}/sales-orders/${id}`, {
           method: 'DELETE',
           headers: {
             "Authorization": `Bearer ${token}`
@@ -252,9 +253,9 @@ const ListSalesOrder = () => {
             {/* Header Section */}
             <div className="page-header">
               <div>
-                <h1 className="page-title">Sales Orders</h1>
+                <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Order'))}</h1>
                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                  Manage and view all your sales orders.
+                  Manage and view all your {pluralize(getDoctypeAlias('Sales Order'))}.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
@@ -279,7 +280,7 @@ const ListSalesOrder = () => {
                     navigate("/sales-orders/new");
                   }}
                 >
-                  + Create New Order
+                  + Create New {getDoctypeAlias('Sales Order')}
                 </button>
               </div>
             </div>

@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
@@ -1021,7 +1022,7 @@ const DetailsSalesOrder = () => {
           return alert(`Error: ${JSON.stringify(err.detail) || "Failed to save order"}`);
         }
       } else if (isDirty) {
-        const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+        const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}`, {
           method: "PUT",
           headers: headers,
           body: JSON.stringify(payload)
@@ -1135,7 +1136,7 @@ const DetailsSalesOrder = () => {
       };
 
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -1196,7 +1197,7 @@ const DetailsSalesOrder = () => {
       };
 
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -1382,9 +1383,7 @@ const DetailsSalesOrder = () => {
                 <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
             </div>
-            <span className="so-topbar-title">
-              Sales Order Details
-              <span className="so-topbar-sub">· {formData.series || `SO-${id}`}</span>
+            <span className="so-topbar-title"> {getDoctypeAlias('Sales Order')} Details <span className="so-topbar-sub">· {formData.series || `SO-${id}`}</span>
             </span>
           </div>
 
@@ -1596,7 +1595,7 @@ const DetailsSalesOrder = () => {
                     <div className="so-card">
                       <div className="so-card-header">
                         <div className="so-section-badge">1</div>
-                        <span className="so-card-title">General Details</span>
+                        <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                       </div>
                       <div className="so-two-col">
 
@@ -1704,7 +1703,7 @@ const DetailsSalesOrder = () => {
                               placeholder="Select Currency..."
                               isReadOnly={isReadOnly}
                               onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                              createNewText="+ Create New Currency"
+                              createNewText="+ Create New {getDoctypeAlias('Currency')}"
                           />
                         </div>
                         
@@ -1839,11 +1838,11 @@ const DetailsSalesOrder = () => {
                       </div>
                     </div>
 
-                    {/* 4. Item Details */}
+                    {/* 4. {getDoctypeAlias('Item')} Details */}
                     {/* <div className="so-card">
                     <div className="so-card-header">
                       <div className="so-section-badge">4</div>
-                      <span className="so-card-title">Item Details</span>
+                      <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
                     </div>
                     <div className="so-table-wrap">
                       <table className="so-table">
@@ -1919,7 +1918,7 @@ const DetailsSalesOrder = () => {
                               <td><div className="ro-cell green">AED {item.total.toFixed(2)}</div></td>
                               <td>
                                 <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
-                                  <button type="button" onClick={() => openItemModal(idx)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "14px" }} title="Edit Item Details">✏️</button>
+                                  <button type="button" onClick={() => openItemModal(idx)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "14px" }} title="Edit {getDoctypeAlias('Item')} Details">✏️</button>
                                   {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveItemRow(item.id)} title="Remove Item">&times;</button>}
                                 </div>
                               </td>

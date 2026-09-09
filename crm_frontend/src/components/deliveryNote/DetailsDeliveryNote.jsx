@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
@@ -1040,7 +1041,7 @@ const DetailsDeliveryNote = () => {
                     alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);
                 }
             } else if (isDirty) {
-                const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+                const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                     method: "PUT", headers, body: JSON.stringify(payload)
                 });
                 if (response.ok) {
@@ -1117,7 +1118,7 @@ const DetailsDeliveryNote = () => {
             const payload = getPayload("Submitted");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
-            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
             if (res.ok) setDocStatus("Submitted");
@@ -1132,7 +1133,7 @@ const DetailsDeliveryNote = () => {
             const payload = getPayload("Cancelled");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
-            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}/`, {
+            const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
             if (res.ok) setDocStatus("Cancelled");
@@ -1172,7 +1173,7 @@ const DetailsDeliveryNote = () => {
                     <div className="dn-topbar-left">
 
                         <span className="dn-topbar-title">
-                            Edit Delivery Note #{id}
+                            Edit {getDoctypeAlias('Delivery Note')} #{id}
                             <span className="dn-topbar-sub">— Fill all required fields</span>
                         </span>
                     </div>
@@ -1274,7 +1275,7 @@ const DetailsDeliveryNote = () => {
                         <div className="dn-avatar-block">
                             <div className="dn-avatar-box">
                                 <div className="dn-avatar-initials">{formData.customer ? formData.customer.charAt(0).toUpperCase() : "DN"}</div>
-                                <div className="dn-avatar-name">{formData.customer || "Delivery Note"}</div>
+                                <div className="dn-avatar-name">{formData.customer || getDoctypeAlias('Delivery Note')}</div>
                             </div>
                         </div>
 

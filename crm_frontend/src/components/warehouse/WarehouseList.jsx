@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
     Plus,
@@ -912,7 +913,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                 <div className="main-content">
                     {/* Top Bar */}
                     <div className="top-bar">
-                        <h2 className="page-title">Warehouses</h2>
+                        <h2 className="page-title">{pluralize(getDoctypeAlias('Warehouse'))}</h2>
                         <div className="top-bar-actions">
                             <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
                                 <option value="table">List View</option>

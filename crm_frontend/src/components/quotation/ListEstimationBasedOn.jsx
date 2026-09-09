@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -180,7 +181,7 @@ const ListEstimationBasedOn = () => {
                 <div className="main-content">
                     <div className="list-container">
                         <div className="page-header">
-                            <h2 className="page-title">Estimation Based On Types</h2>
+                            <h2 className="page-title">{pluralize(getDoctypeAlias('Estimation Based On Type'))}</h2>
                             <button className="btn-primary" onClick={() => navigate('/estimation-based-on/new')}>
                                 <span>+</span> Create New
                             </button>

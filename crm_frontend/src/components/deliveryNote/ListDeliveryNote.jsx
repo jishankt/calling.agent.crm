@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -269,9 +270,9 @@ const ListDeliveryNote = () => {
                 {/* Header Section */}
                 <div className="page-header">
                     <div>
-                        <h1 className="page-title">Delivery Notes</h1>
+                        <h1 className="page-title">{pluralize(getDoctypeAlias('Delivery Note'))}</h1>
                         <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                            Manage and view all your delivery notes.
+                            Manage and view all your {pluralize(getDoctypeAlias('Delivery Note'))}.
                         </p>
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
@@ -294,7 +295,7 @@ const ListDeliveryNote = () => {
                                 navigate("/delivery-notes/new");
                             }}
                         >
-                            + Create Delivery Note
+                            + Create {getDoctypeAlias('Delivery Note')}
                         </button>
                     </div>
                 </div>

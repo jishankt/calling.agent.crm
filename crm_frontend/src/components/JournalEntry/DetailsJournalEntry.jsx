@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -378,9 +379,7 @@ export default function DetailsJournalEntry() {
                 <polyline points="10 9 9 9 8 9"></polyline>
               </svg>
             </div>
-            <span className="so-topbar-title">
-              Journal Entry Details
-              <span className="so-topbar-sub">— {formData.series || `ACC-JV-${id}`}</span>
+            <span className="so-topbar-title"> {getDoctypeAlias('Journal Entry')} Details <span className="so-topbar-sub">— {formData.series || `ACC-JV-${id}`}</span>
             </span>
           </div>
 
@@ -420,7 +419,7 @@ export default function DetailsJournalEntry() {
               <div className="so-card-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div className="so-section-badge">1</div>
-                  <span className="so-card-title">Basic Details</span>
+                  <span className="so-card-title"> {getDoctypeAlias('Basic')} Details </span>
                 </div>
               </div>
 
@@ -543,7 +542,7 @@ export default function DetailsJournalEntry() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div className="so-section-badge">2</div>
-                  <span className="so-card-title">Reference Details</span>
+                  <span className="so-card-title"> {getDoctypeAlias('Reference')} Details </span>
                 </div>
                 {sections.reference ? <ChevronUp size={20} color="#94a3b8" /> : <ChevronDown size={20} color="#94a3b8" />}
               </div>

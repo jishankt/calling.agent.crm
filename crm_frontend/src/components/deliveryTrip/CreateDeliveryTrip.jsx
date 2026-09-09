@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -379,7 +380,7 @@ const CreateDeliveryTrip = () => {
               <div className="so-card">
                 <div className="so-card-header">
                   <div className="so-section-badge">1</div>
-                  <span className="so-card-title">General Details</span>
+                  <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                 </div>
                 <div className="so-two-col">
                   <div className="so-fg">
@@ -412,7 +413,7 @@ const CreateDeliveryTrip = () => {
               <div className="so-card">
                 <div className="so-card-header">
                   <div className="so-section-badge">2</div>
-                  <span className="so-card-title">Delivery Details</span>
+                  <span className="so-card-title"> {getDoctypeAlias('Delivery')} Details </span>
                 </div>
                 <div className="so-two-col">
                   <div className="so-fg">

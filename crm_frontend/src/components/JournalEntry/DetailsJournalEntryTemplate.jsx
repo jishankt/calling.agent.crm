@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -322,9 +323,7 @@ export default function DetailsJournalEntryTemplate() {
         
         <div className="page-header">
           <div className="header-left">
-            <h1 className="header-title">
-              Journal Entry Template Details
-              <span className="badge-saved">Saved</span>
+            <h1 className="header-title"> {getDoctypeAlias('Journal Entry Template')} Details <span className="badge-saved">Saved</span>
             </h1>
           </div>
           <div className="header-right">

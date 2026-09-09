@@ -1,4 +1,5 @@
-﻿import React, { useState, useRef, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useRef, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -74,7 +75,7 @@ function SearchableDropdown({ options, value, onChange, placeholder, entityName,
                 onMouseEnter={(e) => e.target.style.backgroundColor = '#f1f5f9'}
                 onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
               >
-                + Create New {entityName}
+                + Create {getDoctypeAlias('New')} {entityName}
               </div>
             )}
           </div>
@@ -518,7 +519,7 @@ const DetailsEmployee = () => {
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
             </div>
-            <div className="emp-topbar-title">{formData.first_name || "Employee"} {formData.last_name || ""}<span className="emp-topbar-sub">Saved</span></div>
+            <div className="emp-topbar-title">{formData.first_name || getDoctypeAlias('Employee')} {formData.last_name || ""}<span className="emp-topbar-sub">Saved</span></div>
           </div>
           <div className="emp-topbar-right">
             <button type="button" className="emp-btn emp-btn-primary" onClick={handleSubmit}>Update</button>
@@ -532,7 +533,7 @@ const DetailsEmployee = () => {
             <div className="emp-avatar-block">
               <div className="emp-avatar-box">
                 <div className="emp-avatar-initials">EMP</div>
-                <div className="emp-avatar-name">{formData.first_name || "Employee"}</div>
+                <div className="emp-avatar-name">{formData.first_name || getDoctypeAlias('Employee')}</div>
               </div>
             </div>
 
@@ -699,7 +700,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">General Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('General')} Details </span>
                   </div>
                   <div className="emp-grid">
                     <div className="emp-fg">
@@ -763,11 +764,11 @@ const DetailsEmployee = () => {
                   </div>
                 </div>
 
-                {/* User Details Section */}
+                {/* {getDoctypeAlias('User')} Details Section */}
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">User Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('User')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr' }}>
                     <div className="emp-fg" style={{ maxWidth: '50%' }}>
@@ -790,11 +791,11 @@ const DetailsEmployee = () => {
                   </div>
                 </div>
 
-                {/* Company Details Section */}
+                {/* {getDoctypeAlias('Company')} Details Section */}
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title">Company Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Company')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
@@ -858,7 +859,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Joining Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Joining')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
@@ -899,7 +900,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Contact Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Contact')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1001,7 +1002,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Attendance Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Attendance')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1067,7 +1068,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Salary Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Salary')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1138,7 +1139,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Personal Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Personal')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1169,7 +1170,7 @@ const DetailsEmployee = () => {
                       <div className="emp-subtext" style={{ marginTop: '4px' }}>Here you can maintain family details like name and occupation of parent, spouse and children</div>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Health Details</label>
+                      <label className="emp-label"> {getDoctypeAlias('Health')} Details </label>
                       <textarea className="emp-input" name="health_details" value={formData.health_details} onChange={handleChange} style={{ minHeight: '100px', resize: 'vertical' }}></textarea>
                       <div className="emp-subtext" style={{ marginTop: '4px' }}>Here you can maintain height, weight, allergies, medical concerns, etc</div>
                     </div>
@@ -1192,7 +1193,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title">Passport Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Passport')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1267,7 +1268,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">6</div>
-                    <span className="emp-card-title">Driving Licence Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Driving Licence')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1292,7 +1293,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">7</div>
-                    <span className="emp-card-title">Emirates ID Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Emirates ID')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1652,7 +1653,7 @@ const DetailsEmployee = () => {
                 <div className="emp-card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Exit Details</span>
+                    <span className="emp-card-title"> {getDoctypeAlias('Exit')} Details </span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">

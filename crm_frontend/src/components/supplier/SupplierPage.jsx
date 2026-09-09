@@ -1,4 +1,5 @@
-﻿import ClickToCopy from '../common/ClickToCopy';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import React, { useState, useEffect, useRef } from 'react';
@@ -879,7 +880,7 @@ export default function SupplierPage() {
                 </div>
 
                 <div className="workspace-data-card">
-                  <h3 className="card-group-title">Stakeholder Communications Details</h3>
+                  <h3 className="card-group-title"> {getDoctypeAlias('Stakeholder Communications')} Details </h3>
                   <div className="grid-layout-2-cols-fixed">
                     <div className="input-field-element"><label>Primary Contact Person Full Name *</label><input type="text" name="primary_contact" required value={formData.primary_contact} onChange={handleInputChange} /></div>
                     <div className="input-field-element"><label>Agent Job Title / Designation</label><input type="text" name="designation" value={formData.designation} onChange={handleInputChange} /></div>

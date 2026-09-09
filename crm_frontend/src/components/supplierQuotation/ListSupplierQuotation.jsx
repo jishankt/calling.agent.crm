@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -68,7 +69,7 @@ const ListSupplierQuotation = () => {
 
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/supplier-quotations/${id}/`, {
+            const response = await fetch(`${API_BASE_URL}/supplier-quotations/${id}`, {
                 method: 'DELETE',
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -99,7 +100,7 @@ const ListSupplierQuotation = () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
             const deletePromises = selectedOrders.map(id =>
-                fetch(`${API_BASE_URL}/supplier-quotations/${id}/`, {
+                fetch(`${API_BASE_URL}/supplier-quotations/${id}`, {
                     method: 'DELETE',
                     headers: {
                         "Authorization": `Bearer ${token}`
@@ -252,7 +253,7 @@ const ListSupplierQuotation = () => {
                         {/* Header Section */}
                         <div className="page-header">
                             <div>
-                                <h1 className="page-title">Supplier Quotations</h1>
+                                <h1 className="page-title">{pluralize(getDoctypeAlias('Supplier Quotation'))}</h1>
                                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
                                     Manage and view all your supplier quotations.
                                 </p>
@@ -277,7 +278,7 @@ const ListSupplierQuotation = () => {
                                         navigate("/supplier-quotations/new");
                                     }}
                                 >
-                                    + Create New Quotation
+                                    + Create New {getDoctypeAlias('Supplier Quotation')}
                                 </button>
                             </div>
                         </div>

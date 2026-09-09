@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import {
   X,
   Calendar,
@@ -308,7 +309,7 @@ function SearchablePaymentTermSelect({
                   setIsOpen(false);
                 }}
               >
-                <Plus size={14} /> Create New Payment Term
+                <Plus size={14} /> Create New {getDoctypeAlias('Payment Term')}
               </div>
               <div
                 className="dropdown-footer-item"

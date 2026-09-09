@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -378,7 +379,7 @@ const DetailDepartment = () => {
               </svg>
             </div>
             <span className="dd-topbar-title">
-              {isEditing ? "Edit Department" : "Department Details"}
+              {isEditing ? `Edit ${getDoctypeAlias('Department')}` : `${getDoctypeAlias('Department')} Details`}
               <span className="dd-topbar-sub">
                 {isEditing ? "— Update fields" : `— #${dept.id}`}
               </span>
@@ -510,7 +511,7 @@ const DetailDepartment = () => {
               <div className="dd-card">
                 <div className="dd-card-header">
                   <div className="dd-section-badge">1</div>
-                  <span className="dd-card-title">General Details</span>
+                  <span className="dd-card-title"> {getDoctypeAlias('General')} Details </span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     Dept #{dept.id}
                   </span>
@@ -659,7 +660,7 @@ const DetailDepartment = () => {
                   className="dd-btn dd-btn-warning" 
                   onClick={() => setIsEditing(true)}
                 >
-                  ?? Edit Department
+                  ?? Edit {getDoctypeAlias('Department')}
                 </button>
               </>
             ) : (

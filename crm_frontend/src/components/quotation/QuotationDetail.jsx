@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -297,7 +298,7 @@ const QuotationDetail = () => {
 
   // Removed dangerous sessionStorage caching
 
-  // ---------- Fetch Existing Quotation Details ----------
+  // ---------- Fetch Existing {getDoctypeAlias('Quotation')} Details ----------
   useEffect(() => {
     const fetchQuotationDetails = async () => {
       try {
@@ -1241,7 +1242,7 @@ const QuotationDetail = () => {
     </div>
   );
 
-  if (isLoading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading Quotation Details...</div>;
+  if (isLoading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading {getDoctypeAlias('Quotation')} Details...</div>;
 
   return (
     <>
@@ -1303,7 +1304,7 @@ const QuotationDetail = () => {
               </div>
               <div>
                 <div className="quotation-title">
-                  Quotation Details: {header.series}
+                  {getDoctypeAlias('Quotation')} Details: {header.series}
                   {header.docstatus === 1 && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#e0f2fe', color: '#0284c7', fontSize: 12 }}>Submitted</span>}
                   {header.docstatus === 2 && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#fee2e2', color: '#dc2626', fontSize: 12 }}>Cancelled</span>}
                   {header.status === 'Lost' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#f3f4f6', color: '#4b5563', fontSize: 12 }}>Lost</span>}

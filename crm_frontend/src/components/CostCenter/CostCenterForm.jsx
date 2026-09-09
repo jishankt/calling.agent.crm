@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -160,7 +161,7 @@ function SearchableSelect({
                   setIsOpen(false);
                 }}
               >
-                + Create New {entityName}
+                + Create {getDoctypeAlias('New')} {entityName}
               </div>
               <div
                 className="dropdown-item"
@@ -672,7 +673,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
               <Tag size={18} />
             </div>
             <h2 className="cc-title">
-              {isEditing ? "Edit Cost Center" : "New Cost Center"}
+              {isEditing ? `Edit ${getDoctypeAlias('Cost Center')}` : "New Cost Center"}
               <span className="cc-subtitle">— {isEditing ? "Modify cost center" : "Create cost center"}</span>
             </h2>
           </div>
@@ -701,11 +702,11 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         {/* body */}
         <div className="cc-body">
           <form onSubmit={handleSubmit}>
-            {/* Section 1: Cost Center Details */}
+            {/* Section 1: {getDoctypeAlias('Cost Center')} Details */}
             <div className="cc-section">
               <div className="cc-section-header">
                 <div className="cc-section-number">1</div>
-                <div className="cc-section-title">Cost Center Details</div>
+                <div className="cc-section-title"> {getDoctypeAlias('Cost Center')} Details </div>
               </div>
               <div className="cc-section-body">
                 <div className="cc-grid-full">

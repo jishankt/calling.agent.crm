@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -236,9 +237,9 @@ const ListPaymentEntry = () => {
         {/* Header Section */}
             <div className="page-header">
               <div>
-                <h1 className="page-title">Payment Entries</h1>
+                <h1 className="page-title">{pluralize(getDoctypeAlias('Payment Entry'))}</h1>
                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                  Manage and view all your payment entries.
+                  Manage and view all your {pluralize(getDoctypeAlias('Payment Entry'))}.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
@@ -259,7 +260,7 @@ const ListPaymentEntry = () => {
                     navigate("/payment-entries/new");
                   }}
                 >
-                  + Create New Payment Entry
+                  + Create New {getDoctypeAlias('Payment Entry')}
                 </button>
               </div>
             </div>

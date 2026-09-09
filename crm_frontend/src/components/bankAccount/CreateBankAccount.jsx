@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -350,7 +351,7 @@ const CreateBankAccount = () => {
                             {/* SECTION 2: Account Details */}
                             <div className="so-card">
                                 <div className="so-card-header">
-                                    <span className="so-card-title">Account Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Account')} Details </span>
                                 </div>
                                 <div className="so-two-col">
                                     <div className="so-fg" style={{ marginBottom: "16px" }}>
@@ -371,7 +372,7 @@ const CreateBankAccount = () => {
                             {/* SECTION 3: Integration Details */}
                             <div className="so-card">
                                 <div className="so-card-header">
-                                    <span className="so-card-title">Integration Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Integration')} Details </span>
                                 </div>
                                 <div className="so-two-col">
                                     <div className="so-fg">

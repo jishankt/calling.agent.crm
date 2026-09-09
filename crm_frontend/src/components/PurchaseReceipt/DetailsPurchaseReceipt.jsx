@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ChevronDown, ChevronUp, Settings, Plus } from "lucide-react";
 
@@ -851,7 +852,7 @@ const DetailsPurchaseReceipt = () => {
                         <div className="so-avatar-block">
                             <div className="so-avatar-box">
                                 <span className="so-avatar-initials">PO</span>
-                                <span className="so-avatar-name">{form.supplier || "Purchase Receipt"}</span>
+                                <span className="so-avatar-name">{form.supplier || getDoctypeAlias('Purchase Receipt')}</span>
                             </div>
                         </div>
 
@@ -947,7 +948,7 @@ const DetailsPurchaseReceipt = () => {
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">1</div>
-                                                <span className="so-card-title">General Details</span>
+                                                <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
                                             </div>
                                             <div className="so-two-col">
                                                 <div className="so-fg" style={{ gap: '16px' }}>
@@ -1469,7 +1470,7 @@ const DetailsPurchaseReceipt = () => {
                                             {/* VAT Details Section */}
                                             <div style={{ marginBottom: "24px" }}>
                                                 <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                                                    <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>VAT Details</h3>
+                                                    <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
                                                     {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                                                 </div>
                                                 {isVatDetailsOpen && (

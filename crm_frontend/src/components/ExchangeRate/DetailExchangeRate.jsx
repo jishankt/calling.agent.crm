@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import axios from 'axios';
@@ -628,7 +629,7 @@ const DetailExchangeRate = () => {
         <div className="form-section-card">
           <div className="section-title-wrapper">
             <div className="section-number">1</div>
-            <h3 className="section-title">Exchange Rate Details</h3>
+            <h3 className="section-title"> {getDoctypeAlias('Exchange Rate')} Details </h3>
           </div>
           <div className="two-column-grid">
             

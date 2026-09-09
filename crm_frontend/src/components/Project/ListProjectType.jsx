@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -310,9 +311,7 @@ const ListProjectType = () => {
                                 e.stopPropagation();
                                 navigate(`/project-types/${type.id}`);
                               }}
-                            >
-                              View Details
-                            </button>
+                            > {getDoctypeAlias('View')} Details </button>
                           </td>
                         </tr>
                       ))}

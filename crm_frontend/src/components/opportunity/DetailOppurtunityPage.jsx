@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -1747,11 +1748,11 @@ export default function DetailOpportunityPage() {
                   <div className="two-column-dashboard">
                     {/* LEFT COLUMN */}
                     <div className="dashboard-column">
-                      {/* Section 1: Opportunity Details */}
+                      {/* Section 1: {getDoctypeAlias('Opportunity')} Details */}
                       <div className="form-section-card">
                         <div className="section-title-wrapper">
                           <div className="section-icon">1</div>
-                          <div className="section-title">Opportunity Details</div>
+                          <div className="section-title"> {getDoctypeAlias('Opportunity')} Details </div>
                         </div>
                         <div className="four-col-grid">
                           <div className="form-group">
@@ -2215,7 +2216,7 @@ export default function DetailOpportunityPage() {
                                   ))}
                                 </div>
                                 <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                  <div onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/create'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>+ Create Opportunity Type</div>
+                                  <div onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/create'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>+ Create {getDoctypeAlias('Opportunity Type')}</div>
                                   <div onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>Advanced Search</div>
                                 </div>
                               </div>
@@ -2251,7 +2252,7 @@ export default function DetailOpportunityPage() {
                       <div className="form-section-card">
                         <div className="section-title-wrapper">
                           <div className="section-icon">4</div>
-                          <div className="section-title">Organization Details</div>
+                          <div className="section-title"> {getDoctypeAlias('Organization')} Details </div>
                         </div>
                         <div className="four-col-grid">
                           <div className="form-group">
@@ -2640,9 +2641,7 @@ export default function DetailOpportunityPage() {
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', marginTop: '8px' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
-                  <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.deal ? 'rotate(0deg)' : 'rotate(90deg)' }} />
-                  Deal Details
-                </div>
+                  <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.deal ? 'rotate(0deg)' : 'rotate(90deg)' }} /> {getDoctypeAlias('Deal')} Details </div>
               </div>
               {!sidebarCollapsed.deal && (
                 <div>
@@ -3280,7 +3279,7 @@ export default function DetailOpportunityPage() {
           onClose={() => setShowShareModal(false)}
           entityType="opportunities"
           entityId={id}
-          leadSeries={formData?.series || "Opportunity"}
+          leadSeries={formData?.series || getDoctypeAlias('Opportunity')}
         />
       )}
 
@@ -3289,7 +3288,7 @@ export default function DetailOpportunityPage() {
         onClose={() => setIsCustomizeMode(false)}
         doctype="Opportunity"
         onSave={() => {
-          console.log("Opportunity Details Form layout saved");
+          console.log("{getDoctypeAlias('Opportunity')} Details Form layout saved");
           setIsCustomizeMode(false);
         }}
       />

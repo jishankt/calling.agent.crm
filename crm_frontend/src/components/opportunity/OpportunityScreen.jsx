@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -129,7 +130,7 @@ export default function OpportunityScreen() {
       // Backend expects OpportunityCreate schema format
       const payload = {
         series: opportunity.series || "CRM-OPP-.YYYY.-",
-        opportunity_from: opportunity.opportunity_from || "Lead",
+        opportunity_from: opportunity.opportunity_from || getDoctypeAlias('Lead'),
         lead_name: updatedData.leadName || opportunity.leadName || "Unknown Lead",
         title: updatedData.title || opportunity.title,
         company: updatedData.company || opportunity.company || "Unknown Company",
@@ -331,7 +332,7 @@ export default function OpportunityScreen() {
             <div className="two-column">
               <div>
                 <div className="card">
-                  <div className="card-header">{Icons.briefcase} Opportunity Details</div>
+                  <div className="card-header">{Icons.briefcase} {getDoctypeAlias('Opportunity')} Details</div>
                   <div className="card-body">
                     <div className="detail-row"><div className="detail-label">Title</div><div className="detail-value">{opportunity.title}</div></div>
                     <div className="detail-row"><div className="detail-label">Company</div><div className="detail-value">{opportunity.company}</div></div>

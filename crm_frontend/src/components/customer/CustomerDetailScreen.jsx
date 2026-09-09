@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1798,7 +1799,7 @@ export default function CustomerDetailScreen() {
           <button className="menu-icon" onClick={() => navigate('/customers')}>
             <ChevronLeft size={20} />
           </button>
-          <span className="customer-title">{fullName || "Customer"}</span>
+          <span className="customer-title">{fullName || getDoctypeAlias('Customer')}</span>
           <span className="workflow-badge" style={{ background: statusColorsObj.bg, color: statusColorsObj.color }}>
             {customer?.status || "Draft"}
           </span>
@@ -1902,7 +1903,7 @@ export default function CustomerDetailScreen() {
 
                 {/* Contact Details */}
                 <div className="info-card">
-                  <div className="card-header"><div className="card-header-left"><Phone size={20} color="#099268" /><h3>Contact Details</h3></div></div>
+                  <div className="card-header"><div className="card-header-left"><Phone size={20} color="#099268" /><h3> {getDoctypeAlias('Contact')} Details </h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
                       <SearchableSelect

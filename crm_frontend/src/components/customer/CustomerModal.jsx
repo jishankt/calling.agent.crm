@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -2042,7 +2043,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 <Building2 size={18} />
               </div>
               <h2 className="customer-title">
-                {editingCustomer ? "Edit Customer" : "Create New Customer"}
+                {editingCustomer ? `Edit ${getDoctypeAlias('Customer')}` : `Create New ${getDoctypeAlias('Customer')}`}
                 <span className="customer-subtitle">— Complete customer profile</span>
               </h2>
             </div>

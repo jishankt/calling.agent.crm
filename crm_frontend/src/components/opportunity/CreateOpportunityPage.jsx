@@ -1,4 +1,5 @@
-﻿import { API_BASE_URL } from "../../config";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -1698,7 +1699,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       }
 
       setFormData({
-        // 1. Opportunity Details
+        // 1. {getDoctypeAlias('Opportunity')} Details
         series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
         title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
         opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
@@ -1814,7 +1815,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   </svg>
                 </div>
                 <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                  {(isEditMode || isSavedLocally) ? "Edit Opportunity" : "Create New Opportunity"}
+                  {(isEditMode || isSavedLocally) ? `Edit ${getDoctypeAlias('Opportunity')}` : `Create New ${getDoctypeAlias('Opportunity')}`}
                   <span style={{ fontSize: "12px", color: "#9b98b8", fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>· Fill all required fields</span>
                 </h2>
               </div>
@@ -2020,11 +2021,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                       {/* ── LEFT COLUMN ── */}
 
-                      {/* Section 1: Opportunity Details */}
+                      {/* Section 1: {getDoctypeAlias('Opportunity')} Details */}
                       <div className="form-section-card">
                         <div className="section-title-wrapper">
                           <div className="section-icon">1</div>
-                          <div className="section-title">Opportunity Details</div>
+                          <div className="section-title"> {getDoctypeAlias('Opportunity')} Details </div>
                         </div>
                         <div className="four-col-grid">
 
@@ -2821,7 +2822,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                     onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
                                     onMouseLeave={(e) => e.target.style.background = "transparent"}
                                   >
-                                    + Create Opportunity Type
+                                    + Create {getDoctypeAlias('Opportunity Type')}
                                   </div>
                                   <div
                                     onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }}
@@ -2946,7 +2947,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       <div className="form-section-card">
                         <div className="section-title-wrapper">
                           <div className="section-icon">4</div>
-                          <div className="section-title">Organization Details</div>
+                          <div className="section-title"> {getDoctypeAlias('Organization')} Details </div>
                         </div>
                         <div className="four-col-grid">
                           <div className="form-group">

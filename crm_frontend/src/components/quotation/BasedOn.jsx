@@ -1,4 +1,5 @@
-﻿import React, { useState } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 
@@ -95,7 +96,7 @@ const BasedOn = () => {
                         <div className="so-section">
                             <div className="so-section-header">
                                 <div className="so-badge">1</div>
-                                <h3 className="so-section-title">Type Details</h3>
+                                <h3 className="so-section-title"> {getDoctypeAlias('Type')} Details </h3>
                             </div>
                             
                             <form className="so-grid" onSubmit={handleCreate}>

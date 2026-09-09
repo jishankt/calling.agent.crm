@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
@@ -1017,7 +1018,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                           onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                           onMouseLeave={e => e.currentTarget.style.background = "white"}
                         >
-                          + Create New User
+                          + Create New {getDoctypeAlias('User')}
                         </div>
                       </div>
                     )}
@@ -1674,7 +1675,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                         onMouseLeave={e => e.currentTarget.style.background = "white"}
                       >
-                        + Create New User
+                        + Create New {getDoctypeAlias('User')}
                       </div>
                     </div>
                   )}
@@ -2978,7 +2979,7 @@ export default function LeadScreen() {
         middleName: raw.middle_name || "",
         lastName: raw.last_name || "",
         gender: raw.gender || "",
-        status: raw.status || "Lead",
+        status: raw.status || getDoctypeAlias('Lead'),
         jobTitle: raw.job_title || "",
         leadOwner: raw.lead_owner || "",
         leadType: raw.lead_type || "",
@@ -3185,7 +3186,7 @@ export default function LeadScreen() {
         <div className="topbar">
           <div className="topbar-left">
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><Menu /></button>
-            <span className="lead-title">{fullName || "Lead"}</span>
+            <span className="lead-title">{fullName || getDoctypeAlias('Lead')}</span>
             {isDirty && <span className="not-saved-badge">Not Saved</span>}
           </div>
           <div className="topbar-right">

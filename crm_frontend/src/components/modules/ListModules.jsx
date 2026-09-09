@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -170,7 +171,7 @@ const ListModules = () => {
             </p>
           </div>
           <button className="lm-btn" onClick={() => navigate('/create-module')}>
-            + Create Module
+            + Create {getDoctypeAlias('Module')}
           </button>
         </div>
 

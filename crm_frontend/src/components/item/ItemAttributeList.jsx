@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import ItemAttributeModal from "./ItemAttributeModal";
@@ -363,7 +364,7 @@ export default function ItemAttributeList({ currentModule }) {
         <div className="main-content">
           {/* Top Bar */}
           <div className="top-bar">
-            <h2 className="page-title">Item Attributes</h2>
+            <h2 className="page-title">{pluralize(getDoctypeAlias('Item Attribute'))}</h2>
             <div className="top-bar-actions">
               <div className="action-icons">
                 <button className="icon-btn" onClick={fetchAttributes} title="Refresh"><RefreshIcon /></button>

@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   TrendingUp, 
@@ -479,7 +480,7 @@ export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isE
                 <TrendingUp size={18} />
               </div>
               <h2 className="salesstage-title">
-                {isEditing ? "Modify Sales Stage" : "Create New Sales Stage"}
+                {isEditing ? "Modify Sales Stage" : `Create New ${getDoctypeAlias('Sales Stage')}`}
                 <span className="salesstage-subtitle">— Define sales pipeline stage</span>
               </h2>
             </div>

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from '../config';
 import { PAGES } from './navbar/Navbar';
 import { IconMap } from '../utils/IconMap';
+import { getDoctypeAlias } from '../utils/doctypeAliases';
+import { applyDefaultSidebarOrder } from './sidebar/defaultSidebar';
 
 const sidebarStyles = `
   .sidebar {
@@ -230,12 +232,17 @@ const Sidebar = ({ currentModule }) => {
       try {
         const res = await fetch(`${API_BASE_URL}/modules/sidebar`, { headers });
         if (res.ok) {
-          const data = await res.json();
-          setSidebarData(data || []);
+          const response = await res.json();
+          const isCustomized = response.is_customized;
+          const rawData = response.data || [];
+          
+          const finalData = isCustomized ? rawData : applyDefaultSidebarOrder(rawData);
+          
+          setSidebarData(finalData);
 
           // Expand all by default initially
           const initialExpanded = {};
-          (data || []).forEach(mod => {
+          finalData.forEach(mod => {
             initialExpanded[mod.id] = true;
           });
           setExpandedModules(initialExpanded);
@@ -356,7 +363,7 @@ const Sidebar = ({ currentModule }) => {
                       onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
                       onDragEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
                     >
-                      <span>{dt.label}</span>
+                      <span>{getDoctypeAlias(dt.name)}</span>
                     </div>
                   ))}
                 </div>

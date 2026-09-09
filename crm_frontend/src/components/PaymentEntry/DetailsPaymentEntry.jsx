@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
@@ -175,7 +176,7 @@ const DetailsPaymentEntry = () => {
                             posting_date: data.posting_date || new Date().toISOString().split("T")[0],
                             payment_type: data.payment_type || "Receive",
                             mode_of_payment: data.mode_of_payment || "",
-                            party_type: data.party_type || "Customer",
+                            party_type: data.party_type || getDoctypeAlias('Customer'),
                             party: data.party || "",
                             party_name: data.party_name || "",
                             account_paid_to: data.account_paid_to || "",

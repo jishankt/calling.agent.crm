@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { 
   Tag, 
   X, 
@@ -477,7 +478,7 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
                 <Tag size={18} />
               </div>
               <h2 className="opptype-title">
-                {isEditing ? "Modify Opportunity Type" : "Create New Opportunity Type"}
+                {isEditing ? "Modify Opportunity Type" : `Create New ${getDoctypeAlias('Opportunity Type')}`}
                 <span className="opptype-subtitle">— Define classification category</span>
               </h2>
             </div>

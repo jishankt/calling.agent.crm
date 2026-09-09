@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -435,7 +436,7 @@ export default function ModeOfPaymentList({ currentModule, onModuleChange }) {
           <div className="page-container">
             
             <div className="top-bar">
-              <h1 className="page-title">Mode of Payment</h1>
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Mode of Payment'))}</h1>
               <div className="top-bar-actions">
                 <button className="icon-btn" onClick={fetchModes} title="Refresh">
                   <RefreshCw size={16} />

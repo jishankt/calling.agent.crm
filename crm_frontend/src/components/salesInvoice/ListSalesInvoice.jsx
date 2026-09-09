@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -50,7 +51,7 @@ const ListSalesInvoice = () => {
 
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}/`, {
+            const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
                 method: 'DELETE',
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -81,7 +82,7 @@ const ListSalesInvoice = () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             
             const deletePromises = selectedInvoices.map(id => 
-                fetch(`${API_BASE_URL}/sales-invoices/${id}/`, {
+                fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
                     method: 'DELETE',
                     headers: {
                         "Authorization": `Bearer ${token}`
@@ -239,9 +240,9 @@ const ListSalesInvoice = () => {
                 {/* Header Section */}
                 <div className="page-header">
                     <div>
-                        <h1 className="page-title">Sales Invoices</h1>
+                        <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Invoice'))}</h1>
                         <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                            Manage and view all your sales invoices.
+                            Manage and view all your {pluralize(getDoctypeAlias('Sales Invoice'))}.
                         </p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
@@ -264,7 +265,7 @@ const ListSalesInvoice = () => {
                                 navigate("/sales-invoices/new");
                             }}
                         >
-                            + Create New Invoice
+                            + Create New {getDoctypeAlias('Invoice')}
                         </button>
                     </div>
                 </div>

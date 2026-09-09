@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -166,7 +167,7 @@ const DetailsBank = () => {
     if (fetching) {
         return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#f4f5fa' }}>
-                Loading Bank Details...
+                Loading {getDoctypeAlias('Bank')} Details...
             </div>
         );
     }
@@ -201,10 +202,10 @@ const DetailsBank = () => {
                 <div className="so-body">
                     <main className="so-main">
                         <form>
-                            {/* Bank Details */}
+                            {/* {getDoctypeAlias('Bank')} Details */}
                             <div className="so-card">
                                 <div className="so-card-header" style={{ cursor: 'default' }}>
-                                    <span className="so-card-title">Bank Details</span>
+                                    <span className="so-card-title"> {getDoctypeAlias('Bank')} Details </span>
                                 </div>
                                 <div className="so-two-col">
                                     <div className="so-fg">

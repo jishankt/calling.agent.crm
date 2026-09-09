@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
@@ -455,7 +456,7 @@ export default function AddressList({ currentModule, onModuleChange }) {
                 <div className="main-content">
           <div className="page-container">
             <div className="top-bar">
-              <h1 className="page-title">Address Book</h1>
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Address Book'))}</h1>
               <div className="top-bar-actions">
                 <button className="icon-btn" onClick={fetchAddresses} title="Refresh">
                   <RefreshCw size={16} />

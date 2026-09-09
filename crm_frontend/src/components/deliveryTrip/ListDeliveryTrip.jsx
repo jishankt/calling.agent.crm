@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { Search, Filter, Eye, Trash2 } from "lucide-react";
@@ -230,9 +231,9 @@ const ListDeliveryTrip = () => {
             {/* Header Section */}
             <div className="page-header">
               <div>
-                <h1 className="page-title">Delivery Trips</h1>
+                <h1 className="page-title">{pluralize(getDoctypeAlias('Delivery Trip'))}</h1>
                 <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                  Manage and view all your delivery trips.
+                  Manage and view all your {pluralize(getDoctypeAlias('Delivery Trip'))}.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
@@ -257,7 +258,7 @@ const ListDeliveryTrip = () => {
                   className="btn-primary"
                   onClick={() => navigate("/delivery-trips/new")}
                 >
-                  + Create New Trip
+                  + Create New {getDoctypeAlias('Trip')}
                 </button>
               </div>
             </div>

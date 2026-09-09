@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
@@ -252,7 +253,7 @@ const CreateVehicle = () => {
 
                             {/* Insurance Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Insurance Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Insurance')} Details </span>
                             </div>
                             <div className="so-two-col" style={{ marginBottom: '16px' }}>
                                 <div className="so-fg">
@@ -298,7 +299,7 @@ const CreateVehicle = () => {
 
                             {/* Loan Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Loan Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Loan')} Details </span>
                             </div>
                             <div className="so-two-col" style={{ marginBottom: '16px' }}>
                                 <div className="so-fg">
@@ -321,7 +322,7 @@ const CreateVehicle = () => {
 
                             {/* Additional Details */}
                             <div className="so-card-header" style={{ marginTop: '24px' }}>
-                                <span className="so-card-title">Additional Details</span>
+                                <span className="so-card-title"> {getDoctypeAlias('Additional')} Details </span>
                             </div>
                             <div className="so-two-col">
                                 <div className="so-fg">

@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -610,7 +611,7 @@ export default function LeadListScreen({ currentModule }) {
         <div className="main-content">
           {/* 2. Page Title & Action Buttons */}
           <div className="page-action-bar">
-            <h1 className="page-title">Leads</h1>
+            <h1 className="page-title">{pluralize(getDoctypeAlias('Lead'))}</h1>
             <div className="action-group">
               <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
                 <option value="table">List View</option>

@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -168,7 +169,7 @@ function SearchableSelect({
                                         style={{ color: "#0e8a66", fontWeight: 600 }}
                                         onMouseDown={(e) => { e.preventDefault(); onCreateNew?.(); setIsOpen(false); }}
                                     >
-                                        + Create New {entityName}
+                                        + Create {getDoctypeAlias('New')} {entityName}
                                     </div>
                                 )}
                                 {onAdvancedSearch && (
@@ -866,7 +867,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                         <div className="ac-section">
                             <div className="ac-section-header">
                                 <div className="ac-section-num">2</div>
-                                <div className="ac-section-title">Accounting Details</div>
+                                <div className="ac-section-title"> {getDoctypeAlias('Accounting')} Details </div>
                             </div>
                             <div className="ac-section-body">
                                 <div className="ac-grid">

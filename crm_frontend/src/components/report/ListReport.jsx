@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -169,7 +170,7 @@ const ListReport = () => {
             <style>{css}</style>
             <div className="list-container">
                 <div className="page-header">
-                    <h1 className="page-title">Reports</h1>
+                    <h1 className="page-title">{pluralize(getDoctypeAlias('Report'))}</h1>
                     <div style={{ display: "flex", gap: "10px" }}>
                         {selectedReports.length > 0 && (
                             <button className="btn-danger" onClick={handleDeleteSelected} disabled={deleteLoading}>

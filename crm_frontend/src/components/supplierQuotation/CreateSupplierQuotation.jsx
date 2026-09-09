@@ -1,4 +1,4 @@
-﻿/* eslint-disable no-unused-vars, react-hooks/exhaustive-deps, no-undef */
+/* eslint-disable no-unused-vars, react-hooks/exhaustive-deps, no-undef */
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -20,6 +20,7 @@ import { getExchangeRate } from "../../services/exchangeRateService";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import ClickToCopy from "../common/ClickToCopy";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 
 const CreateSupplierQuotation = () => {
     const navigate = useNavigate();
@@ -1418,7 +1419,7 @@ const CreateSupplierQuotation = () => {
                             </svg>
                         </div>
                         <span className="so-topbar-title">
-                            Create Supplier Quotation
+                            Create {getDoctypeAlias('Supplier Quotation')}
                             <span className="so-topbar-sub">· Fill all required fields</span>
                         </span>
                     </div>

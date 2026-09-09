@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 const navbarCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -610,13 +611,97 @@ export const PAGES = [
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules", "list", "system modules"] },
 ];
 
+// getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
+const getPages = () => [
+  { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
+  { title: pluralize(getDoctypeAlias('Lead')), path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
+  { title: pluralize(getDoctypeAlias('Opportunity')), path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
+  { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
+  { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization"] },
+  { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master"] },
+  { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master"] },
+  { title: "Sources", path: "/sources", icon: "S", keywords: ["lead source", "master"] },
+  { title: "Countries", path: "/countries", icon: "C", keywords: ["country", "nation"] },
+  { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money"] },
+  { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area"] },
+  { title: "Market Segments", path: "/market-segments", icon: "M", keywords: ["market", "segment"] },
+  { title: "Industries", path: "/industries", icon: "I", keywords: ["industry", "sectors"] },
+  { title: "Campaigns", path: "/campaigns", icon: "C", keywords: ["campaign", "marketing"] },
+  { title: "States", path: "/states", icon: "S", keywords: ["state", "province"] },
+  { title: getDoctypeAlias('Opportunity') + " Types", path: "/opportunity-types", icon: "OT", keywords: ["opportunity type"] },
+  { title: "Sales Stages", path: "/sales-stages", icon: "SS", keywords: ["sales stage", "pipeline"] },
+  { title: getDoctypeAlias('Customer') + " List", path: "/customers", icon: "C", keywords: ["customer", "client"] },
+  { title: getDoctypeAlias('Customer') + " Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group"] },
+  { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing"] },
+  { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category"] },
+  { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["payment method"] },
+  { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term"] },
+  { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template"] },
+  { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "location"] },
+  { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account"] },
+  { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "ledgers"] },
+  { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "storage"] },
+  { title: pluralize(getDoctypeAlias('Contact')), path: "/contact-list", icon: "C", keywords: ["contacts"] },
+  { title: getDoctypeAlias('Item') + " Groups", path: "/items/groups", icon: "IG", keywords: ["item group"] },
+  { title: pluralize(getDoctypeAlias('Item')), path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
+  { title: pluralize(getDoctypeAlias('Quotation')), path: "/quotations", icon: "Q", keywords: ["quotation", "quotes"] },
+  { title: "UOM List", path: "/uom", icon: "U", keywords: ["unit", "measure", "uom"] },
+  { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["uom conversion"] },
+  { title: pluralize(getDoctypeAlias('Supplier')), path: "/Supplier-list", icon: "S", keywords: ["supplier"] },
+  { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
+  { title: getDoctypeAlias('Item') + " Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute"] },
+  { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center"] },
+  { title: pluralize(getDoctypeAlias('Sales Order')), path: "/sales-orders", icon: "SO", keywords: ["sales order", "so"] },
+  { title: pluralize(getDoctypeAlias('Purchase Order')), path: "/purchase-orders", icon: "PO", keywords: ["purchase order", "po"] },
+  { title: pluralize(getDoctypeAlias('Journal Entry')), path: "/journal-entries", icon: "JE", keywords: ["journal entry", "je"] },
+  { title: getDoctypeAlias('Journal Entry') + " Templates", path: "/journal-entry-templates", icon: "JET", keywords: ["journal entry template"] },
+  { title: pluralize(getDoctypeAlias('Purchase Receipt')), path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt"] },
+  { title: pluralize(getDoctypeAlias('Purchase Invoice')), path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice"] },
+  { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "report"] },
+  { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects"] },
+  { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project template"] },
+  { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms"] },
+  { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax"] },
+  { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax"] },
+  { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
+  { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project type"] },
+  { title: "Departments", path: "/departments", icon: "DP", keywords: ["department"] },
+  { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave block"] },
+  { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson"] },
+  { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings"] },
+  { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server"] },
+  { title: pluralize(getDoctypeAlias('Sales Invoice')), path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "invoice"] },
+  { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "report"] },
+  { title: pluralize(getDoctypeAlias('Delivery Note')), path: "/delivery-notes", icon: "DN", keywords: ["delivery note"] },
+  { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal year"] },
+  { title: pluralize(getDoctypeAlias('Payment Entry')), path: "/payment-entries", icon: "PE", keywords: ["payment entry"] },
+  { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account"] },
+  { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank"] },
+  { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type"] },
+  { title: "Bank Account Subtypes List", path: "/bank-account-subtypes", icon: "BAST", keywords: ["bank account subtype"] },
+  { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "staff"] },
+  { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead settings"] },
+  { title: pluralize(getDoctypeAlias('Delivery Trip')), path: "/delivery-trips", icon: "DT", keywords: ["delivery trip"] },
+  { title: "Drivers List", path: "/drivers", icon: "D", keywords: ["driver"] },
+  { title: "Vehicles List", path: "/vehicles", icon: "V", keywords: ["vehicle"] },
+  { title: pluralize(getDoctypeAlias('Supplier Quotation')), path: "/supplier-quotations", icon: "SQ", keywords: ["supplier quotation"] },
+  { title: "User Group", path: "/user-groups", icon: "UG", keywords: ["user group"] },
+  { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimates"] },
+  { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on"] },
+  { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "analytics"] },
+  { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings"] },
+  { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization"] },
+  { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency exchange"] },
+  { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules"] },
+];
+
 const STORAGE_KEY = "search_history";
 const MAX_HISTORY = 5;
 
 const getPageTitle = (pathname) => {
   if (pathname === "/dashboard") return "Dashboard";
-  if (pathname === "/leadlist") return "Leads";
-  if (pathname === "/opportunity") return "Opportunities";
+  if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
+  if (pathname === "/opportunity") return pluralize(getDoctypeAlias('Opportunity'));
   if (pathname === "/users") return "Users";
   if (pathname === "/companies") return "Companies";
   if (pathname === "/salutations") return "Salutations";
@@ -624,8 +709,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/genders/new") return "Genders";
   if (pathname === "/sources") return "Source List";
   if (pathname === "/sources/new") return "Sources";
-  if (pathname === "/lead/new") return "Create Lead";
-  if (pathname === "/opportunity/new") return "Create Opportunity";
+  if (pathname === "/lead/new") return "Create " + getDoctypeAlias('Lead');
+  if (pathname === "/opportunity/new") return "Create " + getDoctypeAlias('Opportunity');
   if (pathname === "/countries") return "Countries";
   if (pathname === "/genders") return "Genders";
   if (pathname === "/currencies") return "Currencies";
@@ -637,55 +722,53 @@ const getPageTitle = (pathname) => {
   if (pathname === "/campaigns") return "Campaigns";
   if (pathname === "/campaigns/new") return "New Campaign";
   if (pathname.includes("/campaigns/") && pathname !== "/campaigns" && pathname !== "/campaigns/new") return "Campaign Details";
-  if (pathname === "/opportunity-types") return "Opportunity Types";
+  if (pathname === "/opportunity-types") return getDoctypeAlias('Opportunity') + " Types";
   if (pathname === "/sales-stages") return "Sales Stages";
-  if (pathname === "/customer-groups") return "Customer Groups";
+  if (pathname === "/customer-groups") return getDoctypeAlias('Customer') + " Groups";
   if (pathname === "/mode-of-payment") return "Mode of Payment";
   if (pathname === "/payment-terms") return "Payment Terms";
   if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
   if (pathname === "/addresses") return "Addresses";
   if (pathname === "/accounts") return "Accounts";
   if (pathname === "/warehouses") return "Warehouses";
-  if (pathname === "/create-contact") return "Contact";
-  if (pathname === "/items/groups") return "Item Groups";
-  if (pathname === "/items") return "Items";
-  if (pathname === "/quotations") return "Quotations";
+  if (pathname === "/create-contact") return getDoctypeAlias('Contact');
+  if (pathname === "/contact-list") return pluralize(getDoctypeAlias('Contact'));
+  if (pathname === "/items/groups") return getDoctypeAlias('Item') + " Groups";
+  if (pathname === "/items") return pluralize(getDoctypeAlias('Item'));
+  if (pathname === "/quotations") return pluralize(getDoctypeAlias('Quotation'));
   if (pathname === "/uom") return "UOM List";
   if (pathname === "/uom/conversions") return "UOM Conversion List";
-  if (pathname === "/supplier-list" || pathname.toLowerCase().includes("/supplier list") || pathname.toLowerCase().includes("/supplier-list")) return "Supplier Master Directory";
-  if (pathname === "/create-supplier" || pathname.toLowerCase().includes("/create-supplier")) return "Create Supplier";
-  if (pathname === "/create-supplier-group" || pathname.toLowerCase().includes("/create-supplier-group")) return "Create Supplier Group";
-  if (pathname === "/supplier-group-list" || pathname.toLowerCase().includes("/supplier-group-list")) return "Supplier Group List";
-  if (pathname === "/supplier-quotations") return "Supplier Quotations";
-  if (pathname === "/supplier-quotations/new") return "Create Supplier Quotation";
+  if (pathname === "/supplier-list" || pathname.toLowerCase().includes("/supplier list") || pathname.toLowerCase().includes("/supplier-list")) return getDoctypeAlias('Supplier') + " Master Directory";
+  if (pathname === "/create-supplier" || pathname.toLowerCase().includes("/create-supplier")) return "Create " + getDoctypeAlias('Supplier');
+  if (pathname === "/create-supplier-group" || pathname.toLowerCase().includes("/create-supplier-group")) return "Create " + getDoctypeAlias('Supplier') + " Group";
+  if (pathname === "/supplier-group-list" || pathname.toLowerCase().includes("/supplier-group-list")) return getDoctypeAlias('Supplier Group') + " List";
+  if (pathname === "/supplier-quotations") return pluralize(getDoctypeAlias('Supplier Quotation'));
+  if (pathname === "/supplier-quotations/new") return "Create " + getDoctypeAlias('Supplier Quotation');
   if (pathname === "/naming-series") return "Naming Series";
-  if (pathname === "/opportunity") return "Opportunities";
-  if (pathname === "/opportunity/new") return "Create Opportunity";
   if (pathname === "/estimations") return "Estimations";
   if (pathname === "/estimations/new") return "Create Estimation";
   if (pathname === "/estimation-based-on") return "Estimation Based On";
-
-  if (pathname === "/item-attributes") return "Item Attributes";
+  if (pathname === "/item-attributes") return getDoctypeAlias('Item') + " Attributes";
   if (pathname === "/cost-centers") return "Cost Centers";
-  if (pathname === "/delivery-notes") return "Delivery Notes";
-  if (pathname === "/delivery-notes/new") return "Create Delivery Note";
-  if (pathname === "/sales-orders") return "Sales Orders";
-  if (pathname === "/sales-orders/new") return "Create Sales Order";
-  if (pathname === "/sales-invoices") return "Sales Invoices";
-  if (pathname === "/sales-invoices/new") return "Create Sales Invoice";
-  if (pathname === "/purchase-orders") return "Purchase Orders";
-  if (pathname === "/purchase-orders/new") return "Create Purchase Order";
-  if (pathname === "/purchase-receipts") return "Purchase Receipts";
-  if (pathname === "/purchase-receipts/new") return "Create Purchase Receipt";
-  if (pathname === "/journal-entries") return "Journal Entries";
-  if (pathname === "/journal-entries/new") return "Create Journal Entry";
+  if (pathname === "/delivery-notes") return pluralize(getDoctypeAlias('Delivery Note'));
+  if (pathname === "/delivery-notes/new") return "Create " + getDoctypeAlias('Delivery Note');
+  if (pathname === "/sales-orders") return pluralize(getDoctypeAlias('Sales Order'));
+  if (pathname === "/sales-orders/new") return "Create " + getDoctypeAlias('Sales Order');
+  if (pathname === "/sales-invoices") return pluralize(getDoctypeAlias('Sales Invoice'));
+  if (pathname === "/sales-invoices/new") return "Create " + getDoctypeAlias('Sales Invoice');
+  if (pathname === "/purchase-orders") return pluralize(getDoctypeAlias('Purchase Order'));
+  if (pathname === "/purchase-orders/new") return "Create " + getDoctypeAlias('Purchase Order');
+  if (pathname === "/purchase-receipts") return pluralize(getDoctypeAlias('Purchase Receipt'));
+  if (pathname === "/purchase-receipts/new") return "Create " + getDoctypeAlias('Purchase Receipt');
+  if (pathname === "/journal-entries") return pluralize(getDoctypeAlias('Journal Entry'));
+  if (pathname === "/journal-entries/new") return "Create " + getDoctypeAlias('Journal Entry');
   if (pathname === "/chart-of-accounts") return "Chart of Accounts";
-  if (pathname === "/journal-entry-templates") return "Journal Entry Templates";
-  if (pathname === "/journal-entry-templates/new") return "Create Journal Entry Template";
-  if (pathname === "/purchase-invoices") return "Purchase Invoices";
-  if (pathname === "/purchase-invoices/new") return "Create Purchase Invoice";
-  if (pathname === "/payment-entries") return "Payment Entries";
-  if (pathname === "/payment-entries/new") return "Create Payment Entry";
+  if (pathname === "/journal-entry-templates") return getDoctypeAlias('Journal Entry') + " Templates";
+  if (pathname === "/journal-entry-templates/new") return "Create " + getDoctypeAlias('Journal Entry') + " Template";
+  if (pathname === "/purchase-invoices") return pluralize(getDoctypeAlias('Purchase Invoice'));
+  if (pathname === "/purchase-invoices/new") return "Create " + getDoctypeAlias('Purchase Invoice');
+  if (pathname === "/payment-entries") return pluralize(getDoctypeAlias('Payment Entry'));
+  if (pathname === "/payment-entries/new") return "Create " + getDoctypeAlias('Payment Entry');
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
@@ -730,60 +813,60 @@ const getPageTitle = (pathname) => {
   if (pathname === "/salesperson") return "Sales Person";
   if (pathname === "/salesperson/new") return "Create Sales Person";
 
-  if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
-  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
-  if (pathname.includes("/users/") && pathname !== "/users") return "User Details";
-  if (pathname.includes("/company/") && pathname !== "/companies") return "Company Details";
-  if (pathname.includes("/customers/") && pathname !== "/customers" && pathname !== "/customers/new") return "Customer Details";
+  if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return `${getDoctypeAlias('Lead')} Details`;
+  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return `${getDoctypeAlias('Opportunity')} Details`;
+  if (pathname.includes("/users/") && pathname !== "/users") return `${getDoctypeAlias('User')} Details`;
+  if (pathname.includes("/company/") && pathname !== "/companies") return `${getDoctypeAlias('Company')} Details`;
+  if (pathname.includes("/customers/") && pathname !== "/customers" && pathname !== "/customers/new") return `${getDoctypeAlias('Customer')} Details`;
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
   if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
   if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
-  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return "Opportunity Type Details";
-  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return "Sales Stage Details";
-  if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return "Customer Group Details";
+  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return `${getDoctypeAlias('Opportunity Type')} Details`;
+  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return `${getDoctypeAlias('Sales Stage')} Details`;
+  if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return `${getDoctypeAlias('Customer Group')} Details`;
   if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
-  if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return "Payment Terms Template Details";
+  if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return `${getDoctypeAlias('Payment Terms Template')} Details`;
   if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
   if (pathname.includes("/accounts/") && pathname !== "/accounts") return "Account Details";
-  if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return "Warehouse Details";
-  if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return "Item Group Details";
-  if (pathname.includes("/items/") && pathname !== "/items") return "Item Details";
-  if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
+  if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return `${getDoctypeAlias('Warehouse')} Details`;
+  if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return `${getDoctypeAlias('Item Group')} Details`;
+  if (pathname.includes("/items/") && pathname !== "/items") return `${getDoctypeAlias('Item')} Details`;
+  if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return `${getDoctypeAlias('Quotation')} Details`;
   if (pathname.includes("/estimations/") && pathname !== "/estimations" && pathname !== "/estimations/new") return "Estimation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
-  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
-  if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
-  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return "Cost Center Details";
-  if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return "Sales Order Details";
-  if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return "Sales Person Details";
-  if (pathname.includes("/journal-entries/") && pathname !== "/journal-entries" && pathname !== "/journal-entries/new") return "Journal Entry Details";
+  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return `${getDoctypeAlias('Opportunity')} Details`;
+  if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return `${getDoctypeAlias('Item Attribute')} Details`;
+  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return `${getDoctypeAlias('Cost Center')} Details`;
+  if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return `${getDoctypeAlias('Sales Order')} Details`;
+  if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return `${getDoctypeAlias('Sales Person')} Details`;
+  if (pathname.includes("/journal-entries/") && pathname !== "/journal-entries" && pathname !== "/journal-entries/new") return `${getDoctypeAlias('Journal Entry')} Details`;
   if (pathname.includes("/journal-entry-templates/") && pathname !== "/journal-entry-templates" && pathname !== "/journal-entry-templates/new") return "Journal Entry Template Details";
-  if (pathname.includes("/sales-invoices/") && pathname !== "/sales-invoices" && pathname !== "/sales-invoices/new") return "Sales Invoice Details";
-  if (pathname.includes("/delivery-notes/") && pathname !== "/delivery-notes" && pathname !== "/delivery-notes/new") return "Delivery Note Details";
-  if (pathname.includes("/purchase-orders/") && pathname !== "/purchase-orders" && pathname !== "/purchase-orders/new") return "Purchase Order Details";
-  if (pathname.includes("/purchase-receipts/") && pathname !== "/purchase-receipts" && pathname !== "/purchase-receipts/new") return "Purchase Receipt Details";
-  if (pathname.includes("/purchase-invoices/") && pathname !== "/purchase-invoices" && pathname !== "/purchase-invoices/new") return "Purchase Invoice Details";
-  if (pathname.includes("/payment-entries/") && pathname !== "/payment-entries" && pathname !== "/payment-entries/new") return "Payment Entry Details";
-  if (pathname.includes("/supplier-details/") || pathname.includes("/suppliers/edit/")) return "Supplier Details";
-  if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return "Supplier Group Details";
-  if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return "Supplier Quotation Details";
-  if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return "Project Details";
-  if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return "Project Template Details";
-  if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return "Employee Details";
-  if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return "Bank Details";
-  if (pathname.includes("/bank-accounts/") && pathname !== "/bank-accounts" && pathname !== "/bank-accounts/new") return "Bank Account Details";
+  if (pathname.includes("/sales-invoices/") && pathname !== "/sales-invoices" && pathname !== "/sales-invoices/new") return `${getDoctypeAlias('Sales Invoice')} Details`;
+  if (pathname.includes("/delivery-notes/") && pathname !== "/delivery-notes" && pathname !== "/delivery-notes/new") return `${getDoctypeAlias('Delivery Note')} Details`;
+  if (pathname.includes("/purchase-orders/") && pathname !== "/purchase-orders" && pathname !== "/purchase-orders/new") return `${getDoctypeAlias('Purchase Order')} Details`;
+  if (pathname.includes("/purchase-receipts/") && pathname !== "/purchase-receipts" && pathname !== "/purchase-receipts/new") return `${getDoctypeAlias('Purchase Receipt')} Details`;
+  if (pathname.includes("/purchase-invoices/") && pathname !== "/purchase-invoices" && pathname !== "/purchase-invoices/new") return `${getDoctypeAlias('Purchase Invoice')} Details`;
+  if (pathname.includes("/payment-entries/") && pathname !== "/payment-entries" && pathname !== "/payment-entries/new") return `${getDoctypeAlias('Payment Entry')} Details`;
+  if (pathname.includes("/supplier-details/") || pathname.includes("/suppliers/edit/")) return `${getDoctypeAlias('Supplier')} Details`;
+  if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return `${getDoctypeAlias('Supplier Group')} Details`;
+  if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return `${getDoctypeAlias('Supplier Quotation')} Details`;
+  if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return `${getDoctypeAlias('Project')} Details`;
+  if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return `${getDoctypeAlias('Project Template')} Details`;
+  if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return `${getDoctypeAlias('Employee')} Details`;
+  if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return `${getDoctypeAlias('Bank')} Details`;
+  if (pathname.includes("/bank-accounts/") && pathname !== "/bank-accounts" && pathname !== "/bank-accounts/new") return `${getDoctypeAlias('Bank Account')} Details`;
   if (pathname.includes("/bank-account-types/") && pathname !== "/bank-account-types" && pathname !== "/bank-account-types/new") return "Bank Account Type Details";
   if (pathname.includes("/bank-account-subtypes/") && pathname !== "/bank-account-subtypes" && pathname !== "/bank-account-subtypes/new") return "Bank Account Subtype Details";
   if (pathname.includes("/fiscal-year/") && pathname !== "/fiscal-year" && pathname !== "/fiscal-year/new") return "Fiscal Year Details";
   if (pathname.includes("/sales-taxes-templates/") && pathname !== "/sales-taxes-templates" && pathname !== "/sales-taxes-templates/new") return "Sales Taxes Template Details";
   if (pathname.includes("/purchase-taxes-templates/") && pathname !== "/purchase-taxes-templates" && pathname !== "/purchase-taxes-templates/new") return "Purchase Taxes Template Details";
-  if (pathname.includes("/departments/") && pathname !== "/departments" && pathname !== "/departments/new") return "Department Details";
+  if (pathname.includes("/departments/") && pathname !== "/departments" && pathname !== "/departments/new") return `${getDoctypeAlias('Department')} Details`;
   if (pathname.includes("/terms/") && pathname !== "/terms" && pathname !== "/terms/new") return "Terms Details";
-  if (pathname.includes("/delivery-trips/") && pathname !== "/delivery-trips" && pathname !== "/delivery-trips/new") return "Delivery Trip Details";
-  if (pathname.includes("/drivers/") && pathname !== "/drivers" && pathname !== "/drivers/new") return "Driver Details";
-  if (pathname.includes("/vehicles/") && pathname !== "/vehicles" && pathname !== "/vehicles/new") return "Vehicle Details";
+  if (pathname.includes("/delivery-trips/") && pathname !== "/delivery-trips" && pathname !== "/delivery-trips/new") return `${getDoctypeAlias('Delivery Trip')} Details`;
+  if (pathname.includes("/drivers/") && pathname !== "/drivers" && pathname !== "/drivers/new") return `${getDoctypeAlias('Driver')} Details`;
+  if (pathname.includes("/vehicles/") && pathname !== "/vehicles" && pathname !== "/vehicles/new") return `${getDoctypeAlias('Vehicle')} Details`;
   if (pathname.includes("/leave-block-lists/") && pathname !== "/leave-block-lists" && pathname !== "/leave-block-lists/new") return "Leave Block List Details";
   if (pathname.includes("/project-types/") && pathname !== "/project-types" && pathname !== "/project-types/new") return "Project Type Details";
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
@@ -795,67 +878,76 @@ const getPageTitle = (pathname) => {
 
 
 const getParentBreadcrumb = (pageTitle) => {
+  const a = getDoctypeAlias;
   const map = {
-    "Lead Details": { title: "Leads", path: "/leadlist" },
-    "Opportunity Details": { title: "Opportunities", path: "/opportunity" },
-    "User Details": { title: "Users", path: "/users" },
-    "Company Details": { title: "Companies", path: "/companies" },
+    [`${a('Lead')} Details`]: { title: a('Lead') + "s", path: "/leadlist" },
+    ["Create " + a('Lead')]: { title: a('Lead') + "s", path: "/leadlist" },
+    [`${a('Opportunity')} Details`]: { title: a('Opportunity') + "s", path: "/opportunity" },
+    ["Create " + a('Opportunity')]: { title: a('Opportunity') + "s", path: "/opportunity" },
+    [`${a('User')} Details`]: { title: "Users", path: "/users" },
+    [`${a('Company')} Details`]: { title: "Companies", path: "/companies" },
     "Salutation Details": { title: "Salutations", path: "/salutations" },
     "Source Details": { title: "Sources", path: "/sources" },
     "Currency Details": { title: "Currencies", path: "/currencies" },
-    "Opportunity Type Details": { title: "Opportunity Types", path: "/opportunity-types" },
-    "Sales Stage Details": { title: "Sales Stages", path: "/sales-stages" },
-    "Customer Group Details": { title: "Customer Groups", path: "/customer-groups" },
+    [`${a('Opportunity Type')} Details`]: { title: a('Opportunity') + " Types", path: "/opportunity-types" },
+    [`${a('Sales Stage')} Details`]: { title: "Sales Stages", path: "/sales-stages" },
+    [`${a('Customer Group')} Details`]: { title: a('Customer') + " Groups", path: "/customer-groups" },
     "Mode of Payment Details": { title: "Mode of Payment", path: "/mode-of-payment" },
     "Payment Term Details": { title: "Payment Terms", path: "/payment-terms" },
-    "Payment Terms Template Details": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
+    [`${a('Payment Terms Template')} Details`]: { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Address Details": { title: "Addresses", path: "/addresses" },
     "Account Details": { title: "Accounts", path: "/accounts" },
-    "Warehouse Details": { title: "Warehouses", path: "/warehouses" },
-    "Item Group Details": { title: "Item Groups", path: "/items/groups" },
-    "Item Details": { title: "Items", path: "/items" },
-    "Quotation Details": { title: "Quotations", path: "/quotations" },
+    [`${a('Warehouse')} Details`]: { title: "Warehouses", path: "/warehouses" },
+    [`${a('Item Group')} Details`]: { title: a('Item') + " Groups", path: "/items/groups" },
+    [`${a('Item')} Details`]: { title: a('Item') + "s", path: "/items" },
+    ["Create " + a('Item')]: { title: a('Item') + "s", path: "/items" },
+    [`${a('Quotation')} Details`]: { title: a('Quotation') + "s", path: "/quotations" },
     "Estimation Details": { title: "Estimations", path: "/estimations" },
     "Unit of Measure Details": { title: "UOM List", path: "/uom" },
     "UOM Conversion Details": { title: "UOM Conversion List", path: "/uom/conversions" },
-    "Item Attribute Details": { title: "Item Attributes", path: "/item-attributes" },
-    "Cost Center Details": { title: "Cost Centers", path: "/cost-centers" },
-    "Sales Order Details": { title: "Sales Orders", path: "/sales-orders" },
-    "Sales Invoice Details": { title: "Sales Invoices", path: "/sales-invoices" },
-    "Create Sales Invoice": { title: "Sales Invoices", path: "/sales-invoices" },
-    "Delivery Note Details": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Create Delivery Note": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Purchase Order Details": { title: "Purchase Orders", path: "/purchase-orders" },
-    "Purchase Receipt Details": { title: "Purchase Receipts", path: "/purchase-receipts" },
-    "Purchase Invoice Details": { title: "Purchase Invoices", path: "/purchase-invoices" },
-    "Sales Person Details": { title: "Sales Person", path: "/salesperson" },
-    "Journal Entry Details": { title: "Journal Entries", path: "/journal-entries" },
-    "Journal Entry Template Details": { title: "Journal Entry Templates", path: "/journal-entry-templates" },
-    "Payment Entry Details": { title: "Payment Entries", path: "/payment-entries" },
-    "Create Payment Entry": { title: "Payment Entries", path: "/payment-entries" },
-    "Project Details": { title: "Projects", path: "/projects" },
-    "Project Template Details": { title: "Project Templates", path: "/project-templates" },
-    "Employee Details": { title: "Employees", path: "/employee-list" },
-    "Bank Details": { title: "Banks", path: "/banks" },
-    "Bank Account Details": { title: "Bank Accounts", path: "/bank-accounts" },
+    [`${a('Item Attribute')} Details`]: { title: a('Item') + " Attributes", path: "/item-attributes" },
+    [`${a('Cost Center')} Details`]: { title: "Cost Centers", path: "/cost-centers" },
+    [`${a('Sales Order')} Details`]: { title: a('Sales Order') + "s", path: "/sales-orders" },
+    ["Create " + a('Sales Order')]: { title: a('Sales Order') + "s", path: "/sales-orders" },
+    [`${a('Sales Invoice')} Details`]: { title: a('Sales Invoice') + "s", path: "/sales-invoices" },
+    ["Create " + a('Sales Invoice')]: { title: a('Sales Invoice') + "s", path: "/sales-invoices" },
+    [`${a('Delivery Note')} Details`]: { title: a('Delivery Note') + "s", path: "/delivery-notes" },
+    ["Create " + a('Delivery Note')]: { title: a('Delivery Note') + "s", path: "/delivery-notes" },
+    [`${a('Purchase Order')} Details`]: { title: a('Purchase Order') + "s", path: "/purchase-orders" },
+    ["Create " + a('Purchase Order')]: { title: a('Purchase Order') + "s", path: "/purchase-orders" },
+    [`${a('Purchase Receipt')} Details`]: { title: a('Purchase Receipt') + "s", path: "/purchase-receipts" },
+    ["Create " + a('Purchase Receipt')]: { title: a('Purchase Receipt') + "s", path: "/purchase-receipts" },
+    [`${a('Purchase Invoice')} Details`]: { title: a('Purchase Invoice') + "s", path: "/purchase-invoices" },
+    ["Create " + a('Purchase Invoice')]: { title: a('Purchase Invoice') + "s", path: "/purchase-invoices" },
+    [`${a('Sales Person')} Details`]: { title: "Sales Person", path: "/salesperson" },
+    [`${a('Journal Entry')} Details`]: { title: a('Journal Entry') + "s", path: "/journal-entries" },
+    ["Create " + a('Journal Entry')]: { title: a('Journal Entry') + "s", path: "/journal-entries" },
+    "Journal Entry Template Details": { title: a('Journal Entry') + " Templates", path: "/journal-entry-templates" },
+    [`${a('Payment Entry')} Details`]: { title: a('Payment Entry') + "s", path: "/payment-entries" },
+    ["Create " + a('Payment Entry')]: { title: a('Payment Entry') + "s", path: "/payment-entries" },
+    [`${a('Project')} Details`]: { title: "Projects", path: "/projects" },
+    [`${a('Project Template')} Details`]: { title: "Project Templates", path: "/project-templates" },
+    [`${a('Employee')} Details`]: { title: "Employees", path: "/employee-list" },
+    [`${a('Bank')} Details`]: { title: "Banks", path: "/banks" },
+    [`${a('Bank Account')} Details`]: { title: "Bank Accounts", path: "/bank-accounts" },
     "Bank Account Type Details": { title: "Bank Account Types", path: "/bank-account-types" },
     "Bank Account Subtype Details": { title: "Bank Account Subtypes", path: "/bank-account-subtypes" },
     "Fiscal Year Details": { title: "Fiscal Years", path: "/fiscal-year" },
     "Sales Taxes Template Details": { title: "Sales Taxes Templates", path: "/sales-taxes-templates" },
     "Purchase Taxes Template Details": { title: "Purchase Taxes Templates", path: "/purchase-taxes-templates" },
-    "Department Details": { title: "Departments", path: "/departments" },
+    [`${a('Department')} Details`]: { title: "Departments", path: "/departments" },
     "Terms Details": { title: "Terms", path: "/terms" },
-    "Create Supplier": { title: "Supplier Master Directory", path: "/supplier-list" },
-    "Supplier Details": { title: "Supplier Master Directory", path: "/supplier-list" },
-    "Create Supplier Group": { title: "Supplier Group List", path: "/supplier-group-list" },
-    "Supplier Group Details": { title: "Supplier Group List", path: "/supplier-group-list" },
-    "Create Supplier Quotation": { title: "Supplier Quotations", path: "/supplier-quotations" },
-    "Supplier Quotation Details": { title: "Supplier Quotations", path: "/supplier-quotations" },
-    "Delivery Trip Details": { title: "Delivery Trips", path: "/delivery-trips" },
-    "Create Delivery Trip": { title: "Delivery Trips", path: "/delivery-trips" },
-    "Driver Details": { title: "Drivers", path: "/drivers" },
+    ["Create " + a('Supplier')]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },
+    [a('Supplier') + " Details"]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },
+    ["Create " + a('Supplier') + " Group"]: { title: a('Supplier') + " Group List", path: "/supplier-group-list" },
+    [a('Supplier') + " Group Details"]: { title: a('Supplier') + " Group List", path: "/supplier-group-list" },
+    ["Create " + a('Supplier Quotation')]: { title: pluralize(a('Supplier Quotation')), path: "/supplier-quotations" },
+    [`${a('Supplier Quotation')} Details`]: { title: pluralize(a('Supplier Quotation')), path: "/supplier-quotations" },
+    [`${a('Delivery Trip')} Details`]: { title: a('Delivery Trip') + "s", path: "/delivery-trips" },
+    ["Create " + a('Delivery Trip')]: { title: a('Delivery Trip') + "s", path: "/delivery-trips" },
+    [`${a('Driver')} Details`]: { title: "Drivers", path: "/drivers" },
     "Create Driver": { title: "Drivers", path: "/drivers" },
-    "Vehicle Details": { title: "Vehicles", path: "/vehicles" },
+    [`${a('Vehicle')} Details`]: { title: "Vehicles", path: "/vehicles" },
     "Create Vehicle": { title: "Vehicles", path: "/vehicles" },
     "Leave Block List Details": { title: "Leave Block Lists", path: "/leave-block-lists" },
     "Create Leave Block List": { title: "Leave Block Lists", path: "/leave-block-lists" },
@@ -864,9 +956,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "User Group Details": { title: "User Groups", path: "/user-groups" },
     "Create User Group": { title: "User Groups", path: "/user-groups" },
     "Project Templates": { title: "Projects", path: "/projects" },
-    "Customer Details": { title: "Customers", path: "/customers" },
-    "Create Customer": { title: "Customers", path: "/customers" },
-    "Create Item": { title: "Items", path: "/items" },
+    [a('Customer') + " Details"]: { title: a('Customer') + "s", path: "/customers" },
+    ["Create " + a('Customer')]: { title: a('Customer') + "s", path: "/customers" },
     "Create Project": { title: "Projects", path: "/projects" },
     "Create Payment Terms Template": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Create Employee": { title: "Employees", path: "/employee-list" },
@@ -1037,7 +1128,7 @@ export default function Navbar() {
   const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
   if (isAuthPage) return null;
 
-  const allPages = [...PAGES, ...DynamicPages];
+  const allPages = [...getPages(), ...DynamicPages];
   const filteredPages = allPages.filter(page => {
     const term = searchTerm.toLowerCase();
     return (

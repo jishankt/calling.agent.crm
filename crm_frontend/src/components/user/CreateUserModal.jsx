@@ -1,4 +1,5 @@
-﻿import { useState, useMemo, useRef, useEffect } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -977,8 +978,8 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
   const navigate = useNavigate();
   const location = useLocation();
   const finalClose = onClose || close;
-  const tabs = ["User Details", "Roles & Permissions", "More Information", "Settings"];
-  const [activeTab, setActiveTab] = useState("User Details");
+  const tabs = [`${getDoctypeAlias('User')} Details`, "Roles & Permissions", "More Information", "Settings"];
+  const [activeTab, setActiveTab] = useState(`${getDoctypeAlias('User')} Details`);
 
   // Country options from API
   const [countryOptions, setCountryOptions] = useState([]);
@@ -1214,7 +1215,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
               else if (finalClose) finalClose();
               else window.history.back();
             }}>✕</button>
-            <h1 className="fu-title">{isEditing ? "Edit User" : "New User"}</h1>
+            <h1 className="fu-title">{isEditing ? `Edit ${getDoctypeAlias('User')}` : "New User"}</h1>
             <span className="fu-badge">Not Saved</span>
           </div>
           <div className="fu-topbar-right">
@@ -1238,7 +1239,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         <div className="fu-body">
           {error && <div className="fu-error"><strong>Error:</strong> {error}</div>}
 
-          {activeTab === "User Details" ? (
+          {activeTab === `${getDoctypeAlias('User')} Details` ? (
             <div className="fu-card">
               <div className="fu-enabled-row">
                 <input type="checkbox" id="fu-enabled" name="enabled" checked={formData.enabled} onChange={handleChange} />

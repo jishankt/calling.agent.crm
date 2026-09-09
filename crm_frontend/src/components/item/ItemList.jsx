@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
     Plus, Search, Trash2, RefreshCw, CheckCircle2, XCircle,
@@ -337,7 +338,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                 <div className="main-content">
                     <div className="page-container">
                         <div className="top-bar">
-                            <h1 className="page-title">Items</h1>
+                            <h1 className="page-title">{pluralize(getDoctypeAlias('Item'))}</h1>
                             <div className="top-bar-actions">
                                 <select
                                     className="view-select"

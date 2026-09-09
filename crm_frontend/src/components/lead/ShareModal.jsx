@@ -1,10 +1,11 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { API_BASE_URL } from "../../config";
 
 export default function ShareModal({ onClose, leadId, leadSeries, entityType, entityId }) {
-  const type = entityType || "Lead";
+  const type = entityType || getDoctypeAlias('Lead');
   const docId = entityId || leadId;
   const displayId = leadSeries || docId;
   const [permissions, setPermissions] = useState([]);

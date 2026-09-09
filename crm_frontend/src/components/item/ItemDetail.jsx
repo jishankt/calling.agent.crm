@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import {
@@ -1007,7 +1008,7 @@ function SearchableSelect({
                                         setIsOpen(false);
                                     }}
                                 >
-                                    + Create New {entityName}
+                                    + Create {getDoctypeAlias('New')} {entityName}
                                 </div>
                             )}
                             {onAdvancedSearch && (
@@ -2107,7 +2108,7 @@ export default function ItemDetail() {
                 standard_cost: safeFloat(form.standard_cost),
                 enable_deferred_expense: form.enable_deferred_expense || false,
                 enable_deferred_revenue: form.enable_deferred_revenue || false,
-                variant_based_on: form.variant_based_on || "Item Attribute",
+                variant_based_on: form.variant_based_on || getDoctypeAlias('Item Attribute'),
                 manufacturer: emptyToNull(form.manufacturer)
             };
 
@@ -3096,7 +3097,7 @@ export default function ItemDetail() {
                                     <div className="two-col-grid">
                                         <div className="form-group">
                                             <label>Variant Based On</label>
-                                            <select className="searchable-input" value={form.variant_based_on || "Item Attribute"} onChange={e => handleChange("variant_based_on", e.target.value)}>
+                                            <select className="searchable-input" value={form.variant_based_on || getDoctypeAlias('Item Attribute')} onChange={e => handleChange("variant_based_on", e.target.value)}>
                                                 <option value="Item Attribute">Item Attribute</option>
                                                 <option value="Manufacturer">Manufacturer</option>
                                             </select>
@@ -3178,7 +3179,7 @@ export default function ItemDetail() {
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">2</div>
-                                        <h3>Supplier Details</h3>
+                                        <h3> {getDoctypeAlias('Supplier')} Details </h3>
                                     </div>
                                     <DataTable columns={[
                                         { label: "Supplier", field: "supplier", type: "select", width: "25%", required: true, options: suppliers, entityName: "Supplier", onCreateNew: handleNavigateToCreateSupplier, canNavigate: true, onNavigateToDetail: (row) => { const found = suppliersData.find(s => s.supplier_name === row.supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); } },

@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from "react";
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -165,7 +166,7 @@ function SearchableSelect({
                     setIsOpen(false);
                   }}
                 >
-                  + Create New {entityName}
+                  + Create {getDoctypeAlias('New')} {entityName}
                 </div>
                 <div
                   className="dropdown-item"
@@ -1321,7 +1322,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                 <Folder size={18} />
               </div>
               <h2 className="itemgroup-title">
-                {isEditing ? "Edit Item Group" : "New Item Group"}
+                {isEditing ? `Edit ${getDoctypeAlias('Item Group')}` : "New Item Group"}
                 <span className="itemgroup-subtitle">— {isEditing ? "Modify existing group" : "Create new item category"}</span>
               </h2>
             </div>

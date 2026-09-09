@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, User, MapPin, ChevronDown, ChevronUp, X, Search } from 'lucide-react';
 import { API_BASE_URL } from "../../config";
@@ -84,7 +85,7 @@ function SearchableDropdown({
                     setIsOpen(false);
                   }}
                 >
-                  + Create New {entityName}
+                  + Create {getDoctypeAlias('New')} {entityName}
                 </div>
               </>
             )}
@@ -773,7 +774,7 @@ const LeadSettings = () => {
 
         <div className="ls-card" style={{ position: 'relative', zIndex: 50 }}>
           <div className="ls-card-header">
-            <h2>Assignment Details</h2>
+            <h2> {getDoctypeAlias('Assignment')} Details </h2>
             <p>Select the user and their assigned locations.</p>
           </div>
           
@@ -804,7 +805,7 @@ const LeadSettings = () => {
                     style={{ fontSize: '12px', color: '#099268', cursor: 'pointer', fontWeight: 600 }}
                     onClick={(e) => { e.stopPropagation(); navigate('/territories/new', { state: { returnTo: '/lead-settings' } }); }}
                   >
-                    + Create New
+                    + Create {getDoctypeAlias('New')}
                   </span>
                 </div>
                 <MultiSelectDropdown

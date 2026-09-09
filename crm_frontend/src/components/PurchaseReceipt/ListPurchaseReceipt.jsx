@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -70,7 +70,7 @@ const ListPurchaseReceipt = () => {
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/purchase-receipts/${id}/`, {
+      const response = await fetch(`${API_BASE_URL}/purchase-receipts/${id}`, {
         method: 'DELETE',
         headers: {
           "Authorization": `Bearer ${token}`
@@ -101,7 +101,7 @@ const ListPurchaseReceipt = () => {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
       const deletePromises = selectedOrders.map(id =>
-        fetch(`${API_BASE_URL}/purchase-receipts/${id}/`, {
+        fetch(`${API_BASE_URL}/purchase-receipts/${id}`, {
           method: 'DELETE',
           headers: {
             "Authorization": `Bearer ${token}`

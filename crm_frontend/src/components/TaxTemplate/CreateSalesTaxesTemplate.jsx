@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -680,7 +681,7 @@ const CreateSalesTaxesTemplate = () => {
           <div className="form-section-card">
             <div className="section-title-wrapper">
               <div className="section-number">1</div>
-              <h3 className="section-title">Template Details</h3>
+              <h3 className="section-title"> {getDoctypeAlias('Template')} Details </h3>
             </div>
             <div className="two-column-grid">
               <div className="form-group">
@@ -794,7 +795,7 @@ const CreateSalesTaxesTemplate = () => {
                       </div>
                     )}
 
-                    {/* Create New Tax Category Button */}
+                    {/* Create New {getDoctypeAlias('Tax Category Button')} */}
                     <div
                       className="dropdown-item"
                       style={{ borderTop: '1px solid #f1f5f9', fontWeight: 600, color: '#099268' }}

@@ -1,4 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { ArrowLeft, Edit, FileText, Calendar, Hash, Tag, Activity } from 'lucide-react';
@@ -233,9 +234,7 @@ const EstimationDetail = () => {
 
                 <div className="main-card">
                     <h2 className="card-title">
-                        <FileText size={32} color="#1b2559" />
-                        Estimation Details
-                    </h2>
+                        <FileText size={32} color="#1b2559" /> {getDoctypeAlias('Estimation')} Details </h2>
 
                     <div className="info-grid">
                         <div className="info-box">

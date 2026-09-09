@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import "./AddressFormFields.css";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -235,7 +236,7 @@ function SearchableSelect({
                     setIsOpen(false);
                   }}
                 >
-                  + Create New {entityName}
+                  + Create {getDoctypeAlias('New')} {entityName}
                 </div>
               )}
 

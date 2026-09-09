@@ -1,3 +1,4 @@
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
@@ -963,7 +964,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                 <Building2 size={18} />
               </div>
               <h2 className="company-title">
-                {isEditing ? "Edit Company" : "New Company"}
+                {isEditing ? `Edit ${getDoctypeAlias('Company')}` : "New Company"}
                 <span className="company-subtitle">— {isEditing ? "Modify core information" : "Initialize organizational entity"}</span>
               </h2>
             </div>
@@ -1106,7 +1107,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                       </div>
                     </div>
                     <div className="company-group company-group-full" style={{ marginTop: '16px' }}>
-                      <label className="company-label">Registration Details</label>
+                      <label className="company-label"> {getDoctypeAlias('Registration')} Details </label>
                       <textarea
                         className="company-textarea"
                         rows="3"

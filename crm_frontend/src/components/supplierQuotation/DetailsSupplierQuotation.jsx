@@ -1,4 +1,5 @@
 ﻿/* eslint-disable no-unused-vars, react-hooks/exhaustive-deps, no-undef */
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { Link as LinkIcon, Plus, ChevronDown } from "lucide-react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
@@ -1598,9 +1599,7 @@ const DetailsSupplierQuotation = () => {
                                 <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                             </svg>
                         </div>
-                        <span className="so-topbar-title">
-                            Supplier Quotation Details
-                            <span className="so-topbar-sub">- Manage your quotation</span>
+                        <span className="so-topbar-title"> {getDoctypeAlias('Supplier Quotation')} Details <span className="so-topbar-sub">- Manage your quotation</span>
                         </span>
                     </div>
 
