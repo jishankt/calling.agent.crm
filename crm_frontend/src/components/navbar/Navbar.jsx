@@ -609,6 +609,9 @@ export const PAGES = [
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
   { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency", "exchange", "rate", "currency exchange", "exchange rates"] },
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules", "list", "system modules"] },
+  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
+  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
+  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -693,6 +696,9 @@ const getPages = () => [
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization"] },
   { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency exchange"] },
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules"] },
+  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
+  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
+  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -798,6 +804,12 @@ const getPageTitle = (pathname) => {
   if (pathname === "/reports") return "Reports";
   if (pathname === "/reports/new") return "Create Report";
   if (pathname === "/modules") return "Modules";
+  if (pathname === "/custom-dashboards") return "Custom Dashboards";
+  if (pathname === "/custom-dashboards/new") return "Create Custom Dashboard";
+  if (pathname === "/dashboard-charts") return "Dashboard Charts";
+  if (pathname === "/dashboard-charts/new") return "Create Dashboard Chart";
+  if (pathname === "/number-cards") return "Number Cards";
+  if (pathname === "/number-cards/new") return "Create Number Card";
   if (pathname.includes("/modules/") && pathname !== "/modules") return "Edit Module";
   if (pathname === "/exchange-rates") return "Currency Exchange";
   if (pathname === "/create-exchange-rate") return "Create Currency Exchange";

@@ -251,6 +251,16 @@ import DetailExchangeRate from '../components/ExchangeRate/DetailExchangeRate'
 import ListExchangeRate from '../components/ExchangeRate/ListExchangeRate'
 // ... Keep all your existing imports exactly as they are ...
 import { useDoctypes } from '../components/doctypes/Doctypes';
+import CustomDashboardList from '../components/dashboard/CustomDashboardList';
+import DashboardChartList from '../components/dashboard/DashboardChartList';
+import NumbercardList from '../components/dashboard/NumbercardList';
+import CustomDashboard from '../components/dashboard/Customdashboard';
+import DashboardChart from '../components/dashboard/Dashboardchart';
+import NumberCard from '../components/dashboard/Numbercard';
+import CustomDashboardDetail from '../components/dashboard/CustomDashboardDetail';
+import DashboardChartDetail from '../components/dashboard/DashboardChartDetail';
+import NumbercardDetail from '../components/dashboard/NumbercardDetail';
+import DashboardViewer from '../components/dashboard/DashboardViewer';
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
@@ -652,6 +662,19 @@ function UserRouter() {
         <Route path="/modules" element={<ListModules />} />
         <Route path="/modules/:id" element={<DetailModule />} />
         <Route path="/create-module" element={<CreateModule />} />
+        
+        <Route path="/custom-dashboards" element={<CustomDashboardList />} />
+        <Route path="/custom-dashboards/new" element={<CustomDashboard />} />
+        <Route path="/custom-dashboards/:id" element={<CustomDashboardDetail />} />
+        <Route path="/custom-dashboards/:id/view" element={<DashboardViewer />} />
+        
+        <Route path="/dashboard-charts" element={<DashboardChartList />} />
+        <Route path="/dashboard-charts/new" element={<DashboardChart />} />
+        <Route path="/dashboard-charts/:id" element={<DashboardChartDetail />} />
+        
+        <Route path="/number-cards" element={<NumbercardList />} />
+        <Route path="/number-cards/new" element={<NumberCard />} />
+        <Route path="/number-cards/:id" element={<NumbercardDetail />} />
 
         <Route path="/create-exchange-rate" element={<CreateExchangeRate />} />
         <Route path="/exchange-rates" element={<ListExchangeRate />} />

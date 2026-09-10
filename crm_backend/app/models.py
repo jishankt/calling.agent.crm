@@ -4304,3 +4304,48 @@ class ReportColumn(Base):
     idx = Column(Integer, default=0)
 
     report = relationship("Report", back_populates="columns")
+
+
+# Dashboard Models
+class NumberCard(Base):
+    __tablename__ = "number_cards"
+    id = Column(Integer, primary_key=True, index=True)
+    isStandard = Column(Boolean, default=False)
+    label = Column(String, index=True)
+    type = Column(String)
+    function = Column(String)
+    documentType = Column(String)
+    isPublic = Column(Boolean, default=False)
+    currency = Column(String)
+    showFullNumber = Column(Boolean, default=False)
+    showPercentageStats = Column(Boolean, default=True)
+    statsTimeInterval = Column(String)
+    color = Column(String)
+    backgroundColor = Column(String)
+
+class DashboardChart(Base):
+    __tablename__ = "dashboard_charts"
+    id = Column(Integer, primary_key=True, index=True)
+    isStandard = Column(Boolean, default=False)
+    isPublic = Column(Boolean, default=False)
+    chartName = Column(String, index=True)
+    timespan = Column(String)
+    chartType = Column(String)
+    timeInterval = Column(String)
+    documentType = Column(String)
+    isTimeSeries = Column(Boolean, default=True)
+    timeSeriesBasedOn = Column(String)
+    type = Column(String)
+    showValuesOverChart = Column(Boolean, default=False)
+    color = Column(String)
+    customOptions = Column(Text)
+
+class CustomDashboard(Base):
+    __tablename__ = "custom_dashboards"
+    id = Column(Integer, primary_key=True, index=True)
+    dashboardName = Column(String, index=True)
+    isDefault = Column(Boolean, default=False)
+    isStandard = Column(Boolean, default=False)
+    charts = Column(JSON, default=list)
+    cards = Column(JSON, default=list)
+

@@ -5445,3 +5445,77 @@ class ExchangeRateResponse(ExchangeRateBase):
 
     class Config:
         from_attributes = True
+
+# Dashboard Schemas
+from pydantic import BaseModel
+from typing import Optional, List, Any
+
+class NumberCardBase(BaseModel):
+    isStandard: Optional[bool] = False
+    label: Optional[str] = None
+    type: Optional[str] = None
+    function: Optional[str] = None
+    documentType: Optional[str] = None
+    isPublic: Optional[bool] = False
+    currency: Optional[str] = None
+    showFullNumber: Optional[bool] = False
+    showPercentageStats: Optional[bool] = True
+    statsTimeInterval: Optional[str] = None
+    color: Optional[str] = None
+    backgroundColor: Optional[str] = None
+
+class NumberCardCreate(NumberCardBase):
+    pass
+
+class NumberCardUpdate(NumberCardBase):
+    pass
+
+class NumberCardResponse(NumberCardBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+class DashboardChartBase(BaseModel):
+    isStandard: Optional[bool] = False
+    isPublic: Optional[bool] = False
+    chartName: Optional[str] = None
+    timespan: Optional[str] = None
+    chartType: Optional[str] = None
+    timeInterval: Optional[str] = None
+    documentType: Optional[str] = None
+    isTimeSeries: Optional[bool] = True
+    timeSeriesBasedOn: Optional[str] = None
+    type: Optional[str] = None
+    showValuesOverChart: Optional[bool] = False
+    color: Optional[str] = None
+    customOptions: Optional[str] = None
+
+class DashboardChartCreate(DashboardChartBase):
+    pass
+
+class DashboardChartUpdate(DashboardChartBase):
+    pass
+
+class DashboardChartResponse(DashboardChartBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+class CustomDashboardBase(BaseModel):
+    dashboardName: Optional[str] = None
+    isDefault: Optional[bool] = False
+    isStandard: Optional[bool] = False
+    charts: Optional[List[Any]] = []
+    cards: Optional[List[Any]] = []
+
+class CustomDashboardCreate(CustomDashboardBase):
+    pass
+
+class CustomDashboardUpdate(CustomDashboardBase):
+    pass
+
+class CustomDashboardResponse(CustomDashboardBase):
+    id: int
+    class Config:
+        from_attributes = True
+
