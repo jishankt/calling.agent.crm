@@ -1689,7 +1689,7 @@ const CreateSalesOrder = () => {
                             placeholder="Select Currency..."
                             isReadOnly={isReadOnly}
                             onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                            createNewText="+ Create New {getDoctypeAlias('Currency')}"
+                            createNewText={`+ Create New ${getDoctypeAlias('Currency')}`}
                           />
                         </div>
 

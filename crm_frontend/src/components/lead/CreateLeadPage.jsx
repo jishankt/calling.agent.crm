@@ -1,8 +1,7 @@
-import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
 import NewGenderPage from "../subModals/NewGenderPage";
@@ -13,1290 +12,1972 @@ import IndustryModal from "../industry/IndustryModal";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
-import DatePicker from "react-datepicker";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CampaignModal from "../campaign/CampaignModal";
+import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
-import { Calendar as CalendarIcon } from "lucide-react";
-const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+import {
+  Calendar as CalendarIcon,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  ArrowLeft,
+  Building,
+  MapPin,
+  Phone,
+  Mail,
+  FileText,
+  Sparkles,
+  Plus,
+  Edit3,
+  Trash2,
+  HelpCircle,
+  Info,
+  User,
+  Globe,
+  Tag,
+  DollarSign,
+  Layers,
+  Shield,
+  Hash,
+  ExternalLink,
+  Save,
+  Clock,
+  Briefcase
+} from "lucide-react";
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ─────────────────────────────────────────────────────────────
+   PREMIUM ENTERPRISE DESIGN TOKENS (KyleCRM SaaS Standard)
+───────────────────────────────────────────────────────────── */
+const pageCss = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-  .modal-overlay {
-    position: fixed;
-    top: 72px;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(15, 14, 30, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 999;
-    backdrop-filter: blur(8px);
-    animation: fadeIn 0.3s ease-out;
-  }
+  *, *::before, *::after { box-sizing: border-box; }
 
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
+  /* ── ROOT SCOPE DESIGN TOKENS ── */
+  .clp-page {
+    /* Default: Light Theme (Modern Blue SaaS Aesthetic) */
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #FFFFFF;
+    --clp-card-hover: #FFFFFF;
+    --clp-card-subtle: #F8FAFC;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-border-focus: #2563EB;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-primary-tint-hover: #DBEAFE;
+    --clp-primary-glow: rgba(37, 99, 235, 0.25);
+    --clp-accent-blue: #3B82F6;
+    --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --clp-card-elevated-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --clp-stepper-bg: #FFFFFF;
+    --clp-stepper-border: #E2E8F0;
+    --clp-stepper-item-bg: #F8FAFC;
+    --clp-stepper-item-active-bg: #EFF6FF;
+    --clp-stepper-item-complete-bg: #EFF6FF;
+    --clp-btn-ghost-bg: #F1F5F9;
+    --clp-btn-ghost-text: #334155;
+    --clp-btn-ghost-hover: #E2E8F0;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  .modal-container {
-    background: #f4f5fa;
-    width: 100vw;
-    height: 100%;
+    width: 100%;
+    height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--clp-bg);
+    color: var(--clp-text-primary);
+    font-family: var(--clp-font-family);
     overflow: hidden;
-    font-family: 'DM Sans', sans-serif;
-    position: relative;
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to   { opacity: 1; transform: translateY(0); }
+  /* ── DARK THEME OVERRIDES (Preserves emerald green strictly) ── */
+  html[data-theme="dark"] .clp-page,
+  [data-theme="dark"] .clp-page {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #182330;
+    --clp-input-border: #263445;
+    --clp-input-hover: #3E4F63;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.25);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #087F5B;
+    --clp-primary-tint: rgba(0, 168, 120, 0.14);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.22);
+    --clp-primary-glow: rgba(0, 168, 120, 0.35);
+    --clp-accent-blue: #60A5FA;
+    --clp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --clp-stepper-bg: #111A24;
+    --clp-stepper-border: #263445;
+    --clp-stepper-item-bg: #151F2B;
+    --clp-stepper-item-active-bg: rgba(0, 168, 120, 0.15);
+    --clp-stepper-item-complete-bg: rgba(0, 168, 120, 0.10);
+    --clp-btn-ghost-bg: #182330;
+    --clp-btn-ghost-text: #CBD5E1;
+    --clp-btn-ghost-hover: #223042;
   }
 
-  .modal-header {
-    height: 58px;
-    padding: 0 40px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+  /* ── STICKY PAGE TOP HEADER ── */
+  /* ── STICKY PAGE TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--clp-header-bg);
+    border-bottom: 1px solid var(--clp-border);
+    padding: 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    transition: height 0.2s ease, padding 0.2s ease;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1024px) {
+    .clp-header {
+      padding: 0 20px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-header {
+      padding: 0 16px;
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-header {
+      height: auto;
+      min-height: 52px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header {
+      padding: 8px 12px;
+      gap: 8px;
+    }
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  @media (max-width: 767px) {
+    .clp-header-left {
+      gap: 10px;
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header-left {
+      gap: 8px;
+    }
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px var(--clp-primary-glow);
+  }
+
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--clp-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
     z-index: 10;
   }
 
-  /* LEFT SIDEBAR LAYOUT */
-  .modal-body-wrapper {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-    background: #f4f5fa;
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--clp-primary);
   }
 
-  /* Left Sidebar - Tabs */
-  .modal-tabs-sidebar {
-    width: 220px;
-    min-width: 220px;
-    background: #ffffff;
-    border-right: 1px solid #e2e8f0;
-    padding: 24px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    overflow-y: auto;
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
     flex-shrink: 0;
   }
 
-  .modal-tabs-sidebar::-webkit-scrollbar {
-    width: 4px;
-  }
-  .modal-tabs-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .modal-tabs-sidebar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
   }
 
-  .sidebar-tab-btn {
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-breadcrumb-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border: none;
-    background: transparent;
-    border-radius: 10px;
-    color: #64748b;
-    font-weight: 600;
-    font-size: 13px;
-    font-family: 'DM Sans', sans-serif;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--clp-text-muted);
+  }
+
+  .clp-breadcrumb-link {
+    color: var(--clp-text-muted);
+    text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
-    width: 100%;
-    text-align: left;
+    transition: color 0.15s ease;
+  }
+  .clp-breadcrumb-link:hover {
+    color: var(--clp-primary);
   }
 
-  .sidebar-tab-btn:hover {
-    background: #f1f5f9;
-    color: #1e293b;
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
-  .sidebar-tab-btn.active {
-    background: #ebfbee;
-    color: #099268;
+  @media (max-width: 429px) {
+    .clp-title-row {
+      gap: 6px;
+    }
+    .clp-status-pill {
+      font-size: 10px;
+      padding: 1px 7px;
+    }
+  }
+
+  .clp-title {
+    font-family: var(--clp-font-family, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    font-size: 16px;
     font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.02em;
+    margin: 0;
+    white-space: nowrap;
   }
 
-  .sidebar-tab-btn .tab-icon {
-    font-size: 18px;
-    width: 24px;
-    text-align: center;
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-secondary);
+    border: 1px solid var(--clp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #F59E0B;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex-shrink: 0;
   }
 
-  /* DatePicker Full Width */
+  @media (max-width: 767px) {
+    .clp-header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header-actions {
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clp-header-actions .clp-btn-ghost {
+      flex: 1 1 auto;
+    }
+    .clp-header-actions .primary-btn-3d {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+  }
+
+  .clp-btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+    outline: none;
+    white-space: nowrap;
+    font-family: inherit;
+    user-select: none;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 429px) {
+    .clp-btn {
+      min-height: 40px;
+      height: 40px;
+    }
+    .clp-save-btn-compact .button-inner {
+      height: 40px !important;
+    }
+  }
+
+  .clp-btn-ghost {
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-btn-ghost-text);
+    border: 1px solid var(--clp-border);
+  }
+  .clp-btn-ghost:hover:not(:disabled) {
+    background: var(--clp-btn-ghost-hover);
+    color: var(--clp-text-primary);
+    border-color: var(--clp-input-hover);
+  }
+  .clp-btn-ghost:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .clp-btn-primary {
+    background: var(--clp-primary);
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    box-shadow: 0 2px 6px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:hover:not(:disabled) {
+    background: var(--clp-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .clp-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 3D Primary Button (Same as Add Lead button) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(
+      -135deg,
+      rgba(5, 5, 5, 0.5),
+      transparent 20%,
+      transparent 100%
+    );
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(5, 5, 5, 1),
+      0 0 0 0 rgba(5, 5, 5, 0.5),
+      0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 34px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(
+      135deg,
+      #1e293b,
+      #0f172a
+    );
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition:
+      box-shadow 300ms ease,
+      clip-path 250ms ease,
+      background-image 250ms ease,
+      transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(
+      clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+    );
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  /* Compact header Save button variant */
+  .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 13px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  /* Vibrant 3D Blue Theme ONLY in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.45) !important;
+    box-shadow:
+      -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35),
+      0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4),
+      0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(30, 58, 138, 0.6),
+      0 0 0 0 rgba(30, 58, 138, 0.4),
+      0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 14px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 2px 8px rgba(37, 99, 235, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 6px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 700 !important;
+  }
+
+  /* ── MAIN SCROLLABLE WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 20px 24px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .clp-main-content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 1023px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+  }
+
+  /* ── LIVE SUMMARY SIDEBAR STYLES ── */
+  .clp-live-summary-sidebar {
+    position: sticky;
+    top: 16px;
+    margin-top: 48px;
+    height: fit-content;
+    max-height: calc(100vh - 110px);
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 1100px) {
+    .clp-live-summary-sidebar {
+      margin-top: 0;
+      max-height: none;
+      height: auto;
+    }
+  }
+
+  .clp-summary-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    flex-shrink: 0;
+  }
+
+  .clp-summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-sparkle-icon {
+    color: #2563eb;
+  }
+  [data-theme="dark"] .clp-summary-sparkle-icon,
+  html[data-theme="dark"] .clp-summary-sparkle-icon {
+    color: #00A878;
+  }
+
+  .clp-summary-doctype-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    letter-spacing: 0.01em;
+  }
+  [data-theme="dark"] .clp-summary-doctype-badge,
+  html[data-theme="dark"] .clp-summary-doctype-badge {
+    background: rgba(0, 168, 120, 0.12);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  /* Summary quick action buttons */
+  .clp-summary-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-subtle);
+    flex-shrink: 0;
+  }
+
+  .clp-summary-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 4px;
+    border-radius: 9px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    color: var(--clp-text-secondary);
+  }
+  .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  .clp-summary-action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  [data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled),
+  html[data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: #00A878;
+  }
+
+  .clp-summary-action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+  }
+  .clp-summary-action-icon.call { color: #10b981; }
+  .clp-summary-action-icon.email { color: #3b82f6; }
+  .clp-summary-action-icon.edit { color: #8b5cf6; }
+  .clp-summary-action-icon.delete { color: #ef4444; }
+
+  .clp-summary-action-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+  }
+
+  /* Summary accordion sections - internal scroll ONLY */
+  .clp-summary-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100vh - 225px);
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+  }
+
+  .clp-summary-accordion-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.4);
+    border-radius: 4px;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.7);
+  }
+  [data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .clp-summary-section-box {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+  }
+  .clp-summary-section-box.is-active-step {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-summary-section-box.is-active-step,
+  html[data-theme="dark"] .clp-summary-section-box.is-active-step {
+    border-color: #00A878;
+    box-shadow: 0 0 0 1px rgba(0, 168, 120, 0.2);
+  }
+
+  .clp-summary-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--clp-card-subtle);
+    transition: background 0.15s ease;
+  }
+  .clp-summary-section-header:hover {
+    background: var(--clp-card-hover);
+  }
+
+  .clp-summary-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-count-badge {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-count-badge.has-filled {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  [data-theme="dark"] .clp-summary-count-badge,
+  html[data-theme="dark"] .clp-summary-count-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  [data-theme="dark"] .clp-summary-count-badge.has-filled,
+  html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34d399;
+  }
+
+  .clp-summary-section-body {
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-bg);
+  }
+
+  .clp-summary-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+
+  .clp-summary-field-label {
+    color: var(--clp-text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .clp-summary-field-val {
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+  .clp-summary-field-val.empty-val {
+    color: var(--clp-text-muted);
+    font-weight: 400;
+  }
+
+  .clp-summary-add-field-btn {
+    margin-top: 4px;
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px dashed var(--clp-border);
+    color: var(--clp-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .clp-summary-add-field-btn:hover {
+    border-color: #93c5fd;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  [data-theme="dark"] .clp-summary-add-field-btn:hover,
+  html[data-theme="dark"] .clp-summary-add-field-btn:hover {
+    border-color: #00A878;
+    color: #34d399;
+    background: rgba(0, 168, 120, 0.1);
+  }
+
+  /* ── RESPONSIVE HORIZONTAL STEPPER (Reference 2 & 3 style - Full Width Expand) ── */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: visible;
+  }
+
+  @media (min-width: 1280px) {
+    .clp-stepper-bar {
+      overflow-x: visible;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar {
+      gap: 8px;
+    }
+    .clp-step-item {
+      padding: 7px 10px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; /* Hide scrollbar for Chrome, Safari and Opera / Firefox */
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .clp-step-item {
+      flex: 0 0 auto;
+      min-width: 135px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-stepper-bar {
+      gap: 8px;
+      padding-bottom: 6px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto;
+      min-width: 130px;
+      padding: 8px 12px;
+      min-height: 40px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-step-item {
+      min-width: 125px;
+      padding: 8px 10px;
+      min-height: 44px;
+    }
+  }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item {
+    background: var(--clp-card-bg);
+  }
+
+  .clp-step-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+  }
+
+  /* Active step: soft highlighted background and border */
+  .clp-step-item.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg);
+    border-color: #00A878;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
+  }
+
+  /* Completed step: clean white or soft tint with blue/primary circle check */
+  .clp-step-item.completed {
+    background: #ffffff;
+    border-color: #e2e8f0;
+  }
+  .clp-step-item.completed.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+  [data-theme="dark"] .clp-step-item.completed,
+  html[data-theme="dark"] .clp-step-item.completed {
+    background: var(--clp-card-bg);
+    border-color: #263445;
+  }
+  [data-theme="dark"] .clp-step-item.completed.active,
+  html[data-theme="dark"] .clp-step-item.completed.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.14), rgba(0, 168, 120, 0.14)), var(--clp-card-bg);
+    border-color: #00A878;
+  }
+
+  /* Circular Badge */
+  .clp-step-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+
+  /* Active badge without complete */
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb;
+    color: #FFFFFF;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878;
+    color: #FFFFFF;
+  }
+
+  /* Completed badge: solid blue circular check in light mode, emerald green in dark mode */
+  .clp-step-item.completed .clp-step-badge {
+    background: #2563eb;
+    color: #FFFFFF;
+  }
+  [data-theme="dark"] .clp-step-item.completed .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.completed .clp-step-badge {
+    background: #00A878;
+    color: #FFFFFF;
+  }
+
+  .clp-step-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .clp-step-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34d399;
+  }
+
+  .clp-step-desc {
+    display: none;
+  }
+
+  /* ── SECTION CARD CONTAINER ── */
+  .clp-section-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+
+  .clp-section-card.is-collapsed {
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .clp-section-card:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-section-header {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-section-header {
+      padding: 10px 16px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-section-header {
+      padding: 10px 16px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-section-header {
+      padding: 10px 14px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-header {
+      padding: 8px 12px;
+    }
+    .clp-section-title {
+      font-size: 12.5px;
+    }
+    .clp-section-desc {
+      font-size: 11px;
+    }
+  }
+
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+    border-radius: 9px !important;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    border: 1px solid rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    word-break: break-word;
+  }
+
+  .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--clp-text-secondary);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .clp-section-toggle-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--clp-border);
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .clp-section-toggle-btn:hover {
+    color: var(--clp-text-primary);
+    background: var(--clp-btn-ghost-hover);
+  }
+
+  .clp-section-body {
+    padding: 20px 22px 22px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-section-body {
+      padding: 18px 18px 20px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-section-body {
+      padding: 16px 18px 18px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-section-body {
+      padding: 16px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-body {
+      padding: 12px;
+    }
+  }
+
+  /* ── SECTION FOOTER & WIZARD NAVIGATION ── */
+  .clp-section-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: transparent;
+    box-sizing: border-box;
+    gap: 12px;
+    width: 100%;
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-footer {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .clp-section-footer .clp-btn {
+      flex: 1 1 120px;
+      min-height: 44px;
+      font-size: 13px;
+    }
+  }
+
+  /* ── RESPONSIVE 3-COLUMN FIELD GRID ── */
+  .clp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 1279px) {
+    .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-grid-3 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+
+  /* ── FORM GROUPS & CONTROLS ── */
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .clp-form-group.col-span-2 {
+    grid-column: span 2;
+  }
+
+  .clp-form-group.col-span-3 {
+    grid-column: span 3;
+  }
+
+  @media (max-width: 1279px) {
+    .clp-form-group.col-span-3 {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-form-group.col-span-2,
+    .clp-form-group.col-span-3 {
+      grid-column: span 1;
+    }
+  }
+
+  .clp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+
+  .clp-required-star {
+    color: #EF4444;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+
+  .clp-input,
+  .clp-select,
+  .searchable-input {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-input:hover,
+  .clp-select:hover,
+  .searchable-input:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-input:focus,
+  .clp-select:focus,
+  .searchable-input:focus {
+    border-color: var(--clp-primary);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring);
+  }
+
+  .clp-input::placeholder,
+  .searchable-input::placeholder {
+    color: var(--clp-text-muted);
+  }
+
+  .clp-input[disabled],
+  .clp-select[disabled],
+  .searchable-input[disabled] {
+    opacity: 0.65;
+    cursor: not-allowed;
+    background: var(--clp-card-subtle);
+  }
+
+  /* ── PREFIX / SUFFIX INPUT WRAPPER ── */
+  .clp-input-prefix-wrapper {
+    display: flex;
+    align-items: center;
+    position: relative;
+    width: 100%;
+  }
+
+  .clp-input-prefix {
+    position: absolute;
+    left: 10px;
+    color: var(--clp-text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .clp-input-with-prefix {
+    padding-left: 30px !important;
+  }
+
+  .clp-input-suffix {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--clp-text-muted);
+    font-size: 12.5px;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .clp-input-with-suffix {
+    padding-right: 32px !important;
+  }
+
+  /* ── SAAS SWITCH TOGGLE ── */
+  .clp-toggle-box {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-input-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .clp-toggle-box:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-toggle-desc {
+    font-size: 11.5px;
+    color: var(--clp-text-muted);
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clp-switch {
+    width: 36px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--clp-border);
+    position: relative;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .clp-switch.checked {
+    background: var(--clp-primary);
+  }
+
+  .clp-switch-handle {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+
+  .clp-switch.checked .clp-switch-handle {
+    transform: translateX(16px);
+  }
+
+  /* ── CUSTOM FIELDS BUILDER CARD ── */
+  .clp-custom-fields-empty {
+    border: 2px dashed var(--clp-border);
+    border-radius: 10px;
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--clp-card-subtle);
+    text-align: center;
+  }
+
+  /* ── REVIEW & SAVE SUMMARY CARDS ── */
+  .clp-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 767px) {
+    .clp-review-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+  }
+
+  .clp-review-card {
+    background: var(--clp-card-subtle);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .clp-review-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border);
+    padding-bottom: 6px;
+  }
+
+  .clp-review-card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .clp-review-edit-btn {
+    background: none;
+    border: none;
+    color: var(--clp-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .clp-review-edit-btn:hover {
+    background: var(--clp-primary-tint);
+  }
+
+  .clp-review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+
+  .clp-review-label {
+    color: var(--clp-text-muted);
+  }
+
+  .clp-review-value {
+    color: var(--clp-text-primary);
+    font-weight: 600;
+    max-width: 60%;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── DROPDOWNS & AUTOCOMPLETE ── */
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+    z-index: 20;
+  }
+  .searchable-wrapper:focus-within {
+    z-index: 100;
+  }
+
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 7px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    transition: background 0.12s ease;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .dropdown-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* ── COUNTRY CODE SELECTOR ── */
+  .country-code-trigger {
+    width: 80px;
+    height: 38px;
+    border: 1px solid var(--clp-input-border);
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .country-code-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 140px;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: var(--clp-card-elevated-shadow);
+  }
+
+  .country-code-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    outline: none;
+  }
+
+  .country-code-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle);
+  }
+  .country-code-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* DatePicker Full Width & Elevated Popper */
   .react-datepicker-wrapper,
   .react-datepicker__input-container {
     display: block;
     width: 100%;
   }
 
-  .sidebar-tab-btn .tab-badge {
-    margin-left: auto;
-    background: #e2e8f0;
-    color: #64748b;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 10px;
-    font-weight: 700;
+  .react-datepicker-popper {
+    z-index: 99999 !important;
   }
 
-  .sidebar-tab-btn.active .tab-badge {
-    background: #099268;
-    color: white;
+  .react-datepicker {
+    font-family: inherit !important;
+    background-color: var(--clp-header-bg) !important;
+    border: 1px solid var(--clp-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.2), 0 8px 16px -6px rgba(0, 0, 0, 0.1) !important;
+    overflow: hidden !important;
   }
 
-  /* Right Content area */
-  .modal-content-area {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px 32px;
-    background: #f4f5fa;
+  .react-datepicker__header {
+    background-color: var(--clp-card-subtle) !important;
+    border-bottom: 1px solid var(--clp-border) !important;
+    padding-top: 10px !important;
   }
 
-  .modal-content-area::-webkit-scrollbar {
-    width: 6px;
-  }
-  .modal-content-area::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .modal-content-area::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
-  }
-  .modal-content-area::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+  .react-datepicker__current-month,
+  .react-datepicker-time__header {
+    color: var(--clp-text-primary) !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
   }
 
-  .close-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #64748b;
-    font-size: 16px;
-    font-weight: 700;
-    transition: all 0.2s ease;
+  .react-datepicker__day-name {
+    color: var(--clp-text-muted) !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    margin: 2px !important;
   }
 
-  .close-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    transform: scale(1.05);
-    border-color: #cbd5e1;
+  .react-datepicker__day {
+    color: var(--clp-text-primary) !important;
+    font-size: 12.5px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    margin: 2px !important;
+    border-radius: 8px !important;
+    transition: all 0.15s ease !important;
   }
 
-  .four-col-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px 24px;
+  .react-datepicker__day:hover {
+    background-color: var(--clp-primary-tint) !important;
+    color: var(--clp-primary) !important;
   }
 
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  .react-datepicker__day--selected,
+  .react-datepicker__day--keyboard-selected {
+    background-color: var(--clp-primary) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
   }
 
-  .form-group label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+  .react-datepicker__day--today {
+    font-weight: 700 !important;
+    border: 1px solid var(--clp-primary) !important;
   }
 
-  .required-star {
-    color: #ef4444;
-    font-size: 14px;
-    font-weight: 700;
+  .react-datepicker__day--outside-month {
+    color: var(--clp-text-muted) !important;
+    opacity: 0.4 !important;
   }
 
-  .form-group input,
-  .form-group select,
-  .form-group .searchable-input {
-    height: 44px;
-    padding: 0 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: 'DM Sans', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
-    outline: none;
-    width: 100%;
+  .react-datepicker__navigation {
+    top: 8px !important;
   }
 
-  .form-group input:focus,
-  .form-group select:focus,
-  .form-group .searchable-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
-    background: #ffffff;
+  .react-datepicker__navigation-icon::before {
+    border-color: var(--clp-text-secondary) !important;
   }
 
-  .searchable-wrapper {
-    position: relative;
+  .react-datepicker__triangle {
+    display: none !important;
   }
 
-  .dropdown-list {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.08);
-    z-index: 100;
-    overflow-y: auto;
-    max-height: 250px;
-    animation: dropdownFade 0.2s ease;
-  }
-
-  @keyframes dropdownFade {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .dropdown-item {
-    padding: 10px 16px;
-    cursor: pointer;
-    font-size: 14px;
-    color: #1e293b;
-    transition: background 0.15s;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .dropdown-item:hover {
-    background: #f8fafc;
-    color: #099268;
-  }
-
-  .modal-footer {
-    height: 76px;
-    padding: 0 40px;
-    border-top: 1px solid #e2e8f0;
-    background: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-    z-index: 10;
-  }
-
-  .btn {
-    height: 44px;
-    padding: 0 24px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    outline: none;
-  }
-
-  .btn-secondary {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #475569;
-  }
-
-  .btn-secondary:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
-    color: #0f172a;
-  }
-
-  .btn-primary {
-    background: #099268;
-    color: #ffffff;
-    font-family: 'Sora', sans-serif;
-    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2);
-  }
-
-  .btn-primary:hover {
-    background: #087f5b;
-    box-shadow: 0 6px 16px rgba(9, 146, 104, 0.3);
-    transform: translateY(-1px);
-  }
-
+  /* ── SUB-MODALS OVERLAY ── */
   .sub-modal-overlay {
     position: fixed;
-    inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1100;
-    backdrop-filter: blur(4px);
+    z-index: 1000;
   }
 
-  .sub-modal {
-    background: white;
-    border-radius: 20px;
-    width: 600px;
-    max-width: 90vw;
-    max-height: 80vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
-  }
-
-  .form-section-card {
-    background: #ffffff;
-    border: 1px solid #e9ecf2;
-    border-radius: 16px;
-    padding: 28px;
-    margin-bottom: 24px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
-  }
-
-  .section-title-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .draggable-field-container {
-    transition: all 0.2s ease;
-  }
-  .draggable-field-container:hover {
-    border-color: #099268 !important;
-    background: #f0fdf4 !important;
-    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.08);
-  }
-
-  /* Advanced Search Modal - Improved Styling */
   .adv-search-overlay {
     position: fixed;
-    inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1100;
-    backdrop-filter: blur(4px);
   }
 
   .adv-search-modal {
-    background: white;
-    border-radius: 20px;
-    width: 600px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 14px;
+    width: 540px;
     max-width: 90vw;
-    max-height: 80vh;
+    box-shadow: var(--clp-card-elevated-shadow);
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-    animation: advModalSlideIn 0.2s ease-out;
   }
 
-  @keyframes advModalSlideIn {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
+  @media (max-width: 600px) {
+    .adv-search-modal {
+      width: calc(100vw - 24px);
+      max-width: calc(100vw - 24px);
+      margin: 12px;
     }
-    to {
-      opacity: 1;
-      transform: scale(1);
+    .adv-search-body {
+      padding: 14px;
+    }
+    .adv-search-header {
+      padding: 12px 16px;
     }
   }
 
   .adv-search-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--clp-border);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 20px 24px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+    justify-content: space-between;
   }
 
   .adv-search-header h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
     margin: 0;
-    font-family: 'Sora', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #0f172a;
   }
 
   .adv-search-close {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: none;
+    border: none;
+    color: var(--clp-text-muted);
     font-size: 20px;
     cursor: pointer;
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-  }
-
-  .adv-search-close:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    border-color: #cbd5e1;
   }
 
   .adv-search-body {
-    padding: 24px;
-    flex: 1;
-    overflow: hidden;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    background: #f8fafc;
-  }
-
-  .adv-search-field {
-    margin-bottom: 8px;
-  }
-
-  .adv-search-field label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    display: block;
-    margin-bottom: 8px;
+    gap: 16px;
   }
 
   .adv-search-input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 8px;
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 13.5px;
     width: 100%;
-    height: 46px;
-    padding: 0 18px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    font-size: 14px;
-    font-family: 'DM Sans', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
     outline: none;
   }
 
-  .adv-search-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-  }
-
-  .adv-search-hint {
-    font-size: 11px;
-    color: #94a3b8;
-    margin-top: 6px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .adv-search-hint code {
-    background: #f1f5f9;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 10px;
-    color: #099268;
-    font-weight: 600;
-  }
-
   .adv-search-results {
-    flex: 1;
+    max-height: 200px;
     overflow-y: auto;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #ffffff;
-    min-height: 200px;
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
   }
 
   .adv-search-result-item {
-    padding: 14px 18px;
-    cursor: pointer;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 14px;
-    color: #1e293b;
-    transition: all 0.15s;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-
-  .adv-search-result-item:hover {
-    background: #f8fafc;
-    color: #099268;
-  }
-
-  .adv-search-result-item:last-child {
-    border-bottom: none;
-  }
-
-  .adv-search-result-text {
-    flex: 1;
-  }
-
-  .adv-search-result-icon {
-    opacity: 0;
-    transition: opacity 0.15s;
-    color: #099268;
-  }
-
-  .adv-search-result-item:hover .adv-search-result-icon {
-    opacity: 1;
-  }
-
-  .adv-search-empty {
-    padding: 60px 20px;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
-  }
-
-  .adv-search-footer {
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-    padding-top: 8px;
-  }
-
-  .adv-search-footer .btn {
-    height: 40px;
-    padding: 0 24px;
-    font-size: 13px;
-  }
-
-  .adv-search-examples {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
-  .adv-search-example {
-    background: #f1f5f9;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 11px;
-    color: #475569;
     cursor: pointer;
-    transition: all 0.15s;
-    font-family: monospace;
   }
-
-  .adv-search-example:hover {
-    background: #e2e8f0;
-    color: #099268;
-  }
-
-  .profile-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 700;
-  font-size: 24px;
-  font-family: 'Sora', sans-serif;
-  box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin: 0 auto 8px auto;
-}
-
-.profile-avatar:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
-}
-
-.profile-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
-  margin-top: 4px;
-  text-align: center;
-}
-
-.profile-role {
-  font-size: 11px;
-  color: #64748b;
-  text-align: center;
-}
-
-  .adv-search-results::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .adv-search-results::-webkit-scrollbar-track {
-    background: #f1f5f9;
-    border-radius: 10px;
-  }
-
-  .adv-search-results::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
-  }
-
-  .adv-search-results::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-  }
-
-  .form-group:has(input[type="checkbox"]) {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-  }
-
-  .form-section-card:last-child .four-col-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 1024px) {
-    .form-section-card:last-child .four-col-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .modal-tabs-sidebar {
-      width: 160px;
-      min-width: 160px;
-      padding: 16px 12px;
-    }
-    .sidebar-tab-btn {
-      font-size: 12px;
-      padding: 10px 12px;
-    }
-    .sidebar-tab-btn .tab-badge {
-      display: none;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .form-section-card:last-child .four-col-grid {
-      grid-template-columns: 1fr;
-    }
-    .modal-tabs-sidebar {
-      width: 60px;
-      min-width: 60px;
-      padding: 12px 8px;
-    }
-    .sidebar-tab-btn {
-      padding: 12px 8px;
-      justify-content: center;
-      font-size: 0;
-    }
-    .sidebar-tab-btn .tab-icon {
-      font-size: 20px;
-      margin: 0;
-    }
-    .sidebar-tab-btn .tab-badge {
-      display: none;
-    }
-    .modal-content-area {
-      padding: 16px;
-    }
-    .four-col-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    .four-col-grid { grid-template-columns: 1fr; }
-    .modal-body { padding: 24px; }
-    .form-section-card { padding: 20px; }
+  .adv-search-result-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
   }
 `;
 
-const STATUS_OPTIONS = [
-  "Lead", "Open", "Replied", "Opportunity", "Quotation",
-  "Lost Quotation", "Interested", "Converted", "Do Not Contact"
-];
-const LEAD_TYPE_OPTIONS = ["Client", "Channel Partner", "Consultant"];
-const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
-const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
-const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
-const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
-const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
-const PRIMARY_CONTACT_OPTIONS = ["Email", "Mobile No", "Phone", "WhatsApp"];
-const PRIMARY_CONTACT_FIELD_MAP = {
-  "Email": "email",
-  "Mobile No": "mobileNo",
-  "Phone": "phone",
-  "WhatsApp": "whatsapp",
-};
-
-const getStateFieldLabel = (country) => {
-  return country === "United Arab Emirates" ? "Emirate" : "State/Province";
-};
-
-function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading, onNavigateToDetail }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
-  const inputRef = useRef(null);
-  const dropdownRef = useRef(null);
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const selectedUser = users.find(user => user.email === value);
-  const isValidUser = selectedUser && selectedUser.id && selectedUser.id > 0;
-
-  const openCreateUserModal = () => {
-    const newParams = new URLSearchParams(searchParams);
-    newParams.set('modal', 'new-user');
-    setSearchParams(newParams);
-  };
-
-  const closeCreateUserModal = () => {
-    const newParams = new URLSearchParams(searchParams);
-    newParams.delete('modal');
-    setSearchParams(newParams, { replace: true });
-  };
-
-  const isCreateUserModalOpen = searchParams.get('modal') === 'new-user';
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filteredUsers = users.filter(user =>
-  (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
-
-  const saveModalStateAndNavigate = (path) => {
-    const formData = JSON.parse(sessionStorage.getItem('leadModalFormData') || '{}');
-    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-    sessionStorage.setItem('leadModalOpen', 'true');
-    sessionStorage.setItem('navigatingFromLeadModal', 'true');
-    navigate(path);
-  };
-
-  const getUserDisplayString = (user) => {
-    return `${user.email} - ${user.first_name} ${user.last_name || ''} (${user.role || user.employee_type || 'User'})`;
-  };
-
-  const userOptions = users.map(user => getUserDisplayString(user));
-
-  return (
-    <>
-      <div style={{ position: "relative" }} ref={dropdownRef}>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
-            <input
-              ref={inputRef}
-              type="text"
-              className="searchable-input"
-              value={value || searchTerm}
-              onClick={() => !usersLoading && setIsOpen(true)}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                onChange(e.target.value);
-                setIsOpen(true);
-              }}
-              placeholder={usersLoading ? "Loading users..." : "Type to search or select lead owner..."}
-              disabled={usersLoading}
-            />
-            {isOpen && !usersLoading && (
-              <div className="dropdown-list">
-                {filteredUsers.slice(0, 20).map(user => (
-                  <div key={user.id} className="dropdown-item" onClick={() => {
-                    onChange(user.email);
-                    setSearchTerm("");
-                    setIsOpen(false);
-                  }}>
-                    <div style={{ fontWeight: 500 }}>{user.email}</div>
-                    <div style={{ fontSize: "12px", color: "#868e96" }}>
-                      {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
-                    </div>
-                  </div>
-                ))}
-                <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#099268", fontWeight: 600 }}
-                  onClick={() => {
-                    openCreateUserModal();
-                    setIsOpen(false);
-                  }}
-                >
-                  + Create New {getDoctypeAlias('User')}
-                </div>
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#099268", fontWeight: 600 }}
-                  onClick={() => {
-                    setShowAdvancedSearch(true);
-                    setIsOpen(false);
-                  }}
-                >
-                  🔍 Advanced Search
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {isCreateUserModalOpen && (
-        <div className="sub-modal-overlay" onClick={closeCreateUserModal}>
-          <div onClick={e => e.stopPropagation()}>
-            <CreateUserModal
-              isOpen={true}
-              onClose={closeCreateUserModal}
-              onSubmit={async (newUser) => {
-                await onRefreshUsers();
-                onChange(newUser.email);
-                closeCreateUserModal();
-              }}
-              isEditing={false}
-              initialData={null}
-            />
-          </div>
-        </div>
-      )}
-
-      {showAdvancedSearch && (
-        <AdvancedSearchModal
-          title="Users"
-          options={userOptions}
-          onSelect={(selectedValue) => {
-            const emailMatch = selectedValue.match(/^([^\s]+)/);
-            if (emailMatch) {
-              onChange(emailMatch[1]);
-            }
-            setShowAdvancedSearch(false);
-          }}
-          onClose={() => setShowAdvancedSearch(false)}
-        />
-      )}
-    </>
-  );
-}
-
-function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef(null);
-
-  const formatCode = (code) => {
-    if (!code) return "";
-    const str = code.toString().trim();
-    return str.startsWith("+") ? str : `+${str}`;
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const formattedOptions = options.map(opt => formatCode(opt)).filter(Boolean);
-
-  const filteredOptions = formattedOptions.filter(opt =>
-    opt.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const displayValue = value ? formatCode(value) : "+XX";
-
-  return (
-    <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '44px', flexShrink: 0 }}>
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          width: "100%",
-          height: "100%",
-          border: "1px solid #cbd5e1",
-          borderRight: "none",
-          borderRadius: "8px 0 0 8px",
-          background: "#f8f9fa",
-          fontSize: "14px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          color: "#1e293b",
-          padding: "0 5px"
-        }}
-      >
-        {displayValue}
-      </div>
-      {isOpen && (
-        <div style={{
-          position: 'absolute',
-          top: '100%',
-          left: 0,
-          width: '120px',
-          background: '#fff',
-          border: '1.5px solid #dee2e6',
-          borderRadius: '8px',
-          marginTop: '4px',
-          maxHeight: '200px',
-          overflowY: 'auto',
-          zIndex: 1000,
-          boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
-        }}>
-          <input
-            type="text"
-            placeholder="Search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              padding: '8px',
-              border: 'none',
-              borderBottom: '1px solid #e2e8f0',
-              outline: 'none',
-              fontSize: '13px'
-            }}
-          />
-          {filteredOptions.length > 0 ? filteredOptions.map(code => (
-            <div
-              key={code}
-              onClick={() => {
-                onChange(code);
-                setIsOpen(false);
-                setSearchTerm("");
-              }}
-              style={{
-                padding: '8px',
-                cursor: 'pointer',
-                fontSize: '13px',
-                borderBottom: '1px solid #f1f5f9'
-              }}
-              onMouseEnter={(e) => e.target.style.background = '#f8f9fa'}
-              onMouseLeave={(e) => e.target.style.background = 'transparent'}
-            >
-              {code}
-            </div>
-          )) : (
-            <div style={{ padding: '8px', fontSize: '13px', color: '#64748b' }}>No match</div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SearchableDropdown({
-  options = [],
-  value,
-  onChange,
-  placeholder,
-  entityName,
-  onCreateNew,
-  onAdvancedSearch,
-  onNavigateToDetail,
-  canNavigate = false,
-  loading = false,
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState({});
-  const wrapperRef = useRef(null);
-  const inputRef = useRef(null);
-
-  // Compute portal position from input bounds
-  const openDropdown = () => {
-    if (loading) return;
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        position: "fixed",
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
-        zIndex: 99999,
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: "8px",
-        boxShadow: "0 10px 25px rgba(15,14,30,0.12)",
-        maxHeight: "250px",
-        overflowY: "auto",
-      });
-    }
-    setIsOpen(true);
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        wrapperRef.current && !wrapperRef.current.contains(event.target) &&
-        !event.target.closest("[data-searchable-portal]")
-      ) {
-        setIsOpen(false);
-        setSearchTerm("");
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const updatePosition = () => {
-      if (inputRef.current) {
-        const rect = inputRef.current.getBoundingClientRect();
-        setDropdownStyle(prev => ({
-          ...prev,
-          top: rect.bottom + 4,
-          left: rect.left,
-          width: rect.width,
-        }));
-      }
-    };
-    window.addEventListener("scroll", updatePosition, true);
-    window.addEventListener("resize", updatePosition);
-    return () => {
-      window.removeEventListener("scroll", updatePosition, true);
-      window.removeEventListener("resize", updatePosition);
-    };
-  }, [isOpen]);
-
-  const filteredOptions = (options || []).filter(opt => {
-    if (!opt || opt === undefined) return false;
-    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
-  });
-
-  const portalContent = isOpen && !loading ? (
-    <div data-searchable-portal="true" style={dropdownStyle}>
-      {filteredOptions.length > 0 ? (
-        filteredOptions.slice(0, 20).map(opt => (
-          <div
-            key={opt}
-            style={{ padding: "10px 14px", cursor: "pointer", fontSize: "14px", color: "#1e293b", borderBottom: "1px solid #f1f5f9" }}
-            onMouseOver={e => e.currentTarget.style.background = "#f8fafc"}
-            onMouseOut={e => e.currentTarget.style.background = "transparent"}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              onChange(opt);
-              setIsOpen(false);
-              setSearchTerm("");
-            }}
-          >
-            {opt}
-          </div>
-        ))
-      ) : (
-        <div style={{ padding: "10px 14px", color: "#868e96", fontStyle: "italic", fontSize: "14px" }}>
-          No results found
-        </div>
-      )}
-      <div style={{ borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
-      {onCreateNew && (
-        <div
-          style={{ padding: "10px 14px", cursor: "pointer", color: "#099268", fontWeight: 600, fontSize: "14px" }}
-          onMouseOver={e => e.currentTarget.style.background = "#f0fdf4"}
-          onMouseOut={e => e.currentTarget.style.background = "transparent"}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onCreateNew();
-            setIsOpen(false);
-          }}
-        >
-          + Create {getDoctypeAlias('New')} {entityName}
-        </div>
-      )}
-      {onAdvancedSearch && (
-        <div
-          style={{ padding: "10px 14px", cursor: "pointer", color: "#099268", fontWeight: 600, fontSize: "14px" }}
-          onMouseOver={e => e.currentTarget.style.background = "#f0fdf4"}
-          onMouseOut={e => e.currentTarget.style.background = "transparent"}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onAdvancedSearch();
-            setIsOpen(false);
-          }}
-        >
-          Advanced Search
-        </div>
-      )}
-    </div>
-  ) : null;
-
-  return (
-    <div ref={wrapperRef} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-      <div style={{ flex: 1, position: "relative" }}>
-        <input
-          ref={inputRef}
-          type="text"
-          className="searchable-input"
-          value={value || searchTerm}
-          onClick={openDropdown}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            onChange(e.target.value);
-            openDropdown();
-          }}
-          placeholder={loading ? `Loading ${entityName}...` : placeholder}
-          disabled={loading}
-        />
-        {portalContent ? createPortal(portalContent, document.body) : null}
-      </div>
-    </div>
-  );
-}
-
-function AdvancedSearchModal({ title, options, onSelect, onClose }) {
-  const [pattern, setPattern] = useState("");
-
-  const filtered = (options || []).filter(opt => {
-    if (!pattern.trim()) return true;
-    const p = pattern.toLowerCase();
-    const clean = p.replace(/%/g, "");
-    const isStart = p.startsWith("%");
-    const isEnd = p.endsWith("%");
-    const s = opt.toString().toLowerCase();
-    if (isStart && isEnd) return s.includes(clean);
-    if (isStart) return s.endsWith(clean);
-    if (isEnd) return s.startsWith(clean);
-    return s.includes(clean);
-  });
-
-  const examplePatterns = [
-    { label: "Starts with", pattern: "Tech%", example: "Technology" },
-    { label: "Ends with", pattern: "%Corp", example: "GlobalCorp" },
-    { label: "Contains", pattern: "%Solutions%", example: "TechSolutionsInc" },
-    { label: "Exact", pattern: "Premium", example: "Premium" }
-  ];
-
-  const applyExample = (examplePattern) => {
-    setPattern(examplePattern);
-  };
-
-  return (
-    <div className="adv-search-overlay" onClick={onClose}>
-      <div className="adv-search-modal" onClick={e => e.stopPropagation()}>
-        <div className="adv-search-header">
-          <h4>Advanced Search — {title}</h4>
-          <button className="adv-search-close" onClick={onClose}>—</button>
-        </div>
-
-        <div className="adv-search-body">
-          <div className="adv-search-field">
-            <label>Search Pattern</label>
-            <input
-              autoFocus
-              type="text"
-              className="adv-search-input"
-              value={pattern}
-              onChange={e => setPattern(e.target.value)}
-              placeholder="Enter search pattern with wildcards..."
-            />
-            <div className="adv-search-hint">
-              <span>?? Use <code>%</code> as wildcard character</span>
-              <span>—</span>
-              <span><code>Tech%</code> = starts with</span>
-              <span>—</span>
-              <span><code>%Corp</code> = ends with</span>
-              <span>—</span>
-              <span><code>%Sol%</code> = contains</span>
-            </div>
-            <div className="adv-search-examples">
-              {examplePatterns.map((ex, idx) => (
-                <span
-                  key={idx}
-                  className="adv-search-example"
-                  onClick={() => applyExample(ex.pattern)}
-                >
-                  {ex.label}: {ex.pattern}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="adv-search-results">
-            {filtered.length > 0 ? (
-              filtered.map(opt => (
-                <div
-                  key={opt}
-                  className="adv-search-result-item"
-                  onClick={() => {
-                    onSelect(opt);
-                    onClose();
-                  }}
-                >
-                  <span className="adv-search-result-text">{opt}</span>
-                  <span className="adv-search-result-icon">✕</span>
-                </div>
-              ))
-            ) : (
-              <div className="adv-search-empty">
-                <div>?? No results found</div>
-                <div style={{ fontSize: '12px', marginTop: '8px' }}>
-                  Try using % for wildcard searches
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="adv-search-footer">
-            <button onClick={onClose} className="btn btn-secondary">
-              Cancel
-            </button>
-            <button onClick={onClose} className="btn btn-primary">
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Initial Form
+// Initial Form State
 const INITIAL_FORM = {
   series: "CRM-LEAD-.YYYY.-",
   jobTitle: "",
@@ -1326,7 +2007,7 @@ const INITIAL_FORM = {
   noOfEmployees: "1-10",
   industry: "",
   fax: "",
-  currency: "",
+  currency: "USD",
   marketSegment: "",
   city: "",
   stateProvince: "",
@@ -1355,17 +2036,19 @@ const INITIAL_LAYOUT = [
   {
     key: "main_info",
     label: "Main Information",
+    desc: "Basic lead identity, ownership, and classification",
+    icon: <User size={16} />,
     fields: [
       { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
       { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
       { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
-      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
-      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
-      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true },
-      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
       { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
       { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
       { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
@@ -1376,8 +2059,10 @@ const INITIAL_LAYOUT = [
   {
     key: "organization",
     label: "Organization",
+    desc: "Company, revenue, territory, and market classification",
+    icon: <Building size={16} />,
     fields: [
-      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true },
+      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
       { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
       { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
@@ -1388,13 +2073,15 @@ const INITIAL_LAYOUT = [
   },
   {
     key: "address_contacts",
-    label: "Address & Contacts",
+    label: "Address & Location",
+    desc: "Physical address, city, state, country, and postal details",
+    icon: <MapPin size={16} />,
     fields: [
       { fieldname: "addressLine1", label: "Address Line 1", fieldtype: "Data", is_default: true },
       { fieldname: "addressLine2", label: "Address Line 2", fieldtype: "Data", is_default: true },
       { fieldname: "landmark", label: "Landmark", fieldtype: "Data", is_default: true },
       { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
-      { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
+      { fieldname: "stateProvince", label: "State / Province", fieldtype: "Data", is_default: true },
       { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
       { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
       { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true }
@@ -1403,33 +2090,27 @@ const INITIAL_LAYOUT = [
   {
     key: "contact_info",
     label: "Contact Information",
+    desc: "Email, phone numbers, WhatsApp, and website",
+    icon: <Phone size={16} />,
     fields: [
       { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
-      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
+      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
       { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
       { fieldname: "phoneExt", label: "Phone Ext.", fieldtype: "Data", is_default: true },
       { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
       { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
-      { fieldname: "primaryContact", label: "Primary Contact", fieldtype: "Data", is_default: true }
+      { fieldname: "primaryContact", label: "Primary Contact", fieldtype: "Select", is_default: true }
     ]
   },
-  // {
-  //   key: "qualification",
-  //   label: "Qualification",
-  //   fields: [
-  //     { fieldname: "qualificationStatus", label: "Qualification Status", fieldtype: "Select", is_default: true },
-  //     { fieldname: "qualifiedBy", label: "Qualified By", fieldtype: "Data", is_default: true },
-  //     { fieldname: "qualifiedOn", label: "Qualified On", fieldtype: "Date", is_default: true }
-  //   ]
-  // },
   {
     key: "additional_info",
     label: "Additional Information",
+    desc: "Marketing campaigns, company linkage, and subscriber toggles.",
+    icon: <Sparkles size={16} />,
     fields: [
       { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
       { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
-      { fieldname: "empty", label: "", fieldtype: "Data", is_default: true },
       { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
       { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
       { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true }
@@ -1443,430 +2124,464 @@ const DEFAULT_FIELDS_SET = new Set(
 
 const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
+const STATUS_OPTIONS = [
+  "Lead", "Open", "Replied", "Opportunity", "Quotation",
+  "Lost Quotation", "Interested", "Converted", "Do Not Contact"
+];
+const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
+const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
+const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
+const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
+const PRIMARY_CONTACT_OPTIONS = ["Mobile No", "Email", "Phone", "WhatsApp"];
+
+/* ── SUB-COMPONENT: LEAD OWNER DROPDOWN ── */
+function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const openCreateUserModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set("modal", "new-user");
+    setSearchParams(newParams);
+  };
+
+  const closeCreateUserModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete("modal");
+    setSearchParams(newParams, { replace: true });
+  };
+
+  const isCreateUserModalOpen = searchParams.get("modal") === "new-user";
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredUsers = users.filter(user =>
+  (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  return (
+    <>
+      <div className="searchable-wrapper" ref={dropdownRef}>
+        <input
+          type="text"
+          className="searchable-input"
+          value={value || searchTerm}
+          onClick={() => !usersLoading && setIsOpen(true)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            onChange(e.target.value);
+            setIsOpen(true);
+          }}
+          placeholder={usersLoading ? "Loading owners..." : "Select lead owner..."}
+          disabled={usersLoading}
+        />
+        {isOpen && !usersLoading && (
+          <div className="dropdown-list">
+            {filteredUsers.map(user => (
+              <div
+                key={user.id || user.email}
+                className="dropdown-item"
+                onClick={() => {
+                  onChange(user.email);
+                  setSearchTerm("");
+                  setIsOpen(false);
+                }}
+              >
+                <div style={{ fontWeight: 600 }}>{user.email}</div>
+                <div style={{ fontSize: "11px", color: "var(--clp-text-muted)" }}>
+                  {user.first_name} {user.last_name || ""} • {user.role || "User"}
+                </div>
+              </div>
+            ))}
+            <div
+              className="dropdown-item"
+              style={{ color: "var(--clp-primary)", fontWeight: 700 }}
+              onClick={() => {
+                openCreateUserModal();
+                setIsOpen(false);
+              }}
+            >
+              + Create New User
+            </div>
+          </div>
+        )}
+      </div>
+
+      {isCreateUserModalOpen && (
+        <div className="sub-modal-overlay" onClick={closeCreateUserModal}>
+          <div onClick={e => e.stopPropagation()}>
+            <CreateUserModal
+              isOpen={true}
+              onClose={closeCreateUserModal}
+              onSubmit={async (newUser) => {
+                await onRefreshUsers();
+                onChange(newUser.email);
+                closeCreateUserModal();
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ── SUB-COMPONENT: COUNTRY CODE SELECTOR ── */
+function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = options.filter(opt =>
+    opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: "relative", width: "80px", height: "40px", flexShrink: 0 }}>
+      <div className="country-code-trigger" onClick={() => setIsOpen(!isOpen)}>
+        {value || "+91"}
+      </div>
+      {isOpen && (
+        <div className="country-code-menu">
+          <input
+            type="text"
+            placeholder="Search code..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="country-code-search-input"
+          />
+          {filteredOptions.length > 0 ? filteredOptions.map(code => (
+            <div
+              key={code}
+              className="country-code-item"
+              onClick={() => {
+                onChange(code);
+                setIsOpen(false);
+                setSearchTerm("");
+              }}
+            >
+              {code}
+            </div>
+          )) : (
+            <div style={{ padding: "8px", fontSize: "11px", color: "var(--clp-text-muted)" }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── SUB-COMPONENT: SEARCHABLE SELECT DROPDOWN ── */
+function SearchableDropdown({
+  options = [],
+  value,
+  onChange,
+  placeholder,
+  entityName,
+  onCreateNew,
+  loading = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const [dropdownStyle, setDropdownStyle] = useState({});
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        // We also need to check if they clicked inside the portal
+        const portalEl = document.getElementById("searchable-portal");
+        if (portalEl && portalEl.contains(event.target)) {
+          return;
+        }
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && dropdownRef.current) {
+      const rect = dropdownRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        position: "fixed",
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 999999,
+        background: "var(--clp-header-bg, #FFFFFF)",
+        border: "1px solid var(--clp-border, #E2E8F0)",
+        borderRadius: "7px",
+        boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+        maxHeight: "250px",
+        overflowY: "auto",
+        padding: "4px 0"
+      });
+    }
+  }, [isOpen]);
+
+  const filteredOptions = (options || []).filter(opt => {
+    if (!opt) return false;
+    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
+  });
+
+  const displayValue = searchTerm !== "" ? searchTerm : (value || "");
+
+  return (
+    <div className="searchable-wrapper" ref={dropdownRef}>
+      <input
+        type="text"
+        className="searchable-input"
+        value={displayValue}
+        onClick={() => {
+          if (!loading) {
+            setSearchTerm("");
+            setIsOpen(true);
+          }
+        }}
+        onChange={(e) => {
+          setSearchTerm(e.target.value);
+          onChange(e.target.value);
+          setIsOpen(true);
+        }}
+        placeholder={loading ? `Loading ${entityName}...` : placeholder}
+        disabled={loading}
+      />
+      {isOpen && !loading && createPortal(
+        <div id="searchable-portal" className="dropdown-list" style={dropdownStyle}>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map(opt => (
+              <div
+                key={opt}
+                className="dropdown-item"
+                style={{
+                  padding: "8px 12px",
+                  cursor: "pointer",
+                  fontSize: "12.5px",
+                  fontWeight: 500,
+                  color: "var(--clp-text-primary, #1E293B)",
+                  borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)"
+                }}
+                onClick={() => {
+                  onChange(opt);
+                  setIsOpen(false);
+                  setSearchTerm("");
+                }}
+              >
+                {opt}
+              </div>
+            ))
+          ) : (
+            <div className="dropdown-item" style={{ padding: "8px 12px", color: "var(--clp-text-muted, #64748B)", fontStyle: "italic", fontSize: "12.5px" }}>
+              No results found
+            </div>
+          )}
+          {onCreateNew && (
+            <div
+              className="dropdown-item"
+              style={{ padding: "8px 12px", color: "var(--clp-primary, #00A878)", fontWeight: 700, cursor: "pointer", fontSize: "12.5px" }}
+              onClick={() => {
+                onCreateNew();
+                setIsOpen(false);
+              }}
+            >
+              + Create New {entityName}
+            </div>
+          )}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   MAIN COMPONENT: CreateLeadPage
+───────────────────────────────────────────────────────────── */
 export default function CreateLeadPage({ onSubmit, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { initialData, isEditing: isEditingState } = location.state || {};
   const isEditing = isEditingState || !!initialData?.id;
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeSubModal = searchParams.get('modal');
-  const activeAdvSearch = searchParams.get('adv_search');
+  const activeSubModal = searchParams.get("modal");
+
+  const [activeStep, setActiveStep] = useState("main_info");
+  const [collapsedSections, setCollapsedSections] = useState({});
 
   const [formData, setFormData] = useState(() => {
-    const saved = sessionStorage.getItem('leadModalFormData');
-    if (saved && sessionStorage.getItem('navigatingFromLeadModal') === 'true') {
+    const saved = sessionStorage.getItem("leadModalFormData");
+    if (saved && sessionStorage.getItem("navigatingFromLeadModal") === "true") {
       try {
-        sessionStorage.removeItem('navigatingFromLeadModal');
+        sessionStorage.removeItem("navigatingFromLeadModal");
         return JSON.parse(saved);
       } catch (e) { }
     }
-    let baseForm = { ...INITIAL_FORM };
-    if (initialData) {
-      Object.keys(initialData).forEach(k => {
-        if (initialData[k] !== null && initialData[k] !== undefined) {
-          baseForm[k] = initialData[k];
-        }
-      });
-    }
-    if (!baseForm.company || !baseForm.leadOwner) {
-      // Try localStorage first, then fall back to JWT token
-      let companyName = baseForm.company || localStorage.getItem("setup_company_name") || "";
-      let currentUserEmail = baseForm.leadOwner || "";
-      try {
-        const token = localStorage.getItem('access_token');
-        if (token) {
-          const decoded = JSON.parse(atob(token.split('.')[1]));
-          if (!companyName) companyName = decoded.company_name || "";
-          if (!currentUserEmail) currentUserEmail = decoded.sub || "";
-        }
-      } catch (e) { }
-      return { ...baseForm, company: companyName, leadOwner: currentUserEmail };
-    }
-    return baseForm;
+    const baseForm = initialData || INITIAL_FORM;
+    let companyName = baseForm.company || localStorage.getItem("setup_company_name") || "";
+    let currentUserEmail = baseForm.leadOwner || "";
+    return {
+      ...baseForm,
+      company: companyName,
+      leadOwner: currentUserEmail,
+    };
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isCustomizeMode, setIsCustomizeMode] = useState(false);
-  const [customLayout, setCustomLayout] = useState(null);
-  const [draggedField, setDraggedField] = useState(null);
-  const [editingLabelField, setEditingLabelField] = useState(null);
-  const [tempLabelValue, setTempLabelValue] = useState("");
-  const [addingFieldToSection, setAddingFieldToSection] = useState(null);
-  const [newFieldName, setNewFieldName] = useState("");
-  const [newFieldType, setNewFieldType] = useState("Data");
-  const [newFieldOptions, setNewFieldOptions] = useState("");
 
-  const [seriesOptions, setSeriesOptions] = useState([]);
-  const [seriesLoading, setSeriesLoading] = useState(false);
-
-  const [users, setUsers] = useState([]);
-  const [usersLoading, setUsersLoading] = useState(true);
-
-  const [genderOptions, setGenderOptions] = useState([]);
-  const [gendersLoading, setGendersLoading] = useState(false);
-  const [genderIdMap, setGenderIdMap] = useState({});
-
-  const [salutationOptions, setSalutationOptions] = useState([]);
-  const [salutationsLoading, setSalutationsLoading] = useState(false);
-  const [salutationIdMap, setSalutationIdMap] = useState({});
-
-  const [sourceOptions, setSourceOptions] = useState([]);
-  const [sourcesLoading, setSourcesLoading] = useState(false);
-
-  const [territoryOptions, setTerritoryOptions] = useState([]);
-  const [territoriesLoading, setTerritoriesLoading] = useState(false);
-  const [territoryIdMap, setTerritoryIdMap] = useState({});
-
-  const [countryOptions, setCountryOptions] = useState([]);
-  const [countryIdMap, setCountryIdMap] = useState({});
-  const [countriesLoading, setCountriesLoading] = useState(false);
-  const [countriesRawData, setCountriesRawData] = useState([]);
-
-  const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
-  const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
-  const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
-
-  const [industryOptions, setIndustryOptions] = useState([]);
-  const [industriesLoading, setIndustriesLoading] = useState(false);
-  const [industriesRawData, setIndustriesRawData] = useState([]);
-
-  const [campaignOptions, setCampaignOptions] = useState([]);
-  const [campaignsLoading, setCampaignsLoading] = useState(false);
-  const [campaignIdMap, setCampaignIdMap] = useState({});
-
-  const [stateOptions, setStateOptions] = useState([]);
-  const [statesLoading, setStatesLoading] = useState(false);
-
-  const [currencyOptions, setCurrencyOptions] = useState([]);
-  const [currenciesLoading, setCurrenciesLoading] = useState(false);
-  const [currencyIdMap, setCurrencyIdMap] = useState({});
-
-  const [customFields, setCustomFields] = useState([]);
-  const [propertySetters, setPropertySetters] = useState([]);
-  const permissions = usePermissions();
-
-  // Active tab state for left sidebar
-  const [activeTab, setActiveTab] = useState("Details");
-
-  // Tab configuration with icons for left sidebar
-  const TABS = [
-    { id: "Details", label: "Details", icon: "" },
-    { id: "Address", label: "Address", icon: "" },
-    { id: "Contact", label: "Contact", icon: "" },
+  const DEFAULT_STATES = [
+    "Kerala", "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Uttar Pradesh", "Telangana",
+    "Andhra Pradesh", "West Bengal", "Rajasthan", "Punjab", "Haryana", "Bihar", "Madhya Pradesh", "Goa",
+    "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
   ];
 
-  // Maps the 'key' of each section in INITIAL_LAYOUT to a Tab
-  const sectionToTabMap = {
-    // Old layout keys (from saved database custom layouts)
-    main: "Details",
-    additional: "Details",
-    address: "Address",
-    contact: "Contact",
+  const [genderOptions, setGenderOptions] = useState(["Female", "Male", "Other", "Prefer not to say"]);
+  const [salutationOptions, setSalutationOptions] = useState(["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."]);
+  const [sourceOptions, setSourceOptions] = useState(["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"]);
+  const [industryOptions, setIndustryOptions] = useState(["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"]);
+  const [territoryOptions, setTerritoryOptions] = useState(["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"]);
+  const [campaignOptions, setCampaignOptions] = useState(["Summer Sale", "Newsletter Signup", "Webinar Series"]);
+  const [marketSegmentOptions, setMarketSegmentOptions] = useState(["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"]);
+  const { permissions } = usePermissions();
 
-    // New layout keys (from INITIAL_LAYOUT)
-    main_info: "Details",
-    additional_info: "Details",
-    address_contacts: "Address",
-    contact_info: "Contact",
+  // Masters State
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [seriesOptions, setSeriesOptions] = useState([]);
+  const [seriesLoading, setSeriesLoading] = useState(false);
+  const [countryOptions, setCountryOptions] = useState(TOP_COUNTRIES);
+  const [countriesRawData, setCountriesRawData] = useState([]);
+  const [stateOptions, setStateOptions] = useState([]);
 
-    // Shared keys
-    organization: "Details",
-    qualification: "Details",
-  };
+  const [currencyOptions, setCurrencyOptions] = useState(TOP_CURRENCIES);
+  const [countryCodes, setCountryCodes] = useState(["+91", "+1", "+44", "+971", "+61", "+65", "+49"]);
 
-  // URL Helper Functions
+  // Custom Fields & Layout State
+  const [customFields, setCustomFields] = useState([]);
+  const [customFieldValues, setCustomFieldValues] = useState({});
+  const [propertySetters, setPropertySetters] = useState([]);
+
   const openSubModal = (modalName) => {
     const newParams = new URLSearchParams(searchParams);
-    newParams.set('modal', modalName);
-    setSearchParams(newParams);
-  };
-
-  const openAdvSearch = (entityName) => {
-    const newParams = new URLSearchParams(searchParams);
-    newParams.set('adv_search', entityName);
+    newParams.set("modal", modalName);
     setSearchParams(newParams);
   };
 
   const closeSubModal = () => {
     const newParams = new URLSearchParams(searchParams);
-    newParams.delete('modal');
-    newParams.delete('adv_search');
+    newParams.delete("modal");
     setSearchParams(newParams, { replace: true });
   };
 
-  const saveModalState = () => {
-    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-    sessionStorage.setItem('leadModalOpen', 'true');
-    sessionStorage.setItem('navigatingFromLeadModal', 'true');
-  };
-
-  const handleMainClose = () => {
-    sessionStorage.removeItem('leadModalFormData');
-    sessionStorage.removeItem('leadModalOpen');
-    sessionStorage.removeItem('navigatingFromLeadModal');
-    closeSubModal();
-    if (onClose) onClose();
-    else navigate(-1);
-  };
-
-  const navigateAway = (path) => {
-    saveModalState();
-    navigate(path);
-  };
-
   const handleChange = (field, value) => {
-    setFormData(prev => {
-      let updated = { ...prev, [field]: value };
-
-      if (field === "custom_fields") {
-        updated.custom_fields = { ...prev.custom_fields, ...value };
-      }
-
-      if (field === "gender" && value) {
-        const valLower = value.toLowerCase();
-        if (valLower === "female") {
-          updated.salutation = "Miss";
-        } else if (valLower === "male") {
-          updated.salutation = "Mr.";
-        }
-      }
-      return updated;
-    });
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  // Navigation handlers for detail views
-  const handleNavigateToTerritory = () => {
-    const sel = formData.territory;
-    if (sel && territoryIdMap[sel]) navigateAway(`/territories/${territoryIdMap[sel]}`);
-    else alert("Please select a valid territory first");
+  const toggleSectionCollapse = (key) => {
+    setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleNavigateToIndustry = () => {
-    const sel = industriesRawData.find(i => i.industry_name === formData.industry);
-    if (sel && sel.id) navigateAway(`/industries/${sel.id}`);
-    else alert("Please select a valid industry first");
-  };
-
-  const handleNavigateToCurrency = () => {
-    const sel = formData.currency;
-    if (sel && currencyIdMap[sel]) navigateAway(`/currencies/${currencyIdMap[sel]}`);
-    else alert("Please select a valid currency first");
-  };
-
-  const handleNavigateToCountry = () => {
-    const sel = formData.country;
-    if (sel && countryIdMap[sel]) navigateAway(`/countries/${countryIdMap[sel]}`);
-    else alert("Please select a valid country first");
-  };
-
-  const handleNavigateToGender = () => {
-    const sel = formData.gender;
-    if (sel && genderIdMap[sel]) navigateAway(`/genders/${genderIdMap[sel]}`);
-    else alert("Please select a valid gender first");
-  };
-
-  const handleNavigateToSalutation = () => {
-    const sel = formData.salutation;
-    if (sel && salutationIdMap[sel]) navigateAway(`/salutations/${salutationIdMap[sel]}`);
-    else alert("Please select a valid salutation first");
-  };
-
-  const handleNavigateToSource = () => {
-    if (formData.source) navigateAway(`/sources/${encodeURIComponent(formData.source)}`);
-    else alert("Please select a source first");
-  };
-
-  const handleNavigateToState = async () => {
-    const selectedStateName = formData.stateProvince;
-    if (!selectedStateName) {
-      alert("Please select a state first");
-      return;
+  const scrollToSection = (key) => {
+    setActiveStep(key);
+    const workspace = document.querySelector(".clp-workspace");
+    if (workspace) {
+      workspace.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  // Fetch Masters
+  const fetchUsers = async () => {
+    setUsersLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(formData.country)}`, {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        const foundState = data.find(s => s.state_name === selectedStateName || s.name === selectedStateName);
-        if (foundState && foundState.id) {
-          navigateAway(`/states/${foundState.id}`);
-        } else {
-          alert("State details not found in the database.");
-        }
-      }
-    } catch (err) {
-      console.error("Error navigating to state details:", err);
-      alert("Something went wrong.");
-    }
-  };
-
-  // Fetch functions
-  const fetchUsers = async () => {
-    setUsersLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.users) {
-          let usersList = data.users;
-          setUsers(usersList);
-          if (!formData.leadOwner && usersList.length > 0) {
-            if (permissions?.email) {
-              setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
-            }
+        if (data.users) {
+          setUsers(data.users);
+          if (!formData.leadOwner && data.users.length > 0 && permissions?.email) {
+            setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
           }
         }
       }
     } catch (err) {
       console.error("Failed to fetch users:", err);
-    } finally { setUsersLoading(false); }
-  };
-
-  const startEditingLabel = (sectionIdx, fieldIdx, currentLabel) => {
-    setEditingLabelField({ sectionIdx, fieldIdx });
-    setTempLabelValue(currentLabel);
-  };
-
-  const saveLabelEdit = async () => {
-    if (!editingLabelField || !tempLabelValue.trim()) {
-      setEditingLabelField(null);
-      return;
+    } finally {
+      setUsersLoading(false);
     }
-    const { sectionIdx, fieldIdx } = editingLabelField;
-    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-    layout[sectionIdx].fields[fieldIdx].label = tempLabelValue.trim();
-    setEditingLabelField(null);
-    await saveCustomLayout(layout);
   };
 
   const fetchSeriesOptions = async () => {
     setSeriesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/naming-series-setup/Lead?t=${new Date().getTime()}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/naming-series-setup/Lead?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      if (response.ok) {
-        const data = await response.json();
+      if (res.ok) {
+        const data = await res.json();
         if (data && data.series_list) {
-          const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
-          if (!seriesArray.includes('CRM-LEAD-.YYYY.-')) {
-            seriesArray.unshift('CRM-LEAD-.YYYY.-');
-          }
-          setSeriesOptions(seriesArray);
-          if (!formData.series || formData.series === 'CRM-LEAD-.YYYY.-') {
-            setFormData(prev => ({ ...prev, series: seriesArray[0] || "" }));
+          const list = data.series_list.split("\n").map(s => s.trim()).filter(Boolean);
+          if (!list.includes("CRM-LEAD-.YYYY.-")) list.unshift("CRM-LEAD-.YYYY.-");
+          setSeriesOptions(list);
+          if (!formData.series || formData.series === "CRM-LEAD-.YYYY.-") {
+            setFormData(prev => ({ ...prev, series: list[0] || "" }));
           }
         }
       }
     } catch (err) {
-      console.error("Error fetching series:", err);
+      console.error("Failed to fetch series:", err);
     } finally {
       setSeriesLoading(false);
     }
   };
 
-  const fetchGenderOptions = async () => {
-    setGendersLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/genders/details`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setGenderOptions(data.map(item => item.name));
-          const idMap = {};
-          data.forEach(item => { idMap[item.name] = item.id; });
-          setGenderIdMap(idMap);
-        } else {
-          setGenderOptions([]);
-        }
-      } else {
-        setGenderOptions([]);
-      }
-    } catch (err) {
-      console.error("Failed to fetch gender options:", err);
-      setGenderOptions([]);
-    } finally { setGendersLoading(false); }
-  };
-
-  const fetchSalutationOptions = async () => {
-    setSalutationsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/salutations`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setSalutationOptions(data.map(item => item.name));
-          const idMap = {};
-          data.forEach(item => { idMap[item.name] = item.id; });
-          setSalutationIdMap(idMap);
-        }
-      }
-    } catch (err) { console.error("Failed to fetch salutation options:", err); }
-    finally { setSalutationsLoading(false); }
-  };
-
-  const fetchSourceOptions = async () => {
-    setSourcesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/sources`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) { const data = await response.json(); setSourceOptions(data); }
-    } catch (err) { console.error(err); }
-    finally { setSourcesLoading(false); }
-  };
-
-  const fetchTerritoryOptions = async () => {
-    setTerritoriesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setTerritoryOptions(data.map(item => item.territory_name));
-          const idMap = {};
-          data.forEach(item => { idMap[item.territory_name] = item.id; });
-          setTerritoryIdMap(idMap);
-        }
-      }
-    } catch (err) { console.error("Failed to fetch territory options:", err); }
-    finally { setTerritoriesLoading(false); }
-  };
-
   const fetchCountryOptions = async () => {
-    setCountriesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
         setCountriesRawData(data);
-        setCountryOptions(data.map(c => c.country_name));
-        const idMap = {};
-        data.forEach(c => { idMap[c.country_name] = c.id; });
-        setCountryIdMap(idMap);
+        const names = data.map(c => c.country_name).filter(Boolean);
+        setCountryOptions(names);
+        const codes = Array.from(new Set(data.map(c => c.phone_code).filter(Boolean)));
+        if (codes.length > 0) setCountryCodes(codes);
       }
-    } catch (err) { console.error("Country fetch error", err); }
-    finally { setCountriesLoading(false); }
+    } catch (err) {
+      console.error("Failed to fetch countries:", err);
+    }
   };
 
   const fetchStatesForCountry = async (countryName) => {
@@ -1874,344 +2589,362 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       setStateOptions([]);
       return;
     }
-    setStatesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setStateOptions(data.map(s => s.state_name || s.name));
+        const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.state_name || s.name)).filter(Boolean) : [];
+        setStateOptions(list);
       } else {
         setStateOptions([]);
       }
     } catch (err) {
-      console.error("State fetch error", err);
+      console.error("Failed to fetch states:", err);
       setStateOptions([]);
-    } finally {
-      setStatesLoading(false);
+    }
+  };
+
+  const fetchSourceOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/sources`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.source_name || s.name || s.source)).filter(Boolean) : [];
+        if (list.length > 0) setSourceOptions(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch sources:", err);
+    }
+  };
+
+  const fetchTerritoryOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/territories`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean) : [];
+        if (list.length > 0) setTerritoryOptions(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch territories:", err);
+    }
+  };
+
+  const fetchIndustryOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/industries`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(i => (typeof i === "string" ? i : i.industry_name || i.name || i.industry)).filter(Boolean) : [];
+        if (list.length > 0) setIndustryOptions(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch industries:", err);
+    }
+  };
+
+  const fetchCampaignOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/campaigns`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(c => (typeof c === "string" ? c : c.campaign_name || c.name || c.campaign)).filter(Boolean) : [];
+        if (list.length > 0) setCampaignOptions(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch campaigns:", err);
+    }
+  };
+
+  const fetchSalutationOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/salutations`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.salutation || s.name || s.salutation_name)).filter(Boolean) : [];
+        if (list.length > 0) {
+          setSalutationOptions(list);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch salutations:", err);
+    }
+  };
+
+  const fetchGenderOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/genders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data.map(g => (typeof g === "string" ? g : g.name || g.gender || g.gender_name)).filter(Boolean) : [];
+        if (list.length > 0) {
+          setGenderOptions(list);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch genders:", err);
     }
   };
 
   const fetchMarketSegmentOptions = async () => {
-    const defaultMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
-    setMarketSegmentOptions(defaultMarketSegments);
-    const idMap = {};
-    defaultMarketSegments.forEach((segment, index) => {
-      idMap[segment] = index + 1;
-    });
-    setMarketSegmentIdMap(idMap);
-    setMarketSegmentsLoading(false);
-  };
-
-  const fetchIndustryOptions = async () => {
-    setIndustriesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/industries`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setIndustriesRawData(data);
-        setIndustryOptions(data.map(item => item.industry_name));
-      }
-    } catch (err) { console.error(err); }
-    finally { setIndustriesLoading(false); }
-  };
-
-  const fetchCampaignOptions = async () => {
-    setCampaignsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/campaigns`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setCampaignOptions(data.map(item => item.name || item.campaign_name));
-        const idMap = {};
-        data.forEach(item => { idMap[item.name || item.campaign_name] = item.id; });
-        setCampaignIdMap(idMap);
-      }
-    } catch (err) { console.error("Failed to fetch campaigns", err); }
-    finally { setCampaignsLoading(false); }
-  };
-
-  const fetchCurrencyOptions = async () => {
-    setCurrenciesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/currencies`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/market-segments`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setCurrencyOptions(data.map(c => c.currency_name || c.name));
-        const idMap = {};
-        data.forEach(c => { idMap[c.currency_name || c.name] = c.id; });
-        setCurrencyIdMap(idMap);
+        const list = Array.isArray(data) ? data.map(m => (typeof m === "string" ? m : m.market_segment_name || m.name || m.market_segment)).filter(Boolean) : [];
+        if (list.length > 0) setMarketSegmentOptions(list);
       }
-    } catch (err) { console.error(err); }
-    finally { setCurrenciesLoading(false); }
+    } catch (err) {
+      console.error("Failed to fetch market segments:", err);
+    }
+  };
+
+  const fetchCurrencyOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/currencies`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : (data.data || data.currencies || []);
+        const names = rawList.map(c => typeof c === "string" ? c : (c.currency_name || c.name || c.currency)).filter(Boolean);
+        const combined = Array.from(new Set([...TOP_CURRENCIES, ...names]));
+        if (combined.length > 0) setCurrencyOptions(combined);
+      }
+    } catch (err) {
+      console.error("Failed to fetch currencies:", err);
+    }
   };
 
   const fetchCustomFields = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/custom-fields?doctype=Lead`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setCustomFields(data);
+        setCustomFields(data || []);
       }
-    } catch (e) {
-      console.error("Failed to fetch custom fields", e);
+    } catch (err) {
+      console.error("Failed to fetch custom fields:", err);
     }
-  };
-
-  const fetchPropertySetters = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/property-setters/Lead`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) setPropertySetters(await res.json());
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchCustomLayout = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
-        if (layoutRecord && layoutRecord.options) {
-          try {
-            const parsed = JSON.parse(layoutRecord.options);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              const mainInfoSection = parsed.find(s => s.key === 'main_info');
-              if (mainInfoSection && !mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
-                const sourceIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'source');
-                const insertIndex = sourceIndex !== -1 ? sourceIndex + 1 : mainInfoSection.fields.length;
-                mainInfoSection.fields.splice(insertIndex, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up' });
-              }
-              setCustomLayout(parsed);
-              return;
-            }
-          } catch (e) {
-            console.error("Failed to parse saved layout options JSON", e);
-          }
-        }
-      }
-      setCustomLayout(null);
-    } catch (e) {
-      console.error("Failed to fetch custom layout", e);
-    }
-  };
-
-  const saveCustomLayout = async (layoutToSave) => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      let existingRecord = null;
-      if (checkRes.ok) {
-        const data = await checkRes.json();
-        existingRecord = data.find(f => f.fieldname === "lead_form_layout");
-      }
-
-      const payload = {
-        doctype: "Lead_form_layout",
-        section: "Layout",
-        label: "Lead Form Layout",
-        fieldname: "lead_form_layout",
-        fieldtype: "Text",
-        options: JSON.stringify(layoutToSave)
-      };
-
-      let res;
-      if (existingRecord && existingRecord.id) {
-        res = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(payload)
-        });
-      } else {
-        res = await fetch(`${API_BASE_URL}/custom-fields`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(payload)
-        });
-      }
-
-      if (res.ok) {
-        setCustomLayout(layoutToSave);
-      } else {
-        console.error("Failed to persist custom layout to database");
-      }
-    } catch (e) {
-      console.error("Error saving custom layout", e);
-    }
-  };
-
-  const handleDragStart = (e, sectionIdx, fieldIdx) => {
-    setDraggedField({ sectionIdx, fieldIdx });
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", "");
-    }
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!draggedField) return;
-
-    const sourceSecIdx = draggedField.sectionIdx;
-    const sourceFldIdx = draggedField.fieldIdx;
-
-    const currentLayout = getActiveLayout();
-    const layout = JSON.parse(JSON.stringify(currentLayout));
-
-    if (sourceSecIdx === targetSectionIdx) {
-      const fields = [...layout[sourceSecIdx].fields];
-      const [movedField] = fields.splice(sourceFldIdx, 1);
-      fields.splice(targetFieldIdx, 0, movedField);
-      layout[sourceSecIdx].fields = fields;
-    } else {
-      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
-      layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
-    }
-
-    setDraggedField(null);
-    await saveCustomLayout(layout);
-  };
-
-  const handleDropOnSection = async (e, targetSectionIdx) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!draggedField) return;
-
-    const sourceSecIdx = draggedField.sectionIdx;
-    const sourceFldIdx = draggedField.fieldIdx;
-
-    const currentLayout = getActiveLayout();
-    const layout = JSON.parse(JSON.stringify(currentLayout));
-
-    if (sourceSecIdx === targetSectionIdx) {
-      const fields = [...layout[sourceSecIdx].fields];
-      const [movedField] = fields.splice(sourceFldIdx, 1);
-      fields.push(movedField);
-      layout[sourceSecIdx].fields = fields;
-    } else {
-      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
-      layout[targetSectionIdx].fields.push(movedField);
-    }
-
-    setDraggedField(null);
-    await saveCustomLayout(layout);
-  };
-
-  const resetToDefaultLayout = async () => {
-    if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
-      setCustomLayout(null);
-      await saveCustomLayout(INITIAL_LAYOUT);
-      await fetchCustomFields();
-      fetchPropertySetters();
-    }
-  };
-
-  const getActiveLayout = () => {
-    return mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
   };
 
   useEffect(() => {
     fetchUsers();
     fetchSeriesOptions();
-    fetchGenderOptions();
-    fetchSalutationOptions();
+    fetchCountryOptions();
     fetchSourceOptions();
     fetchTerritoryOptions();
-    fetchCountryOptions();
-    fetchMarketSegmentOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
-    fetchCustomFields();
-    fetchPropertySetters();
-    fetchCustomLayout();
+    fetchSalutationOptions();
+    fetchGenderOptions();
+    fetchMarketSegmentOptions();
     fetchCurrencyOptions();
-  }, []);
-
-  useEffect(() => {
-    if (permissions?.email && (!formData.leadOwner || formData.leadOwner === 'admin@company.com')) {
-      setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
+    fetchCustomFields();
+    if (formData.country) {
+      fetchStatesForCountry(formData.country);
     }
-  }, [permissions?.email]);
+  }, []);
 
   useEffect(() => {
     if (formData.country) {
       fetchStatesForCountry(formData.country);
+    } else {
+      setStateOptions([]);
     }
   }, [formData.country]);
 
-  useEffect(() => {
-    fetchCustomFields();
-    fetchPropertySetters();
-    fetchCustomLayout();
-  }, []);
-
-  useEffect(() => {
-    const navigatingBack = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
-    const savedFormData = sessionStorage.getItem('leadModalFormData');
-
-    if (navigatingBack && savedFormData) {
-      try {
-        const parsedData = JSON.parse(savedFormData);
-        setFormData(parsedData);
-        sessionStorage.removeItem('navigatingFromLeadModal');
-        sessionStorage.removeItem('leadModalFormData');
-      } catch (err) {
-        console.error("Error restoring form data:", err);
-      }
+  // Section completion helper (checks mandatory / filled fields)
+  const isSectionComplete = (key) => {
+    switch (key) {
+      case "main_info":
+        // Mandatory: firstName
+        return Boolean(formData.firstName?.trim());
+      case "organization":
+        // Mandatory: organizationName
+        return Boolean(formData.organizationName?.trim());
+      case "address_contacts":
+        // Optional section: complete if user filled any address detail
+        return Boolean(formData.city?.trim() || formData.addressLine1?.trim() || formData.country?.trim() || formData.stateProvince?.trim() || formData.postalCode?.trim());
+      case "contact_info":
+        // Mandatory: mobileNo
+        return Boolean(formData.mobileNo?.trim());
+      case "additional_info":
+        // Optional section: complete if any marketing / additional field is filled
+        return Boolean(formData.campaignName || formData.company?.trim() || formData.disabled || formData.unsubscribed || formData.blogSubscriber);
+      case "custom_fields":
+        return customFields.length > 0 && Object.keys(customFieldValues).length > 0;
+      case "review_save":
+        return Boolean(formData.firstName?.trim() && formData.organizationName?.trim() && formData.mobileNo?.trim());
+      default:
+        return false;
     }
-  }, [location.pathname]);
-
-  const getReactDateFormat = (apiFormat) => {
-    if (!apiFormat) return "dd-MM-yyyy";
-    return apiFormat.replace('mm', 'MM').replace('YYYY', 'yyyy');
   };
 
-  const renderDefaultField = (fieldname, label) => {
+  // Live Summary Accordion State (single accordion: only one section open at a time)
+  const [openSummarySection, setOpenSummarySection] = useState("main_info");
+
+  const toggleSummarySection = (key) => {
+    // If clicking the currently open section, close it (or leave it open depending on click, here toggle)
+    setOpenSummarySection(prev => (prev === key ? null : key));
+  };
+
+  // Calculate count of filled fields in a section for Live Summary badge
+  const getSectionFilledCount = (sectionKey) => {
+    switch (sectionKey) {
+      case "main_info": {
+        let cnt = 0;
+        if (formData.firstName?.trim()) cnt++;
+        if (formData.jobTitle?.trim()) cnt++;
+        if (formData.leadOwner) cnt++;
+        if (formData.status) cnt++;
+        if (formData.source) cnt++;
+        return cnt;
+      }
+      case "organization": {
+        let cnt = 0;
+        if (formData.organizationName?.trim()) cnt++;
+        if (formData.industry) cnt++;
+        if (formData.territory) cnt++;
+        if (formData.annualRevenue?.trim()) cnt++;
+        if (formData.currency) cnt++;
+        return cnt;
+      }
+      case "address_contacts": {
+        let cnt = 0;
+        if (formData.addressLine1?.trim()) cnt++;
+        if (formData.city?.trim()) cnt++;
+        if (formData.stateProvince?.trim()) cnt++;
+        if (formData.country) cnt++;
+        if (formData.postalCode?.trim()) cnt++;
+        return cnt;
+      }
+      case "contact_info": {
+        let cnt = 0;
+        if (formData.mobileNo?.trim()) cnt++;
+        if (formData.email?.trim()) cnt++;
+        if (formData.whatsapp?.trim()) cnt++;
+        if (formData.website?.trim()) cnt++;
+        return cnt;
+      }
+      case "additional_info": {
+        let cnt = 0;
+        if (formData.campaignName) cnt++;
+        if (formData.company?.trim()) cnt++;
+        if (formData.blogSubscriber) cnt++;
+        return cnt;
+      }
+      case "custom_fields": {
+        return Object.values(customFieldValues).filter(v => Boolean(v && String(v).trim())).length;
+      }
+      default:
+        return 0;
+    }
+  };
+
+  // Form Submission
+  const handleSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    setError("");
+
+    if (!formData.firstName?.trim()) {
+      setError("First Name is required in Main Information.");
+      scrollToSection("main_info");
+      return;
+    }
+    if (!formData.organizationName?.trim()) {
+      setError("Organization Name is required in Organization section.");
+      scrollToSection("organization");
+      return;
+    }
+    if (!formData.mobileNo?.trim()) {
+      setError("Mobile Number is required in Contact Information.");
+      scrollToSection("contact_info");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      const payload = {
+        ...formData,
+        custom_fields: customFieldValues,
+      };
+
+      const url = isEditing
+        ? `${API_BASE_URL}/leads/${initialData.id}`
+        : `${API_BASE_URL}/leads`;
+
+      const method = isEditing ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || "Failed to save lead");
+      }
+
+      const saved = await res.json();
+      if (onSubmit) {
+        onSubmit(saved);
+      } else {
+        navigate("/leadlist");
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderDefaultField = (fieldname, label, required = false) => {
     switch (fieldname) {
       case "series":
         return (
-          <div className="form-group" key="series">
-            <label>{label}</label>
-            {seriesLoading ? <input type="text" className="searchable-input" value="Loading series..." disabled /> : (
+          <div className="clp-form-group" key="series">
+            <label className="clp-label">{label}</label>
+            {seriesLoading ? (
+              <input type="text" className="clp-input" value="Loading series..." disabled />
+            ) : (
               <select
+                className="clp-select"
                 value={formData.series}
                 onChange={(e) => handleChange("series", e.target.value)}
-                className="searchable-input"
               >
                 <option value="">Select Series</option>
                 {seriesOptions.map(opt => (
@@ -2221,508 +2954,472 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             )}
           </div>
         );
+
       case "jobTitle":
         return (
-          <div className="form-group" key="jobTitle">
-            <label>{label}</label>
-            <input type="text" value={formData.jobTitle} onChange={(e) => handleChange("jobTitle", e.target.value)} placeholder="e.g., Sales Manager, CEO" />
-          </div>
-        );
-      case "leadOwner":
-        return (
-          <div className="form-group" key="leadOwner">
-            <label>{label}</label>
-            {usersLoading ? (
-              <input type="text" value="Loading users..." disabled />
-            ) : (
-              <LeadOwnerDropdown
-                value={formData.leadOwner}
-                onChange={(val) => handleChange("leadOwner", val)}
-                users={users}
-                onRefreshUsers={fetchUsers}
-                usersLoading={usersLoading}
-              />
-            )}
-          </div>
-        );
-      case "salutation":
-        return (
-          <div className="form-group" key="salutation">
-            <label>{label}</label>
-            {salutationsLoading ? <input type="text" className="searchable-input" value="Loading salutations..." disabled /> : (
-              <SearchableDropdown
-                options={salutationOptions}
-                value={formData.salutation}
-                onChange={(val) => handleChange("salutation", val)}
-                placeholder="Select salutation..."
-                entityName="Salutation"
-                onCreateNew={() => openSubModal('new-salutation')}
-                onAdvancedSearch={() => openAdvSearch("salutation")}
-                canNavigate={true}
-                loading={salutationsLoading}
-              />
-            )}
-          </div>
-        );
-      case "gender":
-        return (
-          <div className="form-group" key="gender">
-            <label>{label}</label>
-            {gendersLoading ? <input type="text" className="searchable-input" value="Loading genders..." disabled /> : (
-              <SearchableDropdown
-                options={genderOptions}
-                value={formData.gender}
-                onChange={(val) => handleChange("gender", val)}
-                placeholder="Select gender..."
-                entityName="Gender"
-                onCreateNew={() => openSubModal('new-gender')}
-                onAdvancedSearch={() => openAdvSearch("gender")}
-                canNavigate={true}
-                loading={gendersLoading}
-              />
-            )}
-          </div>
-        );
-      case "status":
-        return (
-          <div className="form-group" key="status">
-            <label>{label}</label>
+          <div className="clp-form-group" key="jobTitle">
+            <label className="clp-label">{label}</label>
             <input
               type="text"
-              value={formData.status}
-              disabled
-              style={{ background: "#f1f5f9", color: "#64748b", cursor: "not-allowed" }}
+              className="clp-input"
+              value={formData.jobTitle}
+              onChange={(e) => handleChange("jobTitle", e.target.value)}
+              placeholder="e.g. Sales Director, CEO"
             />
           </div>
         );
-      case "leadCategory":
+
+      case "leadOwner":
         return (
-          <div className="form-group" key="leadCategory">
-            <label>{label}</label>
-            <select
-              value={formData.leadCategory || ""}
-              onChange={(e) => handleChange("leadCategory", e.target.value)}
-              className="searchable-input"
-            >
-              <option value="">Select Lead Category</option>
-              {LEAD_CATEGORY_OPTIONS.map(opt => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
-            </select>
+          <div className="clp-form-group" key="leadOwner">
+            <label className="clp-label">{label}</label>
+            <LeadOwnerDropdown
+              value={formData.leadOwner}
+              onChange={(val) => handleChange("leadOwner", val)}
+              users={users}
+              onRefreshUsers={fetchUsers}
+              usersLoading={usersLoading}
+            />
           </div>
         );
+
+      case "salutation":
+        return (
+          <div className="clp-form-group" key="salutation">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={salutationOptions}
+              value={formData.salutation}
+              onChange={(val) => handleChange("salutation", val)}
+              placeholder="Select salutation..."
+              entityName="Salutation"
+              onCreateNew={() => openSubModal("new-salutation")}
+            />
+          </div>
+        );
+
       case "firstName":
         return (
-          <div className="form-group" key="firstName">
-            <label>{label} <span className="required-star">*</span></label>
-            <input type="text" value={formData.firstName} onChange={(e) => handleChange("firstName", e.target.value)} required placeholder="Enter first name" />
+          <div className="clp-form-group" key="firstName">
+            <label className="clp-label">
+              <span>{label}<span className="clp-required-star">*</span></span>
+            </label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.firstName}
+              onChange={(e) => handleChange("firstName", e.target.value)}
+              placeholder="First name"
+              required
+            />
           </div>
         );
-      case "source":
-        return (
-          <div className="form-group" key="source">
-            <label>{label}</label>
-            {sourcesLoading ? <input type="text" className="searchable-input" value="Loading sources..." disabled /> : (
-              <SearchableDropdown
-                options={sourceOptions}
-                value={formData.source}
-                onChange={(val) => handleChange("source", val)}
-                placeholder="Select lead source..."
-                entityName="Lead Source"
-                onCreateNew={() => openSubModal('new-source')}
-                onAdvancedSearch={() => openAdvSearch("source")}
-                canNavigate={true}
-                loading={sourcesLoading}
-              />
-            )}
-          </div>
-        );
+
       case "middleName":
         return (
-          <div className="form-group" key="middleName">
-            <label>{label}</label>
-            <input type="text" value={formData.middleName} onChange={(e) => handleChange("middleName", e.target.value)} placeholder="Middle name (optional)" />
+          <div className="clp-form-group" key="middleName">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.middleName}
+              onChange={(e) => handleChange("middleName", e.target.value)}
+              placeholder="Middle name"
+            />
           </div>
         );
-      case "requestType":
-        return (
-          <div className="form-group" key="requestType">
-            <label>{label}</label>
-            <select value={formData.requestType} onChange={(e) => handleChange("requestType", e.target.value)}>
-              <option value="">Select</option>
-              {REQUEST_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-            </select>
-          </div>
-        );
-      case "date":
-        return (
-          <div className="form-group" key="date">
-            <label>{label}</label>
-            <div className="date-picker-wrapper" style={{ position: 'relative' }}>
-              <DatePicker
-                selected={formData.date ? new Date(formData.date) : null}
-                onChange={(date) => handleChange("date", date)}
-                dateFormat="dd/MM/yyyy"
-                placeholderText="Select date..."
-                className="field-input"
-                showPopperArrow={false}
-                onFocus={(e) => e.target.showPicker && e.target.showPicker()}
-                onClick={(e) => e.target.showPicker && e.target.showPicker()}
-              />
-              <CalendarIcon size={16} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '12px', pointerEvents: 'none' }} />
-            </div>
-          </div>
-        );
-      case "estimatedValue":
-        return (
-          <div className="form-group" key="estimatedValue">
-            <label>{label}</label>
-            <input type="number" value={formData.estimatedValue} onChange={(e) => handleChange("estimatedValue", e.target.value)} placeholder="0" />
-          </div>
-        );
-      case "nextFollowUp":
-        return (
-          <div className="form-group" key="nextFollowUp">
-            <label>{label}</label>
-            <div className="date-picker-wrapper" style={{ position: 'relative' }}>
-              <DatePicker
-                selected={formData.nextFollowUp ? new Date(formData.nextFollowUp) : null}
-                onChange={(date) => handleChange("nextFollowUp", date)}
-                dateFormat="dd/MM/yyyy"
-                placeholderText="Select date..."
-                className="field-input"
-                showPopperArrow={false}
-                onFocus={(e) => e.target.showPicker && e.target.showPicker()}
-                onClick={(e) => e.target.showPicker && e.target.showPicker()}
-              />
-              <CalendarIcon size={16} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '12px', pointerEvents: 'none' }} />
-            </div>
-          </div>
-        );
+
       case "lastName":
         return (
-          <div className="form-group" key="lastName">
-            <label>{label}</label>
-            <input type="text" value={formData.lastName} onChange={(e) => handleChange("lastName", e.target.value)} placeholder="Last name (optional)" />
-          </div>
-        );
-      case "email":
-        return (
-          <div className="form-group" key="email">
-            <label>{label} {formData.primaryContact === "Email" && <span className="required-star">*</span>}</label>
-            <input type="email" value={formData.email} onChange={(e) => handleChange("email", e.target.value)} placeholder="name@company.com" />
-          </div>
-        );
-      case "mobileNo":
-        return (
-          <div className="form-group" key="mobileNo">
-            <label>{label} {formData.primaryContact === "Mobile No" && <span className="required-star">*</span>}</label>
-            <div style={{ display: "flex", gap: "0" }}>
-              <SearchableCountryCodeDropdown
-                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.countryCode || ""}
-                onChange={(val) => handleChange("countryCode", val)}
-              />
-              <input
-                type="tel"
-                value={formData.mobileNo}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, "");
-                  handleChange("mobileNo", val);
-                }}
-                placeholder="Mobile number"
-                style={{
-                  flex: 1,
-                  borderRadius: "0 8px 8px 0",
-                  borderLeft: "none",
-                  height: "44px"
-                }}
-              />
-            </div>
-          </div>
-        );
-      case "primaryContactNumber":
-        return (
-          <div className="form-group" key="primaryContactNumber">
-            <label>{label}</label>
-            <div style={{ display: "flex", gap: "0" }}>
-              <SearchableCountryCodeDropdown
-                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.primaryContactCode || ""}
-                onChange={(val) => handleChange("primaryContactCode", val)}
-              />
-              <input
-                type="tel"
-                value={formData.primaryContactNumber}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, "");
-                  handleChange("primaryContactNumber", val);
-                }}
-                placeholder="Primary Contact Number"
-                style={{
-                  flex: 1,
-                  borderRadius: "0 8px 8px 0",
-                  borderLeft: "none",
-                  height: "44px"
-                }}
-              />
-            </div>
-          </div>
-        );
-      case "whatsapp":
-        return (
-          <div className="form-group" key="whatsapp">
-            <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
-            <div style={{ display: "flex" }}>
-              <SearchableCountryCodeDropdown
-                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.whatsappCode || ""}
-                onChange={(val) => handleChange("whatsappCode", val)}
-              />
-              <input
-                type="tel"
-                value={formData.whatsapp}
-                onChange={(e) => handleChange("whatsapp", e.target.value.replace(/\D/g, ""))}
-                placeholder="WhatsApp number"
-                style={{
-                  flex: 1,
-                  borderRadius: "0 8px 8px 0",
-                  borderLeft: "none",
-                  height: "44px"
-                }}
-              />
-            </div>
+          <div className="clp-form-group" key="lastName">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.lastName}
+              onChange={(e) => handleChange("lastName", e.target.value)}
+              placeholder="Last name"
+            />
           </div>
         );
 
-      case "phone":
+      case "leadCategory":
         return (
-          <div className="form-group" key="phone">
-            <label>{label} {formData.primaryContact === "Phone" && <span className="required-star">*</span>}</label>
-            <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="Phone number" />
-          </div>
-        );
-      case "website":
-        return (
-          <div className="form-group" key="website">
-            <label>{label}</label>
-            <input type="text" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} placeholder="www.company.com" />
-          </div>
-        );
-
-      case "phoneExt":
-        return (
-          <div className="form-group" key="phoneExt">
-            <label>{label}</label>
-            <input type="text" value={formData.phoneExt} onChange={(e) => handleChange("phoneExt", e.target.value)} placeholder="Ext. 123" />
-          </div>
-        );
-      case "primaryContact":
-        return (
-          <div className="form-group" key="primaryContact">
-            <label>{label}</label>
-            <select value={formData.primaryContact} onChange={(e) => handleChange("primaryContact", e.target.value)}>
-              {PRIMARY_CONTACT_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+          <div className="clp-form-group" key="leadCategory">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.leadCategory}
+              onChange={(e) => handleChange("leadCategory", e.target.value)}
+            >
+              <option value="">Select Category</option>
+              {LEAD_CATEGORY_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
         );
+
+      case "status":
+        return (
+          <div className="clp-form-group" key="status">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.status}
+              onChange={(e) => handleChange("status", e.target.value)}
+            >
+              {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+        );
+
+      case "gender":
+        return (
+          <div className="clp-form-group" key="gender">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={genderOptions}
+              value={formData.gender}
+              onChange={(val) => handleChange("gender", val)}
+              placeholder="Select gender..."
+              entityName="Gender"
+              onCreateNew={() => openSubModal("new-gender")}
+            />
+          </div>
+        );
+
+      case "source":
+        return (
+          <div className="clp-form-group" key="source">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={sourceOptions}
+              value={formData.source}
+              onChange={(val) => handleChange("source", val)}
+              placeholder="Select source..."
+              entityName="Source"
+              onCreateNew={() => openSubModal("new-source")}
+            />
+          </div>
+        );
+
+      case "date":
+        return (
+          <div className="clp-form-group" key="date">
+            <label className="clp-label">{label}</label>
+            <div className="clp-input-prefix-wrapper">
+              <DatePicker
+                selected={formData.date ? new Date(formData.date) : null}
+                onChange={(date) => {
+                  if (date) {
+                    const y = date.getFullYear();
+                    const m = String(date.getMonth() + 1).padStart(2, "0");
+                    const d = String(date.getDate()).padStart(2, "0");
+                    handleChange("date", `${y}-${m}-${d}`);
+                  } else {
+                    handleChange("date", null);
+                  }
+                }}
+                dateFormat="dd-MM-yyyy"
+                placeholderText="Select date"
+                className="clp-input clp-input-with-suffix"
+              />
+              <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
+            </div>
+          </div>
+        );
+
+      case "nextFollowUp":
+        return (
+          <div className="clp-form-group" key="nextFollowUp">
+            <label className="clp-label">{label}</label>
+            <div className="clp-input-prefix-wrapper">
+              <DatePicker
+                selected={formData.nextFollowUp ? new Date(formData.nextFollowUp) : null}
+                onChange={(date) => {
+                  if (date) {
+                    const y = date.getFullYear();
+                    const m = String(date.getMonth() + 1).padStart(2, "0");
+                    const d = String(date.getDate()).padStart(2, "0");
+                    handleChange("nextFollowUp", `${y}-${m}-${d}`);
+                  } else {
+                    handleChange("nextFollowUp", null);
+                  }
+                }}
+                dateFormat="dd-MM-yyyy"
+                placeholderText="Follow-up date"
+                className="clp-input clp-input-with-suffix"
+              />
+              <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
+            </div>
+          </div>
+        );
+
+      case "estimatedValue":
+        return (
+          <div className="clp-form-group" key="estimatedValue">
+            <label className="clp-label">{label}</label>
+            <div className="clp-input-prefix-wrapper">
+              <span className="clp-input-prefix"><DollarSign size={14} /></span>
+              <input
+                type="number"
+                className="clp-input clp-input-with-prefix"
+                value={formData.estimatedValue}
+                onChange={(e) => handleChange("estimatedValue", e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+        );
+
+      case "requestType":
+        return (
+          <div className="clp-form-group" key="requestType">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.requestType}
+              onChange={(e) => handleChange("requestType", e.target.value)}
+            >
+              <option value="">Select Request Type</option>
+              {REQUEST_TYPE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+        );
+
+      /* ── ORGANIZATION FIELDS ── */
       case "organizationName":
         return (
-          <div className="form-group" key="organizationName">
-            <label>{label} <span className="required-star">*</span></label>
-            <input type="text" value={formData.organizationName} onChange={(e) => handleChange("organizationName", e.target.value)} required placeholder="Company / Organization name" />
+          <div className="clp-form-group" key="organizationName">
+            <label className="clp-label">
+              <span>{label}<span className="clp-required-star">*</span></span>
+            </label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.organizationName}
+              onChange={(e) => handleChange("organizationName", e.target.value)}
+              placeholder="Company or Organization"
+              required
+            />
           </div>
         );
+
       case "annualRevenue":
         return (
-          <div className="form-group" key="annualRevenue">
-            <label>{label}</label>
-            <input type="text" value={formData.annualRevenue} onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, '');
-              const formatted = digits ? Number(digits).toLocaleString('en-IN') : '';
-              handleChange("annualRevenue", formatted);
-            }} placeholder="e.g., 10,00,00,000" />
+          <div className="clp-form-group" key="annualRevenue">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.annualRevenue}
+              onChange={(e) => handleChange("annualRevenue", e.target.value)}
+              placeholder="e.g. $1,000,000"
+            />
           </div>
         );
+
       case "territory":
         return (
-          <div className="form-group" key="territory">
-            <label>{label}</label>
-            {territoriesLoading ? <input type="text" className="searchable-input" value="Loading territories..." disabled /> : (
-              <SearchableDropdown
-                options={territoryOptions}
-                value={formData.territory}
-                onChange={(val) => handleChange("territory", val)}
-                placeholder="Select territory..."
-                entityName="Territory"
-                onCreateNew={() => openSubModal('new-territory')}
-                onAdvancedSearch={() => openAdvSearch("territory")}
-                canNavigate={true}
-                loading={territoriesLoading}
-              />
-            )}
+          <div className="clp-form-group" key="territory">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={territoryOptions}
+              value={formData.territory}
+              onChange={(val) => handleChange("territory", val)}
+              placeholder="Select territory..."
+              entityName="Territory"
+              onCreateNew={() => openSubModal("new-territory")}
+            />
           </div>
         );
+
       case "noOfEmployees":
         return (
-          <div className="form-group" key="noOfEmployees">
-            <label>{label}</label>
-            <select value={formData.noOfEmployees} onChange={(e) => handleChange("noOfEmployees", e.target.value)}>
-              {EMPLOYEE_COUNT_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+          <div className="clp-form-group" key="noOfEmployees">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.noOfEmployees}
+              onChange={(e) => handleChange("noOfEmployees", e.target.value)}
+            >
+              {EMPLOYEE_COUNT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
         );
+
       case "industry":
         return (
-          <div className="form-group" key="industry">
-            <label>{label}</label>
-            {industriesLoading ? (
-              <input type="text" className="searchable-input" value="Loading industries..." disabled />
-            ) : (
-              <SearchableDropdown
-                options={industryOptions || []}
-                value={formData.industry || ""}
-                onChange={(val) => handleChange("industry", val)}
-                placeholder="Select industry..."
-                entityName="Industry"
-                onCreateNew={() => openSubModal('new-industry')}
-                onAdvancedSearch={() => openAdvSearch("industry")}
-                canNavigate={true}
-              />
-            )}
+          <div className="clp-form-group" key="industry">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={industryOptions}
+              value={formData.industry}
+              onChange={(val) => handleChange("industry", val)}
+              placeholder="Select industry..."
+              entityName="Industry"
+              onCreateNew={() => openSubModal("new-industry")}
+            />
           </div>
         );
-      case "currency":
-        const topCurrencyOptions = TOP_CURRENCIES.filter(c => currencyOptions.includes(c));
+
+      case "marketSegment":
         return (
-          <div className="form-group" key="currency">
-            <label>{label}</label>
+          <div className="clp-form-group" key="marketSegment">
+            <label className="clp-label">{label}</label>
             <SearchableDropdown
-              options={topCurrencyOptions}
-              value={formData.currency}
+              options={marketSegmentOptions}
+              value={formData.marketSegment}
+              onChange={(val) => handleChange("marketSegment", val)}
+              placeholder="Select market segment..."
+              entityName="Market Segment"
+              onCreateNew={() => openSubModal("new-market-segment")}
+            />
+          </div>
+        );
+
+      case "currency":
+        return (
+          <div className="clp-form-group" key="currency">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={currencyOptions}
+              value={formData.currency || "USD"}
               onChange={(val) => handleChange("currency", val)}
               placeholder="Select currency..."
               entityName="Currency"
-              onAdvancedSearch={() => openAdvSearch("currency")}
-              canNavigate={!!formData.currency && !!currencyIdMap[formData.currency]}
-              loading={currenciesLoading}
+              onCreateNew={() => openSubModal("new-currency")}
             />
           </div>
         );
-      case "marketSegment":
-        const fixedMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
-        return (
-          <div className="form-group" key="marketSegment">
-            <label>{label}</label>
-            <select
-              value={formData.marketSegment || ""}
-              onChange={(e) => handleChange("marketSegment", e.target.value)}
-              className="searchable-input"
-            >
-              <option value="">Select Market Segment</option>
-              {fixedMarketSegments.map(segment => (
-                <option key={segment} value={segment}>{segment}</option>
-              ))}
-            </select>
-          </div>
-        );
+
+      /* ── ADDRESS FIELDS ── */
       case "addressLine1":
         return (
-          <div className="form-group" key="addressLine1" style={{ gridColumn: "span 2" }}>
-            <label>{label}</label>
-            <input type="text" value={formData.addressLine1} onChange={(e) => handleChange("addressLine1", e.target.value)} placeholder="e.g., Flat No, Building Name" />
+          <div className="clp-form-group col-span-2" key="addressLine1">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.addressLine1}
+              onChange={(e) => handleChange("addressLine1", e.target.value)}
+              placeholder="Street address, building, suite"
+            />
           </div>
         );
+
       case "addressLine2":
         return (
-          <div className="form-group" key="addressLine2" style={{ gridColumn: "span 2" }}>
-            <label>{label}</label>
-            <input type="text" value={formData.addressLine2} onChange={(e) => handleChange("addressLine2", e.target.value)} placeholder="e.g., Main Street, Cross Road" />
+          <div className="clp-form-group col-span-2" key="addressLine2">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.addressLine2}
+              onChange={(e) => handleChange("addressLine2", e.target.value)}
+              placeholder="Apartment, unit, floor"
+            />
           </div>
         );
+
       case "landmark":
         return (
-          <div className="form-group" key="landmark">
-            <label>{label}</label>
-            <input type="text" value={formData.landmark} onChange={(e) => handleChange("landmark", e.target.value)} placeholder="Nearby famous place" />
+          <div className="clp-form-group" key="landmark">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.landmark}
+              onChange={(e) => handleChange("landmark", e.target.value)}
+              placeholder="Nearby landmark"
+            />
           </div>
         );
+
       case "city":
         return (
-          <div className="form-group" key="city">
-            <label>{label}</label>
-            <input type="text" value={formData.city} onChange={(e) => handleChange("city", e.target.value)} />
+          <div className="clp-form-group" key="city">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.city}
+              onChange={(e) => handleChange("city", e.target.value)}
+              placeholder="City"
+            />
           </div>
         );
+
       case "stateProvince":
-        const stateFieldLabel = getStateFieldLabel(formData.country);
         return (
-          <div className="form-group" key="stateProvince">
-            <label>{stateFieldLabel}</label>
-            {statesLoading ? (
-              <input type="text" className="searchable-input" value={`Loading ${stateFieldLabel.toLowerCase()}s...`} disabled />
-            ) : (
-              <SearchableDropdown
-                options={stateOptions}
-                value={formData.stateProvince}
-                onChange={(val) => handleChange("stateProvince", val)}
-                placeholder={formData.country ? `Select ${stateFieldLabel.toLowerCase()}...` : "Please select a country first"}
-                entityName={stateFieldLabel}
-                onCreateNew={() => {
-                  if (!formData.country) {
-                    alert("Please select a country first");
-                    return;
-                  }
-                  openSubModal('new-state');
-                }}
-                onAdvancedSearch={() => openAdvSearch("state")}
-                canNavigate={true}
-              />
-            )}
+          <div className="clp-form-group" key="stateProvince">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={stateOptions}
+              value={formData.stateProvince}
+              onChange={(val) => handleChange("stateProvince", val)}
+              placeholder={formData.country ? "Select state..." : "Select country first"}
+              entityName="State"
+              onCreateNew={() => {
+                if (!formData.country) {
+                  alert("Please select a country first");
+                  return;
+                }
+                openSubModal("new-state");
+              }}
+            />
           </div>
         );
+
       case "postalCode":
         return (
-          <div className="form-group" key="postalCode">
-            <label>{label}</label>
-            <input type="text" value={formData.postalCode} onChange={(e) => handleChange("postalCode", e.target.value)} placeholder="PIN Code" />
+          <div className="clp-form-group" key="postalCode">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.postalCode}
+              onChange={(e) => handleChange("postalCode", e.target.value)}
+              placeholder="ZIP / Postal Code"
+            />
           </div>
         );
+
       case "country":
-        const topCountryOptions = TOP_COUNTRIES.filter(c => countryOptions.includes(c));
         return (
-          <div className="form-group" key="country">
-            <label>{label}</label>
-            {countriesLoading ? (
-              <input type="text" className="searchable-input" value="Loading..." disabled />
-            ) : (
-              <SearchableDropdown
-                options={countryOptions}
-                value={formData.country}
-                onChange={(val) => {
-                  handleChange("country", val);
-                  if (val && countriesRawData?.length > 0) {
-                    const selectedCountry = countriesRawData.find(c => c.country_name === val);
-                    if (selectedCountry?.phone_code) {
-                      handleChange("countryCode", selectedCountry.phone_code);
-                      handleChange("whatsappCode", selectedCountry.phone_code);
-                      handleChange("primaryContactCode", selectedCountry.phone_code);
-                    }
-                  }
-                }}
-                placeholder="Select country..."
-                entityName="Country"
-                onAdvancedSearch={() => openAdvSearch("country")}
-                canNavigate={true}
-              />
-            )}
+          <div className="clp-form-group" key="country">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={countryOptions}
+              value={formData.country}
+              onChange={(val) => {
+                handleChange("country", val);
+                handleChange("stateProvince", "");
+                if (val) {
+                  fetchStatesForCountry(val);
+                } else {
+                  setStateOptions([]);
+                }
+                if (val && countriesRawData?.length > 0) {
+                  const sel = countriesRawData.find(c => c.country_name === val);
+                  if (sel?.phone_code) handleChange("countryCode", sel.phone_code);
+                }
+              }}
+              placeholder="Select country..."
+              entityName="Country"
+              onCreateNew={() => openSubModal("new-country")}
+            />
           </div>
         );
+
       case "addressType":
         return (
-          <div className="form-group" key="addressType">
-            <label>{label}</label>
-            <select value={formData.addressType} onChange={(e) => handleChange("addressType", e.target.value)}>
+          <div className="clp-form-group" key="addressType">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.addressType}
+              onChange={(e) => handleChange("addressType", e.target.value)}
+            >
               <option value="Office">Office</option>
               <option value="Home">Home</option>
               <option value="Business">Business</option>
@@ -2730,954 +3427,896 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </select>
           </div>
         );
-      case "qualificationStatus":
+
+      /* ── CONTACT INFORMATION FIELDS ── */
+      case "email":
         return (
-          <div className="form-group" key="qualificationStatus">
-            <label>{label}</label>
-            <select value={formData.qualificationStatus} onChange={(e) => handleChange("qualificationStatus", e.target.value)}>
-              <option>Unqualified</option><option>In Process</option><option>Qualified</option>
-            </select>
+          <div className="clp-form-group" key="email">
+            <label className="clp-label">{label}</label>
+            <div className="clp-input-prefix-wrapper">
+              <span className="clp-input-prefix"><Mail size={14} /></span>
+              <input
+                type="email"
+                className="clp-input clp-input-with-prefix"
+                value={formData.email}
+                onChange={(e) => handleChange("email", e.target.value)}
+                placeholder="name@company.com"
+              />
+            </div>
           </div>
         );
-      case "qualifiedBy":
+
+      case "mobileNo":
         return (
-          <div className="form-group" key="qualifiedBy">
-            <label>{label}</label>
-            <input type="text" value={formData.qualifiedBy} onChange={(e) => handleChange("qualifiedBy", e.target.value)} />
+          <div className="clp-form-group" key="mobileNo">
+            <label className="clp-label">
+              <span>{label}<span className="clp-required-star">*</span></span>
+            </label>
+            <div style={{ display: "flex", width: "100%" }}>
+              <SearchableCountryCodeDropdown
+                options={countryCodes}
+                value={formData.countryCode}
+                onChange={(code) => handleChange("countryCode", code)}
+              />
+              <input
+                type="text"
+                className="clp-input"
+                style={{ borderRadius: "0 8px 8px 0" }}
+                value={formData.mobileNo}
+                onChange={(e) => handleChange("mobileNo", e.target.value)}
+                placeholder="98765 43210"
+                required
+              />
+            </div>
           </div>
         );
-      case "qualifiedOn":
+
+      case "primaryContactNumber":
         return (
-          <div className="form-group" key="qualifiedOn">
-            <label>{label}</label>
-            <DatePicker
-              selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
-              onChange={(date) => {
-                if (date) {
-                  const y = date.getFullYear();
-                  const m = String(date.getMonth() + 1).padStart(2, '0');
-                  const d = String(date.getDate()).padStart(2, '0');
-                  handleChange("qualifiedOn", `${y}-${m}-${d}`);
-                } else {
-                  handleChange("qualifiedOn", null);
-                }
-              }}
-              dateFormat="dd-MM-yyyy"
-              placeholderText="Select date"
-              className="searchable-input"
-              wrapperClassName="searchable-wrapper"
+          <div className="clp-form-group" key="primaryContactNumber">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.primaryContactNumber}
+              onChange={(e) => handleChange("primaryContactNumber", e.target.value)}
+              placeholder="Alternative phone"
             />
           </div>
         );
+
+      case "whatsapp":
+        return (
+          <div className="clp-form-group" key="whatsapp">
+            <label className="clp-label">{label}</label>
+            <div style={{ display: "flex", width: "100%" }}>
+              <SearchableCountryCodeDropdown
+                options={countryCodes}
+                value={formData.whatsappCode || formData.countryCode}
+                onChange={(code) => handleChange("whatsappCode", code)}
+              />
+              <input
+                type="text"
+                className="clp-input"
+                style={{ borderRadius: "0 8px 8px 0" }}
+                value={formData.whatsapp}
+                onChange={(e) => handleChange("whatsapp", e.target.value)}
+                placeholder="WhatsApp number"
+              />
+            </div>
+          </div>
+        );
+
+      case "phoneExt":
+        return (
+          <div className="clp-form-group" key="phoneExt">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.phoneExt}
+              onChange={(e) => handleChange("phoneExt", e.target.value)}
+              placeholder="e.g. 104"
+            />
+          </div>
+        );
+
+      case "phone":
+        return (
+          <div className="clp-form-group" key="phone">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.phone}
+              onChange={(e) => handleChange("phone", e.target.value)}
+              placeholder="Landline number"
+            />
+          </div>
+        );
+
+      case "website":
+        return (
+          <div className="clp-form-group" key="website">
+            <label className="clp-label">{label}</label>
+            <div className="clp-input-prefix-wrapper">
+              <span className="clp-input-prefix"><Globe size={14} /></span>
+              <input
+                type="text"
+                className="clp-input clp-input-with-prefix"
+                value={formData.website}
+                onChange={(e) => handleChange("website", e.target.value)}
+                placeholder="https://example.com"
+              />
+            </div>
+          </div>
+        );
+
+      case "primaryContact":
+        return (
+          <div className="clp-form-group" key="primaryContact">
+            <label className="clp-label">{label}</label>
+            <select
+              className="clp-select"
+              value={formData.primaryContact}
+              onChange={(e) => handleChange("primaryContact", e.target.value)}
+            >
+              {PRIMARY_CONTACT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+        );
+
+      /* ── ADDITIONAL INFORMATION FIELDS ── */
       case "campaignName":
         return (
-          <div className="form-group" key="campaignName">
-            <label>{label}</label>
-            {campaignsLoading ? (
-              <input type="text" className="searchable-input" value="Loading campaigns..." disabled />
-            ) : (
-              <SearchableDropdown
-                options={campaignOptions || []}
-                value={formData.campaignName}
-                onChange={(val) => handleChange("campaignName", val)}
-                placeholder="Select campaign..."
-                entityName="Campaign"
-                onCreateNew={() => openSubModal('new-campaign')}
-                onAdvancedSearch={() => openAdvSearch("campaign")}
-                canNavigate={true}
-              />
-            )}
+          <div className="clp-form-group" key="campaignName">
+            <label className="clp-label">{label}</label>
+            <SearchableDropdown
+              options={campaignOptions}
+              value={formData.campaignName}
+              onChange={(val) => handleChange("campaignName", val)}
+              placeholder="Select campaign..."
+              entityName="Campaign"
+              onCreateNew={() => openSubModal("new-campaign")}
+            />
+          </div>
+        );
+
+      case "company":
+        return (
+          <div className="clp-form-group" key="company">
+            <label className="clp-label">{label}</label>
+            <input
+              type="text"
+              className="clp-input"
+              value={formData.company}
+              onChange={(e) => handleChange("company", e.target.value)}
+              placeholder="Internal Company entity"
+            />
           </div>
         );
 
       case "disabled":
         return (
-          <div className="form-group" key="disabled" style={{
-            justifyContent: "flex-start",
-            minHeight: "44px",
-            marginTop: "auto"
-          }}>
-            <label style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              fontWeight: 500,
-              cursor: "pointer",
-              marginBottom: 0,
-              height: "44px"
-            }}>
-              <input
-                type="checkbox"
-                checked={formData.disabled}
-                onChange={(e) => handleChange("disabled", e.target.checked)}
-                style={{
-                  width: "18px",
-                  height: "18px",
-                  accentColor: "#099268",
-                  cursor: "pointer",
-                  margin: 0
-                }}
-              />
-              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
-                {label}
-              </span>
-            </label>
+          <div className="clp-form-group" key="disabled">
+            <label className="clp-label">{label}</label>
+            <div
+              className="clp-toggle-box"
+              onClick={() => handleChange("disabled", !formData.disabled)}
+            >
+              <span className="clp-toggle-desc">Deactivate this lead</span>
+              <div className={`clp-switch ${formData.disabled ? "checked" : ""}`}>
+                <div className="clp-switch-handle" />
+              </div>
+            </div>
           </div>
         );
 
       case "unsubscribed":
         return (
-          <div className="form-group" key="unsubscribed" style={{
-            justifyContent: "flex-start",
-            minHeight: "44px",
-            marginTop: "auto"
-          }}>
-            <label style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              fontWeight: 500,
-              cursor: "pointer",
-              marginBottom: 0,
-              height: "44px"
-            }}>
-              <input
-                type="checkbox"
-                checked={formData.unsubscribed}
-                onChange={(e) => handleChange("unsubscribed", e.target.checked)}
-                style={{
-                  width: "18px",
-                  height: "18px",
-                  accentColor: "#099268",
-                  cursor: "pointer",
-                  margin: 0
-                }}
-              />
-              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
-                {label}
-              </span>
-            </label>
+          <div className="clp-form-group" key="unsubscribed">
+            <label className="clp-label">{label}</label>
+            <div
+              className="clp-toggle-box"
+              onClick={() => handleChange("unsubscribed", !formData.unsubscribed)}
+            >
+              <span className="clp-toggle-desc">Opt-out from marketing</span>
+              <div className={`clp-switch ${formData.unsubscribed ? "checked" : ""}`}>
+                <div className="clp-switch-handle" />
+              </div>
+            </div>
           </div>
         );
 
       case "blogSubscriber":
         return (
-          <div className="form-group" key="blogSubscriber" style={{
-            justifyContent: "flex-start",
-            minHeight: "44px",
-            marginTop: "auto"
-          }}>
-            <label style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              fontWeight: 500,
-              cursor: "pointer",
-              marginBottom: 0,
-              height: "44px"
-            }}>
-              <input
-                type="checkbox"
-                checked={formData.blogSubscriber}
-                onChange={(e) => handleChange("blogSubscriber", e.target.checked)}
-                style={{
-                  width: "18px",
-                  height: "18px",
-                  accentColor: "#099268",
-                  cursor: "pointer",
-                  margin: 0
-                }}
-              />
-              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
-                {label}
-              </span>
-            </label>
+          <div className="clp-form-group" key="blogSubscriber">
+            <label className="clp-label">{label}</label>
+            <div
+              className="clp-toggle-box"
+              onClick={() => handleChange("blogSubscriber", !formData.blogSubscriber)}
+            >
+              <span className="clp-toggle-desc">Subscribe to newsletter/blog</span>
+              <div className={`clp-switch ${formData.blogSubscriber ? "checked" : ""}`}>
+                <div className="clp-switch-handle" />
+              </div>
+            </div>
           </div>
         );
-      case "company":
-        return (
-          <div className="form-group" key="company">
-            <label>{label}</label>
-            <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
-          </div>
-        );
-      case "empty":
-        return <div className="form-group" key="empty" style={{ minHeight: "44px" }}></div>;
+
       default:
         return null;
     }
   };
 
-  const renderCustomField = (cf) => {
-    const value = formData.custom_fields?.[cf.fieldname] || "";
-    const setValue = (v) => {
-      setFormData(prev => ({
-        ...prev,
-        custom_fields: { ...prev.custom_fields, [cf.fieldname]: v }
-      }));
-    };
-
-    if (cf.fieldtype === "Select") {
-      return (
-        <div className="form-group" key={cf.fieldname}>
-          <label>{cf.label}</label>
-          <select value={value} onChange={e => setValue(e.target.value)}>
-            <option value="">Select...</option>
-            {(cf.options || "").split(",").filter(Boolean).map(opt => (
-              <option key={opt.trim()}>{opt.trim()}</option>
-            ))}
-          </select>
-        </div>
-      );
-    }
-    if (cf.fieldtype === "Check") {
-      return (
-        <div className="form-group" key={cf.fieldname}>
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
-            <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} /> {cf.label}
-          </label>
-        </div>
-      );
-    }
-    return (
-      <div className="form-group" key={cf.fieldname}>
-        <label>{cf.label}</label>
-        <input type="text" value={value} onChange={e => setValue(e.target.value)} placeholder={cf.label} />
-      </div>
-    );
+  const getActiveLayout = () => {
+    return mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
   };
 
-  const renderFieldContainer = (field, sectionIdx, fieldIdx) => {
-    const isEditingThisLabel = editingLabelField &&
-      editingLabelField.sectionIdx === sectionIdx &&
-      editingLabelField.fieldIdx === fieldIdx;
+  const hasCustomFields = customFields && customFields.length > 0;
 
-    const getGridSpan = () => {
-      if (["addressLine1", "addressLine2", "notes", "description", "products_services", "tags"].includes(field.fieldname)) {
-        return "span 2";
-      }
-      return "span 1";
-    };
+  const rawSteps = [
+    { id: "main_info", title: "Main Information", desc: "Basic identity" },
+    { id: "organization", title: "Organization", desc: "Company & industry" },
+    { id: "address_contacts", title: "Address", desc: "Location details" },
+    { id: "contact_info", title: "Contact", desc: "Phone & email" },
+    { id: "additional_info", title: "Additional", desc: "Marketing & flags" },
+    ...(hasCustomFields ? [{ id: "custom_fields", title: "Custom Fields", desc: "Dynamic fields" }] : []),
+    { id: "review_save", title: "Review & Save", desc: "Verify summary" },
+  ];
 
-    return (
-      <div
-        key={field.fieldname}
-        className={isCustomizeMode ? "draggable-field-container" : ""}
-        style={{
-          border: isCustomizeMode ? "1.5px dashed #4263eb" : "none",
-          padding: isCustomizeMode ? "8px" : "0",
-          borderRadius: "8px",
-          position: "relative",
-          background: isCustomizeMode ? "#f8f9fa" : "transparent",
-          gridColumn: getGridSpan(),
-          cursor: isCustomizeMode ? "grab" : "default",
-          userSelect: isCustomizeMode ? "none" : "auto",
-          transition: "all 0.2s ease",
-          opacity: draggedField && draggedField.sectionIdx === sectionIdx && draggedField.fieldIdx === fieldIdx ? 0.4 : 1,
-        }}
-      >
-        {isCustomizeMode && (
-          <div style={{
-            display: "flex", justifyContent: "space-between", alignItems: "center",
-            marginBottom: "6px", borderBottom: "1px solid #dee2e6", paddingBottom: "4px"
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>✕</span>
-              <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
-                {field.is_custom ? "Custom Field" : "Core Field"}
-              </span>
-            </div>
-            <div style={{ display: "flex", gap: "6px" }}>
-              {isEditingThisLabel ? (
-                <button type="button" onClick={saveLabelEdit}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}>
-                  ?
-                </button>
-              ) : (
-                <button type="button" onClick={() => startEditingLabel(sectionIdx, fieldIdx, field.label)}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
-                  title="Rename field label">
-                  ??
-                </button>
-              )}
-              {field.is_custom && (
-                <button type="button" onClick={async (e) => {
-                  e.stopPropagation();
-                  if (window.confirm(`Delete custom field "${field.label}"?`)) {
-                    const token = localStorage.getItem('access_token');
-                    const cfRecord = customFields.find(cf => cf.fieldname === field.fieldname);
-                    if (cfRecord && cfRecord.id) {
-                      const res = await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
-                        method: "DELETE", headers: { 'Authorization': `Bearer ${token}` }
-                      });
-                      if (res.ok) {
-                        const updatedLayout = getActiveLayout().map(sec => ({
-                          ...sec, fields: sec.fields.filter(f => f.fieldname !== field.fieldname)
-                        }));
-                        await saveCustomLayout(updatedLayout);
-                        await fetchCustomFields();
-                        fetchPropertySetters();
-                      }
-                    }
-                  }
-                }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }} title="Delete custom field">
-                  ???
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+  const STEP_CONFIG = rawSteps.map((step, idx) => ({
+    ...step,
+    num: String(idx + 1).padStart(2, "0"),
+  }));
 
-        {isEditingThisLabel ? (
-          <div className="form-group" style={{ margin: 0 }}>
-            <label style={{ fontSize: "11px", fontWeight: 600, color: "#495057", marginBottom: "4px" }}>Edit Label</label>
-            <input type="text" value={tempLabelValue}
-              onChange={(e) => setTempLabelValue(e.target.value)}
-              onBlur={saveLabelEdit}
-              onKeyDown={(e) => { if (e.key === 'Enter') saveLabelEdit(); }}
-              autoFocus
-              style={{ height: "36px", fontSize: "13px", padding: "0 10px", border: "1.5px solid #4263eb", borderRadius: "8px", outline: "none" }}
-            />
-          </div>
-        ) : (
-          <div style={{ pointerEvents: isCustomizeMode ? "none" : "auto" }}>
-            {isDefaultField(field.fieldname)
-              ? renderDefaultField(field.fieldname, field.label)
-              : renderCustomField({ fieldname: field.fieldname, label: field.label, fieldtype: field.fieldtype, options: field.options })}
-          </div>
-        )}
-      </div>
-    );
+  const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
+    ? STEP_CONFIG.findIndex(s => s.id === activeStep)
+    : 0;
+  const isFirstStep = currentStepIndex === 0;
+  const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
+
+  const handlePrevStep = () => {
+    if (currentStepIndex > 0) {
+      scrollToSection(STEP_CONFIG[currentStepIndex - 1].id);
+    }
   };
 
-  const renderSectionCard = (section, sectionIdx) => {
-    return (
-      <div
-        className="form-section-card"
-        key={section.key || section.label}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          if (section.fields.length === 0) {
-            handleDropOnSection(e, sectionIdx);
-          }
-        }}
-        style={isCustomizeMode ? {
-          border: "1.5px dashed #099268",
-          padding: "24px 28px",
-          background: "#f0fdf4",
-          marginBottom: "24px",
-          borderRadius: "16px"
-        } : {}}
-      >
-        <div className="section-title-wrapper">
-          <div style={{
-            background: isCustomizeMode ? "#adb5bd" : "#099268",
-            color: "#ffffff",
-            width: "26px", height: "26px", borderRadius: "50%",
-            fontSize: "13px", fontWeight: "700",
-            display: "flex", alignItems: "center", justifyContent: "center"
-          }}>
-            {sectionIdx + 1}
-          </div>
-          <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "15px", fontWeight: "700", color: "#0f172a" }}>
-            {section.label}
-          </h3>
-        </div>
-
-        <div className="four-col-grid" style={{ minHeight: isCustomizeMode ? "50px" : "auto" }}>
-          {section.fields.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
-        </div>
-
-        {isCustomizeMode && (
-          <div style={{ marginTop: "20px", borderTop: "1px dashed #dee2e6", paddingTop: "15px" }}>
-            {addingFieldToSection === section.key ? (
-              <div style={{ background: "#fff", padding: "15px", borderRadius: "8px", border: "1px solid #dee2e6" }}>
-                <h4 style={{ fontSize: "14px", fontWeight: 600, color: "#212529", marginBottom: "12px" }}>
-                  Add Custom Field to {section.label}
-                </h4>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Label</label>
-                    <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
-                      placeholder="e.g. Spouse Name" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Type</label>
-                    <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
-                      style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}>
-                      <option value="Data">Data (Text)</option>
-                      <option value="Select">Select (Dropdown)</option>
-                      <option value="Check">Check (Checkbox)</option>
-                    </select>
-                  </div>
-                </div>
-                {newFieldType === "Select" && (
-                  <div style={{ marginBottom: "12px" }}>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Options (comma separated)</label>
-                    <input type="text" value={newFieldOptions} onChange={(e) => setNewFieldOptions(e.target.value)}
-                      placeholder="Option 1, Option 2" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
-                  </div>
-                )}
-                <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                  <button type="button" onClick={() => setAddingFieldToSection(null)}
-                    style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", border: "1px solid #dee2e6" }}>
-                    Cancel
-                  </button>
-                  <button type="button" onClick={async () => {
-                    if (!newFieldName.trim()) return;
-                    const token = localStorage.getItem('access_token');
-                    const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
-                    const payload = {
-                      doctype: "Lead", section: section.label, label: newFieldName.trim(),
-                      fieldname: slug, fieldtype: newFieldType,
-                      options: newFieldType === "Select" ? newFieldOptions : null, idx: section.fields.length
-                    };
-                    const res = await fetch(`${API_BASE_URL}/custom-fields`, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-                      body: JSON.stringify(payload)
-                    });
-                    if (res.ok) {
-                      const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-                      layout[sectionIdx].fields.push({ fieldname: slug, label: newFieldName.trim(), is_custom: true, fieldtype: newFieldType, options: newFieldType === "Select" ? newFieldOptions : "" });
-                      await saveCustomLayout(layout);
-                      setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
-                      setAddingFieldToSection(null);
-                      await fetchCustomFields();
-                      fetchPropertySetters();
-                    }
-                  }} style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}>
-                    Save Field
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: "flex", justifyContent: "center" }}>
-                <button type="button" onClick={() => setAddingFieldToSection(section.key)}
-                  style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
-                  ? Add Custom Field to {section.label}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
+  const handleNextStep = () => {
+    if (currentStepIndex < STEP_CONFIG.length - 1) {
+      scrollToSection(STEP_CONFIG[currentStepIndex + 1].id);
+    }
   };
 
-  const handleSubmit = async (e) => {
-    if (e) e.preventDefault();
-    if (loading) return;
-
-    if (!formData.firstName || !formData.status || !formData.organizationName) {
-      setError("Please fill all required fields (*)");
-      return;
-    }
-
-    const primaryField = PRIMARY_CONTACT_FIELD_MAP[formData.primaryContact];
-    const primaryValue = primaryField ? formData[primaryField] : null;
-    if (!primaryField || !primaryValue || !primaryValue.toString().trim()) {
-      setError(`"${formData.primaryContact || "Primary Contact"}" is selected as the primary contact method but has no value. Please fill it in or choose a different primary contact.`);
-      return;
-    }
-
-    let leadOwner = formData.leadOwner;
-    const currentUserRole = permissions.role;
-
-
-    if (currentUserRole === 'support_agent') {
-      setError("Support agents cannot create leads");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const token = localStorage.getItem('access_token');
-      if (!token) {
-        setError("Authentication required. Please log in again.");
-        setLoading(false);
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      const target = e.target;
+      const tagName = target.tagName ? target.tagName.toLowerCase() : "";
+      if (tagName === "textarea" || tagName === "button") {
         return;
       }
-
-      const leadData = {
-        series: formData.series,
-        job_title: formData.jobTitle,
-        lead_owner: leadOwner,
-        salutation: formData.salutation,
-        gender: formData.gender,
-        status: formData.status,
-        first_name: formData.firstName,
-        middle_name: formData.middleName || null,
-        last_name: formData.lastName || null,
-        source: formData.source,
-        request_type: formData.requestType,
-        lead_category: formData.leadCategory || null,
-        email: formData.email || null,
-        mobile_no: formData.mobileNo ? (formData.countryCode || "") + " " + formData.mobileNo : null,
-        phone: formData.phone || null,
-        website: formData.website || null,
-        whatsapp: formData.whatsapp ? (formData.whatsappCode || "") + " " + formData.whatsapp : null,
-        whatsapp_code: formData.whatsappCode || "",
-        phone_ext: formData.phoneExt || null,
-        primary_contact: formData.primaryContact || null,
-        primary_contact_number: formData.primaryContactNumber ? (formData.primaryContactCode || "") + " " + formData.primaryContactNumber : null,
-        primary_contact_code: formData.primaryContactCode || "",
-        organization_name: formData.organizationName,
-        annual_revenue: formData.annualRevenue || null,
-        territory: formData.territory,
-        no_of_employees: formData.noOfEmployees,
-        employee_count: formData.noOfEmployees,
-        industry: formData.industry,
-        fax: formData.fax || null,
-        market_segment: formData.marketSegment,
-        address_line_1: formData.addressLine1,
-        address_line_2: formData.addressLine2,
-        landmark: formData.landmark,
-        city: formData.city,
-        state_province: formData.stateProvince,
-        country: formData.country,
-        country_code: formData.countryCode || "",
-        postal_code: formData.postalCode,
-        address_type: formData.addressType,
-        qualification_status: formData.qualificationStatus,
-        qualified_by: formData.qualifiedBy,
-        qualified_on: formData.qualifiedOn ?
-          (() => {
-            try {
-              const date = new Date(formData.qualifiedOn);
-              if (isNaN(date.getTime())) return null;
-              const y = date.getFullYear();
-              const m = String(date.getMonth() + 1).padStart(2, '0');
-              const d = String(date.getDate()).padStart(2, '0');
-              return `${y}-${m}-${d}`;
-            } catch (e) {
-              return null;
-            }
-          })() : null,
-        campaign_name: formData.campaignName,
-        print_language: formData.printLanguage,
-        company: formData.company,
-        disabled: formData.disabled || false,
-        unsubscribed: formData.unsubscribed || false,
-        blog_subscriber: formData.blogSubscriber || false,
-        custom_fields: {
-          ...formData.custom_fields,
-          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}` : null,
-          estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
-          date: formData.date ? (() => { try { const d = new Date(formData.date); return isNaN(d.getTime()) ? null : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch { return null; } })() : null,
-          next_follow_up: formData.nextFollowUp ? (() => { try { const d = new Date(formData.nextFollowUp); return isNaN(d.getTime()) ? null : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch { return null; } })() : null
-        },
-        currency: formData.currency || null,
-      };
-
-      Object.keys(leadData).forEach(k => {
-        if (leadData[k] === null || leadData[k] === "" || leadData[k] === undefined) delete leadData[k];
-      });
-
-      let response;
-      if (isEditing && initialData?.id) {
-        response = await fetch(`${API_BASE_URL}/leads/${initialData.id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(leadData),
-        });
+      e.preventDefault();
+      if (!isLastStep) {
+        handleNextStep();
       } else {
-        response = await fetch(`${API_BASE_URL}/leads`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(leadData),
-        });
+        handleSubmit(e);
       }
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detail || "Failed to save lead");
-      }
-
-      const saved = await response.json();
-      if (onSubmit) {
-        onSubmit(saved);
-      } else {
-        alert(`Lead successfully ${isEditing ? 'updated' : 'created'}!`);
-        navigate('/leadlist');
-      }
-
-      if (!isEditing) setFormData(INITIAL_FORM);
-      sessionStorage.removeItem('leadModalFormData');
-      sessionStorage.removeItem('leadModalOpen');
-      sessionStorage.removeItem('navigatingFromLeadModal');
-
-      if (onClose) onClose();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <>
-      <style>{modalCss}</style>
-      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
+      <style>{pageCss}</style>
+      <div className="clp-page">
 
-          {/* NEW HEADER WITH SAVE BUTTON */}
-          <div className="modal-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              {/* Back button */}
-              <button onClick={handleMainClose} style={{
-                width: "32px",
-                height: "32px",
-                borderRadius: "8px",
-                border: "none",
-                background: "transparent",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#64748b"
-              }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M19 12H5" />
-                  <polyline points="12 19 5 12 12 5" />
+        {/* ── STICKY PAGE TOP HEADER ── */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate(-1)}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
                 </svg>
-              </button>
-
-              <h2 style={{
-                fontFamily: "'Sora', sans-serif",
-                fontSize: "18px",
-                fontWeight: 700,
-                color: "#0f172a",
-                margin: 0
-              }}>
-                {isEditing ? `Edit ${getDoctypeAlias('Lead')}` : "New Lead"}
-              </h2>
-
-              <span style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                color: "#b45309",
-                background: "#ffedd5",
-                padding: "2px 10px",
-                borderRadius: "12px",
-                display: "inline-block",
-                border: "1px solid #fed7aa"
-              }}>
-                Not Saved
-              </span>
-            </div>
-
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              {/* SAVE BUTTON */}
-              <button
-                type="submit"
-                onClick={handleSubmit}
-                disabled={loading}
-                style={{
-                  height: "36px",
-                  padding: "0 20px",
-                  borderRadius: "8px",
-                  border: "none",
-                  background: "#0f172a",
-                  color: "white",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  fontFamily: "'DM Sans', sans-serif",
-                  cursor: "pointer",
-                  transition: "all 0.2s ease",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "#1e293b";
-                  e.currentTarget.style.transform = "scale(1.02)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "#0f172a";
-                  e.currentTarget.style.transform = "scale(1)";
-                }}
-              >
-                {loading ? (
-                  <>
-                    <span style={{ animation: "spin 1s linear infinite" }}>✕</span>
-                    {isEditing ? "Saving..." : "Creating..."}
-                  </>
-                ) : (
-                  "Save"
-                )}
-              </button>
-
-              {/* Close button */}
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">{isEditing ? "Edit Lead" : "Create Lead"}</h1>
+                <span className="clp-status-pill">
+                  <span className="clp-status-dot" />
+                  Draft / Not Saved
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="modal-body-wrapper">
-            {/* LEFT SIDEBAR - TABS */}
-            <div className="modal-tabs-sidebar">
-              <div style={{
-                padding: "16px 0 20px 0",
-                borderBottom: "1px solid #e2e8f0",
-                marginBottom: "16px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center"
-              }}>
-                <div style={{
-                  width: "64px",
-                  height: "64px",
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "white",
-                  fontWeight: 700,
-                  fontSize: "24px",
-                  fontFamily: "'Sora', sans-serif",
-                  boxShadow: "0 4px 15px rgba(79, 70, 229, 0.25)",
-                  cursor: "pointer",
-                  transition: "all 0.2s ease",
-                  margin: "0 auto 8px auto"
-                }}
-                  onClick={() => {
-                    const token = localStorage.getItem('access_token');
-                    if (token) {
-                      try {
-                        const payload = JSON.parse(atob(token.split('.')[1]));
-                        navigate(`/users/${payload.user_id || 'profile'}`);
-                      } catch (e) {
-                        navigate('/users');
-                      }
-                    }
-                  }}
-                >
-                  {permissions?.email ? permissions.email.charAt(0).toUpperCase() : "U"}
-                </div>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b", marginTop: "4px" }}>
-                  {permissions?.email?.split('@')[0] || getDoctypeAlias('User')}
-                </div>
-                <div style={{ fontSize: "11px", color: "#64748b" }}>
-                  {permissions?.role || ""}
+          <div className="clp-header-actions">
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => navigate("/leadlist")}
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    {loading ? (
+                      <>Saving...</>
+                    ) : (
+                      <>
+                        <Check size={13} strokeWidth={2.5} />
+                        {isEditing ? "Update Lead" : "Save Lead"}
+                      </>
+                    )}
+                  </span>
                 </div>
               </div>
+            </button>
+          </div>
+        </header>
 
-              {TABS.map(tab => {
+        {/* ── MAIN SCROLLABLE FORM CANVAS ── */}
+        <main className="clp-workspace">
+          <div className="clp-container" onKeyDown={handleKeyDown}>
+
+            {/* Error Alert */}
+            {error && (
+              <div style={{
+                background: "rgba(239, 68, 68, 0.10)",
+                border: "1px solid rgba(239, 68, 68, 0.3)",
+                color: "#EF4444",
+                borderRadius: "10px",
+                padding: "12px 18px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "13.5px",
+                fontWeight: "500"
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <Info size={18} />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError("")}
+                  style={{ background: "none", border: "none", color: "#EF4444", cursor: "pointer", fontSize: "16px" }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {/* ── 7-STEP HORIZONTAL PROGRESS BAR ── */}
+            <div className="clp-stepper-bar">
+              {STEP_CONFIG.map(step => {
+                const complete = isSectionComplete(step.id);
+                const isActive = activeStep === step.id;
                 return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`sidebar-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-                    onClick={() => setActiveTab(tab.id)}
+                  <div
+                    key={step.id}
+                    className={`clp-step-item ${isActive ? "active" : ""} ${complete ? "completed" : ""}`}
+                    onClick={() => scrollToSection(step.id)}
                   >
-                    <span className="tab-icon">{tab.icon}</span>
-                    <span>{tab.label}</span>
-                  </button>
+                    <div className="clp-step-badge">
+                      {complete ? <Check size={14} /> : step.num}
+                    </div>
+                    <div className="clp-step-info">
+                      <span className="clp-step-title">{step.title}</span>
+                      <span className="clp-step-desc">{step.desc}</span>
+                    </div>
+                  </div>
                 );
               })}
             </div>
 
-            {/* RIGHT CONTENT area */}
-            <div className="modal-content-area" style={{ flex: 1, overflowY: "auto" }}>
-              <form onSubmit={handleSubmit}>
-                {error && (
-                  <div style={{
-                    background: "#fff5f5", color: "#e03131", border: "1px solid #ffc9c9",
-                    borderRadius: "10px", padding: "12px 16px", marginBottom: "20px",
-                    display: "flex", justifyContent: "space-between"
-                  }}>
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>—</button>
+            {/* ── MAIN FORM CONTENT (FULL WIDTH) ── */}
+            <div className="clp-form-column">
+
+              {activeStep === "review_save" ? (
+                /* ── SECTION: REVIEW & SAVE SUMMARY ── */
+                <section id="sec-review_save" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">
+                        {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")}
+                      </div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">
+                          [ {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")} ] Review & Save Summary
+                        </h2>
+                        <p className="clp-section-desc">
+                          Verify entered information before final submission
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                )}
 
-                {getActiveLayout().map((section, sectionIdx) => {
-                  if (sectionToTabMap[section.key] !== activeTab) return null;
-                  return renderSectionCard(section, sectionIdx);
-                })}
-              </form>
+                  <div className="clp-section-body">
+                    <div className="clp-review-grid">
+                      {/* Card 1: Lead Information */}
+                      <div className="clp-review-card">
+                        <div className="clp-review-card-header">
+                          <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("main_info")}>
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Full Name:</span>
+                          <span className="clp-review-value">{formData.salutation} {formData.firstName} {formData.lastName || ""}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Job Title:</span>
+                          <span className="clp-review-value">{formData.jobTitle || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Lead Owner:</span>
+                          <span className="clp-review-value">{formData.leadOwner || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Status:</span>
+                          <span className="clp-review-value">{formData.status}</span>
+                        </div>
+                      </div>
+
+                      {/* Card 2: Organization */}
+                      <div className="clp-review-card">
+                        <div className="clp-review-card-header">
+                          <span className="clp-review-card-title"><Building size={14} /> Organization</span>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("organization")}>
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Organization:</span>
+                          <span className="clp-review-value">{formData.organizationName || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Territory:</span>
+                          <span className="clp-review-value">{formData.territory || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Industry:</span>
+                          <span className="clp-review-value">{formData.industry || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Currency:</span>
+                          <span className="clp-review-value">{formData.currency || "USD"}</span>
+                        </div>
+                      </div>
+
+                      {/* Card 3: Contact Channels */}
+                      <div className="clp-review-card">
+                        <div className="clp-review-card-header">
+                          <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("contact_info")}>
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Email:</span>
+                          <span className="clp-review-value">{formData.email || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Mobile:</span>
+                          <span className="clp-review-value">{formData.countryCode} {formData.mobileNo || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">WhatsApp:</span>
+                          <span className="clp-review-value">{formData.whatsapp ? `${formData.whatsappCode} ${formData.whatsapp}` : "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Website:</span>
+                          <span className="clp-review-value">{formData.website || "--"}</span>
+                        </div>
+                      </div>
+
+                      {/* Card 4: Location */}
+                      <div className="clp-review-card">
+                        <div className="clp-review-card-header">
+                          <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("address_contacts")}>
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Address:</span>
+                          <span className="clp-review-value">{formData.addressLine1 || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">City / State:</span>
+                          <span className="clp-review-value">{formData.city || "--"}, {formData.stateProvince || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Country:</span>
+                          <span className="clp-review-value">{formData.country || "--"}</span>
+                        </div>
+                        <div className="clp-review-row">
+                          <span className="clp-review-label">Type:</span>
+                          <span className="clp-review-value">{formData.addressType}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Wizard Footer Navigation */}
+                    <div className="clp-section-footer">
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handlePrevStep}
+                        disabled={isFirstStep}
+                        style={{
+                          visibility: isFirstStep ? "hidden" : "visible",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px"
+                        }}
+                      >
+                        <ChevronLeft size={16} />
+                        Previous
+                      </button>
+
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handleSubmit}
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <>Saving...</>
+                        ) : (
+                          <>
+                            <Check size={16} strokeWidth={2.5} />
+                            {isEditing ? "Update Lead" : "Save Lead"}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              ) : activeStep === "custom_fields" && hasCustomFields ? (
+                /* ── SECTION: CUSTOM FIELDS (ONLY WHEN CONFIGURED) ── */
+                <section id="sec-custom_fields" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">
+                        {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + 1).padStart(2, "0")}
+                      </div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">
+                          [ {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + 1).padStart(2, "0")} ] Custom Fields
+                        </h2>
+                        <p className="clp-section-desc">
+                          Dynamically configured metadata fields for this Lead
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-3">
+                      {customFields.map(cf => (
+                        <div className="clp-form-group" key={cf.fieldname}>
+                          <label className="clp-label">{cf.label}</label>
+                          {cf.fieldtype === "Select" ? (
+                            <select
+                              className="clp-select"
+                              value={customFieldValues[cf.fieldname] || ""}
+                              onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.fieldname]: e.target.value }))}
+                            >
+                              <option value="">Select...</option>
+                              {(cf.options || "").split("\n").map(opt => (
+                                <option key={opt.trim()} value={opt.trim()}>{opt.trim()}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={customFieldValues[cf.fieldname] || ""}
+                              onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.fieldname]: e.target.value }))}
+                              placeholder={cf.label}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Wizard Footer Navigation */}
+                    <div className="clp-section-footer">
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handlePrevStep}
+                        disabled={isFirstStep}
+                        style={{
+                          visibility: isFirstStep ? "hidden" : "visible",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px"
+                        }}
+                      >
+                        <ChevronLeft size={16} />
+                        Previous
+                      </button>
+
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handleNextStep}
+                      >
+                        Next
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                /* ── STANDARD ACTIVE SECTION CARD ── */
+                (() => {
+                  const currentSection = getActiveLayout().find(s => s.key === activeStep) || getActiveLayout()[0];
+                  const sectionIdx = getActiveLayout().findIndex(s => s.key === currentSection.key);
+                  const sectionNum = String(sectionIdx + 1).padStart(2, "0");
+
+                  return (
+                    <section
+                      key={currentSection.key}
+                      id={`sec-${currentSection.key}`}
+                      className="clp-section-card"
+                    >
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">
+                            {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
+                          </div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">
+                              [ {sectionNum} ] {currentSection.label}
+                            </h2>
+                            <p className="clp-section-desc">
+                              {currentSection.desc || `Enter details for ${currentSection.label}`}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="clp-section-body">
+                        {currentSection.key === 'additional_info' ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                              {renderDefaultField('campaignName', 'Campaign Name')}
+                              {renderDefaultField('company', 'Company')}
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                              {renderDefaultField('disabled', 'Disabled')}
+                              {renderDefaultField('unsubscribed', 'Unsubscribed')}
+                              {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="clp-grid-3">
+                            {currentSection.fields.map(field =>
+                              renderDefaultField(field.fieldname, field.label, field.required)
+                            )}
+                          </div>
+                        )}
+
+                        {/* Wizard Footer Navigation */}
+                        <div className="clp-section-footer">
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handlePrevStep}
+                            disabled={isFirstStep}
+                            style={{
+                              visibility: isFirstStep ? "hidden" : "visible",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px"
+                            }}
+                          >
+                            <ChevronLeft size={16} />
+                            Previous
+                          </button>
+
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next
+                            <ChevronRight size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  );
+                })()
+              )}
+            </div>
+
+          </div>
+        </main>
+
+        {/* ── MASTER CREATION SUB-MODALS (Controlled via URL query param ?modal=...) ── */}
+        {activeSubModal === "new-territory" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <NewTerritoryPage
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={async (newTerritory) => {
+                  await fetchTerritoryOptions();
+                  if (newTerritory) handleChange("territory", newTerritory);
+                  closeSubModal();
+                }}
+              />
             </div>
           </div>
+        )}
 
-          <div className="modal-footer">
-            <div className="modal-footer-hint">
-              Fields marked <span style={{ color: "#ef4444" }}>*</span> are required
-            </div>
-            <div className="modal-footer-actions" style={{ display: "flex", gap: "12px" }}>
-
-              {/* Keep this as a secondary option or remove it */}
-              <button type="submit" onClick={handleSubmit} className="btn btn-primary" disabled={loading} style={{ display: "none" }}>
-                {loading ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Update Lead" : "Create Lead")}
-              </button>
+        {activeSubModal === "new-industry" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <IndustryModal
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={async (newIndustry) => {
+                  await fetchIndustryOptions();
+                  if (newIndustry) handleChange("industry", newIndustry);
+                  closeSubModal();
+                }}
+              />
             </div>
           </div>
+        )}
 
-          {/* Sub-modals controlled by URL params */}
-          {activeSubModal === 'new-territory' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <NewTerritoryPage
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={async (newTerritory) => {
-                    await fetchTerritoryOptions();
-                    if (newTerritory) handleChange('territory', newTerritory);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-country" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <CountryCreateForm
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={async (newCountryName) => {
+                  await fetchCountryOptions();
+                  const name = typeof newCountryName === "string" ? newCountryName : newCountryName?.country_name;
+                  if (name) handleChange("country", name);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-industry' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <IndustryModal
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={async (newIndustry) => {
-                    await fetchIndustryOptions();
-                    if (newIndustry) handleChange("industry", newIndustry);
-                    closeSubModal();
-                  }}
-                  isEditing={false}
-                />
-              </div>
+        {activeSubModal === "new-gender" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <NewGenderPage
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={(newGender) => {
+                  fetchGenderOptions();
+                  handleChange("gender", newGender);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-country' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <CountryCreateForm
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={async (newCountryName) => {
-                    await fetchCountryOptions();
-                    const name = typeof newCountryName === "string" ? newCountryName : newCountryName?.country_name;
-                    if (name) handleChange("country", name);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-salutation" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <AddSalutation
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={(newSalutation) => {
+                  fetchSalutationOptions();
+                  handleChange("salutation", newSalutation);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-gender' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <NewGenderPage
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={(newGender) => {
-                    fetchGenderOptions();
-                    handleChange('gender', newGender);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-source" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <NewSourcePage
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={(newSource) => {
+                  fetchSourceOptions();
+                  handleChange("source", newSource);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-salutation' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <AddSalutation
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={(newSalutation) => {
-                    fetchSalutationOptions();
-                    handleChange('salutation', newSalutation);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-state" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <StateCreatePage
+                isOpen={true}
+                onClose={closeSubModal}
+                defaultCountry={formData.country}
+                onSuccess={async (newStateName) => {
+                  await fetchStatesForCountry(formData.country);
+                  const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
+                  if (name) handleChange("stateProvince", name);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-source' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <NewSourcePage
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={(newSource) => {
-                    fetchSourceOptions();
-                    handleChange('source', newSource);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-market-segment" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <NewMarketSegmentPage
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={(newSeg) => {
+                  fetchMarketSegmentOptions();
+                  if (newSeg) handleChange("marketSegment", newSeg);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-state' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <StateCreatePage
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  defaultCountry={formData.country}
-                  onSuccess={async (newStateName) => {
-                    await fetchStatesForCountry(formData.country);
-                    const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
-                    if (name) handleChange("stateProvince", name);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-campaign" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <CampaignModal
+                isOpen={true}
+                onClose={closeSubModal}
+                onSubmit={async (newCampaign) => {
+                  await fetchCampaignOptions();
+                  const campaignName = newCampaign?.campaign_name || newCampaign?.name;
+                  if (campaignName) handleChange("campaignName", campaignName);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeSubModal === 'new-campaign' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <CampaignModal
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSubmit={async (newCampaign) => {
-                    await fetchCampaignOptions();
-                    const campaignName = newCampaign?.campaign_name || newCampaign?.name;
-                    if (campaignName) handleChange("campaignName", campaignName);
-                    closeSubModal();
-                  }}
-                />
-              </div>
+        {activeSubModal === "new-currency" && (
+          <div className="sub-modal-overlay" onClick={closeSubModal}>
+            <div onClick={e => e.stopPropagation()}>
+              <CurrencyCreateForm
+                isOpen={true}
+                onClose={closeSubModal}
+                onSuccess={(newCurr) => {
+                  if (newCurr) handleChange("currency", newCurr);
+                  closeSubModal();
+                }}
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {activeAdvSearch && (
-            <AdvancedSearchModal
-              title={activeAdvSearch.replace(/_/g, " ")}
-              options={
-                activeAdvSearch === "gender" ? genderOptions :
-                  activeAdvSearch === "salutation" ? salutationOptions :
-                    activeAdvSearch === "source" ? sourceOptions :
-                      activeAdvSearch === "territory" ? territoryOptions :
-                        activeAdvSearch === "marketSegment" ? marketSegmentOptions :
-                          activeAdvSearch === "country" ? countryOptions :
-                            activeAdvSearch === "campaign" ? campaignOptions :
-                              activeAdvSearch === "industry" ? industryOptions :
-                                activeAdvSearch === "state" ? stateOptions :
-                                  activeAdvSearch === "currency" ? currencyOptions :
-                                    []
-              }
-              onSelect={(val) => {
-                handleChange(activeAdvSearch, val);
-                closeSubModal();
-              }}
-              onClose={closeSubModal}
-            />
-          )}
-        </div>
       </div>
     </>
   );

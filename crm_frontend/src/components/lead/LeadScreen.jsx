@@ -1,5 +1,5 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL, MEDIA_URL } from "../../config";
@@ -16,19 +16,22 @@ import {
     ArrowLeft,
     ArrowRight,
     UploadCloud, Grid,
-    LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check
+    LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check,
+    Folder, Award, Ban, Star, Copy, Circle, Edit3, Building, Sparkles, File, FileSpreadsheet
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
 import ErrorBoundary from "../common/ErrorBoundary";
 
 import CreateUserModal from "../user/CreateUserModal";
+import CreateOpportunityModal from "../opportunity/CreateOpportunityPage";
 import NewSourcePage from "../subModals/NewSourcePage";
 import CustomizeFormModal from "../CustomizeFormModal";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import CountryCreateForm from "../country/CountryCreateForm";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
+
 import IndustryModal from "../industry/IndustryModal";
 import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
@@ -36,17 +39,64 @@ import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CustomerModal from "../customer/CustomerModal";
+import RecordSidebar from "../common/RecordSidebar";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-  :root {
-    --primary-color: #099268;
-    --primary-hover: #087f5b;
+  /* ── THEME DESIGN SYSTEM TOKENS ── */
+  :root,
+  [data-theme="light"],
+  html[data-theme="light"] {
+    --lp-bg-main: #f8fafc;
+    --lp-bg-header: #ffffff;
+    --lp-bg-card: #ffffff;
+    --lp-bg-card-hover: #f8fafc;
+    --lp-bg-card-secondary: #f8fafc;
+    --lp-bg-input: #ffffff;
+    --lp-bg-input-hover: #f8fafc;
+    --lp-border: #edf0f5;
+    --lp-border-subtle: #EEF1F6;
+    --lp-border-input: #e2e8f0;
+    --lp-text-primary: #0f172a;
+    --lp-text-secondary: #64748b;
+    --lp-text-muted: #94a3b8;
+    --lp-accent-primary: #2563eb;
+    --lp-accent-hover: #1d4ed8;
+    --lp-accent-soft: #eff6ff;
+    --lp-accent-soft-text: #1d4ed8;
+    --lp-card-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    --lp-metric-icon-bg-green: #eff6ff;
+    --lp-metric-icon-color-green: #2563eb;
+    --lp-metric-icon-bg-slate: #f1f5f9;
+    --lp-metric-icon-color-slate: #64748b;
+    --lp-tag-bg: #eff6ff;
+    --lp-tag-color: #1e40af;
+    --lp-stepper-inactive-bg: #f1f5f9;
+    --lp-stepper-inactive-text: #64748b;
+    --lp-stepper-inactive-hover: #e2e8f0;
+    --lp-subtabs-bar-bg: #f1f5f9;
+    --lp-subtab-active-bg: #ffffff;
+    --lp-subtab-active-text: #2563eb;
+    --lp-subtab-active-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    --lp-btn-secondary-bg: #ffffff;
+    --lp-btn-secondary-hover: #f8fafc;
+    --lp-btn-secondary-border: #E8ECF2;
+    --lp-btn-secondary-text: #0f172a;
+    --lp-dropdown-bg: #ffffff;
+    --lp-dropdown-border: #E8ECF2;
+    --lp-dropdown-hover: #f1f5f9;
+    --lp-dropdown-text: #0f172a;
+    --lp-stepper-box-bg: #ffffff;
+    --lp-uiverse-btn-bg: #ffffff;
+    --lp-uiverse-btn-border: #cbd5e1;
+    --lp-uiverse-btn-text: #1e293b;
+    --primary-color: #2563eb;
+    --primary-hover: #1d4ed8;
     --bg-main: #f8f9fc;
     --card-bg: rgba(255, 255, 255, 0.9);
     --border-color: #e2e8f0;
-    --text-main: #1e293b;
+    --text-main: #0f172a;
     --text-muted: #64748b;
     --glass-bg: rgba(255, 255, 255, 0.7);
     --glass-border: rgba(255, 255, 255, 0.3);
@@ -54,9 +104,343 @@ const css = `
     --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
     --radius-md: 12px;
     --radius-lg: 16px;
-      --font-family: 'Inter', sans-serif;
-  --font-size-base: 14px;
-  --line-height-base: 1.5;
+    --font-family: 'Inter', sans-serif;
+    --font-size-base: 14px;
+    --line-height-base: 1.5;
+  }
+
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --lp-bg-main: #0B1118;
+    --lp-bg-header: #080D13;
+    --lp-bg-card: #151D27;
+    --lp-bg-card-hover: #1A2430;
+    --lp-bg-card-secondary: #1B2634;
+    --lp-bg-input: #1B2634;
+    --lp-bg-input-hover: #202C39;
+    --lp-border: #293646;
+    --lp-border-subtle: #202C39;
+    --lp-border-input: #293646;
+    --lp-text-primary: #F1F5F9;
+    --lp-text-secondary: #94A3B8;
+    --lp-text-muted: #718096;
+    --lp-accent-primary: #00A878;
+    --lp-accent-hover: #10B981;
+    --lp-accent-soft: rgba(0, 168, 120, 0.12);
+    --lp-accent-soft-text: #34d399;
+    --lp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --lp-metric-icon-bg-green: rgba(0, 168, 120, 0.14);
+    --lp-metric-icon-color-green: #00A878;
+    --lp-metric-icon-bg-slate: #1B2634;
+    --lp-metric-icon-color-slate: #94A3B8;
+    --lp-tag-bg: rgba(0, 168, 120, 0.14);
+    --lp-tag-color: #34d399;
+    --lp-stepper-inactive-bg: #18222E;
+    --lp-stepper-inactive-text: #94A3B8;
+    --lp-stepper-inactive-hover: #202C39;
+    --lp-subtabs-bar-bg: #101820;
+    --lp-subtab-active-bg: #151D27;
+    --lp-subtab-active-text: #00A878;
+    --lp-subtab-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --lp-btn-secondary-bg: #1B2634;
+    --lp-btn-secondary-hover: #202C39;
+    --lp-btn-secondary-border: #293646;
+    --lp-btn-secondary-text: #F1F5F9;
+    --lp-dropdown-bg: #151D27;
+    --lp-dropdown-border: #293646;
+    --lp-dropdown-hover: #1B2634;
+    --lp-dropdown-text: #F1F5F9;
+    --lp-stepper-box-bg: #151D27;
+    --lp-uiverse-btn-bg: #151D27;
+    --lp-uiverse-btn-border: #293646;
+    --lp-uiverse-btn-text: #F1F5F9;
+    --primary-color: #00A878;
+    --primary-hover: #10B981;
+    --bg-main: #0B1118;
+    --card-bg: #151D27;
+    --border-color: #293646;
+    --text-main: #F1F5F9;
+    --text-muted: #718096;
+  }
+
+  /* 3D Primary Button (Same as Add Lead button) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(
+      -135deg,
+      rgba(5, 5, 5, 0.5),
+      transparent 20%,
+      transparent 100%
+    );
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(5, 5, 5, 1),
+      0 0 0 0 rgba(5, 5, 5, 0.5),
+      0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 18px !important;
+    height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(
+      135deg,
+      #1e293b,
+      #0f172a
+    );
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition:
+      box-shadow 300ms ease,
+      clip-path 250ms ease,
+      background-image 250ms ease,
+      transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(
+      clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+    );
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  /* Compact header Save button variant (matches Create Lead page) */
+  .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 13px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  /* Vibrant 3D Blue Theme ONLY in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.45) !important;
+    box-shadow:
+      -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35),
+      0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4),
+      0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(30, 58, 138, 0.6),
+      0 0 0 0 rgba(30, 58, 138, 0.4),
+      0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 14px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 2px 8px rgba(37, 99, 235, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 6px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 700 !important;
+  }
+
+  /* ── Enterprise CRM Drawer & Collapsible Card Styles ── */
+  .crm-right-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 420px;
+    max-width: 90vw;
+    background: #ffffff;
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    animation: slideInRight 0.25s ease-out;
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .drawer-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .drawer-close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .drawer-close-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .drawer-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .file-upload-box {
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: all 0.2s;
+  }
+  .file-upload-box:hover {
+    border-color: #099268;
+    background: #f0fdf4;
+  }
+  .doc-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+  }
+
+  [data-theme="dark"] .crm-right-drawer {
+    background: #0f172a;
+    border-left: 1px solid #1e293b;
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .drawer-header {
+    background: #1e293b;
+    border-bottom-color: #334155;
+  }
+  [data-theme="dark"] .drawer-header h3 {
+    color: #f8fafc;
+  }
+  [data-theme="dark"] .file-upload-box {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  [data-theme="dark"] .doc-item-row {
+    background: #1e293b;
+    border-color: #334155;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -156,17 +540,24 @@ const css = `
     padding-right: 10px;
   }
   .step-btn.completed {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-soft-text);
+    font-weight: 600;
   }
   .step-btn.active {
-    background: #099268;
-    color: #fff;
-    box-shadow: inset 0 -3px 0 rgba(255,255,255,0.3);
+    background: linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15), 0 2px 6px rgba(0,168,120,0.25);
   }
   .step-btn.inactive {
-    background: #e5e7eb;
-    color: #4b5563;
+    background: var(--lp-stepper-inactive-bg);
+    color: var(--lp-stepper-inactive-text);
+    font-weight: 500;
+  }
+  .step-btn.inactive:hover {
+    background: var(--lp-stepper-inactive-hover);
+    color: var(--lp-text-primary);
   }
   .step-btn i, .step-btn svg {
     margin-right: 6px;
@@ -1176,44 +1567,151 @@ input:checked + .slider:before { transform: translateX(14px); }
 
 
 /* ===== DETAILS VIEW LAYOUT ===== */
-.details-section {
-  background: white;
-  border-radius: 12px;
-  border: 1px solid #e9ecf2;
-  padding: 10px 14px;      
-  margin-bottom: 6px;      
-}
+  .details-section {
+    background: var(--lp-bg-card);
+    border-radius: 14px;
+    border: 1px solid var(--lp-border);
+    padding: 22px 26px;
+    margin-bottom: 16px;
+    box-shadow: var(--lp-card-shadow);
+    transition: box-shadow 0.2s ease;
+  }
 
 .details-section-title {
-  font-size: 16px;          
-  font-weight: 600;
-  margin-bottom: 6px;       
+  font-size: 15px;          
+  font-weight: 700;
+  margin-bottom: 14px;       
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #0f172a;
+  gap: 8px;
+  color: var(--lp-text-primary);
 }
 
-.details-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px 16px;
-}
+  .details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
 
 .details-field {
   display: flex;
   flex-direction: column;
-  gap: 1px;                 
+  gap: 2px;                 
   min-width: 0;
 }
 
-.details-field-label {
-  font-size: 14px;           
-  color: #64748b;
-  font-weight: 500;
-  margin-bottom: 0px;        
-  padding-left: 2px;
-}
+  .details-field-label {
+    font-size: 11px;
+    color: var(--lp-text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    padding-left: 2px;
+  }
+
+  /* Premium pill sub-tabs */
+  .premium-subtabs-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--lp-subtabs-bar-bg);
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    width: fit-content;
+    border: 1px solid var(--lp-border);
+  }
+  .premium-subtab-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 7px;
+    color: var(--lp-text-secondary);
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+  }
+  .premium-subtab-btn:hover {
+    color: var(--lp-text-primary);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .premium-subtab-btn.active {
+    background: var(--lp-subtab-active-bg);
+    color: var(--lp-subtab-active-text);
+    box-shadow: var(--lp-subtab-active-shadow);
+    border: 1px solid var(--lp-border);
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 36px;
+    width: 108px;
+    background: var(--lp-uiverse-btn-bg);
+    border: 1px solid var(--lp-uiverse-btn-border);
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn:hover {
+    border-color: var(--lp-accent-primary);
+    box-shadow: 0 3px 10px rgba(0, 168, 120, 0.15);
+  }
+
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 28px;
+    width: 28px;
+    background: var(--lp-accent-primary);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 6.5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--lp-accent-primary);
+  }
+
+  .uiverse-back-btn .back-arrow-icon {
+    width: 15px;
+    height: 15px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn .btn-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lp-uiverse-btn-text);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 28px;
+  }
+
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
   
 
 /* ===== CHECKBOX FIELDS ===== */
@@ -1222,16 +1720,16 @@ input:checked + .slider:before { transform: translateX(14px); }
   align-items: center;
   gap: 12px;
   padding: 6px 12px;
-  background: #f8fafc;
+  background: var(--lp-bg-input);
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--lp-border-input);
   height: 44px;
 }
 
 .checkbox-field-label {
   font-size: 13px;
   font-weight: 500;
-  color: #475569;
+  color: var(--lp-text-secondary);
   white-space: nowrap;
   min-width: 100px;
 }
@@ -1306,6 +1804,1591 @@ input:checked + .slider:before { transform: translateX(14px); }
   color: #0284c7;
   font-weight: 600;
 }
+
+  /* ─────────────────────────────────────────────────────────────
+     CREATE LEAD DESIGN SYSTEM (.clp-*) INTEGRATION FOR LEADSCREEN
+  ───────────────────────────────────────────────────────────── */
+  :root, [data-theme="light"], html[data-theme="light"] {
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #FFFFFF;
+    --clp-card-hover: #FFFFFF;
+    --clp-card-subtle: #F8FAFC;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-border-focus: #2563EB;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-primary-tint-hover: #DBEAFE;
+    --clp-primary-glow: rgba(37, 99, 235, 0.25);
+    --clp-accent-blue: #3B82F6;
+    --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --clp-card-elevated-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --clp-stepper-bg: #FFFFFF;
+    --clp-stepper-border: #E2E8F0;
+    --clp-stepper-item-bg: #F8FAFC;
+    --clp-stepper-item-active-bg: #EFF6FF;
+    --clp-stepper-item-complete-bg: #EFF6FF;
+    --clp-btn-ghost-bg: #F1F5F9;
+    --clp-btn-ghost-text: #334155;
+    --clp-btn-ghost-hover: #E2E8F0;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  [data-theme="dark"], html[data-theme="dark"] {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #182330;
+    --clp-input-border: #263445;
+    --clp-input-hover: #3E4F63;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.25);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #087F5B;
+    --clp-primary-tint: rgba(0, 168, 120, 0.14);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.22);
+    --clp-primary-glow: rgba(0, 168, 120, 0.35);
+    --clp-accent-blue: #60A5FA;
+    --clp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --clp-stepper-bg: #111A24;
+    --clp-stepper-border: #263445;
+    --clp-stepper-item-bg: #151F2B;
+    --clp-stepper-item-active-bg: rgba(0, 168, 120, 0.15);
+    --clp-stepper-item-complete-bg: rgba(0, 168, 120, 0.10);
+    --clp-btn-ghost-bg: #182330;
+    --clp-btn-ghost-text: #CBD5E1;
+    --clp-btn-ghost-hover: #223042;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  .lead-page {
+    font-family: var(--clp-font-family);
+  }
+
+  /* ── RESPONSIVE PAGE TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--clp-header-bg);
+    border-bottom: 1px solid var(--clp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    transition: height 0.2s ease, padding 0.2s ease;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1024px) {
+    .clp-header {
+      padding: 0 20px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-header {
+      padding: 0 16px;
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-header {
+      height: auto;
+      min-height: 52px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header {
+      padding: 8px 12px;
+      gap: 8px;
+    }
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  @media (max-width: 767px) {
+    .clp-header-left {
+      gap: 10px;
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header-left {
+      gap: 8px;
+    }
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 767px) {
+    .clp-header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-header-actions {
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .clp-header-actions .primary-btn-3d {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px var(--clp-primary-glow);
+  }
+
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--clp-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--clp-primary);
+  }
+
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(
+      -135deg,
+      rgba(5, 5, 5, 0.5),
+      transparent 20%,
+      transparent 100%
+    );
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(5, 5, 5, 1),
+      0 0 0 0 rgba(5, 5, 5, 0.5),
+      0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 34px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    user-select: none;
+  }
+
+  /* Compact header Save button variant */
+  .clp-save-btn-compact .button-inner {
+    height: 32px !important;
+    padding: 0 13px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  @media (max-width: 429px) {
+    .clp-save-btn-compact .button-inner {
+      height: 40px !important;
+    }
+  }
+
+  /* ── RESPONSIVE METRIC CARDS STRIP ── */
+  .clp-metric-strip {
+    padding: 10px 24px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @media (max-width: 1599px) and (min-width: 1440px) {
+    .clp-metric-strip {
+      padding: 10px 20px;
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-metric-strip {
+      padding: 8px 18px;
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-metric-strip {
+      padding: 8px 16px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-metric-strip {
+      padding: 8px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 767px) and (min-width: 430px) {
+    .clp-metric-strip {
+      padding: 8px 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-metric-strip {
+      padding: 6px 10px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+  }
+
+  .clp-metric-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--lp-card-shadow);
+    min-width: 0;
+    box-sizing: border-box;
+    transition: padding 0.15s ease, gap 0.15s ease;
+  }
+
+  @media (max-width: 1439px) {
+    .clp-metric-card {
+      padding: 8px 12px;
+      gap: 10px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-metric-card {
+      padding: 8px 10px;
+      gap: 8px;
+      border-radius: 9px;
+    }
+  }
+
+  /* ── MAIN SCROLLABLE WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px 24px 40px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (max-width: 1599px) and (min-width: 1440px) {
+    .clp-workspace {
+      padding: 16px 20px 32px;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-workspace {
+      padding: 14px 18px 28px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-workspace {
+      padding: 14px 16px 24px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-workspace {
+      padding: 12px 12px 20px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-workspace {
+      padding: 8px 8px 16px;
+    }
+  }
+
+  /* ── 2-COLUMN WORKSPACE GRID (Left Form / Right Live Summary) ── */
+  .clp-main-content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 20px;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: gap 0.15s ease;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1024px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 767px) {
+    .clp-form-column {
+      gap: 12px;
+    }
+  }
+
+  /* ── RESPONSIVE HORIZONTAL STEPPER ── */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: visible;
+  }
+
+  @media (min-width: 1280px) {
+    .clp-stepper-bar {
+      overflow-x: visible;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar {
+      gap: 6px;
+    }
+    .clp-step-item {
+      padding: 6px 8px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px;
+      padding-bottom: 6px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .clp-step-item {
+      flex: 0 0 auto;
+      min-width: 130px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-stepper-bar {
+      gap: 6px;
+      padding-bottom: 6px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto;
+      min-width: 125px;
+      padding: 8px 10px;
+      min-height: 40px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-step-item {
+      min-width: 120px;
+      padding: 8px 9px;
+      min-height: 44px;
+    }
+  }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: #FFFFFF;
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item {
+    background: var(--clp-card-bg);
+  }
+
+  .clp-step-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+
+  /* Active step: soft highlighted blue background and clean blue border */
+  .clp-step-item.active {
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg);
+    border-color: #00A878;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
+  }
+
+  /* Inactive or regular step */
+  .clp-step-item:not(.active) {
+    background: #FFFFFF;
+    border-color: var(--clp-border);
+  }
+  [data-theme="dark"] .clp-step-item:not(.active),
+  html[data-theme="dark"] .clp-step-item:not(.active) {
+    background: var(--clp-card-bg);
+    border-color: var(--clp-border);
+  }
+
+  /* Circular Badge */
+  .clp-step-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+
+  /* Active badge: bright solid blue circle with white number */
+  .clp-step-item.active .clp-step-badge {
+    background: #1d4ed8;
+    color: #FFFFFF;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878;
+    color: #FFFFFF;
+  }
+
+  .clp-step-info {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .clp-step-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+  }
+
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  [data-theme="dark"] .clp-step-title {
+    color: var(--clp-text-primary);
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34d399;
+  }
+
+  .clp-step-desc {
+    display: none !important;
+  }
+
+  /* ── SECTION CARD ── */
+  .clp-section-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+
+  .clp-section-card.is-collapsed {
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .clp-section-card:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-section-header {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+    border-radius: 11px !important;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-section-header {
+      padding: 10px 16px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-section-header {
+      padding: 10px 16px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-section-header {
+      padding: 10px 14px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-header {
+      padding: 8px 12px;
+    }
+    .clp-section-title {
+      font-size: 12.5px;
+    }
+    .clp-section-desc {
+      font-size: 11px;
+    }
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    border: 1px solid rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    word-break: break-word;
+  }
+
+  .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--clp-text-secondary);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .clp-section-body {
+    padding: 20px 22px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-section-body {
+      padding: 18px 18px 20px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-section-body {
+      padding: 16px 18px 18px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-section-body {
+      padding: 16px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-body {
+      padding: 12px;
+    }
+  }
+
+  .clp-section-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: transparent;
+    box-sizing: border-box;
+    gap: 12px;
+    width: 100%;
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-footer {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .clp-section-footer .clp-btn {
+      flex: 1 1 120px;
+      min-height: 44px;
+      font-size: 13px;
+    }
+  }
+
+  /* ── RESPONSIVE 3-COLUMN FORM GRID (>=1280px: 3 col, 768-1279px: 2 col, <=767px: 1 col) ── */
+  .clp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 1279px) and (min-width: 768px) {
+    .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-grid-3 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .clp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+
+  .clp-input, .clp-select {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 13px;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-input:focus, .clp-select:focus {
+    border-color: var(--clp-primary);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring);
+  }
+
+  @media (max-width: 429px) {
+    .clp-input, .clp-select {
+      height: 40px;
+    }
+  }
+
+  .clp-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .clp-btn-primary {
+    background: var(--clp-primary);
+    color: #ffffff;
+  }
+  .clp-btn-primary:hover {
+    background: var(--clp-primary-hover);
+  }
+  .clp-btn-secondary {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    color: var(--clp-text-primary);
+  }
+  .clp-btn-secondary:hover {
+    background: var(--clp-card-subtle);
+  }
+
+  @media (max-width: 429px) {
+    .clp-btn {
+      height: 40px;
+      min-height: 40px;
+    }
+  }
+
+  /* ── REVIEW & SAVE SUMMARY CARDS ── */
+  .clp-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 767px) {
+    .clp-review-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+  }
+  .clp-review-card {
+    background: var(--clp-card-subtle);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clp-review-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border);
+    padding-bottom: 6px;
+  }
+  .clp-review-card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .clp-review-edit-btn {
+    background: none;
+    border: none;
+    color: var(--clp-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .clp-review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .clp-review-label {
+    color: var(--clp-text-muted);
+  }
+  .clp-review-value {
+    color: var(--clp-text-primary);
+    font-weight: 600;
+    max-width: 60%;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── LIVE SUMMARY SIDEBAR STYLES ── */
+  .clp-live-summary-sidebar {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 170px);
+    max-height: calc(100vh - 170px);
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+  }
+
+  @media (max-width: 1023px) {
+    .clp-live-summary-sidebar {
+      position: static;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      width: 100%;
+    }
+  }
+
+  .clp-summary-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .clp-summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-sparkle-icon {
+    color: #2563eb;
+  }
+  [data-theme="dark"] .clp-summary-sparkle-icon,
+  html[data-theme="dark"] .clp-summary-sparkle-icon {
+    color: #00A878;
+  }
+
+  .clp-summary-doctype-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    letter-spacing: 0.01em;
+  }
+  [data-theme="dark"] .clp-summary-doctype-badge,
+  html[data-theme="dark"] .clp-summary-doctype-badge {
+    background: rgba(0, 168, 120, 0.12);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  .clp-summary-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-subtle);
+    flex-shrink: 0;
+  }
+
+  .clp-summary-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 4px;
+    border-radius: 9px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    color: var(--clp-text-secondary);
+  }
+  .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  [data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled),
+  html[data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: #00A878;
+  }
+
+  .clp-summary-action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-action-icon.call { color: #10b981; }
+  .clp-summary-action-icon.email { color: #3b82f6; }
+  .clp-summary-action-icon.edit { color: #8b5cf6; }
+  .clp-summary-action-icon.delete { color: #ef4444; }
+
+  .clp-summary-action-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 24px;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 rgba(226, 232, 240, 0.5);
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-track {
+    background: rgba(226, 232, 240, 0.4);
+    border-radius: 4px;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
+  }
+  .clp-summary-accordion-list::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+  }
+  [data-theme="dark"] .clp-summary-accordion-list,
+  html[data-theme="dark"] .clp-summary-accordion-list {
+    scrollbar-color: #475569 rgba(15, 23, 42, 0.6);
+  }
+  [data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-track,
+  html[data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.5);
+  }
+  [data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] .clp-summary-accordion-list::-webkit-scrollbar-thumb {
+    background: #475569;
+  }
+
+  @media (max-width: 1023px) {
+    .clp-summary-accordion-list {
+      max-height: none;
+      height: auto;
+      overflow-y: visible !important;
+      padding-bottom: 16px;
+    }
+  }
+
+  .clp-summary-section-box {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.18s ease;
+  }
+  .clp-summary-section-box.is-active-step {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-summary-section-box.is-active-step,
+  html[data-theme="dark"] .clp-summary-section-box.is-active-step {
+    border-color: #00A878;
+    box-shadow: 0 0 0 1px rgba(0, 168, 120, 0.2);
+  }
+
+  .clp-summary-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--clp-card-subtle);
+    transition: background 0.15s ease;
+  }
+  .clp-summary-section-header:hover {
+    background: var(--clp-card-hover);
+  }
+
+  .clp-summary-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-count-badge {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-count-badge.has-filled {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  [data-theme="dark"] .clp-summary-count-badge,
+  html[data-theme="dark"] .clp-summary-count-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  [data-theme="dark"] .clp-summary-count-badge.has-filled,
+  html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34d399;
+  }
+
+  .clp-summary-section-body {
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-bg);
+  }
+
+  .clp-summary-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+
+  .clp-summary-field-label {
+    color: var(--clp-text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .clp-summary-field-val {
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+  }
+  .clp-summary-field-val.empty-val {
+    color: var(--clp-text-muted);
+    font-weight: 400;
+  }
+
+  .clp-summary-add-field-btn {
+    margin-top: 4px;
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px dashed var(--clp-border);
+    color: var(--clp-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .clp-summary-add-field-btn:hover {
+    border-color: #93c5fd;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  [data-theme="dark"] .clp-summary-add-field-btn:hover,
+  html[data-theme="dark"] .clp-summary-add-field-btn:hover {
+    border-color: #00A878;
+    color: #34d399;
+    background: rgba(0, 168, 120, 0.1);
+  }
+
+  /* ── UTILITY CARD IN LIVE SUMMARY ── */
+  .clp-summary-utility-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .clp-summary-util-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border-subtle);
+  }
+  .clp-summary-util-row:last-child {
+    border-bottom: none;
+  }
+  .clp-summary-util-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--clp-border);
+    background: var(--clp-card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-primary);
+    transition: all 0.15s ease;
+  }
+  .clp-summary-util-btn:hover {
+    background: var(--clp-card-subtle);
+    border-color: var(--clp-primary);
+  }
+
+  @media (max-width: 767px) {
+    .clp-live-summary-sidebar {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+    .clp-summary-accordion-list {
+      max-height: none;
+      overflow-y: visible !important;
+    }
+  }
+
+  /* ── SAAS SWITCH TOGGLE ── */
+  .clp-toggle-box {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-input-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .clp-toggle-box:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-toggle-desc {
+    font-size: 11.5px;
+    color: var(--clp-text-muted);
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clp-switch {
+    width: 36px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--clp-border);
+    position: relative;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .clp-switch.checked {
+    background: var(--clp-primary);
+  }
+
+  .clp-switch-handle {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+
+  .clp-switch.checked .clp-switch-handle {
+    transform: translateX(16px);
+  }
+
+  /* ── DROPDOWNS & AUTOCOMPLETE ── */
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+    z-index: 20;
+  }
+  .searchable-wrapper:focus-within {
+    z-index: 100;
+  }
+
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg, #FFFFFF);
+    border: 1px solid var(--clp-border, #E2E8F0);
+    border-radius: 7px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--clp-text-primary, #1e293b);
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    transition: background 0.12s ease;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .dropdown-item:hover {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.08));
+    color: var(--clp-primary, #00A878);
+  }
+
+  /* ── COUNTRY CODE SELECTOR ── */
+  .country-code-trigger {
+    width: 75px;
+    height: 38px;
+    border: 1px solid var(--clp-input-border, #CBD5E1);
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: var(--clp-card-subtle, #F8FAFC);
+    color: var(--clp-text-primary, #1e293b);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .country-code-trigger:hover {
+    background: var(--clp-btn-ghost-hover, #F1F5F9);
+    border-color: var(--clp-input-hover, #94A3B8);
+  }
+
+  .country-code-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 140px;
+    background: var(--clp-header-bg, #FFFFFF);
+    border: 1px solid var(--clp-border, #E2E8F0);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  }
+
+  .country-code-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border, #E2E8F0);
+    background: var(--clp-input-bg, #FFFFFF);
+    color: var(--clp-text-primary, #1e293b);
+    font-size: 12px;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .country-code-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--clp-text-primary, #1e293b);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    transition: background 0.12s ease;
+  }
+  .country-code-item:hover {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.08));
+    color: var(--clp-primary, #00A878);
+  }
 `;
 
 
@@ -1441,8 +3524,73 @@ const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
 const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
 const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
+const DEFAULT_STATES = [
+    "Kerala", "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Uttar Pradesh", "Telangana",
+    "Andhra Pradesh", "West Bengal", "Rajasthan", "Punjab", "Haryana", "Bihar", "Madhya Pradesh", "Goa",
+    "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
+];
+const DEFAULT_GENDERS = ["Female", "Male", "Other", "Prefer not to say"];
+const DEFAULT_SALUTATIONS = ["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."];
+const DEFAULT_SOURCES = ["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"];
+const DEFAULT_INDUSTRIES = ["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"];
+const DEFAULT_TERRITORIES = ["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"];
+const DEFAULT_CAMPAIGNS = ["Summer Sale", "Newsletter Signup", "Webinar Series"];
+const DEFAULT_MARKET_SEGMENTS = ["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"];
 
+function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const dropdownRef = useRef(null);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const filteredOptions = options.filter(opt =>
+        opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return (
+        <div ref={dropdownRef} style={{ position: "relative", width: "75px", height: "38px", flexShrink: 0 }}>
+            <div className="country-code-trigger" onClick={() => setIsOpen(!isOpen)}>
+                {value || "+91"}
+            </div>
+            {isOpen && (
+                <div className="country-code-menu">
+                    <input
+                        type="text"
+                        placeholder="Search code..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="country-code-search-input"
+                    />
+                    {filteredOptions.length > 0 ? filteredOptions.map(code => (
+                        <div
+                            key={code}
+                            className="country-code-item"
+                            onClick={() => {
+                                onChange(code);
+                                setIsOpen(false);
+                                setSearchTerm("");
+                            }}
+                        >
+                            {code}
+                        </div>
+                    )) : (
+                        <div style={{ padding: "8px", fontSize: "11px", color: "var(--clp-text-muted)" }}>No match</div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
 
 function AdvancedSearchableDropdown({
     options = [],
@@ -1461,31 +3609,62 @@ function AdvancedSearchableDropdown({
     const [searchTerm, setSearchTerm] = useState("");
     const dropdownRef = useRef(null);
     const inputRef = useRef(null);
+    const [dropdownStyle, setDropdownStyle] = useState({});
 
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-                inputRef.current && !inputRef.current.contains(event.target)) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                const portalEl = document.getElementById("lead-screen-searchable-portal");
+                if (portalEl && portalEl.contains(event.target)) {
+                    return;
+                }
                 setIsOpen(false);
             }
         };
+        const handleCloseAll = () => {
+            setIsOpen(false);
+        };
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        window.addEventListener("closeAllDropdowns", handleCloseAll);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            window.removeEventListener("closeAllDropdowns", handleCloseAll);
+        };
     }, []);
+
+    useEffect(() => {
+        if (isOpen && dropdownRef.current) {
+            const rect = dropdownRef.current.getBoundingClientRect();
+            setDropdownStyle({
+                position: "fixed",
+                top: rect.bottom + 4,
+                left: rect.left,
+                width: rect.width,
+                zIndex: 999999,
+                background: "var(--clp-header-bg, #FFFFFF)",
+                border: "1px solid var(--clp-border, #E2E8F0)",
+                borderRadius: "7px",
+                boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+                maxHeight: "250px",
+                overflowY: "auto",
+                padding: "4px 0"
+            });
+        }
+    }, [isOpen]);
 
     const getDisplayValue = () => {
         if (searchTerm) return searchTerm;
         if (!value) return "";
-        // Find the option name from value
-        const selected = options.find(opt => opt === value);
+        const selected = (options || []).find(opt => opt === value);
         return selected || value;
     };
 
     const getFilteredOptions = () => {
-        if (!searchTerm.trim()) return options.slice(0, 20);
-        return options.filter(opt =>
-            opt.toLowerCase().includes(searchTerm.toLowerCase())
-        ).slice(0, 20);
+        const opts = options || [];
+        if (!searchTerm.trim()) return opts;
+        return opts.filter(opt =>
+            opt && opt.toString().toLowerCase().includes(searchTerm.toLowerCase())
+        );
     };
 
     const displayValue = getDisplayValue();
@@ -1493,137 +3672,104 @@ function AdvancedSearchableDropdown({
     const hasNoMatch = searchTerm && filteredOptions.length === 0;
 
     return (
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
-                <input
-                    ref={inputRef}
-                    type="text"
-                    className="field-input"
-                    value={displayValue}
-                    onClick={() => !loading && setIsOpen(true)}
-                    onChange={(e) => {
-                        setSearchTerm(e.target.value);
+        <div className="searchable-wrapper" ref={dropdownRef} style={{ width: "100%", position: 'relative' }}>
+            <input
+                ref={inputRef}
+                type="text"
+                className="clp-input"
+                value={displayValue}
+                onClick={() => {
+                    if (!loading) {
+                        setSearchTerm("");
                         setIsOpen(true);
-                        if (e.target.value === "") {
-                            onChange("");
-                        }
-                    }}
-                    placeholder={loading ? `Loading ${entityName}...` : placeholder}
-                    disabled={loading}
-                />
-                {isOpen && !loading && (
-                    <div className="dropdown-list">
-                        <input
-                            type="text"
-                            className="field-input"
-                            style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
-                            placeholder="Search..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                        <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                            {filteredOptions.length > 0 ? (
-                                filteredOptions.map((opt, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="dropdown-item"
-                                        onClick={() => {
-                                            onChange(opt);
-                                            setIsOpen(false);
-                                            setSearchTerm("");
-                                        }}
-                                        style={{
-                                            padding: "10px 16px",
-                                            cursor: "pointer",
-                                            borderBottom: "1px solid #f1f3f5",
-                                            fontSize: "14px"
-                                        }}
-                                    >
-                                        {opt}
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                                    No results found
-                                </div>
-                            )}
-                        </div>
-                        <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
-
-                        {/* Create new from search term - appears when no match found */}
-                        {hasNoMatch && onAddNew && (
+                    }
+                }}
+                onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setIsOpen(true);
+                    if (e.target.value === "") {
+                        onChange("");
+                    }
+                }}
+                placeholder={loading ? `Loading ${entityName}...` : placeholder}
+                disabled={loading}
+            />
+            {isOpen && !loading && createPortal(
+                <div id="lead-screen-searchable-portal" className="dropdown-list" style={dropdownStyle}>
+                    {filteredOptions.length > 0 ? (
+                        filteredOptions.map((opt, idx) => (
                             <div
+                                key={idx}
                                 className="dropdown-item"
-                                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
+                                style={{
+                                    padding: "8px 12px",
+                                    cursor: "pointer",
+                                    fontSize: "12.5px",
+                                    fontWeight: 500,
+                                    color: "var(--clp-text-primary, #1E293B)",
+                                    borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)"
+                                }}
                                 onClick={() => {
-                                    onAddNew(searchTerm);
+                                    onChange(opt);
                                     setIsOpen(false);
                                     setSearchTerm("");
                                 }}
                             >
-                                + Create new {entityName}: "{searchTerm}"
+                                {opt}
                             </div>
-                        )}
+                        ))
+                    ) : (
+                        <div className="dropdown-item" style={{ padding: "8px 12px", color: "var(--clp-text-muted, #64748B)", fontStyle: "italic", fontSize: "12.5px" }}>
+                            No results found
+                        </div>
+                    )}
 
-
-                        {/* In SearchableDropdown, wrap the create new item: */}
-                        {onCreateNew && (
-                            <div
-                                className="dropdown-item"
-                                style={{ color: "#099268", fontWeight: 600 }}
-                                onClick={() => {
-                                    onCreateNew();
-                                    setIsOpen(false);
-                                }}
-                            >
-                                + Create {getDoctypeAlias('New')} {entityName}
-                            </div>
-                        )}
-
-                        {/* Advanced search option */}
+                    {/* Create new from search term - appears when no match found */}
+                    {hasNoMatch && onAddNew && (
                         <div
                             className="dropdown-item"
-                            style={{ color: "#6b7280", fontWeight: 500, borderTop: "1px solid #e9ecef", cursor: "pointer" }}
+                            style={{ padding: "8px 12px", color: "var(--clp-primary, #00A878)", fontWeight: 700, cursor: "pointer", fontSize: "12.5px" }}
                             onClick={() => {
-                                if (onAdvancedSearch) {
-                                    onAdvancedSearch();
-                                }
+                                onAddNew(searchTerm);
                                 setIsOpen(false);
                                 setSearchTerm("");
                             }}
                         >
-                            =——— Advanced Search
+                            + Create new {entityName}: "{searchTerm}"
                         </div>
-                    </div>
-                )}
-            </div>
-            {canNavigate && onNavigateToDetail && value && (
-                <button
-                    type="button"
-                    onClick={onNavigateToDetail}
-                    style={{
-                        height: "40px",
-                        width: "40px",
-                        padding: "0",
-                        border: "1.5px solid #dee2e6",
-                        borderRadius: "8px",
-                        background: "#fff",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        transition: "all 0.2s",
-                        flexShrink: 0,
-                    }}
-                    title={`View ${value} details`}
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" />
-                        <path d="M12 12V16" />
-                        <path d="M12 8H12.01" />
-                    </svg>
-                </button>
+                    )}
+
+                    {/* Create New modal trigger */}
+                    {onCreateNew && (
+                        <div
+                            className="dropdown-item"
+                            style={{ padding: "8px 12px", color: "var(--clp-primary, #00A878)", fontWeight: 700, cursor: "pointer", fontSize: "12.5px" }}
+                            onClick={() => {
+                                onCreateNew();
+                                setIsOpen(false);
+                            }}
+                        >
+                            + Create New {entityName}
+                        </div>
+                    )}
+
+                    {/* Advanced search option */}
+                    {onAdvancedSearch && (
+                        <div
+                            className="dropdown-item"
+                            style={{ padding: "8px 12px", color: "var(--clp-text-secondary, #6b7280)", fontWeight: 500, borderTop: "1px solid var(--clp-border, #e9ecef)", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
+                            onClick={() => {
+                                onAdvancedSearch();
+                                setIsOpen(false);
+                                setSearchTerm("");
+                            }}
+                        >
+                            <Search size={13} />
+                            Advanced Search
+                        </div>
+                    )}
+                </div>,
+                document.body
             )}
         </div>
     );
@@ -1932,15 +4078,18 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 onClick={onClose}
                 style={{
                     position: "fixed", inset: 0,
-                    background: "rgba(0,0,0,0.5)",
+                    background: "rgba(0,0,0,0.6)",
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    zIndex: 1200,
+                    zIndex: 99999,
+                    backdropFilter: "blur(2px)",
                 }}
             >
                 <div
                     onClick={e => e.stopPropagation()}
                     style={{
-                        background: "white",
+                        background: "#ffffff",
+                        position: "relative",
+                        zIndex: 1,
                         borderRadius: "20px",
                         width: "900px",
                         maxWidth: "95%",
@@ -2110,7 +4259,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                                     onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                                                     onMouseLeave={e => e.currentTarget.style.background = "white"}
                                                 >
-                                                    + Create New {getDoctypeAlias('User')}
+                                                    + Create New User
                                                 </div>
                                             </div>
                                         )}
@@ -2398,11 +4547,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 <CreateUserModal
                     isOpen={showCreateUserModal}
                     onClose={() => setShowCreateUserModal(false)}
-                    onSubmit={async (newUser) => {
-                        await fetchUsers();
-                        handleChange('leadOwner', newUser.email);
-                        setShowCreateUserModal(false);
-                    }}
+                    onSubmit={handleUserCreated}
                     isEditing={false}
                     initialData={null}
                 />
@@ -2549,15 +4694,18 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                 onClick={onClose}
                 style={{
                     position: "fixed", inset: 0,
-                    background: "rgba(0,0,0,0.5)",
+                    background: "rgba(0,0,0,0.6)",
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    zIndex: 1200,
+                    zIndex: 99999,
+                    backdropFilter: "blur(2px)",
                 }}
             >
                 <div
                     onClick={e => e.stopPropagation()}
                     style={{
-                        background: "white",
+                        background: "#ffffff",
+                        position: "relative",
+                        zIndex: 1,
                         borderRadius: "20px",
                         width: "900px",
                         maxWidth: "95%",
@@ -2775,7 +4923,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                                 onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                                                 onMouseLeave={e => e.currentTarget.style.background = "white"}
                                             >
-                                                + Create New {getDoctypeAlias('User')}
+                                                + Create New User
                                             </div>
                                         </div>
                                     )}
@@ -3032,13 +5180,14 @@ const INITIAL_LAYOUT = [
     {
         key: "additional_info",
         label: "Additional Information",
+        desc: "Marketing campaigns, company linkage, and subscriber toggles.",
+        icon: <Sparkles size={16} />,
         fields: [
             { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
-            { fieldname: "printLanguage", label: "Print Language", fieldtype: "Select", is_default: true },
+            { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
             { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
             { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
-            { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true },
-            { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true }
+            { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true }
         ]
     }
 ];
@@ -3052,27 +5201,148 @@ function LeadStageStepper({ status, form, onChange, opportunityCount = 0 }) {
         visited = actualStatusIdx >= 0 ? stages.slice(0, actualStatusIdx + 1) : ["Lead"];
     }
 
-    // If there's no opportunity, remove it from visited stages so it appears inactive (greyed out)
+    // If there's no opportunity, remove it from visited stages so it appears inactive
     if (opportunityCount === 0) {
         visited = visited.filter(s => s !== "Opportunity");
     }
 
+    const getStageIcon = (stageName, size = 15) => {
+        switch (stageName) {
+            case "Lead":
+                return <User size={size} />;
+            case "Open":
+                return <Folder size={size} />;
+            case "Replied":
+                return <Mail size={size} />;
+            case "Opportunity":
+                return <Briefcase size={size} />;
+            case "Quotation":
+                return <FileText size={size} />;
+            case "Lost Quotation":
+                return <FileText size={size} />;
+            case "Interested":
+                return <Star size={size} />;
+            case "Converted":
+                return <Award size={size} />;
+            case "Do Not Contact":
+                return <Ban size={size} />;
+            default:
+                return <Circle size={size} />;
+        }
+    };
+
     return (
-        <div className="stepper-wrapper">
+        <div className="lifecycle-stepper-track" style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            position: 'relative',
+            width: '100%',
+            minWidth: '590px',
+            padding: '2px 6px',
+            boxSizing: 'border-box'
+        }}>
+            {/* Background connecting line */}
+            <div style={{
+                position: 'absolute',
+                top: '16px',
+                left: '26px',
+                right: '26px',
+                height: '2px',
+                background: 'var(--lp-border, #e2e8f0)',
+                zIndex: 1
+            }} />
+
+            {/* Active progress connecting line */}
+            {actualStatusIdx > 0 && (
+                <div style={{
+                    position: 'absolute',
+                    top: '16px',
+                    left: '26px',
+                    width: `${(actualStatusIdx / (stages.length - 1)) * 100}%`,
+                    maxWidth: 'calc(100% - 52px)',
+                    height: '2px',
+                    background: 'var(--lp-accent-primary, #099268)',
+                    zIndex: 1,
+                    transition: 'width 0.3s ease'
+                }} />
+            )}
+
             {stages.map((s, i) => {
                 const isVisited = visited.some(v => v.toLowerCase() === s.toLowerCase());
                 const isCurrent = i === actualStatusIdx;
 
-                let cls = "inactive";
+                let nodeBg = 'var(--lp-bg-card, #ffffff)';
+                let nodeBorder = '1.5px solid var(--lp-border, #cbd5e1)';
+                let nodeColor = 'var(--lp-text-muted, #94a3b8)';
+                let nodeShadow = 'none';
+                let labelColor = 'var(--lp-text-secondary, #64748b)';
+                let labelWeight = 500;
+
                 if (isCurrent) {
-                    cls = "active";
+                    nodeBg = 'var(--lp-accent-primary, #099268)';
+                    nodeBorder = '1.5px solid var(--lp-accent-primary, #099268)';
+                    nodeColor = '#ffffff';
+                    nodeShadow = '0 0 0 3px rgba(9, 146, 104, 0.22)';
+                    labelColor = 'var(--lp-accent-primary, #099268)';
+                    labelWeight = 700;
                 } else if (isVisited) {
-                    cls = "completed";
+                    nodeBg = 'var(--lp-accent-soft, #ecfdf5)';
+                    nodeBorder = '1.5px solid var(--lp-accent-primary, #099268)';
+                    nodeColor = 'var(--lp-accent-soft-text, #047857)';
+                    nodeShadow = 'none';
+                    labelColor = 'var(--lp-accent-soft-text, #047857)';
+                    labelWeight = 600;
                 }
 
                 return (
-                    <div key={s} className={`step-btn ${cls}`} onClick={() => onChange && onChange(s)} style={{ cursor: onChange ? 'pointer' : 'default' }}>
-                        {cls !== "inactive" && <CheckCircle size={12} />} {s}
+                    <div
+                        key={s}
+                        onClick={() => onChange && onChange(s)}
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            cursor: onChange ? 'pointer' : 'default',
+                            position: 'relative',
+                            zIndex: 2,
+                            padding: '0 3px',
+                            userSelect: 'none',
+                            transition: 'transform 0.15s ease'
+                        }}
+                        title={`Lifecycle stage: ${s}`}
+                    >
+                        {/* Circle Node */}
+                        <div style={{
+                            width: '29px',
+                            height: '29px',
+                            borderRadius: '50%',
+                            background: nodeBg,
+                            border: nodeBorder,
+                            color: nodeColor,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: nodeShadow,
+                            transition: 'all 0.2s ease',
+                            boxSizing: 'border-box'
+                        }}>
+                            {getStageIcon(s, 13)}
+                        </div>
+
+                        {/* Label below icon */}
+                        <span style={{
+                            fontSize: '11px',
+                            fontWeight: labelWeight,
+                            color: labelColor,
+                            marginTop: '4px',
+                            whiteSpace: 'nowrap',
+                            textAlign: 'center',
+                            letterSpacing: '-0.1px',
+                            lineHeight: '1.2'
+                        }}>
+                            {s}
+                        </span>
                     </div>
                 );
             })}
@@ -3935,20 +6205,21 @@ function InlineEditableField({
                     onKeyDown={handleKeyDown}
                     style={{
                         width: '100%',
-                        padding: '6px 10px',
-                        border: '2px solid #099268',
-                        borderRadius: '6px',
-                        fontSize: '14px',
+                        padding: '0 12px',
+                        border: '1.5px solid var(--lp-accent-primary)',
+                        borderRadius: '8px',
+                        fontSize: '13.5px',
+                        fontWeight: 500,
                         outline: 'none',
-                        height: '36px',
-                        background: '#f8fafc',
-                        color: '#1e293b',
+                        height: '38px',
+                        background: 'var(--lp-bg-input)',
+                        color: 'var(--lp-text-primary)',
                         cursor: 'pointer',
-                        boxShadow: '0 0 0 3px rgba(9, 146, 104, 0.1)',
+                        boxShadow: '0 0 0 3px var(--lp-accent-soft)',
                         fontFamily: 'Inter, sans-serif',
                         appearance: 'none',
                         backgroundImage: 'none',
-                        paddingRight: '10px'
+                        boxSizing: 'border-box'
                     }}
                     autoFocus
                 >
@@ -3975,16 +6246,18 @@ function InlineEditableField({
                 }}
                 style={{
                     width: '100%',
-                    padding: '6px 10px',
-                    border: '2px solid #099268',
-                    borderRadius: '6px',
-                    fontSize: '14px',
+                    padding: '0 12px',
+                    border: '1.5px solid var(--lp-accent-primary)',
+                    borderRadius: '8px',
+                    fontSize: '13.5px',
+                    fontWeight: 500,
                     outline: 'none',
-                    height: '36px',
-                    background: '#f8fafc',
-                    color: '#1e293b',
-                    boxShadow: '0 0 0 3px rgba(9, 146, 104, 0.1)',
-                    fontFamily: 'Inter, sans-serif'
+                    height: '38px',
+                    background: 'var(--lp-bg-input)',
+                    color: 'var(--lp-text-primary)',
+                    boxShadow: '0 0 0 3px var(--lp-accent-soft)',
+                    fontFamily: 'Inter, sans-serif',
+                    boxSizing: 'border-box'
                 }}
                 autoFocus
             />
@@ -3996,36 +6269,38 @@ function InlineEditableField({
             onClick={() => setIsEditing(true)}
             style={{
                 cursor: 'pointer',
-                padding: '6px 10px',
-                height: '36px',
-                borderRadius: '6px',
+                padding: '0 12px',
+                height: '38px',
+                borderRadius: '8px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
-                transition: 'all 0.2s ease',
-                backgroundColor: '#fff',
-                border: '1px solid #e2e8f0',
-                color: '#1e293b',
-                fontSize: '14px',
+                transition: 'all 0.15s ease',
+                backgroundColor: 'var(--lp-bg-input)',
+                border: '1px solid var(--lp-border-input)',
+                color: 'var(--lp-text-primary)',
+                fontSize: '13.5px',
                 fontWeight: 500,
                 boxSizing: 'border-box'
             }}
             onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#099268';
-                e.currentTarget.style.boxShadow = '0 0 0 1px #099268';
+                e.currentTarget.style.borderColor = 'var(--lp-accent-primary)';
+                e.currentTarget.style.backgroundColor = 'var(--lp-bg-input-hover)';
+                e.currentTarget.style.boxShadow = '0 0 0 1px var(--lp-accent-primary)';
             }}
             onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#e2e8f0';
+                e.currentTarget.style.borderColor = 'var(--lp-border-input)';
+                e.currentTarget.style.backgroundColor = 'var(--lp-bg-input)';
                 e.currentTarget.style.boxShadow = 'none';
             }}
         >
-            <span style={{ color: value ? '#1e293b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {(type === 'date' ? formatDateValue(value) : value) || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
+            <span style={{ color: value ? 'var(--lp-text-primary)' : 'var(--lp-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(type === 'date' ? formatDateValue(value) : value) || <span style={{ fontStyle: 'italic', color: 'var(--lp-text-muted)' }}>{placeholder}</span>}
             </span>
 
             {type === 'date' && !options && (
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--lp-text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                     <line x1="16" y1="2" x2="16" y2="6"></line>
                     <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -4036,7 +6311,7 @@ function InlineEditableField({
     );
 }
 
-function EditableField({ label, value, onChange, type = "text", options = null, placeholder = "Add..." }) {
+function EditableField({ label, value, onChange, type = "text", options = null, placeholder = "Add...", className = "" }) {
     const [editing, setEditing] = useState(false);
     const [tempValue, setTempValue] = useState(value || "");
     const inputRef = useRef(null);
@@ -4045,7 +6320,7 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
         if (!editing) {
             setTempValue(value || "");
         }
-    }, [value, editing])
+    }, [value, editing]);
 
     useEffect(() => {
         if (editing && inputRef.current) inputRef.current.focus();
@@ -4059,30 +6334,26 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
     if (editing) {
         if (options) {
             return (
-                <div className="sidebar-field-row" style={{ alignItems: 'center' }}>
-                    <span className="sidebar-field-label" style={{
-                        fontSize: '12px', fontWeight: 500, color: '#64748b', flexShrink: 0, marginRight: '8px'
-                    }}>
-                        {label}
-                    </span>
+                <div className={`clp-summary-field-row ${className}`} style={{ minHeight: '30px' }}>
+                    <span className="clp-summary-field-label">{label}</span>
                     <select
                         ref={inputRef}
-                        className="sidebar-field-input"
                         value={tempValue}
                         onChange={e => setTempValue(e.target.value)}
                         onBlur={commit}
                         onKeyDown={e => e.key === "Enter" && commit()}
                         style={{
-                            height: '32px',
-                            fontSize: '13px',
-                            padding: '0 10px',
-                            border: '1.5px solid #099268',
+                            height: '28px',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            padding: '0 6px',
+                            border: '1.5px solid var(--clp-primary)',
                             borderRadius: '6px',
                             outline: 'none',
-                            background: '#f8fafc',
-                            maxWidth: '180px',
+                            background: 'var(--clp-input-bg)',
+                            color: 'var(--clp-text-primary)',
+                            maxWidth: '160px',
                             width: 'auto',
-                            color: '#1e293b',
                             textAlign: 'right'
                         }}
                     >
@@ -4093,93 +6364,53 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
             );
         }
         return (
-            <div className="sidebar-field-row" style={{ alignItems: 'center' }}>
-                <span className="sidebar-field-label" style={{
-                    fontSize: '12px', fontWeight: 500, color: '#64748b', flexShrink: 0, marginRight: '8px'
-                }}>
-                    {label}
-                </span>
+            <div className={`clp-summary-field-row ${className}`} style={{ minHeight: '30px' }}>
+                <span className="clp-summary-field-label">{label}</span>
                 <input
                     ref={inputRef}
-                    className="sidebar-field-input"
                     type={type}
                     value={tempValue}
                     onChange={e => setTempValue(e.target.value)}
                     onBlur={commit}
                     onKeyDown={e => e.key === "Enter" && commit()}
                     style={{
-                        height: '32px',
-                        fontSize: '13px',
-                        padding: '0 10px',
-                        border: '1.5px solid #099268',
+                        height: '28px',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        padding: '0 8px',
+                        border: '1.5px solid var(--clp-primary)',
                         borderRadius: '6px',
                         outline: 'none',
-                        background: '#f8fafc',
-                        maxWidth: '180px',
+                        background: 'var(--clp-input-bg)',
+                        color: 'var(--clp-text-primary)',
+                        maxWidth: '160px',
                         width: 'auto',
-                        color: '#1e293b',
                         textAlign: 'right'
                     }}
                 />
             </div>
         );
     }
+
     return (
-        <div className="sidebar-field-row" style={{
-            padding: '6px 0',
-            borderBottom: '1px solid #f1f5f9',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-        }}>
-            <span className="sidebar-field-label" style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: '#64748b',
-                flexShrink: 0,
-                marginRight: '8px'
-            }}>
-                {label}
-            </span>
-            <div
-                className="sidebar-field-value-wrapper"
-                onClick={() => { setTempValue(value || ""); setEditing(true); }}
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    cursor: "pointer",
-                    flex: 1,
-                    justifyContent: 'flex-end'
-                }}
+        <div
+            className={`clp-summary-field-row ${className}`}
+            onClick={() => { setTempValue(value || ""); setEditing(true); }}
+            title="Click to edit"
+            style={{ cursor: 'pointer', transition: 'background 0.15s ease', borderRadius: '5px', padding: '2px 4px', margin: '-2px -4px' }}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover)'}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+        >
+            <span className="clp-summary-field-label">{label}</span>
+            <span
+                className={`clp-summary-field-val ${!value ? "empty-val" : ""}`}
+                style={label === 'Status' ? {
+                    color: 'var(--clp-primary)',
+                    fontWeight: 700
+                } : undefined}
             >
-                <span className={`sidebar-field-value ${!value ? "empty" : ""}`} style={label === 'Status' ? {
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#fff',
-                    backgroundColor: '#099268',
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    transition: 'all 0.2s',
-                    maxWidth: '180px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                } : {
-                    fontSize: '13px',
-                    color: value ? '#1e293b' : '#94a3b8',
-                    fontStyle: value ? 'normal' : 'italic',
-                    padding: '4px 8px',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s',
-                    maxWidth: '180px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                }}>
-                    {value || placeholder}
-                </span>
-            </div>
+                {value || placeholder}
+            </span>
         </div>
     );
 }
@@ -4315,7 +6546,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
             style={{
                 position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                zIndex: 1300, backdropFilter: 'blur(4px)'
+                zIndex: 10001, backdropFilter: 'blur(4px)'
             }}
         >
             <div
@@ -4564,11 +6795,11 @@ export default function LeadScreen() {
     });
 
     // Dropdown options state
-    const [salutationOptions, setSalutationOptions] = useState([]);
+    const [salutationOptions, setSalutationOptions] = useState(DEFAULT_SALUTATIONS);
     const [salutationsLoading, setSalutationsLoading] = useState(false);
-    const [genderOptions, setGenderOptions] = useState([]);
+    const [genderOptions, setGenderOptions] = useState(DEFAULT_GENDERS);
     const [gendersLoading, setGendersLoading] = useState(false);
-    const [sourceOptions, setSourceOptions] = useState([]);
+    const [sourceOptions, setSourceOptions] = useState(DEFAULT_SOURCES);
     const [sourcesLoading, setSourcesLoading] = useState(false);
     const [showCreateGenderModal, setShowCreateGenderModal] = useState(false);
     const [showCreateSalutationModal, setShowCreateSalutationModal] = useState(false);
@@ -4591,7 +6822,7 @@ export default function LeadScreen() {
     const [salutationIdMap, setSalutationIdMap] = useState({});
     const [genderIdMap, setGenderIdMap] = useState({});
 
-    const [territoryOptions, setTerritoryOptions] = useState([]);
+    const [territoryOptions, setTerritoryOptions] = useState(DEFAULT_TERRITORIES);
     const [territoriesLoading, setTerritoriesLoading] = useState(false);
     const [showTerritoryAdvSearch, setShowTerritoryAdvSearch] = useState(false);
     const [territoryAdvSearch, setTerritoryAdvSearch] = useState("");
@@ -4607,11 +6838,19 @@ export default function LeadScreen() {
     const [showActionDropdown, setShowActionDropdown] = useState(false);
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const statusDropdownRef = useRef(null);
+    const actionDropdownRef = useRef(null);
+    const createDropdownRef = useRef(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target)) {
                 setShowStatusDropdown(false);
+            }
+            if (actionDropdownRef.current && !actionDropdownRef.current.contains(event.target)) {
+                setShowActionDropdown(false);
+            }
+            if (createDropdownRef.current && !createDropdownRef.current.contains(event.target)) {
+                setShowCreateDropdown(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
@@ -4622,19 +6861,18 @@ export default function LeadScreen() {
     const [showConnectionsDropdown, setShowConnectionsDropdown] = useState(false);
     const connectionsDropdownRef = useRef(null);
 
-    const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
+    const [marketSegmentOptions, setMarketSegmentOptions] = useState(DEFAULT_MARKET_SEGMENTS);
     const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
     const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
 
-    const [countryOptions, setCountryOptions] = useState([]);
+    const [countryOptions, setCountryOptions] = useState(TOP_COUNTRIES);
     const [countriesLoading, setCountriesLoading] = useState(false);
     const [countriesRawData, setCountriesRawData] = useState([]);
 
-    const [industryOptions, setIndustryOptions] = useState([]);
+    const [industryOptions, setIndustryOptions] = useState(DEFAULT_INDUSTRIES);
     const [industriesLoading, setIndustriesLoading] = useState(false);
     const [industryIdMap, setIndustryIdMap] = useState({});
-
-    const [campaignOptions, setCampaignOptions] = useState([]);
+    const [campaignOptions, setCampaignOptions] = useState(DEFAULT_CAMPAIGNS);
     const [campaignsLoading, setCampaignsLoading] = useState(false);
     const [campaignIdMap, setCampaignIdMap] = useState({});
 
@@ -4662,7 +6900,7 @@ export default function LeadScreen() {
     const [attachments, setAttachments] = useState([]);
     const [attachmentsLoading, setAttachmentsLoading] = useState(false);
 
-    const [stateOptions, setStateOptions] = useState([]);
+    const [stateOptions, setStateOptions] = useState(DEFAULT_STATES);
     const [statesLoading, setStatesLoading] = useState(false);
     const [showCreateStateModal, setShowCreateStateModal] = useState(false);
     const [showCreateOpportunityModal, setShowCreateOpportunityModal] = useState(false);
@@ -4693,6 +6931,11 @@ export default function LeadScreen() {
     const notesTagsDropdownRef = useRef(null);
     const assignedToDropdownRef = useRef(null);
     const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+    const [showSnapshotDrawer, setShowSnapshotDrawer] = useState(false);
+    const [showEmailDrawer, setShowEmailDrawer] = useState(false);
+    const [showDocumentsDrawer, setShowDocumentsDrawer] = useState(false);
+    const [showConnectionsDrawer, setShowConnectionsDrawer] = useState(false);
+    const [showCallLogDrawer, setShowCallLogDrawer] = useState(false);
 
     const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
     const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
@@ -4700,6 +6943,16 @@ export default function LeadScreen() {
     const [showAdditionalInsteadOfOrg, setShowAdditionalInsteadOfOrg] = useState(false);
     const [activeTopTab, setActiveTopTab] = useState("overview"); // "overview", "organization", "additional"
     const [activeBottomTab, setActiveBottomTab] = useState("contact"); // "contact", "address", "qualification"
+
+    // ── CREATE LEAD DESIGN SYSTEM STEPPER & LIVE SUMMARY STATES ──
+    const [activeStep, setActiveStep] = useState("main_info");
+    const [openSummarySection, setOpenSummarySection] = useState("main_info");
+    const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
+    const [isNotesTagsExpanded, setIsNotesTagsExpanded] = useState(false);
+    const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
+    const [userSearchQuery, setUserSearchQuery] = useState("");
+    const [isAddingTagInline, setIsAddingTagInline] = useState(false);
+    const [inlineTagInput, setInlineTagInput] = useState("");
 
     const [showFormBuilder, setShowFormBuilder] = useState(false);
     const [formBuilderMode, setFormBuilderMode] = useState('view'); // 'view', 'edit', 'add'
@@ -4712,6 +6965,123 @@ export default function LeadScreen() {
         options: '',
         section: 'main_info'
     });
+
+    const handleDeleteLead = async () => {
+        if (window.confirm("Are you sure you want to delete this lead?")) {
+            try {
+                const token = localStorage.getItem('access_token');
+                let url = `${API_BASE_URL}/leads/${id}`;
+                if (companySchema) url = `${API_BASE_URL}/admin/master/leads/${id}?company_schema=${companySchema}`;
+                const res = await fetch(url, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    alert('Lead deleted successfully');
+                    navigate('/leadlist');
+                } else {
+                    const err = await res.json();
+                    alert(err.detail || "Failed to delete lead");
+                }
+            } catch (err) {
+                alert("Network error.");
+            }
+        }
+    };
+
+    const STEP_CONFIG = [
+        { id: "main_info", num: "01", title: "Main Information", desc: "Basic identity" },
+        { id: "organization", num: "02", title: "Organization", desc: "Company & industry" },
+        { id: "address_contacts", num: "03", title: "Address", desc: "Location details" },
+        { id: "contact_info", num: "04", title: "Contact", desc: "Phone & email" },
+        { id: "additional_info", num: "05", title: "Additional", desc: "Marketing & flags" },
+        { id: "review_save", num: "06", title: "Review & Save", desc: "Verify summary" },
+    ];
+
+    const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
+        ? STEP_CONFIG.findIndex(s => s.id === activeStep)
+        : 0;
+    const isFirstStep = currentStepIndex === 0;
+    const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
+
+    const handlePrevStep = () => {
+        if (currentStepIndex > 0) {
+            setActiveStep(STEP_CONFIG[currentStepIndex - 1].id);
+        }
+    };
+
+    const handleNextStep = () => {
+        if (currentStepIndex < STEP_CONFIG.length - 1) {
+            setActiveStep(STEP_CONFIG[currentStepIndex + 1].id);
+        }
+    };
+
+    const isSectionComplete = (key) => {
+        if (!form) return false;
+        switch (key) {
+            case "main_info":
+                return Boolean(form.firstName?.trim());
+            case "organization":
+                return Boolean(form.organizationName?.trim());
+            case "address_contacts":
+                return Boolean(form.city?.trim() || form.addressLine1?.trim() || form.country?.trim() || form.stateProvince?.trim() || form.postalCode?.trim());
+            case "contact_info":
+                return Boolean(form.mobileNo?.trim());
+            case "additional_info":
+                return Boolean(form.campaignName || form.company?.trim() || form.disabled || form.unsubscribed || form.blogSubscriber);
+            case "review_save":
+                return Boolean(form.firstName?.trim() && form.organizationName?.trim() && form.mobileNo?.trim());
+            default:
+                return false;
+        }
+    };
+
+    const getSectionFilledCount = (sectionKey) => {
+        if (!form) return 0;
+        switch (sectionKey) {
+            case "main_info": {
+                let cnt = 0;
+                if (form.firstName?.trim()) cnt++;
+                if (form.jobTitle?.trim()) cnt++;
+                if (form.leadOwner) cnt++;
+                if (form.status) cnt++;
+                if (form.source) cnt++;
+                return cnt;
+            }
+            case "organization": {
+                let cnt = 0;
+                if (form.organizationName?.trim()) cnt++;
+                if (form.industry) cnt++;
+                if (form.territory) cnt++;
+                if (form.annualRevenue) cnt++;
+                if (form.currency) cnt++;
+                return cnt;
+            }
+            case "address_contacts": {
+                let cnt = 0;
+                if (form.addressLine1?.trim()) cnt++;
+                if (form.city?.trim()) cnt++;
+                if (form.stateProvince?.trim()) cnt++;
+                if (form.country) cnt++;
+                if (form.postalCode?.trim()) cnt++;
+                return cnt;
+            }
+            case "contact_info": {
+                let cnt = 0;
+                if (form.mobileNo?.trim()) cnt++;
+                if (form.email?.trim()) cnt++;
+                if (form.whatsapp?.trim()) cnt++;
+                if (form.website?.trim()) cnt++;
+                return cnt;
+            }
+            case "additional_info": {
+                let cnt = 0;
+                if (form.campaignName) cnt++;
+                if (form.company?.trim()) cnt++;
+                if (form.blogSubscriber) cnt++;
+                return cnt;
+            }
+            default:
+                return 0;
+        }
+    };
 
 
 
@@ -4746,27 +7116,6 @@ export default function LeadScreen() {
         }
     };
 
-    const fetchCurrencyOptions = async () => {
-        setCurrenciesLoading(true);
-        try {
-            const token = localStorage.getItem('access_token');
-            const res = await fetch(`${API_BASE_URL}/currencies`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setCurrencyOptions(data.map(c => c.currency_name || c.name));
-                const idMap = {};
-                data.forEach(c => { idMap[c.currency_name || c.name] = c.id; });
-                setCurrencyIdMap(idMap);
-            }
-        } catch (err) { console.error(err); }
-        finally { setCurrenciesLoading(false); }
-    };
-
-
-
-
     const fetchOpportunityCount = async () => {
         if (!id || id === 'new') return;
         try {
@@ -4787,8 +7136,8 @@ export default function LeadScreen() {
     const fetchQuotationCount = async () => {
         if (!id || id === 'new') return;
         try {
-            const token = localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/quotations?lead_id=${id}`, {
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const response = await fetch(`${API_BASE_URL}/quotations/?lead_id=${id}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (response.ok) {
@@ -4831,6 +7180,15 @@ export default function LeadScreen() {
         }
     };
 
+    const getFileIcon = (fileName = '') => {
+        const ext = fileName.split('.').pop()?.toLowerCase();
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return <ImageIcon size={14} color="#3b82f6" strokeWidth={1.75} />;
+        if (['pdf'].includes(ext)) return <FileText size={14} color="#ef4444" strokeWidth={1.75} />;
+        if (['doc', 'docx'].includes(ext)) return <File size={14} color="#3b82f6" strokeWidth={1.75} />;
+        if (['xls', 'xlsx'].includes(ext)) return <FileSpreadsheet size={14} color="#10b981" strokeWidth={1.75} />;
+        return <Paperclip size={14} color="#94a3b8" strokeWidth={1.75} />;
+    };
+
     const fetchTags = async () => {
         if (!id || id === 'new') return;
         setTagsLoading(true);
@@ -4849,8 +7207,8 @@ export default function LeadScreen() {
         }
     };
 
-    const handleAddTag = async () => {
-        const tagName = newTagInput;
+    const handleAddTag = async (tagToAdd) => {
+        const tagName = typeof tagToAdd === 'string' ? tagToAdd : newTagInput;
         if (!tagName || !tagName.trim()) return;
         try {
             const token = localStorage.getItem('access_token');
@@ -4864,7 +7222,12 @@ export default function LeadScreen() {
             });
             if (res.ok) {
                 const newTag = await res.json();
-                setTags(prev => [...prev, newTag]);
+                setTags(prev => {
+                    if (prev.some(t => t.id === newTag.id || (t.tag_name || t.name) === newTag.tag_name)) {
+                        return prev;
+                    }
+                    return [...prev, newTag];
+                });
                 setNewTagInput("");
                 fetchActivities();
             } else {
@@ -4877,19 +7240,54 @@ export default function LeadScreen() {
         }
     };
 
-    const handleDeleteTag = async (tagId) => {
+    const handleDeleteTag = async (tagIdentifier) => {
         try {
+            let targetTag = null;
+            if (typeof tagIdentifier === 'number') {
+                targetTag = tags.find(t => t.id === tagIdentifier);
+            } else if (typeof tagIdentifier === 'string') {
+                targetTag = tags.find(t => (t.tag_name || t.name || t) === tagIdentifier || String(t.id) === tagIdentifier);
+            } else if (tagIdentifier && typeof tagIdentifier === 'object') {
+                targetTag = tagIdentifier;
+            }
+
+            const tagId = targetTag?.id || tagIdentifier;
+            if (!tagId) return;
+
             const token = localStorage.getItem('access_token');
             const res = await fetch(`${API_BASE_URL}/leads/${id}/tags/${tagId}`, {
                 method: 'DELETE',
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-                setTags(prev => prev.filter(t => t.id !== tagId));
+                setTags(prev => prev.filter(t => t.id !== tagId && (t.tag_name || t.name) !== (targetTag?.tag_name || targetTag?.name || tagIdentifier)));
                 fetchActivities();
             }
         } catch (e) {
             console.error("Failed to delete tag", e);
+        }
+    };
+
+    const handleRemoveTag = handleDeleteTag;
+
+    const handleSaveTags = async (tagsInput) => {
+        if (!tagsInput) return;
+        try {
+            let tagList = [];
+            if (Array.isArray(tagsInput)) {
+                tagList = tagsInput;
+            } else if (typeof tagsInput === 'string') {
+                tagList = tagsInput.split(',').map(s => s.trim()).filter(Boolean);
+            }
+            for (const t of tagList) {
+                const tagName = typeof t === 'string' ? t : (t.tag_name || t.name);
+                if (tagName && !tags.some(existing => (existing.tag_name || existing.name) === tagName)) {
+                    await handleAddTag(tagName);
+                }
+            }
+            fetchTags();
+        } catch (err) {
+            console.error("Failed to save tags:", err);
         }
     };
 
@@ -5418,7 +7816,8 @@ export default function LeadScreen() {
 
                             const updatePayload = {};
                             if (hangoutLink) {
-                                newEvent.description = (newEvent.description || '') + `\n\n?? Google Meet: ${hangoutLink}`;
+                                newEvent.hangoutLink = hangoutLink;
+                                newEvent.description = (newEvent.description || '') + `\n\nGoogle Meet: ${hangoutLink}`;
                                 updatePayload.description = newEvent.description;
                             }
                             if (gcalEventId) {
@@ -5524,31 +7923,7 @@ export default function LeadScreen() {
         }
     }, [id]);
 
-    // Close dropdowns when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (showCreateDropdown) {
-                const dropdownContainer = document.querySelector('.create-dropdown-container');
-                if (dropdownContainer && !dropdownContainer.contains(event.target)) {
-                    setShowCreateDropdown(false);
-                }
-            }
-            if (showActionDropdown) {
-                const dropdownContainer = document.querySelector('.action-dropdown-container');
-                if (dropdownContainer && !dropdownContainer.contains(event.target)) {
-                    setShowActionDropdown(false);
-                }
-            }
-            if (showDispositionDropdown) {
-                const dropdownContainer = document.querySelector('.disposition-dropdown-container');
-                if (dropdownContainer && !dropdownContainer.contains(event.target)) {
-                    setShowDispositionDropdown(false);
-                }
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [showCreateDropdown, showActionDropdown, showDispositionDropdown]);
+
 
 
 
@@ -5570,25 +7945,23 @@ export default function LeadScreen() {
     };
 
     const fetchStatesForCountry = async (countryName) => {
-        if (!countryName) {
-            setStateOptions([]);
-            return;
-        }
+        const cName = countryName || form?.country || "India";
         setStatesLoading(true);
         try {
             const token = localStorage.getItem('access_token');
-            const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
+            const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(cName)}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
-                setStateOptions(data.map(s => s.state_name || s.name));
+                const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.state_name || s.name)).filter(Boolean) : [];
+                setStateOptions(list.length > 0 ? list : DEFAULT_STATES);
             } else {
-                setStateOptions([]);
+                setStateOptions(DEFAULT_STATES);
             }
         } catch (err) {
             console.error("State fetch error", err);
-            setStateOptions([]);
+            setStateOptions(DEFAULT_STATES);
         } finally {
             setStatesLoading(false);
         }
@@ -5610,18 +7983,25 @@ export default function LeadScreen() {
             });
             if (res.ok) {
                 const rawData = await res.json();
-                const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
-                setCountryOptions(data.map(c => c.country_name));
+                const data = Array.isArray(rawData) ? (Array.isArray(rawData[0]) ? rawData.flat() : rawData) : [];
                 setCountriesRawData(data);
+                const names = data.map(c => typeof c === "string" ? c : c.country_name || c.name).filter(Boolean);
+                setCountryOptions(names.length > 0 ? names : TOP_COUNTRIES);
+            } else {
+                setCountryOptions(TOP_COUNTRIES);
             }
-        } catch (err) { console.error("Country fetch error", err); }
-        finally { setCountriesLoading(false); }
+        } catch (err) {
+            console.error("Country fetch error", err);
+            setCountryOptions(TOP_COUNTRIES);
+        } finally {
+            setCountriesLoading(false);
+        }
     };
 
     useEffect(() => {
         if (form?.country && countriesRawData.length > 0) {
             const selectedCountry = countriesRawData.find(
-                c => c.country_name.toLowerCase() === form.country.toLowerCase()
+                c => c.country_name && c.country_name.toLowerCase() === form.country.toLowerCase()
             );
 
             if (selectedCountry?.date_format && form.countryDateFormat !== selectedCountry.date_format) {
@@ -5637,7 +8017,7 @@ export default function LeadScreen() {
             return;
         }
         const foundCountry = countriesRawData.find(
-            c => c.country_name.toLowerCase() === selectedCountryName.toLowerCase()
+            c => c.country_name && c.country_name.toLowerCase() === selectedCountryName.toLowerCase()
         );
         if (foundCountry && foundCountry.id) {
             saveCurrentState();
@@ -5656,15 +8036,27 @@ export default function LeadScreen() {
             });
             if (res.ok) {
                 const data = await res.json();
-                // Changed i.name to i.industry_name
-                setIndustryOptions(data.map(i => i.industry_name));
+                const list = Array.isArray(data) ? data.map(i => (typeof i === "string" ? i : i.industry_name || i.name || i.industry)).filter(Boolean) : [];
+                setIndustryOptions(list.length > 0 ? list : DEFAULT_INDUSTRIES);
                 const idMap = {};
-                // Changed i.name to i.industry_name
-                data.forEach(i => { idMap[i.industry_name] = i.id; });
+                if (Array.isArray(data)) {
+                    data.forEach(i => {
+                        if (i && typeof i === 'object') {
+                            const name = i.industry_name || i.name || i.industry;
+                            if (name && i.id) idMap[name] = i.id;
+                        }
+                    });
+                }
                 setIndustryIdMap(idMap);
+            } else {
+                setIndustryOptions(DEFAULT_INDUSTRIES);
             }
-        } catch (err) { console.error("Industry fetch error", err); }
-        finally { setIndustriesLoading(false); }
+        } catch (err) {
+            console.error("Industry fetch error", err);
+            setIndustryOptions(DEFAULT_INDUSTRIES);
+        } finally {
+            setIndustriesLoading(false);
+        }
     };
 
     const fetchCampaignOptions = async () => {
@@ -5676,15 +8068,60 @@ export default function LeadScreen() {
             });
             if (res.ok) {
                 const data = await res.json();
-                // Changed c.name to c.campaign_name
-                setCampaignOptions(data.map(c => c.campaign_name));
+                const list = Array.isArray(data) ? data.map(c => (typeof c === "string" ? c : c.campaign_name || c.name || c.campaign)).filter(Boolean) : [];
+                setCampaignOptions(list.length > 0 ? list : DEFAULT_CAMPAIGNS);
                 const idMap = {};
-                // Changed c.name to c.campaign_name
-                data.forEach(c => { idMap[c.campaign_name] = c.id; });
+                if (Array.isArray(data)) {
+                    data.forEach(c => {
+                        if (c && typeof c === 'object') {
+                            const name = c.campaign_name || c.name || c.campaign;
+                            if (name && c.id) idMap[name] = c.id;
+                        }
+                    });
+                }
                 setCampaignIdMap(idMap);
+            } else {
+                setCampaignOptions(DEFAULT_CAMPAIGNS);
             }
-        } catch (err) { console.error("Campaign fetch error", err); }
-        finally { setCampaignsLoading(false); }
+        } catch (err) {
+            console.error("Campaign fetch error", err);
+            setCampaignOptions(DEFAULT_CAMPAIGNS);
+        } finally {
+            setCampaignsLoading(false);
+        }
+    };
+
+    const fetchCurrencyOptions = async () => {
+        setCurrenciesLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const res = await fetch(`${API_BASE_URL}/currencies`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const rawList = Array.isArray(data) ? data : (data.data || data.currencies || []);
+                const currencyNames = rawList.map(c => typeof c === 'string' ? c : (c.currency_name || c.name || c.currency)).filter(Boolean);
+                const combined = Array.from(new Set([...TOP_CURRENCIES, ...currencyNames]));
+                setCurrencyOptions(combined.length > 0 ? combined : TOP_CURRENCIES);
+
+                const idMap = {};
+                rawList.forEach(c => {
+                    if (c && typeof c === 'object') {
+                        const name = c.currency_name || c.name || c.currency;
+                        if (name && c.id) idMap[name] = c.id;
+                    }
+                });
+                setCurrencyIdMap(idMap);
+            } else {
+                setCurrencyOptions(TOP_CURRENCIES);
+            }
+        } catch (err) {
+            console.error("Currency fetch error", err);
+            setCurrencyOptions(TOP_CURRENCIES);
+        } finally {
+            setCurrenciesLoading(false);
+        }
     };
 
     const saveCurrentState = () => {
@@ -5698,78 +8135,33 @@ export default function LeadScreen() {
         setMarketSegmentsLoading(true);
         try {
             const token = localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/market-segments/details`, {
+            const response = await fetch(`${API_BASE_URL}/market-segments`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (response.ok) {
                 const data = await response.json();
-                setMarketSegmentOptions(data.map(item => item.name));
+                const list = Array.isArray(data) ? data.map(m => (typeof m === "string" ? m : m.market_segment_name || m.name || m.market_segment)).filter(Boolean) : [];
+                setMarketSegmentOptions(list.length > 0 ? list : DEFAULT_MARKET_SEGMENTS);
                 const idMap = {};
-                data.forEach(item => { idMap[item.name] = item.id; });
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        if (item && typeof item === 'object') {
+                            const name = item.market_segment_name || item.name || item.market_segment;
+                            if (name && item.id) idMap[name] = item.id;
+                        }
+                    });
+                }
                 setMarketSegmentIdMap(idMap);
+            } else {
+                setMarketSegmentOptions(DEFAULT_MARKET_SEGMENTS);
             }
-        } catch (err) { console.error(err); }
-        finally { setMarketSegmentsLoading(false); }
-    };
-
-
-    useEffect(() => {
-        const newTerritory = sessionStorage.getItem('newTerritoryCreated');
-        if (newTerritory) {
-            handleChange('territory', newTerritory);
-            sessionStorage.removeItem('newTerritoryCreated');
-            fetchTerritoryOptions();
+        } catch (err) {
+            console.error(err);
+            setMarketSegmentOptions(DEFAULT_MARKET_SEGMENTS);
+        } finally {
+            setMarketSegmentsLoading(false);
         }
-    }, [location.pathname]); // This will trigger when returning from territory page
-
-
-
-    useEffect(() => {
-        const handlePopState = (event) => {
-            // If any modal is open, close it and stay on page (don't navigate)
-            if (showNewTaskModal || showNewEventModal || showCreateUserModal ||
-                showCreateGenderModal || showCreateSalutationModal || showCreateSourceModal ||
-                showCreateTerritoryModal || showCreateCountryModal || showCreateCurrencyModal ||
-                showIndustryModal || isConvertModalOpen || showShareModal || showAddToDoModal ||
-                showCreateCustomerModal) {
-
-                // Close all modals
-                setShowNewTaskModal(false);
-                setShowNewEventModal(false);
-                setShowCreateUserModal(false);
-                setShowCreateGenderModal(false);
-                setShowCreateSalutationModal(false);
-                setShowCreateSourceModal(false);
-                setShowCreateTerritoryModal(false);
-                setShowCreateCountryModal(false);
-                setShowCreateCurrencyModal(false);
-                setShowIndustryModal(false);
-                setIsConvertModalOpen(false);
-                setShowShareModal(false);
-                setShowAddToDoModal(false);
-                setShowCreateCustomerModal(false);
-
-                // Replace current history to remove the modal state
-                const currentPath = window.location.pathname + window.location.search;
-                window.history.replaceState(null, '', currentPath);
-
-                // Prevent default back navigation
-                event.preventDefault();
-            }
-        };
-
-        window.addEventListener('popstate', handlePopState);
-        return () => window.removeEventListener('popstate', handlePopState);
-    }, [showNewTaskModal, showNewEventModal, showCreateUserModal, showCreateGenderModal,
-        showCreateSalutationModal, showCreateSourceModal, showCreateTerritoryModal,
-        showCreateCountryModal, showCreateCurrencyModal, showIndustryModal,
-        isConvertModalOpen, showShareModal, showAddToDoModal, showCreateCustomerModal]);
-
-
-
-
-
-
+    };
 
     const fetchTerritoryOptions = async () => {
         setTerritoriesLoading(true);
@@ -5780,18 +8172,29 @@ export default function LeadScreen() {
             });
             if (response.ok) {
                 const data = await response.json();
-                const territoryNames = data.map(item => item.territory_name);
-                setTerritoryOptions(territoryNames);
+                const list = Array.isArray(data) ? data.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean) : [];
+                setTerritoryOptions(list.length > 0 ? list : DEFAULT_TERRITORIES);
 
                 // Create mapping from name to ID
                 const idMap = {};
-                data.forEach(item => {
-                    idMap[item.territory_name] = item.id;
-                });
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        if (item && typeof item === 'object') {
+                            const name = item.territory_name || item.name || item.territory;
+                            if (name && item.id) idMap[name] = item.id;
+                        }
+                    });
+                }
                 setTerritoryIdMap(idMap);
+            } else {
+                setTerritoryOptions(DEFAULT_TERRITORIES);
             }
-        } catch (err) { console.error(err); }
-        finally { setTerritoriesLoading(false); }
+        } catch (err) {
+            console.error("Territory fetch error:", err);
+            setTerritoryOptions(DEFAULT_TERRITORIES);
+        } finally {
+            setTerritoriesLoading(false);
+        }
     };
 
     const handleNavigateToTerritory = () => {
@@ -5847,40 +8250,63 @@ export default function LeadScreen() {
             });
             if (response.ok) {
                 const data = await response.json();
-                setSalutationOptions(data.map(item => item.name));
+                const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.salutation || s.name || s.salutation_name)).filter(Boolean) : [];
+                setSalutationOptions(list.length > 0 ? list : DEFAULT_SALUTATIONS);
 
                 // Create mapping from name to ID
                 const idMap = {};
-                data.forEach(item => {
-                    idMap[item.name] = item.id;
-                });
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        if (item && typeof item === 'object') {
+                            const name = item.salutation || item.name || item.salutation_name;
+                            if (name && item.id) idMap[name] = item.id;
+                        }
+                    });
+                }
                 setSalutationIdMap(idMap);
+            } else {
+                setSalutationOptions(DEFAULT_SALUTATIONS);
             }
-        } catch (err) { console.error(err); }
-        finally { setSalutationsLoading(false); }
+        } catch (err) {
+            console.error(err);
+            setSalutationOptions(DEFAULT_SALUTATIONS);
+        } finally {
+            setSalutationsLoading(false);
+        }
     };
 
     const fetchGenderOptions = async () => {
         setGendersLoading(true);
         try {
             const token = localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/genders/details`, {  // Change to /details endpoint
+            const response = await fetch(`${API_BASE_URL}/genders`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (response.ok) {
                 const data = await response.json();
-                const genderNames = data.map(item => item.name);
-                setGenderOptions(genderNames);
+                const list = Array.isArray(data) ? data.map(g => (typeof g === "string" ? g : g.name || g.gender || g.gender_name)).filter(Boolean) : [];
+                setGenderOptions(list.length > 0 ? list : DEFAULT_GENDERS);
 
                 // Create mapping from name to ID
                 const idMap = {};
-                data.forEach(item => {
-                    idMap[item.name] = item.id;
-                });
+                if (Array.isArray(data)) {
+                    data.forEach(item => {
+                        if (item && typeof item === 'object') {
+                            const name = item.name || item.gender || item.gender_name;
+                            if (name && item.id) idMap[name] = item.id;
+                        }
+                    });
+                }
                 setGenderIdMap(idMap);
+            } else {
+                setGenderOptions(DEFAULT_GENDERS);
             }
-        } catch (err) { console.error(err); }
-        finally { setGendersLoading(false); }
+        } catch (err) {
+            console.error(err);
+            setGenderOptions(DEFAULT_GENDERS);
+        } finally {
+            setGendersLoading(false);
+        }
     };
 
 
@@ -5893,10 +8319,17 @@ export default function LeadScreen() {
             });
             if (response.ok) {
                 const data = await response.json();
-                setSourceOptions(data);
+                const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.source_name || s.name || s.source)).filter(Boolean) : [];
+                setSourceOptions(list.length > 0 ? list : DEFAULT_SOURCES);
+            } else {
+                setSourceOptions(DEFAULT_SOURCES);
             }
-        } catch (err) { console.error(err); }
-        finally { setSourcesLoading(false); }
+        } catch (err) {
+            console.error(err);
+            setSourceOptions(DEFAULT_SOURCES);
+        } finally {
+            setSourcesLoading(false);
+        }
     };
 
     const handleNavigateToUser = () => {
@@ -6040,6 +8473,7 @@ export default function LeadScreen() {
             fetchIndustryOptions();
             fetchCampaignOptions();
             fetchCurrencyOptions();
+            fetchStatesForCountry(form?.country || "India");
         }
     }, [location?.pathname]);
 
@@ -6083,6 +8517,7 @@ export default function LeadScreen() {
         fetchIndustryOptions();
         fetchCampaignOptions();
         fetchCurrencyOptions();
+        fetchStatesForCountry(form?.country || "India");
         fetchNotes();
         fetchCurrentUser();
         fetchActivities();
@@ -6176,7 +8611,7 @@ export default function LeadScreen() {
                 middleName: raw.middle_name || "",
                 lastName: raw.last_name || "",
                 gender: raw.gender || "",
-                status: raw.status || getDoctypeAlias('Lead'),
+                status: raw.status || "Lead",
                 nextFollowUp: (raw.custom_fields && raw.custom_fields.next_follow_up) || raw.next_follow_up || "",
                 jobTitle: raw.job_title || "",
                 leadOwner: raw.lead_owner || "",
@@ -6359,8 +8794,8 @@ export default function LeadScreen() {
         if (lead) {
             if ((form.firstName || "") !== (lead.first_name || "") || (form.lastName || "") !== (lead.last_name || "")) changedFields.push('name');
             if ((form.jobTitle || "") !== (lead.job_title || "")) changedFields.push('job title');
-            const formStatus = form.status || getDoctypeAlias('Lead');
-            const leadStatus = lead.status || getDoctypeAlias('Lead');
+            const formStatus = form.status || "Lead";
+            const leadStatus = lead.status || "Lead";
             if (formStatus.toLowerCase() !== leadStatus.toLowerCase()) changedFields.push('status');
 
             if ((form.email || "") !== (lead.email || "")) changedFields.push('email');
@@ -6467,6 +8902,7 @@ export default function LeadScreen() {
 
             // Fetch updated lead data
             await fetchLead();
+            fetchTags();
             setIsDirty(false);
 
             // Add local synthetic activity to display immediately
@@ -6882,26 +9318,26 @@ export default function LeadScreen() {
         }
         if (cf.fieldtype === "Date") {
             return (
-                <div className="form-group" key={cf.fieldname}>
-                    <div className="field-label">{cf.label}</div>
-                    <input type="date" className="field-input" value={value} onChange={e => setValue(e.target.value)} />
+                <div className="clp-form-group" key={cf.fieldname}>
+                    <label className="clp-label">{cf.label}</label>
+                    <input type="date" className="clp-input" value={value} onChange={e => setValue(e.target.value)} />
                 </div>
             );
         }
         if (cf.fieldtype === "Text") {
             return (
-                <div className="form-group" key={cf.fieldname}>
-                    <div className="field-label">{cf.label}</div>
-                    <textarea className="field-input" value={value} onChange={e => setValue(e.target.value)} rows={3}
-                        style={{ padding: "10px 18px", border: "1.5px solid #dee2e6", borderRadius: 12, fontSize: 16, fontFamily: "Inter, sans-serif", outline: "none", resize: "vertical" }} />
+                <div className="clp-form-group" key={cf.fieldname}>
+                    <label className="clp-label">{cf.label}</label>
+                    <textarea className="clp-input" value={value} onChange={e => setValue(e.target.value)} rows={3}
+                        style={{ resize: "vertical" }} />
                 </div>
             );
         }
         return (
-            <div className="form-group" key={cf.fieldname}>
-                <div className="field-label">{cf.label}</div>
+            <div className="clp-form-group" key={cf.fieldname}>
+                <label className="clp-label">{cf.label}</label>
                 <input
-                    className="field-input"
+                    className="clp-input"
                     type={cf.fieldtype === "Int" || cf.fieldtype === "Float" ? "number" : "text"}
                     value={value}
                     onChange={e => setValue(e.target.value)}
@@ -6911,12 +9347,14 @@ export default function LeadScreen() {
         );
     };
 
-    const renderDefaultField = (fieldname, label) => {
+    const renderDefaultField = (fieldname, label, required = false) => {
         switch (fieldname) {
             case 'salutation':
                 return (
-                    <div className="form-group" key="salutation">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="salutation">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={salutationOptions}
                             value={form.salutation}
@@ -6936,29 +9374,55 @@ export default function LeadScreen() {
                 );
             case 'firstName':
                 return (
-                    <div className="form-group" key="firstName">
-                        <div className="field-label">{label} <span className="required-star">*</span></div>
-                        <input className="field-input" value={form.firstName} onChange={e => handleChange('firstName', e.target.value)} />
+                    <div className="clp-form-group" key="firstName">
+                        <label className="clp-label">
+                            <span>{label} <span className="clp-required-star">*</span></span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.firstName || ""}
+                            onChange={e => handleChange('firstName', e.target.value)}
+                            placeholder="First name"
+                        />
                     </div>
                 );
             case 'middleName':
                 return (
-                    <div className="form-group" key="middleName">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.middleName} onChange={e => handleChange('middleName', e.target.value)} />
+                    <div className="clp-form-group" key="middleName">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.middleName || ""}
+                            onChange={e => handleChange('middleName', e.target.value)}
+                            placeholder="Middle name"
+                        />
                     </div>
                 );
             case 'lastName':
                 return (
-                    <div className="form-group" key="lastName">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.lastName} onChange={e => handleChange('lastName', e.target.value)} />
+                    <div className="clp-form-group" key="lastName">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.lastName || ""}
+                            onChange={e => handleChange('lastName', e.target.value)}
+                            placeholder="Last name"
+                        />
                     </div>
                 );
             case 'leadOwner':
                 return (
-                    <div className="form-group" key="leadOwner">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="leadOwner">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={users.map(u => u.email)}
                             value={form.leadOwner}
@@ -6978,14 +9442,16 @@ export default function LeadScreen() {
                 );
             case 'leadCategory':
                 return (
-                    <div className="form-group" key="leadCategory">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="leadCategory">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <select
-                            className="field-select"
+                            className="clp-select"
                             value={form.leadCategory || ""}
                             onChange={e => handleChange('leadCategory', e.target.value)}
                         >
-                            <option value="">Select Lead Category</option>
+                            <option value="">Select Category</option>
                             {LEAD_CATEGORY_OPTIONS.map(opt => (
                                 <option key={opt} value={opt}>{opt}</option>
                             ))}
@@ -6994,24 +9460,40 @@ export default function LeadScreen() {
                 );
             case 'jobTitle':
                 return (
-                    <div className="form-group" key="jobTitle">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.jobTitle} onChange={e => handleChange('jobTitle', e.target.value)} />
+                    <div className="clp-form-group" key="jobTitle">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.jobTitle || ""}
+                            onChange={e => handleChange('jobTitle', e.target.value)}
+                            placeholder="e.g. Sales Director, CEO"
+                        />
                     </div>
                 );
             case 'status':
                 return (
-                    <div className="form-group" key="status">
-                        <div className="field-label">{label} <span className="required-star">*</span></div>
-                        <select className="field-select" value={form.status} onChange={e => handleChange('status', e.target.value)}>
-                            {STATUS_OPTIONS.map(o => <option key={o}>{o}</option>)}
+                    <div className="clp-form-group" key="status">
+                        <label className="clp-label">
+                            <span>{label} <span className="clp-required-star">*</span></span>
+                        </label>
+                        <select
+                            className="clp-select"
+                            value={form.status}
+                            onChange={e => handleChange('status', e.target.value)}
+                        >
+                            {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                     </div>
                 );
             case 'gender':
                 return (
-                    <div className="form-group" key="gender">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="gender">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={genderOptions}
                             value={form.gender}
@@ -7031,8 +9513,10 @@ export default function LeadScreen() {
                 );
             case 'source':
                 return (
-                    <div className="form-group" key="source">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="source">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={sourceOptions}
                             value={form.source}
@@ -7052,32 +9536,49 @@ export default function LeadScreen() {
                 );
             case 'requestType':
                 return (
-                    <div className="form-group" key="requestType">
-                        <div className="field-label">{label}</div>
-                        <select className="field-select" value={form.requestType} onChange={e => handleChange('requestType', e.target.value)}>
-                            {REQUEST_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
+                    <div className="clp-form-group" key="requestType">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <select
+                            className="clp-select"
+                            value={form.requestType}
+                            onChange={e => handleChange('requestType', e.target.value)}
+                        >
+                            <option value="">Select Request Type</option>
+                            {REQUEST_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                     </div>
                 );
             case 'email':
                 return (
-                    <div className="form-group" key="email">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} />
+                    <div className="clp-form-group" key="email">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="email"
+                            className="clp-input"
+                            value={form.email || ""}
+                            onChange={e => handleChange('email', e.target.value)}
+                            placeholder="name@company.com"
+                        />
                     </div>
                 );
             case 'mobileNo':
                 return (
-                    <div className="form-group" key="mobileNo">
-                        <div className="field-label">{label}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+                    <div className="clp-form-group" key="mobileNo">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <div style={{ display: "flex", width: "100%", alignItems: "center" }}>
                             <SearchableCountryCodeDropdown
                                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
                                 value={form.countryCode || ""}
                                 onChange={(val) => handleChange("countryCode", val)}
                             />
                             <input
-                                className="field-input"
+                                className="clp-input"
                                 type="tel"
                                 value={form.mobileNo || ""}
                                 onChange={(e) => {
@@ -7086,12 +9587,10 @@ export default function LeadScreen() {
                                         handleChange("mobileNo", val);
                                     }
                                 }}
-                                placeholder=""
+                                placeholder="98765 43210"
                                 style={{
                                     flex: 1,
-                                    height: "40px",
-                                    borderRadius: "0 8px 8px 0",
-                                    borderLeft: "1px solid #e2e6ea"
+                                    borderRadius: "0 8px 8px 0"
                                 }}
                             />
                         </div>
@@ -7099,16 +9598,18 @@ export default function LeadScreen() {
                 );
             case 'primaryContactNumber':
                 return (
-                    <div className="form-group" key="primaryContactNumber">
-                        <div className="field-label">{label}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+                    <div className="clp-form-group" key="primaryContactNumber">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <div style={{ display: "flex", width: "100%", alignItems: "center" }}>
                             <SearchableCountryCodeDropdown
                                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
                                 value={form.primaryContactCode || ""}
                                 onChange={(val) => handleChange("primaryContactCode", val)}
                             />
                             <input
-                                className="field-input"
+                                className="clp-input"
                                 type="tel"
                                 value={form.primaryContactNumber || ""}
                                 onChange={(e) => {
@@ -7117,12 +9618,10 @@ export default function LeadScreen() {
                                         handleChange("primaryContactNumber", val);
                                     }
                                 }}
-                                placeholder=""
+                                placeholder="Alternative phone"
                                 style={{
                                     flex: 1,
-                                    height: "40px",
-                                    borderRadius: "0 8px 8px 0",
-                                    borderLeft: "1px solid #e2e6ea"
+                                    borderRadius: "0 8px 8px 0"
                                 }}
                             />
                         </div>
@@ -7130,49 +9629,62 @@ export default function LeadScreen() {
                 );
             case 'phone':
                 return (
-                    <div className="form-group" key="phone">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="phone">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <input
-                            className="field-input"
+                            type="text"
+                            className="clp-input"
                             value={form.phone || ""}
                             onChange={(e) => {
                                 console.log("Phone input changed:", e.target.value);
                                 handleChange('phone', e.target.value);
                             }}
+                            placeholder="Landline number"
                             onFocus={() => console.log("Phone field focused")}
                         />
                     </div>
                 );
             case 'website':
                 return (
-                    <div className="form-group" key="website">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.website} onChange={e => handleChange('website', e.target.value)} />
+                    <div className="clp-form-group" key="website">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.website || ""}
+                            onChange={e => handleChange('website', e.target.value)}
+                            placeholder="https://example.com"
+                        />
                     </div>
                 );
             case 'whatsapp':
                 return (
-                    <div className="form-group" key="whatsapp">
-                        <div className="field-label">{label}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+                    <div className="clp-form-group" key="whatsapp">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <div style={{ display: "flex", width: "100%", alignItems: "center" }}>
                             <SearchableCountryCodeDropdown
                                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
                                 value={form.whatsappCode || ""}
                                 onChange={(val) => handleChange("whatsappCode", val)}
                             />
                             <input
-                                className="field-input"
+                                className="clp-input"
                                 type="tel"
                                 value={form.whatsapp || ""}
                                 onChange={(e) => {
                                     const val = e.target.value.replace(/\D/g, "");
                                     handleChange("whatsapp", val);
                                 }}
+                                placeholder="WhatsApp number"
                                 style={{
                                     flex: 1,
-                                    height: "40px",
-                                    borderRadius: "0 8px 8px 0",
-                                    borderLeft: "none"
+                                    borderRadius: "0 8px 8px 0"
                                 }}
                             />
                         </div>
@@ -7180,29 +9692,55 @@ export default function LeadScreen() {
                 );
             case 'phoneExt':
                 return (
-                    <div className="form-group" key="phoneExt">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.phoneExt} onChange={e => handleChange('phoneExt', e.target.value)} />
+                    <div className="clp-form-group" key="phoneExt">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.phoneExt || ""}
+                            onChange={e => handleChange('phoneExt', e.target.value)}
+                            placeholder="e.g. 104"
+                        />
                     </div>
                 );
             case 'organizationName':
                 return (
-                    <div className="form-group" key="organizationName">
-                        <div className="field-label">{label} <span className="required-star">*</span></div>
-                        <input className="field-input" value={form.organizationName} onChange={e => handleChange('organizationName', e.target.value)} />
+                    <div className="clp-form-group" key="organizationName">
+                        <label className="clp-label">
+                            <span>{label} <span className="clp-required-star">*</span></span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.organizationName || ""}
+                            onChange={e => handleChange('organizationName', e.target.value)}
+                            placeholder="Company or Organization"
+                        />
                     </div>
                 );
             case 'annualRevenue':
                 return (
-                    <div className="form-group" key="annualRevenue">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', formatIndianNumber(e.target.value))} />
+                    <div className="clp-form-group" key="annualRevenue">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.annualRevenue || ""}
+                            onChange={e => handleChange('annualRevenue', formatIndianNumber(e.target.value))}
+                            placeholder="e.g. $1,000,000"
+                        />
                     </div>
                 );
             case 'territory':
                 return (
-                    <div className="form-group" key="territory">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="territory">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={territoryOptions}
                             value={form.territory}
@@ -7222,17 +9760,25 @@ export default function LeadScreen() {
                 );
             case 'noOfEmployees':
                 return (
-                    <div className="form-group" key="noOfEmployees">
-                        <div className="field-label">{label}</div>
-                        <select className="field-select" value={form.noOfEmployees} onChange={e => handleChange('noOfEmployees', e.target.value)}>
-                            {EMPLOYEE_COUNT_OPTIONS.map(o => <option key={o}>{o}</option>)}
+                    <div className="clp-form-group" key="noOfEmployees">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <select
+                            className="clp-select"
+                            value={form.noOfEmployees}
+                            onChange={e => handleChange('noOfEmployees', e.target.value)}
+                        >
+                            {EMPLOYEE_COUNT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                     </div>
                 );
             case 'industry':
                 return (
-                    <div className="form-group" key="industry">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="industry">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={industryOptions}
                             value={form.industry}
@@ -7242,7 +9788,7 @@ export default function LeadScreen() {
                             loading={industriesLoading}
                             onCreateNew={() => {
                                 window.history.pushState({ modal: 'industry' }, '');
-                                setShowIndustryModal(true);  // Change from setShowCreateIndustryModal
+                                setShowIndustryModal(true);
                             }}
                             onAdvancedSearch={() => setActiveAdvSearch("industry")}
                             onNavigateToDetail={handleNavigateToIndustry}
@@ -7251,12 +9797,13 @@ export default function LeadScreen() {
                     </div>
                 );
             case "currency":
-                const topCurrencyOptions = TOP_CURRENCIES.filter(c => currencyOptions.includes(c));
                 return (
-                    <div className="form-group" key="currency">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="currency">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
-                            options={topCurrencyOptions}
+                            options={currencyOptions}
                             value={form.currency}
                             onChange={(val) => handleChange("currency", val)}
                             placeholder="Select currency..."
@@ -7276,61 +9823,115 @@ export default function LeadScreen() {
                 );
             case 'fax':
                 return (
-                    <div className="form-group" key="fax">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.fax} onChange={e => handleChange('fax', e.target.value)} />
+                    <div className="clp-form-group" key="fax">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.fax || ""}
+                            onChange={e => handleChange('fax', e.target.value)}
+                            placeholder="Fax number"
+                        />
                     </div>
                 );
             case 'marketSegment':
-                const fixedMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
                 return (
-                    <div className="form-group" key="marketSegment">
-                        <div className="field-label">{label}</div>
-                        <select
-                            className="field-select"
-                            value={form.marketSegment || ""}
-                            onChange={(e) => handleChange('marketSegment', e.target.value)}
-                        >
-                            <option value="">Select Market Segment</option>
-                            {fixedMarketSegments.map(segment => (
-                                <option key={segment} value={segment}>{segment}</option>
-                            ))}
-                        </select>
+                    <div className="clp-form-group" key="marketSegment">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <AdvancedSearchableDropdown
+                            options={marketSegmentOptions}
+                            value={form.marketSegment}
+                            onChange={(val) => handleChange('marketSegment', val)}
+                            placeholder="Select market segment..."
+                            entityName="Market Segment"
+                            loading={marketSegmentsLoading}
+                            onCreateNew={() => {
+                                window.history.pushState({ modal: 'marketSegment' }, '');
+                                setShowCreateMarketSegmentModal(true);
+                            }}
+                            onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
+                            canNavigate={!!form.marketSegment && !!marketSegmentIdMap[form.marketSegment]}
+                            onNavigateToDetail={() => {
+                                const msId = marketSegmentIdMap[form.marketSegment];
+                                if (msId) {
+                                    session_storage_logic();
+                                    navigate(`/market-segments/${msId}`);
+                                }
+                            }}
+                        />
                     </div>
                 );
             case 'addressLine1':
                 return (
-                    <div className="form-group" key="addressLine1">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.addressLine1} onChange={e => handleChange('addressLine1', e.target.value)} placeholder="House Name/Building" />
+                    <div className="clp-form-group col-span-2" key="addressLine1">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.addressLine1 || ""}
+                            onChange={e => handleChange('addressLine1', e.target.value)}
+                            placeholder="House Name/Building, Street address"
+                        />
                     </div>
                 );
             case 'addressLine2':
                 return (
-                    <div className="form-group" key="addressLine2">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/area" />
+                    <div className="clp-form-group col-span-2" key="addressLine2">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.addressLine2 || ""}
+                            onChange={e => handleChange('addressLine2', e.target.value)}
+                            placeholder="Apartment, unit, floor, area"
+                        />
                     </div>
                 );
             case 'landmark':
                 return (
-                    <div className="form-group" key="landmark">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.landmark} onChange={e => handleChange('landmark', e.target.value)} />
+                    <div className="clp-form-group" key="landmark">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.landmark || ""}
+                            onChange={e => handleChange('landmark', e.target.value)}
+                            placeholder="Nearby landmark"
+                        />
                     </div>
                 );
             case 'city':
                 return (
-                    <div className="form-group" key="city">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.city} onChange={e => handleChange('city', e.target.value)} />
+                    <div className="clp-form-group" key="city">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.city || ""}
+                            onChange={e => handleChange('city', e.target.value)}
+                            placeholder="City"
+                        />
                     </div>
                 );
             case 'stateProvince':
                 const stateLabel = getStateFieldLabel(form.country);
                 return (
-                    <div className="form-group" key="stateProvince">
-                        <div className="field-label">{stateLabel}</div>
+                    <div className="clp-form-group" key="stateProvince">
+                        <label className="clp-label">
+                            <span>{stateLabel}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={stateOptions}
                             value={form.stateProvince}
@@ -7351,16 +9952,25 @@ export default function LeadScreen() {
                 );
             case 'postalCode':
                 return (
-                    <div className="form-group" key="postalCode">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.postalCode} onChange={e => handleChange('postalCode', e.target.value)} />
+                    <div className="clp-form-group" key="postalCode">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.postalCode || ""}
+                            onChange={e => handleChange('postalCode', e.target.value)}
+                            placeholder="ZIP / Postal Code"
+                        />
                     </div>
                 );
             case 'country':
-                const topCountryOptions = TOP_COUNTRIES.filter(c => countryOptions.includes(c));
                 return (
-                    <div className="form-group" key="country">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="country">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
                         <AdvancedSearchableDropdown
                             options={countryOptions}
                             value={form.country}
@@ -7390,9 +10000,15 @@ export default function LeadScreen() {
                 );
             case 'addressType':
                 return (
-                    <div className="form-group" key="addressType">
-                        <div className="field-label">{label}</div>
-                        <select className="field-select" value={form.addressType} onChange={e => handleChange('addressType', e.target.value)}>
+                    <div className="clp-form-group" key="addressType">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <select
+                            className="clp-select"
+                            value={form.addressType}
+                            onChange={e => handleChange('addressType', e.target.value)}
+                        >
                             <option value="Office">Office</option>
                             <option value="Home">Home</option>
                             <option value="Business">Business</option>
@@ -7402,31 +10018,52 @@ export default function LeadScreen() {
                 );
             case 'qualificationStatus':
                 return (
-                    <div className="form-group" key="qualificationStatus">
-                        <div className="field-label">{label}</div>
-                        <select className="field-select" value={form.qualificationStatus} onChange={e => handleChange('qualificationStatus', e.target.value)}>
-                            {QUALIFICATION_OPTIONS.map(o => <option key={o}>{o}</option>)}
+                    <div className="clp-form-group" key="qualificationStatus">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <select
+                            className="clp-select"
+                            value={form.qualificationStatus}
+                            onChange={e => handleChange('qualificationStatus', e.target.value)}
+                        >
+                            {QUALIFICATION_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                     </div>
                 );
             case 'qualifiedBy':
                 return (
-                    <div className="form-group" key="qualifiedBy">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.qualifiedBy} onChange={e => handleChange('qualifiedBy', e.target.value)} />
+                    <div className="clp-form-group" key="qualifiedBy">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.qualifiedBy || ""}
+                            onChange={e => handleChange('qualifiedBy', e.target.value)}
+                            placeholder="Qualified by"
+                        />
                     </div>
                 );
             case 'qualifiedOn':
                 return (
-                    <div className="form-group" key="qualifiedOn">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" type="date" value={form.qualifiedOn} onChange={e => handleChange('qualifiedOn', e.target.value)} />
+                    <div className="clp-form-group" key="qualifiedOn">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="date"
+                            className="clp-input"
+                            value={form.qualifiedOn || ""}
+                            onChange={e => handleChange('qualifiedOn', e.target.value)}
+                        />
                     </div>
                 );
             case 'campaignName':
                 return (
-                    <div className="form-group" key="campaignName">
-                        <div className="field-label">{label}</div>
+                    <div className="clp-form-group" key="campaignName">
+                        <label className="clp-label">{label}</label>
                         <AdvancedSearchableDropdown
                             options={campaignOptions}
                             value={form.campaignName}
@@ -7448,43 +10085,67 @@ export default function LeadScreen() {
                 );
             case 'printLanguage':
                 return (
-                    <div className="form-group" key="printLanguage">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
+                    <div className="clp-form-group" key="printLanguage">
+                        <label className="clp-label">{label}</label>
+                        <input className="clp-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
                     </div>
                 );
             case 'company':
                 return (
-                    <div className="form-group" key="company">
-                        <div className="field-label">{label}</div>
-                        <input className="field-input" value={form.company} onChange={e => handleChange('company', e.target.value)} />
+                    <div className="clp-form-group" key="company">
+                        <label className="clp-label">{label}</label>
+                        <input
+                            type="text"
+                            className="clp-input"
+                            value={form.company || ""}
+                            onChange={e => handleChange('company', e.target.value)}
+                            placeholder="Internal Company entity"
+                        />
                     </div>
                 );
             case 'disabled':
                 return (
-                    <div className="form-group" key="disabled" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                        <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={form.disabled} onChange={e => handleChange('disabled', e.target.checked)} />
-                            {label}
-                        </label>
+                    <div className="clp-form-group" key="disabled">
+                        <label className="clp-label">{label}</label>
+                        <div
+                            className="clp-toggle-box"
+                            onClick={() => handleChange('disabled', !form.disabled)}
+                        >
+                            <span className="clp-toggle-desc">Deactivate this lead</span>
+                            <div className={`clp-switch ${form.disabled ? "checked" : ""}`}>
+                                <div className="clp-switch-handle" />
+                            </div>
+                        </div>
                     </div>
                 );
             case 'unsubscribed':
                 return (
-                    <div className="form-group" key="unsubscribed" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                        <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={form.unsubscribed} onChange={e => handleChange('unsubscribed', e.target.checked)} />
-                            {label}
-                        </label>
+                    <div className="clp-form-group" key="unsubscribed">
+                        <label className="clp-label">{label}</label>
+                        <div
+                            className="clp-toggle-box"
+                            onClick={() => handleChange('unsubscribed', !form.unsubscribed)}
+                        >
+                            <span className="clp-toggle-desc">Opt-out from marketing</span>
+                            <div className={`clp-switch ${form.unsubscribed ? "checked" : ""}`}>
+                                <div className="clp-switch-handle" />
+                            </div>
+                        </div>
                     </div>
                 );
             case 'blogSubscriber':
                 return (
-                    <div className="form-group" key="blogSubscriber" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                        <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={form.blogSubscriber} onChange={e => handleChange('blogSubscriber', e.target.checked)} />
-                            {label}
-                        </label>
+                    <div className="clp-form-group" key="blogSubscriber">
+                        <label className="clp-label">{label}</label>
+                        <div
+                            className="clp-toggle-box"
+                            onClick={() => handleChange('blogSubscriber', !form.blogSubscriber)}
+                        >
+                            <span className="clp-toggle-desc">Subscribe to newsletter/blog</span>
+                            <div className={`clp-switch ${form.blogSubscriber ? "checked" : ""}`}>
+                                <div className="clp-switch-handle" />
+                            </div>
+                        </div>
                     </div>
                 );
             default:
@@ -7619,56 +10280,29 @@ export default function LeadScreen() {
         };
 
         return (
-            // AFTER
-            <div style={{ padding: '4px 24px 20px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0' }} onFocus={() => setIsDirty(true)}>
-                <div className="details-section" style={{ background: 'transparent', border: 'none', padding: 0, boxShadow: 'none', marginBottom: '12px' }}>
-                    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', marginBottom: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                            <span style={{ fontSize: '16px', fontWeight: 600, color: '#0f172a' }}> {getDoctypeAlias('Lead')} Details </span>
-                            <span style={{ fontSize: '13px', color: '#64748b' }}>
-                                Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "-"}</strong>
-                            </span>
-                        </div>
-                        <LeadStageStepper form={form} status={form.status} opportunityCount={opportunityCount} />
-                    </div>
-                </div>
-                {/* Card 1: Overview, Organization Info, Additional Info */}
+            <div style={{ padding: '4px 0 20px', display: 'flex', flexDirection: 'column', gap: '0' }} onFocus={() => setIsDirty(true)}>
+                {/* Sub-Tabs & Fields Container */}
                 <div className="details-section">
-                    {/* Internal Horizontal Tabs - only shown when Overview is selected from left sidebar */}
-                    {['overview', 'contact', 'address', 'connections'].includes(activeTopTab) && (
-                        <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', paddingBottom: '0' }}>
+                    {/* Internal Horizontal Sub-Tabs */}
+                    <div className="premium-subtabs-bar">
+                        {[
+                            { id: 'overview', label: 'Overview' },
+                            { id: 'contact', label: 'Contact Info' },
+                            { id: 'address', label: 'Address' },
+                            { id: 'organization', label: 'Organization' },
+                            { id: 'additional', label: 'Additional Info' },
+                            { id: 'qualification', label: 'Qualification' },
+                            { id: 'team', label: 'Team & Collaboration' },
+                        ].map(tab => (
                             <button
-                                onClick={() => setActiveTopTab('overview')}
-                                style={{
-                                    background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                    padding: '0 0 12px 0', borderBottom: (activeTopTab === 'overview' || activeTopTab === 'connections') ? '2px solid #3b82f6' : '2px solid transparent',
-                                    color: (activeTopTab === 'overview' || activeTopTab === 'connections') ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
-                                }}
+                                key={tab.id}
+                                onClick={() => setActiveTopTab(tab.id)}
+                                className={`premium-subtab-btn ${activeTopTab === tab.id ? 'active' : ''}`}
                             >
-                                Overview
+                                {tab.label}
                             </button>
-                            <button
-                                onClick={() => setActiveTopTab('contact')}
-                                style={{
-                                    background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                    padding: '0 0 12px 0', borderBottom: activeTopTab === 'contact' ? '2px solid #3b82f6' : '2px solid transparent',
-                                    color: activeTopTab === 'contact' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
-                                }}
-                            >
-                                Contact
-                            </button>
-                            <button
-                                onClick={() => setActiveTopTab('address')}
-                                style={{
-                                    background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                    padding: '0 0 12px 0', borderBottom: activeTopTab === 'address' ? '2px solid #3b82f6' : '2px solid transparent',
-                                    color: activeTopTab === 'address' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
-                                }}
-                            >
-                                Address
-                            </button>
-                        </div>
-                    )}
+                        ))}
+                    </div>
                     {(activeTopTab === 'overview' || activeTopTab === 'connections') && (
                         <div className="details-grid">
                             {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
@@ -7689,11 +10323,11 @@ export default function LeadScreen() {
 
                     {activeTopTab === 'organization' && (
                         <div>
-                            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '24px', paddingBottom: '0' }}>
+                            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid var(--lp-border)', marginBottom: '24px', paddingBottom: '0' }}>
                                 <button
                                     style={{
                                         background: 'none', border: 'none', cursor: 'default', fontSize: '14px', fontWeight: 600,
-                                        padding: '0 0 12px 0', borderBottom: '2px solid #3b82f6', color: '#3b82f6'
+                                        padding: '0 0 12px 0', borderBottom: '2px solid var(--lp-accent-primary)', color: 'var(--lp-accent-primary)'
                                     }}
                                 >
                                     Organization Info
@@ -7705,21 +10339,21 @@ export default function LeadScreen() {
                                 {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
                                 {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
                                 {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
-                                {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
-                                {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
+                                {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions)}
+                                {renderField('currency', 'Currency', form.currency, 'select', currencyOptions)}
                             </div>
                         </div>
                     )}
 
                     {['additional', 'qualification'].includes(activeTopTab) && (
                         <div>
-                            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '24px', paddingBottom: '0' }}>
+                            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid var(--lp-border)', marginBottom: '24px', paddingBottom: '0' }}>
                                 <button
                                     onClick={() => setActiveTopTab('additional')}
                                     style={{
                                         background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                        padding: '0 0 12px 0', borderBottom: activeTopTab === 'additional' ? '2px solid #3b82f6' : '2px solid transparent',
-                                        color: activeTopTab === 'additional' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                                        padding: '0 0 12px 0', borderBottom: activeTopTab === 'additional' ? '2px solid var(--lp-accent-primary)' : '2px solid transparent',
+                                        color: activeTopTab === 'additional' ? 'var(--lp-accent-primary)' : 'var(--lp-text-secondary)', transition: 'all 0.2s'
                                     }}
                                 >
                                     Additional Info
@@ -7728,8 +10362,8 @@ export default function LeadScreen() {
                                     onClick={() => setActiveTopTab('qualification')}
                                     style={{
                                         background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                        padding: '0 0 12px 0', borderBottom: activeTopTab === 'qualification' ? '2px solid #3b82f6' : '2px solid transparent',
-                                        color: activeTopTab === 'qualification' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                                        padding: '0 0 12px 0', borderBottom: activeTopTab === 'qualification' ? '2px solid var(--lp-accent-primary)' : '2px solid transparent',
+                                        color: activeTopTab === 'qualification' ? 'var(--lp-accent-primary)' : 'var(--lp-text-secondary)', transition: 'all 0.2s'
                                     }}
                                 >
                                     Qualification
@@ -7744,7 +10378,7 @@ export default function LeadScreen() {
                                         {renderField('printLanguage', 'Print Language', form.printLanguage)}
                                         {renderField('company', 'Company', form.company)}
                                     </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--lp-border)' }}>
                                         {renderCheckboxField('disabled', 'Disabled', form.disabled)}
                                         {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
                                         {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
@@ -7807,30 +10441,24 @@ export default function LeadScreen() {
                             <div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
                                     <div>
-                                        <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#1e293b', marginBottom: '4px' }}>Team on this lead</h2>
-                                        <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Assign colleagues for follow-up.</p>
+                                        <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--lp-text-primary)', marginBottom: '4px' }}>Team on this lead</h2>
+                                        <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>Assign colleagues for follow-up.</p>
                                     </div>
                                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                         {/* Share Modal Trigger */}
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginRight: '8px' }} onClick={() => setShowShareModal(true)}>
-                                            <Share2 size={16} color="#64748b" />
-                                            <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Share</span>
+                                            <Share2 size={16} color="var(--lp-text-secondary)" />
+                                            <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
                                         </div>
-                                        {/* <button
-                      onClick={() => setShowCreateUserModal(true)}
-                      style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                      <Plus size={14} /> Invite user
-                    </button> */}
                                         <button
                                             onClick={() => { setShowAssignColleagueModal(true); }}
-                                            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#1e293b', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                                            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                                             <Plus size={14} /> Assign colleague
                                         </button>
-
                                     </div>
                                 </div>
 
-                                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', overflow: 'visible' }}>
+                                <div style={{ border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)', overflow: 'visible' }}>
                                     {(() => {
                                         const teamList = [];
                                         if (form?.leadOwner) {
@@ -7844,7 +10472,7 @@ export default function LeadScreen() {
 
                                         if (teamList.length === 0) {
                                             return (
-                                                <div style={{ padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
+                                                <div style={{ padding: '16px', color: 'var(--lp-text-secondary)', fontSize: '13px', textAlign: 'center' }}>
                                                     No colleagues assigned.
                                                 </div>
                                             );
@@ -7854,31 +10482,31 @@ export default function LeadScreen() {
                                             const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
                                             const isOwner = tm.role === 'Owner';
                                             return (
-                                                <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e8f0' }}>
+                                                <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                                                        <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#e0e7ff', color: '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                                                        <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
                                                             {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
                                                         </div>
                                                         <div>
-                                                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-                                                            <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} — {ownerUser.email}</div>
+                                                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                                                            <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
                                                         </div>
                                                     </div>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
                                                         <button
                                                             onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
-                                                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 500, color: '#334155', cursor: 'pointer' }}>
+                                                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '12px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
                                                             {tm.role} <ChevronDown size={14} />
                                                         </button>
 
                                                         {showTeamRoleDropdown === tm.email && (
                                                             <div style={{
                                                                 position: 'absolute', top: '100%', right: '32px', width: '160px', zIndex: 50,
-                                                                background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
-                                                                marginTop: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                                                                background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
+                                                                marginTop: '8px', boxShadow: 'var(--lp-card-shadow)',
                                                                 padding: '8px 0'
                                                             }}>
-                                                                <div style={{ padding: '8px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>Change Role</div>
+                                                                <div style={{ padding: '8px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
                                                                 {['Editor', 'Viewer'].map(roleOption => (
                                                                     <div
                                                                         key={roleOption}
@@ -7895,14 +10523,14 @@ export default function LeadScreen() {
                                                                             }
                                                                             setShowTeamRoleDropdown(null);
                                                                         }}
-                                                                        style={{ padding: '8px 16px', fontSize: '13px', color: tm.role === roleOption ? '#1e293b' : '#64748b', background: tm.role === roleOption ? '#f1f5f9' : 'transparent', cursor: 'pointer' }}
+                                                                        style={{ padding: '8px 16px', fontSize: '13px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
                                                                     >
                                                                         {roleOption}
                                                                     </div>
                                                                 ))}
                                                                 {!isOwner && (
                                                                     <>
-                                                                        <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                                                                        <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
                                                                         <div
                                                                             onClick={() => {
                                                                                 const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
@@ -7929,36 +10557,36 @@ export default function LeadScreen() {
                             <div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
                                     <div>
-                                        <h2 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '4px' }}>Primary contact</h2>
-                                        <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>The main contact person for this lead.</p>
+                                        <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--lp-text-primary)', marginBottom: '4px' }}>Primary contact</h2>
+                                        <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>The main contact person for this lead.</p>
                                     </div>
                                     <button
                                         onClick={() => alert('Contact creation coming soon')}
-                                        style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                                        style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                                         <Plus size={14} /> Add contact
                                     </button>
                                 </div>
 
                                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                                     {form?.firstName ? (
-                                        <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '16px', background: 'var(--lp-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                                                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#ffedd5', color: '#c2410c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                                                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
                                                     {form.firstName?.[0]}{form.lastName?.[0]}
                                                 </div>
                                                 <div>
-                                                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{form.firstName} {form.lastName}</div>
-                                                    {form.jobTitle && <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '2px' }}>{form.jobTitle}</div>}
-                                                    {form.email && <div style={{ fontSize: '11px', color: '#64748b' }}>{form.email}</div>}
+                                                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{form.firstName} {form.lastName}</div>
+                                                    {form.jobTitle && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: '2px' }}>{form.jobTitle}</div>}
+                                                    {form.email && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{form.email}</div>}
                                                 </div>
                                             </div>
-                                            <div style={{ display: 'flex', gap: '8px', color: '#64748b' }}>
+                                            <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
                                                 {form.email && <Mail size={16} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
                                                 {form.mobileNo && <Phone size={16} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
                                             </div>
                                         </div>
                                     ) : (
-                                        <div style={{ width: '100%', padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#f8fafc' }}>
+                                        <div style={{ width: '100%', padding: '16px', color: 'var(--lp-text-secondary)', fontSize: '13px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)' }}>
                                             No contact details provided yet.
                                         </div>
                                     )}
@@ -7969,13 +10597,13 @@ export default function LeadScreen() {
 
                     {activeTopTab === 'email' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '100%' }}>
-                            <div style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', textAlign: 'center' }}>
-                                <Mail size={32} color="#94a3b8" style={{ marginBottom: '12px' }} />
-                                <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '8px' }}>No emails yet</h3>
-                                <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Connect your inbox or send an email directly from here.</p>
+                            <div style={{ padding: '24px', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)', textAlign: 'center' }}>
+                                <Mail size={32} color="var(--lp-text-muted)" style={{ marginBottom: '12px' }} />
+                                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--lp-text-primary)', marginBottom: '8px' }}>No emails yet</h3>
+                                <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', marginBottom: '16px' }}>Connect your inbox or send an email directly from here.</p>
                                 <button
                                     onClick={() => setShowSendEmailModal(true)}
-                                    style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#4361ee', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                                    style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
                                     Compose Email
                                 </button>
                             </div>
@@ -7989,13 +10617,13 @@ export default function LeadScreen() {
                             {/* Header */}
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                    <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#0f172a', margin: 0, fontFamily: 'Sora, sans-serif' }}>Documents</h2>
-                                    <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Anything shared with or received from this lead.</p>
+                                    <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--lp-text-primary)', margin: 0 }}>Documents</h2>
+                                    <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>Anything shared with or received from this lead.</p>
                                 </div>
                                 <button
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploadingDocument}
-                                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? '#94a3b8' : '#1e293b', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? 'var(--lp-text-muted)' : 'var(--lp-accent-primary)', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
                                 >
                                     {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
                                 </button>
@@ -8004,28 +10632,28 @@ export default function LeadScreen() {
                             {/* Drag and Drop Zone */}
                             <div
                                 onClick={() => fileInputRef.current?.click()}
-                                style={{ border: '2px dashed #cbd5e1', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: '#f8fafc', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
-                                onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = '#f1f5f9')}
-                                onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = '#f8fafc')}
+                                style={{ border: '2px dashed var(--lp-border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: 'var(--lp-bg-input)', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
+                                onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-card-hover)')}
+                                onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-input)')}
                             >
-                                <UploadCloud size={28} color="#94a3b8" />
+                                <UploadCloud size={28} color="var(--lp-text-muted)" />
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                                    <span style={{ fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
-                                    <span style={{ fontSize: '12px', color: '#64748b' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+                                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
+                                    <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
                                 </div>
                             </div>
 
                             {/* Documents Table */}
                             {Array.isArray(attachments) && attachments.length > 0 ? (
-                                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', overflow: 'hidden' }}>
+                                <div style={{ border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)', overflow: 'hidden' }}>
                                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                                         <thead>
-                                            <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>NAME</th>
-                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TYPE</th>
-                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>UPLOADED BY</th>
-                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>WHEN</th>
-                                                <th style={{ padding: '12px 16px', width: '40px' }}>✕</th>
+                                            <tr style={{ borderBottom: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)' }}>
+                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', letterSpacing: '0.5px' }}>NAME</th>
+                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', letterSpacing: '0.5px' }}>TYPE</th>
+                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', letterSpacing: '0.5px' }}>UPLOADED BY</th>
+                                                <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', letterSpacing: '0.5px' }}>WHEN</th>
+                                                <th style={{ padding: '12px 16px', width: '40px' }}></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -8033,22 +10661,22 @@ export default function LeadScreen() {
                                                 if (!att) return null;
                                                 const fileName = att.file_name || 'Unknown File';
                                                 const fileExt = fileName.includes('.') ? fileName.split('.').pop().toUpperCase() : '';
-                                                let typePillColor = '#f1f5f9';
-                                                let typePillText = '#475569';
+                                                let typePillColor = 'var(--lp-bg-input)';
+                                                let typePillText = 'var(--lp-text-secondary)';
                                                 let typeLabel = 'File';
 
                                                 if (['PDF'].includes(fileExt)) {
                                                     typeLabel = 'Document';
-                                                    typePillColor = '#fee2e2';
-                                                    typePillText = '#b91c1c';
+                                                    typePillColor = 'rgba(239, 68, 68, 0.15)';
+                                                    typePillText = '#ef4444';
                                                 } else if (['PNG', 'JPG', 'JPEG', 'GIF'].includes(fileExt)) {
                                                     typeLabel = 'Image';
-                                                    typePillColor = '#e0e7ff';
-                                                    typePillText = '#4338ca';
+                                                    typePillColor = 'rgba(59, 130, 246, 0.15)';
+                                                    typePillText = '#60a5fa';
                                                 } else if (['XLS', 'XLSX', 'CSV'].includes(fileExt)) {
                                                     typeLabel = 'Data';
-                                                    typePillColor = '#dcfce7';
-                                                    typePillText = '#15803d';
+                                                    typePillColor = 'var(--lp-accent-soft)';
+                                                    typePillText = 'var(--lp-accent-soft-text)';
                                                 }
 
                                                 const uploaderInitial = att.uploaded_by ? att.uploaded_by.charAt(0).toUpperCase() : '?';
@@ -8057,15 +10685,15 @@ export default function LeadScreen() {
                                                 const fileSize = att.file_size ? (att.file_size / 1024 > 1024 ? (att.file_size / 1024 / 1024).toFixed(1) + ' MB' : (att.file_size / 1024).toFixed(0) + ' KB') : 'Unknown size';
 
                                                 return (
-                                                    <tr key={att.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                                                    <tr key={att.id} style={{ borderBottom: '1px solid var(--lp-border)' }}>
                                                         <td style={{ padding: '16px' }}>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                                                <div style={{ width: '36px', height: '36px', background: '#e0e7ff', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>
+                                                                <div style={{ width: '36px', height: '36px', background: 'var(--lp-metric-icon-bg-slate)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--lp-accent-primary)' }}>
                                                                     <FileText size={18} />
                                                                 </div>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                                                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{fileName}</span>
-                                                                    <span style={{ fontSize: '12px', color: '#64748b' }}>{fileSize}</span>
+                                                                    <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fileName}</span>
+                                                                    <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>{fileSize}</span>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -8073,29 +10701,29 @@ export default function LeadScreen() {
                                                             <span style={{ padding: '4px 10px', background: typePillColor, color: typePillText, borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>{typeLabel}</span>
                                                         </td>
                                                         <td style={{ padding: '16px' }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#1e293b', fontWeight: 500 }}>
-                                                                <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: '#475569' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--lp-text-primary)', fontWeight: 500 }}>
+                                                                <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-secondary)' }}>
                                                                     {uploaderInitial}
                                                                 </div>
                                                                 {uploaderName}
                                                             </div>
                                                         </td>
-                                                        <td style={{ padding: '16px', fontSize: '13px', color: '#64748b' }}>
+                                                        <td style={{ padding: '16px', fontSize: '13px', color: 'var(--lp-text-secondary)' }}>
                                                             {new Date(att.created_at).toLocaleDateString()}
                                                         </td>
                                                         <td style={{ padding: '16px' }}>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                                                 <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
-                                                                    <Download size={16} color="#64748b" style={{ cursor: 'pointer' }} />
+                                                                    <Download size={16} color="var(--lp-text-secondary)" style={{ cursor: 'pointer' }} />
                                                                 </a>
                                                                 <button
                                                                     onClick={() => handleDeleteAttachment(att.id)}
                                                                     style={{
                                                                         background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                                                        display: 'flex', alignItems: 'center', color: '#cbd5e1', transition: 'color 0.2s'
+                                                                        display: 'flex', alignItems: 'center', color: 'var(--lp-text-muted)', transition: 'color 0.2s'
                                                                     }}
                                                                     onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                                                    onMouseLeave={(e) => e.currentTarget.style.color = '#cbd5e1'}
+                                                                    onMouseLeave={(e) => e.currentTarget.style.color = 'var(--lp-text-muted)'}
                                                                     title="Delete Document"
                                                                 >
                                                                     <Trash2 size={16} />
@@ -8109,7 +10737,7 @@ export default function LeadScreen() {
                                     </table>
                                 </div>
                             ) : (
-                                <div style={{ padding: '40px', border: '1px solid #e2e8f0', borderRadius: '12px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
+                                <div style={{ padding: '40px', border: '1px solid var(--lp-border)', borderRadius: '12px', textAlign: 'center', color: 'var(--lp-text-secondary)', fontSize: '14px', background: 'var(--lp-bg-card)' }}>
                                     No documents have been uploaded for this lead yet.
                                 </div>
                             )}
@@ -8525,6 +11153,126 @@ export default function LeadScreen() {
             </div>
         );
     };
+
+    /* Inline Click-to-Edit Summary Field for Live Summary sidebar */
+    const EditableSummaryField = ({ label, value, fieldName, type = 'text', options = null, placeholder = '—', isCustom = false }) => {
+        const [isEditing, setIsEditing] = useState(false);
+        const [tempValue, setTempValue] = useState(value || '');
+
+        useEffect(() => {
+            setTempValue(value || '');
+        }, [value]);
+
+        const handleCommit = () => {
+            setIsEditing(false);
+            if (tempValue !== (value || '')) {
+                if (isCustom) {
+                    handleCustomChange(fieldName, tempValue);
+                } else {
+                    handleChange(fieldName, tempValue);
+                }
+            }
+        };
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleCommit();
+            } else if (e.key === 'Escape') {
+                setTempValue(value || '');
+                setIsEditing(false);
+            }
+        };
+
+        return (
+            <div className="clp-summary-field-row" style={{ minHeight: '26px' }}>
+                <span className="clp-summary-field-label">{label}</span>
+                {isEditing ? (
+                    options && Array.isArray(options) ? (
+                        <select
+                            value={tempValue}
+                            onChange={(e) => {
+                                const newVal = e.target.value;
+                                setTempValue(newVal);
+                                setIsEditing(false);
+                                if (isCustom) {
+                                    handleCustomChange(fieldName, newVal);
+                                } else {
+                                    handleChange(fieldName, newVal);
+                                }
+                            }}
+                            onBlur={() => setIsEditing(false)}
+                            autoFocus
+                            style={{
+                                fontSize: '11.5px',
+                                padding: '2px 6px',
+                                borderRadius: '5px',
+                                border: '1px solid var(--clp-primary)',
+                                background: 'var(--clp-input-bg, #ffffff)',
+                                color: 'var(--clp-text-primary)',
+                                outline: 'none',
+                                maxWidth: '160px',
+                                fontFamily: 'inherit'
+                            }}
+                        >
+                            <option value="">Select...</option>
+                            {options.map((opt) => {
+                                const val = typeof opt === 'string' ? opt : (opt.name || opt.value || opt.label);
+                                const lbl = typeof opt === 'string' ? opt : (opt.label || opt.name || opt.value);
+                                return <option key={val} value={val}>{lbl}</option>;
+                            })}
+                        </select>
+                    ) : (
+                        <input
+                            type={type}
+                            value={tempValue}
+                            onChange={(e) => setTempValue(e.target.value)}
+                            onBlur={handleCommit}
+                            onKeyDown={handleKeyDown}
+                            autoFocus
+                            placeholder={placeholder}
+                            style={{
+                                fontSize: '11.5px',
+                                padding: '2px 6px',
+                                borderRadius: '5px',
+                                border: '1px solid var(--clp-primary)',
+                                background: 'var(--clp-input-bg, #ffffff)',
+                                color: 'var(--clp-text-primary)',
+                                outline: 'none',
+                                maxWidth: '160px',
+                                width: '100%',
+                                fontFamily: 'inherit'
+                            }}
+                        />
+                    )
+                ) : (
+                    <span
+                        className={`clp-summary-field-val ${value ? '' : 'empty-val'}`}
+                        onClick={() => setIsEditing(true)}
+                        title="Click to edit"
+                        style={{
+                            cursor: 'pointer',
+                            borderBottom: '1px dashed transparent',
+                            transition: 'all 0.15s ease',
+                            padding: '1px 3px',
+                            borderRadius: '3px'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.borderBottomColor = 'var(--clp-primary)';
+                            e.currentTarget.style.backgroundColor = 'var(--clp-primary-tint, rgba(0,168,120,0.08))';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.borderBottomColor = 'transparent';
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                        }}
+                    >
+                        {value || placeholder}
+                    </span>
+                )}
+            </div>
+        );
+    };
+
     if (loading) return (
         <><style>{css}</style>
             <div className="center"><div className="spinner" /></div></>
@@ -8540,1627 +11288,1674 @@ export default function LeadScreen() {
             </div></>
     );
 
+    if (!form) return (
+        <><style>{css}</style>
+            <div className="center"><div className="spinner" /></div></>
+    );
+
     return (
         <>
             <style>{css}</style>
-            <div className="lead-page">
+            <div className="lead-page" style={{ background: 'var(--lp-bg-main)', color: 'var(--lp-text-primary)', height: '100%', flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-                {/* G——G—— Topbar G——G—— */}
-                <div className="topbar" style={{ borderBottom: 'none' }}>
-                    <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {/* ── 1. PREMIUM COMPACT TOP HEADER ── */}
+                <div className="clp-header">
+                    {/* Header Left */}
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate('/leadlist')}
+                            title="Go Back"
+                        >
+                            <div className="green-box" style={{ background: 'var(--lp-accent-primary)' }}>
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
+
+                        <div style={{
+                            width: '32px', height: '32px', borderRadius: '8px',
+                            background: 'linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)',
+                            color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontWeight: 700, fontSize: '13px', boxShadow: '0 2px 6px rgba(0,168,120,0.2)', flexShrink: 0
+                        }}>
+                            {initials || "LD"}
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span className="lead-title" style={{ margin: 0 }}>{form.organizationName || fullName || getDoctypeAlias('Lead')}</span>
-                                {isDirty && <span className="not-saved-badge">Not Saved</span>}
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', fontWeight: 500 }}>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} — ` : ""}{form.leadOwner || "Assigned To"}</span>
+                                <span style={{ fontSize: '15px', fontWeight: 650, lineHeight: '18px', color: 'var(--lp-text-primary)', letterSpacing: '-0.01em' }}>
+                                    {form?.organizationName || form?.companyName || fullName || "Lead"}
                                 </span>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <MapPin size={14} /> {form?.city || form?.country || "Location"}
-                                </span>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <Clock size={14} /> Updated {lead?.updated_at ? new Date(lead.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'recently'}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="topbar-right">
-                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-
-                            {/* Status Dropdown */}
-                            <div style={{ position: 'relative' }} ref={statusDropdownRef}>
-                                <button
-                                    onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: form.status === 'Lead' ? '#099268' : form.status === 'Open' ? '#3b82f6' : form.status === 'Converted' ? '#10b981' : form.status === 'Do Not Contact' ? '#ef4444' : '#f59e0b' }} />
-                                    {form.status || getDoctypeAlias('Lead')}
-                                    <ChevronDown size={16} color="#94a3b8" />
-                                </button>
-                                {showStatusDropdown && (
-                                    <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', zIndex: 50, minWidth: '160px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                        {STATUS_OPTIONS.map((statusOption) => (
-                                            <div
-                                                key={statusOption}
-                                                onClick={() => {
-                                                    handleChange('status', statusOption);
-                                                    setShowStatusDropdown(false);
-                                                }}
-                                                style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', background: form.status === statusOption ? '#f1f5f9' : 'transparent', color: '#1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'all 0.2s' }}
-                                                onMouseEnter={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = '#f8fafc'; }}
-                                                onMouseLeave={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = 'transparent'; }}
-                                            >
-                                                {statusOption}
-                                                {form.status === statusOption && <CheckCircle size={14} color="#3b82f6" />}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Multipurpose Save/Create Button */}
-                            {isDirty ? (
-                                <button className="save-btn" onClick={handleSave} disabled={saving}>
-                                    {saving ? "Saving..." : "Save"}
-                                </button>
-                            ) : (
-                                <div className="create-dropdown-container" style={{ position: 'relative' }}>
-                                    <button
-                                        className="save-btn"
-                                        onClick={() => setShowCreateDropdown(!showCreateDropdown)}
-                                    >
-                                        Create <ChevronDown size={16} style={{ marginLeft: '4px' }} />
-                                    </button>
-                                    {showCreateDropdown && (
-                                        <div style={{
-                                            position: 'absolute', top: '100%', right: 0, background: 'white',
-                                            border: '1px solid #e2e8f0', borderRadius: '10px',
-                                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                                            zIndex: 999,
-                                            minWidth: '200px', padding: '8px 0', marginTop: '6px'
-                                        }}>
-                                            {/* Opportunity */}
-                                            <div
-                                                onClick={() => {
-                                                    setShowCreateDropdown(false);
-                                                    handleConvertToOpportunity();
-                                                }}
-                                                style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                            >
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                                Opportunity
-                                            </div>
-
-                                            {/* Customer */}
-                                            <div
-                                                onClick={() => {
-                                                    window.history.pushState({ modal: 'customer' }, '');
-                                                    setShowCreateDropdown(false);
-                                                    setShowCreateCustomerModal(true);
-                                                }}
-                                                style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                            >
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                                    <circle cx="9" cy="7" r="4" />
-                                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                                </svg>
-                                                Customer
-                                            </div>
-
-                                            {/* Quotation */}
-                                            <div
-                                                onClick={() => {
-                                                    setShowCreateDropdown(false);
-                                                    const quotationData = {
-                                                        lead_id: id,
-                                                        party: form?.organizationName || fullName || form?.firstName,
-                                                        customer_name: form?.organizationName || fullName || form?.firstName,
-                                                        company: form?.organizationName || form?.company,
-                                                        email: form?.email,
-                                                        phone: form?.phone || form?.mobileNo,
-                                                        mobile: form?.mobileNo,
-                                                        address: form?.addressLine1 ?
-                                                            `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` :
-                                                            '',
-                                                        address_line_1: form?.addressLine1 || '',
-                                                        address_line_2: form?.addressLine2 || '',
-                                                        city: form?.city || '',
-                                                        state: form?.stateProvince || '',
-                                                        country: form?.country || '',
-                                                        postal_code: form?.postalCode || '',
-                                                        currency: form?.currency || 'USD',
-                                                        source: form?.source || '',
-                                                        sales_person: form?.leadOwner || '',
-                                                        territory: form?.territory || '',
-                                                        industry: form?.industry || '',
-                                                        website: form?.website || '',
-                                                        notes: form?.notes || '',
-                                                        addresses: (form?.addressLine1 || form?.addressLine2 || form?.city || form?.country) ? [{
-                                                            id: "temp_lead_address",
-                                                            address_id: "temp_lead_address",
-                                                            address_title: (form?.organizationName || fullName || form?.firstName || '') + " - Address",
-                                                            address_type: form?.addressType || "Billing",
-                                                            address_line1: form?.addressLine1 || "",
-                                                            address_line2: form?.addressLine2 || "",
-                                                            city: form?.city || "",
-                                                            state: form?.stateProvince || "",
-                                                            country: form?.country || "India",
-                                                            postal_code: form?.postalCode || "",
-                                                            is_primary_address: true,
-                                                            is_billing_address: true,
-                                                            is_shipping_address: false
-                                                        }] : []
-                                                    };
-                                                    sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                                                    saveCurrentState();
-                                                    sessionStorage.removeItem('quotationCreateFormState');
-                                                    navigate(`/quotations/new?lead_id=${id}`);
-                                                }}
-                                                style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                            >
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                                    <polyline points="14 2 14 8 20 8" />
-                                                    <line x1="16" y1="13" x2="8" y2="13" />
-                                                    <line x1="16" y1="17" x2="8" y2="17" />
-                                                    <polyline points="10 9 9 9 8 9" />
-                                                </svg>
-                                                Quotation
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-
-
-                            {/* Action Button with Three Dots Menu */}
-                            <div className="action-dropdown-container" style={{ position: 'relative' }}>
-                                <button className="tb-btn-icon" onClick={() => setShowActionDropdown(!showActionDropdown)}>
-                                    <MoreVertical />
-                                </button>
-                                {showActionDropdown && (
-                                    <div style={{
-                                        position: 'absolute', top: '100%', right: 0, background: 'white',
-                                        border: '1px solid #e2e8f0', borderRadius: '10px',
-                                        boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
-                                        minWidth: '160px', padding: '8px 0', marginTop: '6px'
-                                    }}>
-                                        {/* Customize Form */}
-                                        <div
-                                            onClick={() => {
-                                                setShowCustomizeModal(true);
-                                                setShowActionDropdown(false);
-                                            }}
-                                            style={{
-                                                padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
-                                                display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                        >
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z" />
-                                            </svg>
-                                            Customize Form
-                                        </div>
-
-                                        {/* Duplicate */}
-                                        <div
-                                            onClick={() => {
-                                                setShowActionDropdown(false);
-                                                const duplicateData = { ...form, id: null, series: null, created_at: null, updated_at: null };
-                                                navigate('/lead/new', { state: { initialData: duplicateData, isEditing: false } });
-                                            }}
-                                            style={{
-                                                padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
-                                                display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                        >
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                            </svg>
-                                            Duplicate
-                                        </div>
-
-                                        {/* Print */}
-                                        <div
-                                            onClick={() => {
-                                                window.print();
-                                                setShowActionDropdown(false);
-                                            }}
-                                            style={{
-                                                padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
-                                                display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                        >
-                                            <Printer size={16} />
-                                            Print
-                                        </div>
-
-                                        {/* Divider */}
-                                        <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-
-                                        {/* Delete */}
-                                        <div
-                                            onClick={async () => {
-                                                setShowActionDropdown(false);
-                                                if (window.confirm(`Are you sure you want to delete this lead?`)) {
-                                                    try {
-                                                        const token = localStorage.getItem('access_token');
-                                                        let url = `${API_BASE_URL}/leads/${id}`;
-                                                        if (companySchema) {
-                                                            url = `${API_BASE_URL}/admin/master/leads/${id}?company_schema=${companySchema}`;
-                                                        }
-                                                        const response = await fetch(url, {
-                                                            method: 'DELETE',
-                                                            headers: { 'Authorization': `Bearer ${token}` }
-                                                        });
-                                                        if (response.ok) {
-                                                            alert('Lead deleted successfully');
-                                                            navigate('/leadlist');
-                                                        } else {
-                                                            const error = await response.json();
-                                                            alert(error.detail || "Failed to delete lead");
-                                                        }
-                                                    } catch (error) {
-                                                        console.error("Delete error:", error);
-                                                        alert("Network error. Please try again.");
-                                                    }
-                                                }
-                                            }}
-                                            style={{
-                                                padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
-                                                color: '#ef4444', display: 'flex', alignItems: 'center',
-                                                gap: '10px', transition: 'background 0.15s'
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#fef2f2'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                        >
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                            </svg>
-                                            Delete
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-
-                {/* G——G—— body G——G—— */}
-                {/* {getDoctypeAlias('Lead')} Details Summary Row */}
-                <div style={{ padding: '0px 32px 0px 32px', background: '#fff' }}>
-                    <div style={{
-                        display: 'flex', justifyContent: 'space-between', background: '#fff',
-                        padding: '12px 24px', borderRadius: '16px', border: '1px solid #e2e8f0',
-                        flexWrap: 'wrap'
-                    }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>LEAD ID</span>
-                            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{form?.series || (id !== 'new' ? id : 'LD-NEW')}</span>
-                        </div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>VALUE</span>
-                            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-                                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('—', '— ') : '-'}
-                            </span>
-                        </div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>SOURCE</span>
-                            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{form.source || '-'}</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={assignedToDropdownRef}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>ASSIGNED TO</span>
-                            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
-                                <User size={14} color="#64748b" /> {form.assigned_to ? form.assigned_to.split('@')[0] : '-'}
-                            </span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={tagsDropdownRef}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>TAGS</span>
-                            <div
-                                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', minHeight: '24px' }}
-                            >
-                                {tags && tags.length > 0 ? tags.map(tag => (
-                                    <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
-                                        {tag.tag_name || tag.name}
+                                {isDirty && (
+                                    <span style={{ height: '20px', padding: '1px 7px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+                                        Unsaved changes
                                     </span>
-                                )) : (
-                                    <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>-</span>
                                 )}
                             </div>
-
                         </div>
+                    </div>
+
+                    {/* Header Right Actions */}
+                    <div className="clp-header-actions">
+
+                        {/* Status Dropdown */}
+                        <div style={{ position: 'relative' }} ref={statusDropdownRef}>
+                            <button
+                                onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                                style={{
+                                    height: '32px', minWidth: '92px', padding: '0 12px',
+                                    background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px',
+                                    fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px',
+                                    transition: 'all 0.15s'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-hover)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-bg)'}
+                            >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <div style={{
+                                        width: '7px', height: '7px', borderRadius: '50%',
+                                        background: form.status === 'Lead' ? 'var(--lp-accent-primary)' : form.status === 'Open' ? '#3b82f6' : form.status === 'Converted' ? '#10b981' : form.status === 'Do Not Contact' ? '#ef4444' : '#f59e0b'
+                                    }} />
+                                    <span>{form.status || "Lead"}</span>
+                                </div>
+                                <ChevronDown size={13} color="var(--lp-text-secondary)" />
+                            </button>
+                            {showStatusDropdown && (
+                                <div style={{
+                                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                                    boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                                    minWidth: '170px', padding: '6px'
+                                }}>
+                                    {STATUS_OPTIONS.map((st) => (
+                                        <div
+                                            key={st}
+                                            onClick={() => { handleChange('status', st); setShowStatusDropdown(false); }}
+                                            style={{
+                                                padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px',
+                                                background: form.status === st ? 'var(--lp-dropdown-hover)' : 'transparent',
+                                                color: 'var(--lp-dropdown-text)', fontWeight: form.status === st ? 600 : 500,
+                                                display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+                                            }}
+                                        >
+                                            {st}
+                                            {form.status === st && <CheckCircle size={14} color="var(--lp-accent-primary)" />}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* More Menu (3 dots) */}
+                        <div style={{ position: 'relative' }} ref={actionDropdownRef}>
+                            <button
+                                onClick={() => setShowActionDropdown(!showActionDropdown)}
+                                style={{
+                                    width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--lp-btn-secondary-border)',
+                                    background: 'var(--lp-btn-secondary-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    cursor: 'pointer', color: 'var(--lp-text-secondary)', transition: 'all 0.15s'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-hover)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-bg)'}
+                                title="More Options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showActionDropdown && (
+                                <div style={{
+                                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                                    boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                                    minWidth: '170px', padding: '6px'
+                                }}>
+                                    <div
+                                        onClick={() => { setShowActionDropdown(false); setViewMode(viewMode === 'edit' ? 'view' : 'edit'); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                    >
+                                        <Pencil size={14} /> {viewMode === 'edit' ? 'View Mode' : 'Edit Lead'}
+                                    </div>
+                                    <div
+                                        onClick={() => { setShowActionDropdown(false); setShowCustomizeModal(true); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                    <div
+                                        onClick={() => { setShowActionDropdown(false); setShowShareModal(true); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                    >
+                                        <Share2 size={14} /> Share Lead
+                                    </div>
+                                    <div
+                                        onClick={() => { setShowActionDropdown(false); setShowCallLogDrawer(true); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                    >
+                                        <Phone size={14} color="var(--lp-accent-primary)" /> Call Log
+                                    </div>
+                                    <div
+                                        onClick={() => { setShowActionDropdown(false); window.print(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                    >
+                                        <Printer size={14} /> Print
+                                    </div>
+                                    <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                                    <div
+                                        onClick={async () => {
+                                            setShowActionDropdown(false);
+                                            await handleDeleteLead();
+                                        }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}
+                                    >
+                                        <Trash2 size={14} color="#ef4444" /> Delete Lead
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Save / Create Action */}
+                        {isDirty ? (
+                            <button
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Check size={13} strokeWidth={2.5} />
+                                            {saving ? "Saving..." : "Save Changes"}
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
+                        ) : (
+                            <div style={{ position: 'relative' }} ref={createDropdownRef}>
+                                <button
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={() => setShowCreateDropdown(!showCreateDropdown)}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span><Plus size={13} strokeWidth={2.5} /> Save Changes <ChevronDown size={13} /></span>
+                                        </div>
+                                    </div>
+                                </button>
+                                {showCreateDropdown && (
+                                    <div style={{
+                                        position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                        background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                                        boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                                        minWidth: '190px', padding: '6px'
+                                    }}>
+                                        <div
+                                            onClick={() => { setShowCreateDropdown(false); handleConvertToOpportunity(); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        >
+                                            <Briefcase size={14} color="#3b82f6" /> Opportunity
+                                        </div>
+                                        <div
+                                            onClick={() => { setShowCreateDropdown(false); const quotationData = { lead_id: id, party: fullName || form?.organizationName || form?.firstName, customer_name: fullName || form?.organizationName || form?.firstName, company: form?.organizationName || form?.company, email: form?.email, phone: form?.phone || form?.mobileNo, mobile: form?.mobileNo, address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '', address_line_1: form?.addressLine1 || '', address_line_2: form?.addressLine2 || '', city: form?.city || '', state: form?.stateProvince || '', country: form?.country || '', postal_code: form?.postalCode || '', currency: form?.currency || 'USD', source: form?.source || '', sales_person: form?.leadOwner || '', territory: form?.territory || '', industry: form?.industry || '', website: form?.website || '', notes: form?.notes || '' }; sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData)); saveCurrentState(); navigate(`/quotations/new?lead_id=${id}`); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        >
+                                            <FileText size={14} color="var(--lp-accent-primary)" /> Quotation
+                                        </div>
+                                        <div
+                                            onClick={() => { setShowCreateDropdown(false); setShowCreateCustomerModal(true); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        >
+                                            <User size={14} color="#8b5cf6" /> Customer
+                                        </div>
+                                        <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                                        <div
+                                            onClick={() => { setShowCreateDropdown(false); setShowNewTaskModal(true); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        >
+                                            <CheckCircle size={14} color="#f59e0b" /> Add Task
+                                        </div>
+                                        <div
+                                            onClick={() => { setShowCreateDropdown(false); setActiveStep('review_save'); setIsNotesTagsExpanded(true); setIsAddingNote(true); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        >
+                                            <MessageSquare size={14} color="#06b6d4" /> Add Note
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
 
-
-                <div className="body-wrap">
-                    <button
-                        className="sidebar-toggle-btn"
-                        style={{ top: '20px', left: leftSidebarCollapsed ? '60px' : '308px', zIndex: 10, border: '1px solid #cbd5e1', background: '#fff' }}
-                        onClick={() => setLeftSidebarCollapsed(p => !p)}
-                    >
-                        <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
-                    </button>
-
-                    {/* -- Left Sidebar (Pipeline & Activity) -- */}
-                    <div
-                        className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}
-                        style={{
-                            width: leftSidebarCollapsed ? '72px' : '320px',
-                            background: '#f8fafc',
-                            padding: leftSidebarCollapsed ? '24px 12px' : '24px',
-                            flexShrink: 0,
-                            overflowY: 'auto',
-                            borderRight: '1px solid #e2e8f0',
-                            transition: 'all 0.3s ease'
-                        }}
-                    >
-
-                        {/* Vertical Sub-Tabs */}
-                        <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '16px 8px' : '16px 12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                            {!leftSidebarCollapsed && (
-                                <div style={{ padding: '0 12px 12px 12px', marginBottom: '4px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                    <Grid size={16} /> DETAILS
-                                </div>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('overview'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'overview' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'overview' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'overview' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <LayoutDashboard size={16} /> {!leftSidebarCollapsed && <span>Overview</span>}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('organization'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'organization' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'organization' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'organization' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <Briefcase size={16} /> {!leftSidebarCollapsed && <span>Organization Info</span>}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('additional'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'additional' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'additional' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'additional' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <Info size={16} /> {!leftSidebarCollapsed && <span>Additional Info</span>}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('team'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'team' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'team' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'team' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <Users size={16} /> {!leftSidebarCollapsed && <span>Team</span>}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('email'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'email' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'email' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'email' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <Mail size={16} /> {!leftSidebarCollapsed && <span>Email</span>}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveTab('Details'); setActiveTopTab('documents'); }}
-                                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'documents' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'documents' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'documents' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <FileText size={16} /> {!leftSidebarCollapsed && <span>Documents</span>}
-                            </button>
-
-                            {/* Connections in left sidebar */}
-                            <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
+                {/* ── 2. METRIC CARDS STRIP ── */}
+                <div className="clp-metric-strip">
+                    {/* Card 1: Lead ID */}
+                    <div className="clp-metric-card">
+                        <div style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <FileText size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>LEAD ID</div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {form?.series || (id !== 'new' ? id : 'LD-NEW')}
+                                </span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        setActiveTab('Details');
-                                        setActiveTopTab('connections');
-                                        setShowConnectionsDropdown(!showConnectionsDropdown);
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const textToCopy = form?.series || (id !== 'new' ? id : '');
+                                        if (textToCopy) {
+                                            navigator.clipboard.writeText(textToCopy);
+                                        }
                                     }}
-                                    style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'connections' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'connections' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'connections' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                                    title="Copy Lead ID"
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        color: 'var(--lp-text-muted)',
+                                        padding: '2px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        borderRadius: '4px',
+                                        transition: 'color 0.15s'
+                                    }}
+                                    onMouseEnter={e => e.currentTarget.style.color = 'var(--lp-accent-primary)'}
+                                    onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'}
                                 >
-                                    <Link size={16} />
-                                    {!leftSidebarCollapsed && <span>Connections</span>}
+                                    <Copy size={13} />
                                 </button>
-                                {showConnectionsDropdown && (
-                                    <div style={{
-                                        position: 'absolute', top: '100%', left: 0,
-                                        background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
-                                        marginTop: '8px', padding: '8px', width: '220px', zIndex: 50,
-                                        boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-                                        display: 'flex', flexDirection: 'column', gap: '6px'
-                                    }}>
-                                        {[
-                                            { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
-                                            { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => { sessionStorage.removeItem('quotationCreateFormState'); navigate(`/quotations/new?lead_id=${id}`); } },
-                                        ].map(item => (
-                                            <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                <div
-                                                    onClick={() => {
-                                                        setShowConnectionsDropdown(false);
-                                                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                                                        sessionStorage.setItem('activeTab', 'Details');
-                                                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                                                        sessionStorage.setItem('leadId', id);
-                                                        item.onOpen();
-                                                    }}
-                                                    style={{
-                                                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                                        padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
-                                                        cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
-                                                        transition: 'background 0.15s'
-                                                    }}
-                                                    onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
-                                                    onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
-                                                >
-                                                    <span>{item.label}</span>
-                                                    <span style={{
-                                                        fontSize: '11px', fontWeight: 700, color: '#4361ee',
-                                                        background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
-                                                    }}>
-                                                        {item.count || 0}
-                                                    </span>
-                                                </div>
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setShowConnectionsDropdown(false);
-                                                        item.onAdd();
-                                                    }}
-                                                    style={{
-                                                        background: '#f1f3f5', border: 'none', borderRadius: '6px',
-                                                        width: '30px', height: '30px', display: 'flex', alignItems: 'center',
-                                                        justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
-                                                    }}
-                                                >
-                                                    <Plus size={14} />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Estimated Value */}
+                    <div className="clp-metric-card">
+                        <div style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                            fontSize: '16px', fontWeight: 700
+                        }}>
+                            $
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ESTIMATED VALUE</div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: form.estimatedValue ? 'var(--lp-accent-primary)' : 'var(--lp-text-muted)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue) : '--'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Source */}
+                    <div className="clp-metric-card">
+                        <div style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <Globe size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>SOURCE</div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.source || '--'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 4: Assigned To */}
+                    <div className="clp-metric-card">
+                        <div style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <User size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.assigned_to ? form.assigned_to.split('@')[0] : (form.leadOwner ? form.leadOwner.split('@')[0] : 'status')}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 5: Tags */}
+                    <div className="clp-metric-card">
+                        <div style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <Tag size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>TAGS</div>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                                {tags && tags.length > 0 ? (
+                                    <>
+                                        <span style={{ padding: '1px 7px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>
+                                            {tags[0].tag_name || tags[0].name || tags[0]}
+                                        </span>
+                                        {tags.length > 1 && (
+                                            <span style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 600 }}>+{tags.length - 1}</span>
+                                        )}
+                                    </>
+                                ) : (
+                                    <span style={{ color: 'var(--lp-text-muted)', fontWeight: 500 }}>No tags</span>
                                 )}
                             </div>
-
-                            {/* Call log in left sidebar */}
-                            <button
-                                type="button"
-                                style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
-                            >
-                                <Phone size={16} />
-                                {!leftSidebarCollapsed && <span>Call log</span>}
-                            </button>
                         </div>
+                    </div>
+                </div>
 
-                        {(() => {
-                            const pipelineIndex = ['Converted'].includes(form.status) ? 4 :
-                                ['Quotation', 'Interested'].includes(form.status) ? 3 :
-                                    ['Opportunity'].includes(form.status) ? 2 :
-                                        ['Open', 'Replied'].includes(form.status) ? 1 : 0;
-                            const stages = [
-                                'Lead captured',
-                                'First contact',
-                                'Qualification call',
-                                'Proposal sent',
-                                'Contract signed'
-                            ];
+                {/* ── 4. MAIN WORKSPACE CONTENT AREA WITH 2-COLUMN CLP LAYOUT ── */}
+                <div className="clp-workspace">
+                    <div style={{ maxWidth: '1440px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+                        <div className="clp-main-content-layout">
 
-                            return (
-                                <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '20px 0' : '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px' }}>
-                                    <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: leftSidebarCollapsed ? '0' : '8px', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px' }}>
-                                        <GitBranch size={18} />
-                                        {!leftSidebarCollapsed && <span>Pipeline</span>}
-                                    </h3>
-                                    {!leftSidebarCollapsed && <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '16px' }}>Move this lead forward</p>}
+                            {/* ── LEFT COLUMN: STEPPER + ACTIVE CARD + ACCORDIONS ── */}
+                            <div className="clp-form-column">
 
-                                    {!leftSidebarCollapsed && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                            {stages.map((stage, idx) => {
-                                                const isCompleted = idx < pipelineIndex;
-                                                const isCurrent = idx === pipelineIndex;
-
-                                                return (
-                                                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: isCompleted || isCurrent ? '#099268' : '#94a3b8', width: '100%' }}>
-                                                        {isCompleted ? (
-                                                            <CheckCircle size={16} />
-                                                        ) : isCurrent ? (
-                                                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #099268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#099268' }}></div>
-                                                            </div>
-                                                        ) : (
-                                                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #cbd5e1' }}></div>
-                                                        )}
-                                                        <span style={{ fontWeight: isCurrent ? 600 : 500, fontSize: '14px', color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })()}
-
-                        <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '20px 0' : '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-                            <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: leftSidebarCollapsed ? '0' : '16px', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px' }}>
-                                <History size={18} />
-                                {!leftSidebarCollapsed && <span>Recent activity</span>}
-                            </h3>
-
-                            {!leftSidebarCollapsed && (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '300px', overflowY: 'auto', paddingRight: '4px' }}>
-                                    {activities.length > 0 ? activities.map((act, i) => {
-                                        const initial = act.user_email ? act.user_email[0].toUpperCase() : 'U';
-                                        const name = act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User');
-
-                                        let actionText = 'performed an action';
-                                        if (act.action === 'CREATE') actionText = 'created this lead';
-                                        else if (act.action === 'UPDATE') {
-                                            if (act.details && act.details !== 'details') {
-                                                actionText = `updated ${act.details}`;
-                                            } else if (act.description && act.description !== 'last edited this' && act.description !== 'updated lead information') {
-                                                actionText = act.description;
-                                            } else {
-                                                actionText = 'updated the lead details';
-                                            }
-                                        }
-                                        else if (act.action === 'NOTE_ADDED') actionText = 'added a note';
-                                        else if (act.action === 'EMAIL_SENT') actionText = 'sent an email';
-                                        else if (act.action === 'CALL_LOGGED') actionText = 'logged a call';
-                                        else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || act.description || 'New Status'}`;
-                                        else if (act.action === 'DOCUMENT_UPLOAD') actionText = `uploaded a document: ${act.description || act.details || ''}`;
-
+                                {/* Stepper Bar */}
+                                <div className="clp-stepper-bar">
+                                    {STEP_CONFIG.map(step => {
+                                        const isActive = activeStep === step.id;
                                         return (
-                                            <div key={i} style={{ display: 'flex', gap: '12px', width: '100%' }}>
-                                                <div style={{ width: '28px', height: '28px', flexShrink: 0, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                                                    {initial}
+                                            <div
+                                                key={step.id}
+                                                className={`clp-step-item ${isActive ? "active" : ""}`}
+                                                onClick={() => setActiveStep(step.id)}
+                                            >
+                                                <div className="clp-step-badge">
+                                                    {step.num}
                                                 </div>
-                                                <div>
-                                                    <div style={{ fontSize: '13px', color: '#1e293b' }}>
-                                                        <strong style={{ fontWeight: 600 }}>{name}</strong> {actionText}
-                                                    </div>
-                                                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                                                        {new Date(act.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                                    </div>
+                                                <div className="clp-step-info">
+                                                    <span className="clp-step-title">{step.title}</span>
                                                 </div>
                                             </div>
                                         );
-                                    }) : (
-                                        <div style={{ fontSize: '13px', color: '#94a3b8' }}>
-                                            No recent activity found.
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="right-area">
-
-                        {/* Horizontal Tabs Section */}
-                        <div style={{
-                            display: 'flex',
-                            padding: '16px 40px 0',
-                            gap: '24px',
-                            borderBottom: '1px solid var(--border-color)',
-                            background: '#fff'
-                        }}>
-                            {SECTIONS.map(s => (
-                                <button
-                                    key={s}
-                                    onClick={() => setActiveTab(s)}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', gap: '8px',
-                                        padding: '8px 0', background: 'transparent',
-                                        border: 'none', borderBottom: activeTab === s ? '2px solid #099268' : '2px solid transparent',
-                                        fontSize: '14px', fontWeight: activeTab === s ? '600' : '500',
-                                        color: activeTab === s ? '#099268' : '#64748b',
-                                        cursor: 'pointer', transition: 'all 0.2s'
-                                    }}
-                                >
-                                    {s === 'Details' && <FileText size={16} />}
-                                    {s === 'Activities' && <Clock size={16} />}
-                                    {s === 'Notes' && <MessageSquare size={16} />}
-                                    {s === 'Connections' && <Share2 size={16} />}
-                                    {s === 'Notes' ? 'Notes & Tags' : s}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Customize Form Button (moved inside right area for Details tab) */}
-                        {activeTab === 'Details' && (
-                            <div style={{
-                                display: 'flex',
-                                justifyContent: 'flex-end',
-                                padding: '16px 40px 0 40px',
-                                marginBottom: '8px'
-                            }}>
-                                {/* Uncomment to enable customize mode */}
-                                {/* 
-        <button
-          type="button"
-          onClick={() => setIsCustomizeMode(!isCustomizeMode)}
-          style={{
-            padding: "8px 16px",
-            borderRadius: "8px",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            background: isCustomizeMode ? "#099268" : "#ebfbee",
-            color: isCustomizeMode ? "#ffffff" : "#099268",
-            border: "1.5px solid",
-            borderColor: isCustomizeMode ? "#099268" : "#d3f9d8",
-            transition: "all 0.2s",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px"
-          }}
-        >
-          <span><Settings size={14} /></span>
-          {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
-        </button>
-        {isCustomizeMode && (
-          <button
-            type="button"
-            onClick={async () => {
-              if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
-                await saveCustomLayout(INITIAL_LAYOUT);
-              }
-            }}
-            style={{
-              marginLeft: "8px",
-              padding: "8px 16px",
-              borderRadius: "8px",
-              fontSize: "13px",
-              fontWeight: 600,
-              cursor: "pointer",
-              background: "#f1f3f5",
-              color: "#495057",
-              border: "1px solid #dee2e6",
-              transition: "all 0.2s"
-            }}
-          >
-            Reset Default Layout
-          </button>
-        )}
-        */}
-                            </div>
-                        )}
-
-                        {activeTab === 'Details' && form && (
-                            renderViewDetails()  // Remove viewMode conditional, just render this
-                        )}
-
-                        {activeTab === 'Activities' && (
-                            <div style={{ padding: '32px' }}>
-
-                                {/* Top Action Buttons */}
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginBottom: '24px' }}>
-                                    <button
-                                        onClick={() => {
-                                            window.history.pushState({ modal: 'newTask' }, '');
-                                            setShowNewTaskModal(true);
-                                        }}
-                                        style={{
-                                            display: 'flex', alignItems: 'center', gap: '8px',
-                                            padding: '8px 18px', border: '1px solid #e2e6ea', borderRadius: '8px',
-                                            background: 'white', fontSize: '14px', fontWeight: 500, cursor: 'pointer',
-                                            color: '#374151', fontFamily: 'inherit'
-                                        }}
-                                    >
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" />
-                                            <line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-                                        </svg>
-                                        New Task
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            window.history.pushState({ modal: 'newEvent' }, '');
-                                            setShowNewEventModal(true);
-                                        }}
-                                        style={{
-                                            display: 'flex', alignItems: 'center', gap: '8px',
-                                            padding: '8px 18px', border: '1px solid #e2e6ea', borderRadius: '8px',
-                                            background: 'white', fontSize: '14px', fontWeight: 500, cursor: 'pointer',
-                                            color: '#374151', fontFamily: 'inherit'
-                                        }}
-                                    >
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
-                                        </svg>
-                                        New Event
-                                    </button>
+                                    })}
                                 </div>
 
-                                {/* Open Tasks & Open Events - Two Column Grid */}
-                                <div style={{
-                                    display: 'grid', gridTemplateColumns: '1fr 1fr',
-                                    background: 'white', borderRadius: '12px',
-                                    border: '1px solid #e2e6ea', marginBottom: '24px', overflow: 'hidden'
-                                }}>
-                                    {/* Left Column: Open Tasks */}
-                                    <div style={{ padding: '24px 28px', borderRight: '1px solid #e2e6ea' }}>
-                                        <div style={{
-                                            fontSize: '16px', fontWeight: 600, color: '#111827',
-                                            marginBottom: '20px', display: 'flex',
-                                            alignItems: 'center', justifyContent: 'space-between'
-                                        }}>
-                                            <span>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</span>
-                                            <button
-                                                onClick={() => {
-                                                    window.history.pushState({ modal: 'newTask' }, '');
-                                                    setShowNewTaskModal(true);
-                                                }}
-                                                style={{
-                                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                                    padding: '6px 14px', background: '#f3f4f6', border: 'none',
-                                                    borderRadius: '6px', fontSize: '13px', fontWeight: 500,
-                                                    cursor: 'pointer', color: '#374151', fontFamily: 'inherit'
-                                                }}
-                                            >
-                                                <Plus /> New Task
-                                            </button>
-                                        </div>
-
-                                        {tasksLoading ? (
-                                            <div style={{ textAlign: 'center', padding: '48px', color: '#9ca3af' }}>Loading tasks...</div>
-                                        ) : tasks.filter(t => t.status !== 'Completed').length === 0 ? (
-                                            <div style={{
-                                                color: '#9ca3af', fontSize: '15px', textAlign: 'center',
-                                                padding: '48px 24px', background: '#fafbfc',
-                                                borderRadius: '12px', border: '1px dashed #e2e6ea'
-                                            }}>
-                                                No open tasks
-                                            </div>
-                                        ) : (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                                {tasks.filter(t => t.status !== 'Completed').map((task) => (
-                                                    <div key={task.id} style={{
-                                                        padding: '18px 20px', background: '#ffffff',
-                                                        borderRadius: '12px', fontSize: '15px',
-                                                        color: '#1f2937', transition: 'all 0.2s',
-                                                        border: '1px solid #e9ecef', boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                                                    }}>
-                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
-                                                            <span style={{ fontWeight: 600, fontSize: '16px', color: '#111827', flex: 1, paddingRight: '12px' }}>
-                                                                {task.title}
-                                                            </span>
-                                                            <button
-                                                                onClick={async () => { if (window.confirm(`Delete task "${task.title}"?`)) await deleteTask(task.id); }}
-                                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', opacity: 0.5 }}
-                                                            >
-                                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                    <path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
-                                                                </svg>
-                                                            </button>
-                                                        </div>
-                                                        <div style={{ display: 'flex', gap: '16px', fontSize: '13px', color: '#6b7280' }}>
-                                                            {task.due_date && <span>Due: <strong>{formatDateTime(task.due_date)}</strong></span>}
-                                                            {task.assigned_to && <span>For: <strong>{task.assigned_to}</strong></span>}
-                                                        </div>
-                                                        {task.attachments && (
-                                                            <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                                {task.attachments.split(',').filter(Boolean).map((file, idx) => (
-                                                                    <div key={idx} style={{
-                                                                        display: 'flex', alignItems: 'center', gap: '6px',
-                                                                        fontSize: '12px', color: '#4361ee', background: '#f0f4ff',
-                                                                        padding: '4px 10px', borderRadius: '6px', width: 'fit-content'
-                                                                    }}>
-                                                                        <Paperclip size={12} />
-                                                                        {file}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                    {/* Right Column: Open Events */}
-                                    <div style={{ padding: '32px' }}>
-                                        <div style={{
-                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                            marginBottom: '24px'
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                                                <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
-                                                    Schedule
-                                                </h3>
-                                                {(() => {
-                                                    const displayEmail = gcalStatus.gcal_email || currentUserEmail || localStorage.getItem("user_email");
-                                                    console.log("[LeadScreen Render] gcalStatus:", gcalStatus, "is_connected:", gcalStatus.is_connected);
-
-                                                    if (gcalStatus.is_connected) {
-                                                        return (
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                                                <div
-                                                                    style={{
-                                                                        display: 'flex', alignItems: 'center', gap: '10px',
-                                                                        padding: '8px 14px', background: '#f0fdf4', border: '1px solid #dcfce7',
-                                                                        borderRadius: '12px', fontSize: '12px', color: '#166534'
-                                                                    }}
-                                                                >
-                                                                    <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="16" />
-                                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                                                        <div style={{ fontSize: '11px', fontWeight: 600, color: '#15803d' }}>Connected Account</div>
-                                                                        <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534' }}>{displayEmail}</div>
-                                                                        <div style={{ fontSize: '11px', fontWeight: 600, color: '#16a34a', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                                            ? Connected
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <button
-                                                                    onClick={() => fetchEvents()}
-                                                                    title="Refresh events"
-                                                                    style={{
-                                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                        padding: '8px 12px', background: '#f0fdf4', border: '1px solid #dcfce7',
-                                                                        borderRadius: '10px', cursor: 'pointer', color: '#166534'
-                                                                    }}
-                                                                >
-                                                                    <RefreshCw size={14} className={eventsLoading ? 'animate-spin' : ''} />
-                                                                </button>
-                                                            </div>
-                                                        );
-                                                    }
-
-                                                    return (
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                                                            <button
-                                                                onClick={() => googleLogin()}
-                                                                style={{
-                                                                    display: 'flex', alignItems: 'center', gap: '8px',
-                                                                    padding: '6px 14px', background: 'white', border: '1px solid #e2e8f0',
-                                                                    borderRadius: '10px', fontSize: '12px', fontWeight: 700,
-                                                                    cursor: 'pointer', color: '#374151', transition: 'all 0.2s',
-                                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                                                                }}
-                                                            >
-                                                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="14" />
-                                                                Sync Google
-                                                            </button>
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-                                            <button
-                                                onClick={() => { window.history.pushState({ modal: 'newEvent' }, ''); setShowNewEventModal(true); }}
-                                                style={{
-                                                    display: 'flex', alignItems: 'center', gap: '8px',
-                                                    padding: '8px 16px', background: '#f1f5f9', border: 'none',
-                                                    borderRadius: '12px', fontSize: '13px', fontWeight: 700,
-                                                    cursor: 'pointer', color: '#475569'
-                                                }}
-                                            >
-                                                <Plus size={16} /> New Event
-                                            </button>
-                                        </div>
-
-                                        {(() => {
-                                            if (eventsLoading) return <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>Loading...</div>;
-
-                                            if (events.length === 0) {
-                                                return (
-                                                    <div style={{ textAlign: 'center', padding: '40px 24px', background: '#fdfdfe', borderRadius: '24px', border: '2px dashed #e2e8f0' }}>
-                                                        <p style={{ color: '#64748b', fontSize: '14px', fontWeight: 600 }}>No events scheduled</p>
-                                                    </div>
-                                                );
-                                            }
-
-                                            return (
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                    {events.sort((a, b) => new Date(a.date) - new Date(b.date)).map((event, idx) => {
-                                                        const dateObj = new Date(event.date);
-                                                        const hLink = event.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/)?.[0];
-
-                                                        return (
-                                                            <div key={idx} style={{
-                                                                padding: '16px', background: 'white',
-                                                                borderRadius: '16px', border: '1px solid #f1f5f9',
-                                                                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.02)',
-                                                                position: 'relative'
-                                                            }}>
-                                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                                                    <span style={{
-                                                                        padding: '3px 8px', fontSize: '9px', fontWeight: 800, borderRadius: '6px',
-                                                                        background: '#eef2ff', color: '#4338ca',
-                                                                        textTransform: 'uppercase'
-                                                                    }}>
-                                                                        {event.category || 'CRM'}
-                                                                    </span>
-                                                                    <button onClick={(e) => { e.stopPropagation(); deleteEvent(event); }}
-                                                                        title="Delete event"
-                                                                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
-                                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>
-                                                                    </button>
-                                                                </div>
-                                                                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', margin: '0 0 4px 0' }}>{event.summary || event.title}</h5>
-                                                                <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0' }}>{dateObj.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                                                                {hLink && (
-                                                                    <a href={hLink} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: '#6366f1', color: 'white', borderRadius: '8px', fontSize: '11px', fontWeight: 700, textDecoration: 'none' }}>
-                                                                        <Video size={12} /> Join Meet
-                                                                    </a>
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
+                                {/* Active Step Section Card */}
+                                {activeStep === "review_save" ? (
+                                    /* REVIEW & SAVE STEP */
+                                    <section id="sec-review_save" className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">06</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">
+                                                        [ 06 ] Review & Save Summary
+                                                    </h2>
+                                                    <p className="clp-section-desc">
+                                                        Verify lead information and save changes
+                                                    </p>
                                                 </div>
-                                            );
-                                        })()}
+                                            </div>
+                                        </div>
 
-                                    </div>
-                                </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-review-grid">
+                                                {/* Review Card 1: Lead Identity */}
+                                                <div className="clp-review-card">
+                                                    <div className="clp-review-card-header">
+                                                        <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
+                                                        <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("main_info")}>
+                                                            <Edit3 size={12} /> Edit
+                                                        </button>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Full Name:</span>
+                                                        <span className="clp-review-value">{form?.salutation} {form?.firstName} {form?.lastName || ""}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Job Title:</span>
+                                                        <span className="clp-review-value">{form?.jobTitle || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Lead Owner:</span>
+                                                        <span className="clp-review-value">{form?.leadOwner || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Status:</span>
+                                                        <span className="clp-review-value">{form?.status || "Lead"}</span>
+                                                    </div>
+                                                </div>
 
-                                {/* All Activities Section */}
-                                <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e6ea', overflow: 'hidden' }}>
-                                    <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f3f5' }}>
-                                        <span style={{ fontSize: '15px', fontWeight: 600, color: '#111827' }}>All Activities</span>
-                                    </div>
+                                                {/* Review Card 2: Organization */}
+                                                <div className="clp-review-card">
+                                                    <div className="clp-review-card-header">
+                                                        <span className="clp-review-card-title"><Building size={14} /> Organization</span>
+                                                        <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("organization")}>
+                                                            <Edit3 size={12} /> Edit
+                                                        </button>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Organization:</span>
+                                                        <span className="clp-review-value">{form?.organizationName || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Territory:</span>
+                                                        <span className="clp-review-value">{form?.territory || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Industry:</span>
+                                                        <span className="clp-review-value">{form?.industry || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Currency:</span>
+                                                        <span className="clp-review-value">{form?.currency || "USD"}</span>
+                                                    </div>
+                                                </div>
 
-                                    {/* Activity row header */}
-                                    <div style={{
-                                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                        padding: '14px 24px', borderBottom: '1px solid #f1f3f5'
-                                    }}>
-                                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>Activity</span>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                            {/* Toggle */}
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#6b7280' }}>
-                                                Show all activity
-                                                <div
-                                                    onClick={() => setShowAllActivity(prev => !prev)}
+                                                {/* Review Card 3: Contact Channels */}
+                                                <div className="clp-review-card">
+                                                    <div className="clp-review-card-header">
+                                                        <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
+                                                        <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("contact_info")}>
+                                                            <Edit3 size={12} /> Edit
+                                                        </button>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Email:</span>
+                                                        <span className="clp-review-value">{form?.email || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Mobile:</span>
+                                                        <span className="clp-review-value">{form?.countryCode} {form?.mobileNo || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">WhatsApp:</span>
+                                                        <span className="clp-review-value">{form?.whatsapp ? `${form?.whatsappCode || ""} ${form.whatsapp}` : "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Website:</span>
+                                                        <span className="clp-review-value">{form?.website || "--"}</span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Review Card 4: Location */}
+                                                <div className="clp-review-card">
+                                                    <div className="clp-review-card-header">
+                                                        <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
+                                                        <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("address_contacts")}>
+                                                            <Edit3 size={12} /> Edit
+                                                        </button>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Address:</span>
+                                                        <span className="clp-review-value">{form?.addressLine1 || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">City / State:</span>
+                                                        <span className="clp-review-value">{form?.city || "--"}, {form?.stateProvince || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Country:</span>
+                                                        <span className="clp-review-value">{form?.country || "--"}</span>
+                                                    </div>
+                                                    <div className="clp-review-row">
+                                                        <span className="clp-review-label">Type:</span>
+                                                        <span className="clp-review-value">{form?.addressType || "Office"}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Wizard Footer Navigation */}
+                                            <div className="clp-section-footer">
+                                                <button
+                                                    type="button"
+                                                    className="clp-btn clp-btn-primary"
+                                                    onClick={handlePrevStep}
                                                     style={{
-                                                        width: '40px', height: '22px', borderRadius: '11px', cursor: 'pointer',
-                                                        background: showAllActivity ? '#111827' : '#d1d5db',
-                                                        position: 'relative', transition: 'background 0.2s'
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        gap: "6px"
                                                     }}
                                                 >
-                                                    <div style={{
-                                                        position: 'absolute', top: '3px',
-                                                        left: showAllActivity ? '21px' : '3px',
-                                                        width: '16px', height: '16px', borderRadius: '50%',
-                                                        background: 'white', transition: 'left 0.2s'
-                                                    }} />
-                                                </div>
-                                            </div>
-                                            {/* New Email */}
-                                            <button
-                                                onClick={() => setShowNewEmailBox(prev => !prev)}
-                                                style={{
-                                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                                    padding: '6px 14px', border: '1px solid #e2e6ea', borderRadius: '7px',
-                                                    background: 'white', fontSize: '13px', fontWeight: 500,
-                                                    cursor: 'pointer', color: '#374151', fontFamily: 'inherit'
-                                                }}
-                                            >
-                                                + New Email
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* New Email Box */}
-                                    {showNewEmailBox && (
-                                        <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f3f5', background: '#f9fafb' }}>
-                                            <input
-                                                type="text" placeholder="Subject"
-                                                style={{
-                                                    width: '100%', marginBottom: '10px', padding: '8px 12px',
-                                                    border: '1.5px solid #e2e6ea', borderRadius: '8px',
-                                                    fontSize: '14px', fontFamily: 'inherit', outline: 'none'
-                                                }}
-                                            />
-                                            <textarea
-                                                placeholder="Write your email..."
-                                                rows={4}
-                                                style={{
-                                                    width: '100%', padding: '8px 12px', border: '1.5px solid #e2e6ea',
-                                                    borderRadius: '8px', fontSize: '14px', fontFamily: 'inherit',
-                                                    outline: 'none', resize: 'vertical'
-                                                }}
-                                            />
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                                                <button onClick={() => setShowNewEmailBox(false)}
-                                                    style={{ padding: '7px 18px', borderRadius: '7px', border: '1px solid #e2e6ea', background: 'white', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px' }}>
-                                                    Cancel
+                                                    <ChevronLeft size={16} />
+                                                    Previous
                                                 </button>
+
                                                 <button
-                                                    style={{ padding: '7px 18px', borderRadius: '7px', border: 'none', background: '#111827', color: 'white', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', fontWeight: 600 }}>
-                                                    Send
+                                                    type="button"
+                                                    className="clp-btn clp-btn-primary"
+                                                    onClick={handleSave}
+                                                    disabled={saving}
+                                                >
+                                                    {saving ? (
+                                                        <>Saving...</>
+                                                    ) : (
+                                                        <>
+                                                            <Check size={16} strokeWidth={2.5} />
+                                                            Save Changes
+                                                        </>
+                                                    )}
                                                 </button>
                                             </div>
                                         </div>
-                                    )}
+                                    </section>
+                                ) : (
+                                    /* STANDARD ACTIVE STEP CARD */
+                                    (() => {
+                                        const currentSection = getActiveLayout().find(s => s.key === activeStep) || getActiveLayout()[0];
+                                        const sectionIdx = getActiveLayout().findIndex(s => s.key === currentSection.key);
+                                        const sectionNum = String(sectionIdx + 1).padStart(2, "0");
 
-                                    {/* Activity Log - From Database */}
-                                    <div style={{ padding: '16px 24px' }}>
-                                        {activitiesLoading ? (
-                                            <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
-                                                Loading activities...
-                                            </div>
-                                        ) : activities.length > 0 ? (
-                                            (() => {
-                                                const activitiesToShow = showAllActivity ? activities : activities.slice(0, 5);
+                                        return (
+                                            <section
+                                                key={currentSection.key}
+                                                id={`sec-${currentSection.key}`}
+                                                className="clp-section-card"
+                                            >
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">
+                                                            {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
+                                                        </div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h2 className="clp-section-title">
+                                                                [ {sectionNum} ] {currentSection.label}
+                                                            </h2>
+                                                            <p className="clp-section-desc">
+                                                                {currentSection.desc || `Enter details for ${currentSection.label}`}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
 
-                                                return activitiesToShow.map((activity, i) => {
-                                                    const userDisplayName = activity.user_email === currentUserEmail ? 'You' : activity.user_email;
-
-                                                    let displayDescription = '';
-                                                    switch (activity.action) {
-                                                        case 'CREATE':
-                                                            displayDescription = 'created this lead';
-                                                            break;
-                                                        case 'UPDATE':
-                                                            if (activity.description && activity.description !== 'last edited this' && activity.description !== 'updated lead information') {
-                                                                displayDescription = activity.description;
-                                                            } else {
-                                                                displayDescription = 'updated lead information';
-                                                            }
-                                                            break;
-                                                        case 'TASK':
-                                                            displayDescription = 'added a task';
-                                                            break;
-                                                        case 'TASK_DELETE':
-                                                            displayDescription = 'deleted a task';
-                                                            break;
-                                                        case 'EVENT':
-                                                            displayDescription = 'added an event';
-                                                            break;
-                                                        case 'EVENT_DELETE':
-                                                            displayDescription = 'deleted an event';
-                                                            break;
-                                                        case 'NOTE':
-                                                            displayDescription = 'added a note';
-                                                            break;
-                                                        case 'NOTE_EDIT':
-                                                            displayDescription = 'edited a note';
-                                                            break;
-                                                        case 'NOTE_DELETE':
-                                                            displayDescription = 'deleted a note';
-                                                            break;
-                                                        case 'DOCUMENT_UPLOAD':
-                                                            displayDescription = `uploaded a document: ${activity.description || activity.details || ''}`;
-                                                            break;
-                                                        default:
-                                                            displayDescription = activity.description || 'made a change';
-                                                    }
-
-                                                    return (
-                                                        <div key={activity.id || i} style={{
-                                                            display: 'flex', alignItems: 'flex-start', gap: '12px',
-                                                            padding: '10px 0',
-                                                            borderBottom: i < activitiesToShow.length - 1 ? '1px solid #f1f3f5' : 'none'
-                                                        }}>
-                                                            <div style={{
-                                                                width: '8px',
-                                                                height: '8px',
-                                                                borderRadius: '50%',
-                                                                background: '#099268',
-                                                                marginTop: '6px',
-                                                                flexShrink: 0
-                                                            }} />
-                                                            <div style={{ fontSize: '14px', color: '#374151', flex: 1 }}>
-                                                                <span style={{ fontWeight: 500 }}>
-                                                                    {userDisplayName}
-                                                                </span>
-                                                                {' '}
-                                                                <span style={{ color: '#6b7280' }}>
-                                                                    {displayDescription}
-                                                                </span>
-                                                                <span style={{ color: '#9ca3af', marginLeft: '8px', fontSize: '12px' }}>
-                                                                    {timeAgo(activity.created_at)}
-                                                                </span>
+                                                <div className="clp-section-body">
+                                                    {currentSection.key === 'additional_info' ? (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                                                                {renderDefaultField('campaignName', 'Campaign Name')}
+                                                                {renderDefaultField('company', 'Company')}
+                                                            </div>
+                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                                                                {renderDefaultField('disabled', 'Disabled')}
+                                                                {renderDefaultField('unsubscribed', 'Unsubscribed')}
+                                                                {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
                                                             </div>
                                                         </div>
-                                                    );
-                                                });
-                                            })()
-                                        ) : (
-                                            <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
-                                                No activity to show
+                                                    ) : (
+                                                        <div className="clp-grid-3">
+                                                            {currentSection.fields.map(field =>
+                                                                renderDefaultField(field.fieldname, field.label, field.required)
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Wizard Footer Navigation */}
+                                                    <div className="clp-section-footer">
+                                                        <button
+                                                            type="button"
+                                                            className="clp-btn clp-btn-primary"
+                                                            onClick={handlePrevStep}
+                                                            disabled={isFirstStep}
+                                                            style={{
+                                                                visibility: isFirstStep ? "hidden" : "visible",
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                gap: "6px"
+                                                            }}
+                                                        >
+                                                            <ChevronLeft size={16} />
+                                                            Previous
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            className="clp-btn clp-btn-primary"
+                                                            onClick={handleNextStep}
+                                                        >
+                                                            Next
+                                                            <ChevronRight size={15} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </section>
+                                        );
+                                    })()
+                                )}
+
+                                {/* ── COLLAPSIBLE ACTIVITIES ACCORDION ── */}
+                                <div className={`clp-section-card ${!isActivitiesExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => setIsActivitiesExpanded(prev => !prev)}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">
+                                                <Clock size={13} />
                                             </div>
-                                        )}
+                                            <div className="clp-section-title-wrap">
+                                                <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                                                    Activities & Events
+                                                </h2>
+                                                <p className="clp-section-desc">
+                                                    Tasks ({tasks.filter(t => t.status !== 'Completed').length}), Calendar events ({events.length}), and Audit log ({activities.length})
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            {isActivitiesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                                        </div>
                                     </div>
-                                </div>
 
-                                {/* New Task Modal */}
-                                {showNewTaskModal && (
-                                    <NewTaskModal
-                                        onClose={() => setShowNewTaskModal(false)}
-                                        onSubmit={async (task) => {
-                                            const success = await createTask(task);
-                                            if (success) {
-                                                setShowNewTaskModal(false);
-                                            }
-                                        }}
-                                        users={users}
-                                        onRefreshUsers={fetchUsers}
-                                        usersLoading={usersLoading}
-                                        timezone="Asia/Kolkata"
-                                        leadId={id}
-                                        onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
-                                    />
-                                )}
+                                    {isActivitiesExpanded && (
+                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewTaskModal(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px' }}>+ New Task</button>
+                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewEventModal(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px', background: '#3b82f6' }}>+ New Event</button>
+                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px', background: '#8b5cf6' }}>+ New Email</button>
+                                            </div>
 
-                                {showNewEventModal && (
-                                    <NewEventModal
-                                        onClose={() => setShowNewEventModal(false)}
-                                        onSubmit={async (event) => {
-                                            const success = await createEvent(event);
-                                            if (success) {
-                                                setShowNewEventModal(false);
-                                            }
-                                        }}
-                                        users={users}
-                                        onRefreshUsers={fetchUsers}
-                                        usersLoading={usersLoading}
-                                        timezone="Asia/Kolkata"
-                                        leadId={id}
-                                        onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
-                                    />
-                                )}
-                            </div>
-                        )}
-
-                        {activeTab === 'Notes' && (
-                            <div style={{ padding: '20px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
-
-                                {/* Tags Section in Notes */}
-                                <div style={{ marginBottom: '20px', background: '#fff', borderRadius: '8px', border: '1px solid #e2e6ea', position: 'relative', overflow: 'visible' }} ref={notesTagsDropdownRef}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e6ea', width: '100%' }}>
-                                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                                                <line x1="7" y1="7" x2="7.01" y2="7" />
-                                            </svg>
-                                            Tags
-                                        </span>
-                                        <div style={{ position: 'relative' }}>
-                                            <button
-                                                onClick={() => setShowTagsDropdown(!showTagsDropdown)}
-                                                style={{ background: 'none', border: 'none', color: '#4361ee', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
-                                            >
-                                                + Add Tags
-                                            </button>
-
-                                            {showTagsDropdown && (
-                                                <div style={{
-                                                    position: 'absolute', top: '100%', right: 0, width: '280px', zIndex: 150,
-                                                    background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                                                    marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-                                                }}>
-                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
-                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                                                        {tags.length > 0 ? (
-                                                            tags.map(tag => (
-                                                                <div
-                                                                    key={tag.id}
-                                                                    style={{
-                                                                        display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                                                        padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
-                                                                        fontSize: '12px', fontWeight: 500, color: '#334155'
-                                                                    }}
-                                                                >
-                                                                    {tag.tag_name || tag.name}
-                                                                    <button
-                                                                        onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
-                                                                        style={{
-                                                                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                                                            display: 'flex', alignItems: 'center', color: '#94a3b8'
-                                                                        }}
-                                                                        onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                                                        onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                                                                    >
-                                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                                                        </svg>
-                                                                    </button>
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                                                {/* Tasks Card */}
+                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
+                                                    <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 14px 0' }}>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</h4>
+                                                    {tasks.filter(t => t.status !== 'Completed').length === 0 ? (
+                                                        <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0, textAlign: 'center', padding: '20px 0' }}>No open tasks scheduled.</p>
+                                                    ) : (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                                            {tasks.filter(t => t.status !== 'Completed').map(task => (
+                                                                <div key={task.id} style={{ padding: '10px 12px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                    <div>
+                                                                        <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--lp-text-primary)' }}>{task.title}</div>
+                                                                        <span style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>Due: {task.due_date ? new Date(task.due_date).toLocaleDateString() : 'No date'}</span>
+                                                                    </div>
+                                                                    <button onClick={() => deleteTask(task.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={14} /></button>
                                                                 </div>
-                                                            ))
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Calendar Schedule Card */}
+                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                                                        <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>Schedule</h4>
+                                                        {(gcalStatus?.connected || gcalStatus?.is_connected || gcalStatus?.email) ? (
+                                                            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>✓ Connected</span>
                                                         ) : (
-                                                            <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
-                                                                No tags added yet
+                                                            <button onClick={() => googleLogin()} style={{ background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '4px 10px', fontSize: '11px', cursor: 'pointer', fontWeight: 600, color: 'var(--lp-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="13" /> Sync GCal
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                    {events.length === 0 ? (
+                                                        <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0, textAlign: 'center', padding: '20px 0' }}>No upcoming events.</p>
+                                                    ) : (
+                                                        events.map((ev, i) => {
+                                                            const hLink = ev.hangoutLink || ev.hangout_link || ev.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0];
+                                                            return (
+                                                                <div key={ev.id || i} style={{ padding: '12px', border: '1px solid var(--lp-border)', borderRadius: '10px', marginBottom: '8px', background: 'var(--lp-bg-input)' }}>
+                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                                                        <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', textTransform: 'uppercase' }}>{ev.category || 'EVENT'}</span>
+                                                                        <button onClick={(e) => { e.stopPropagation(); deleteEvent(ev); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={13} /></button>
+                                                                    </div>
+                                                                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>{ev.summary || ev.title || 'Meeting'}</div>
+                                                                    <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: hLink ? '8px' : '0' }}>
+                                                                        {new Date(ev.date || ev.start_time || new Date()).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                                    </div>
+                                                                    {hLink && (
+                                                                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--lp-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                                                                    <rect width="24" height="24" rx="4" fill="#00832d" fillOpacity="0.1" />
+                                                                                    <path d="M15 8.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2.5l5 3.5V5l-5 3.5z" fill="#00832d" />
+                                                                                </svg>
+                                                                                <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#00832d' }}>Google Meet</span>
+                                                                            </div>
+                                                                            <a
+                                                                                href={hLink}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                style={{
+                                                                                    display: 'inline-flex',
+                                                                                    alignItems: 'center',
+                                                                                    gap: '5px',
+                                                                                    padding: '4px 10px',
+                                                                                    background: '#00832d',
+                                                                                    color: '#ffffff',
+                                                                                    borderRadius: '6px',
+                                                                                    fontSize: '11px',
+                                                                                    fontWeight: 600,
+                                                                                    textDecoration: 'none',
+                                                                                    transition: 'background 0.2s',
+                                                                                }}
+                                                                                onMouseEnter={e => e.currentTarget.style.background = '#006c24'}
+                                                                                onMouseLeave={e => e.currentTarget.style.background = '#00832d'}
+                                                                            >
+                                                                                <Video size={12} />
+                                                                                <span>Join Meet</span>
+                                                                            </a>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        })
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* ── TEAM ON THIS LEAD & PRIMARY CONTACT SECTION ── */}
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+                                                {/* Team on this lead card */}
+                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                                                        <div>
+                                                            <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>Team on this lead</h4>
+                                                            <p style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: 0 }}>Assign colleagues for follow-up.</p>
+                                                        </div>
+                                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', marginRight: '6px' }} onClick={() => setShowShareModal(true)}>
+                                                                <Share2 size={15} color="var(--lp-text-secondary)" />
+                                                                <span style={{ fontSize: '12.5px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => setShowAssignColleagueModal(true)}
+                                                                style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                                                                <Plus size={14} /> Assign colleague
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div style={{ border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-input)', overflow: 'visible' }}>
+                                                        {(() => {
+                                                            const teamList = [];
+                                                            if (form?.leadOwner) {
+                                                                teamList.push({ email: form.leadOwner, role: 'Owner' });
+                                                            }
+                                                            if (Array.isArray(form?.custom_fields?.team)) {
+                                                                form.custom_fields.team.forEach(t => {
+                                                                    if (t.email !== form.leadOwner) teamList.push(t);
+                                                                });
+                                                            }
+
+                                                            if (teamList.length === 0) {
+                                                                return (
+                                                                    <div style={{ padding: '14px', color: 'var(--lp-text-secondary)', fontSize: '12.5px', textAlign: 'center' }}>
+                                                                        No colleagues assigned.
+                                                                    </div>
+                                                                );
+                                                            }
+
+                                                            return teamList.map((tm, idx) => {
+                                                                const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
+                                                                const isOwner = tm.role === 'Owner';
+                                                                return (
+                                                                    <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                                                            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
+                                                                                {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
+                                                                            </div>
+                                                                            <div>
+                                                                                <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                                                                                <div style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
+                                                                            <button
+                                                                                onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
+                                                                                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '20px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
+                                                                                {tm.role} <ChevronDown size={13} />
+                                                                            </button>
+
+                                                                            {showTeamRoleDropdown === tm.email && (
+                                                                                <div style={{
+                                                                                    position: 'absolute', top: '100%', right: '0px', width: '150px', zIndex: 50,
+                                                                                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
+                                                                                    marginTop: '6px', boxShadow: 'var(--lp-card-shadow)',
+                                                                                    padding: '6px 0'
+                                                                                }}>
+                                                                                    <div style={{ padding: '6px 12px', fontSize: '10.5px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
+                                                                                    {['Editor', 'Viewer'].map(roleOption => (
+                                                                                        <div
+                                                                                            key={roleOption}
+                                                                                            onClick={() => {
+                                                                                                if (!isOwner) {
+                                                                                                    const newTeam = [...(form.custom_fields?.team || [])];
+                                                                                                    const memberIndex = newTeam.findIndex(t => t.email === tm.email);
+                                                                                                    if (memberIndex > -1) {
+                                                                                                        newTeam[memberIndex].role = roleOption;
+                                                                                                        handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                                                                    }
+                                                                                                } else {
+                                                                                                    alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
+                                                                                                }
+                                                                                                setShowTeamRoleDropdown(null);
+                                                                                            }}
+                                                                                            style={{ padding: '6px 12px', fontSize: '12.5px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
+                                                                                        >
+                                                                                            {roleOption}
+                                                                                        </div>
+                                                                                    ))}
+                                                                                    {!isOwner && (
+                                                                                        <>
+                                                                                            <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                                                                                            <div
+                                                                                                onClick={() => {
+                                                                                                    const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
+                                                                                                    handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                                                                    setShowTeamRoleDropdown(null);
+                                                                                                }}
+                                                                                                style={{ padding: '6px 12px', fontSize: '12.5px', color: '#ef4444', cursor: 'pointer' }}
+                                                                                            >
+                                                                                                Remove access
+                                                                                            </div>
+                                                                                        </>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            });
+                                                        })()}
+                                                    </div>
+                                                </div>
+
+                                                {/* Primary customer contact card */}
+                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                                                        <div>
+                                                            <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>Primary contact</h4>
+                                                            <p style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: 0 }}>The main contact person for this lead.</p>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => { setActiveStep('contact_info'); }}
+                                                            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                                                            <Plus size={14} /> Add contact
+                                                        </button>
+                                                    </div>
+
+                                                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                                        {form?.firstName ? (
+                                                            <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '260px', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '12px 14px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
+                                                                        {form.firstName?.[0]}{form.lastName?.[0]}
+                                                                    </div>
+                                                                    <div>
+                                                                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{form.firstName} {form.lastName}</div>
+                                                                        {form.jobTitle && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: '2px' }}>{form.jobTitle}</div>}
+                                                                        {form.email && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{form.email}</div>}
+                                                                    </div>
+                                                                </div>
+                                                                <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
+                                                                    {form.email && <Mail size={15} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
+                                                                    {form.mobileNo && <Phone size={15} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div style={{ width: '100%', padding: '14px', color: 'var(--lp-text-secondary)', fontSize: '12.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-input)' }}>
+                                                                No contact details provided yet.
                                                             </div>
                                                         )}
                                                     </div>
-                                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                                </div>
+                                            </div>
+
+                                            {/* Audit Log Timeline */}
+                                            <div style={{ background: 'var(--lp-bg-card)', borderRadius: '12px', border: '1px solid var(--lp-border)', overflow: 'hidden' }}>
+                                                <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Activity History & Audit Log</span>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--lp-text-secondary)' }}>
+                                                        Show all
+                                                        <div onClick={() => setShowAllActivity(prev => !prev)} style={{ width: '30px', height: '16px', borderRadius: '8px', cursor: 'pointer', background: showAllActivity ? 'var(--lp-accent-primary)' : 'var(--lp-border)', position: 'relative' }}>
+                                                            <div style={{ position: 'absolute', top: '2px', left: showAllActivity ? '16px' : '2px', width: '12px', height: '12px', borderRadius: '50%', background: 'white', transition: 'left 0.2s' }} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div style={{ padding: '12px 16px' }}>
+                                                    {activitiesLoading ? (
+                                                        <div style={{ color: 'var(--lp-text-muted)', fontSize: '12px' }}>Loading history...</div>
+                                                    ) : activities.length > 0 ? (
+                                                        (showAllActivity ? activities : activities.slice(0, 6)).map((act, i) => (
+                                                            <div key={act.id || i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--lp-border-subtle)' }}>
+                                                                <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--lp-accent-primary)', marginTop: '5px', flexShrink: 0 }} />
+                                                                <div style={{ fontSize: '12.5px', color: 'var(--lp-text-primary)', flex: 1 }}>
+                                                                    <span style={{ fontWeight: 600 }}>{act.user_email === currentUserEmail ? 'You' : act.user_email}</span>{' '}
+                                                                    <span style={{ color: 'var(--lp-text-secondary)' }}>{act.description || act.action || 'updated lead'}</span>
+                                                                    <span style={{ color: 'var(--lp-text-muted)', marginLeft: '8px', fontSize: '10.5px' }}>· {timeAgo(act.created_at)}</span>
+                                                                </div>
+                                                            </div>
+                                                        ))
+                                                    ) : (
+                                                        <div style={{ color: 'var(--lp-text-muted)', fontSize: '12px', textAlign: 'center' }}>No activity history recorded yet.</div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* ── COLLAPSIBLE NOTES & TAGS ACCORDION ── */}
+                                <div className={`clp-section-card ${!isNotesTagsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => setIsNotesTagsExpanded(prev => !prev)}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">
+                                                <MessageSquare size={13} />
+                                            </div>
+                                            <div className="clp-section-title-wrap">
+                                                <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                                                    Notes & Tags
+                                                </h2>
+                                                <p className="clp-section-desc">
+                                                    Manage notes ({notes.length}) and lead tags ({tags.length})
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            {isNotesTagsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                                        </div>
+                                    </div>
+
+                                    {isNotesTagsExpanded && (
+                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                            {/* Tags Bar inside Accordion */}
+                                            <div style={{ padding: '12px 14px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '10px' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Tags ({tags.length})</span>
+                                                    <button
+                                                        onClick={() => setIsAddingTagInline(prev => !prev)}
+                                                        style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                                                    >
+                                                        + Add Tag
+                                                    </button>
+                                                </div>
+                                                {isAddingTagInline && (
+                                                    <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
                                                         <input
                                                             type="text"
-                                                            value={newTagInput}
-                                                            onChange={(e) => setNewTagInput(e.target.value)}
-                                                            onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
-                                                            placeholder="Add a tag..."
-                                                            style={{
-                                                                flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                                                                fontSize: '13px', outline: 'none'
+                                                            placeholder="Type tag & press Enter..."
+                                                            value={inlineTagInput}
+                                                            onChange={e => setInlineTagInput(e.target.value)}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter' && inlineTagInput.trim()) {
+                                                                    e.preventDefault();
+                                                                    handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
+                                                                    setInlineTagInput('');
+                                                                    setIsAddingTagInline(false);
+                                                                }
                                                             }}
-                                                            onFocus={(e) => e.target.style.borderColor = '#4361ee'}
-                                                            onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                                                            autoFocus
+                                                            style={{ flex: 1, padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--lp-accent-primary)', background: 'var(--lp-bg-card)', color: 'var(--lp-text-primary)', fontSize: '12px', outline: 'none' }}
                                                         />
                                                         <button
-                                                            onClick={handleAddTag}
-                                                            style={{
-                                                                padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
-                                                                borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
+                                                            onClick={() => {
+                                                                if (inlineTagInput.trim()) {
+                                                                    handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
+                                                                    setInlineTagInput('');
+                                                                    setIsAddingTagInline(false);
+                                                                }
                                                             }}
+                                                            style={{ padding: '6px 12px', borderRadius: '6px', background: 'var(--lp-accent-primary)', color: '#fff', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                                                         >
                                                             Add
                                                         </button>
                                                     </div>
+                                                )}
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                                    {tags.length > 0 ? tags.map(tag => (
+                                                        <span key={tag.id || tag} style={{ padding: '3px 8px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--lp-border)', borderRadius: '12px', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                                            {tag.tag_name || tag.name || tag}
+                                                            <button onClick={() => handleRemoveTag(tag.id || tag)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--lp-text-muted)', fontSize: '11px' }}>×</button>
+                                                        </span>
+                                                    )) : (
+                                                        <span style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>No tags added yet.</span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Notes Box inside Accordion */}
+                                            <div style={{ border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-card)', overflow: 'hidden' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--lp-border)' }}>
+                                                    <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Notes</span>
+                                                    {!isAddingNote && (
+                                                        <button
+                                                            onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                                                            style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                                                        >
+                                                            + New Note
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                {isAddingNote && (
+                                                    <div style={{ padding: '16px', background: 'var(--lp-bg-card)' }}>
+                                                        <textarea
+                                                            autoFocus
+                                                            placeholder="Type your note here..."
+                                                            value={noteInput}
+                                                            onChange={(e) => setNoteInput(e.target.value)}
+                                                            style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '10px 14px', minHeight: '100px', fontSize: '13px', lineHeight: '1.5', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box' }}
+                                                        />
+                                                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                                                            <button className="tb-btn" style={{ padding: '6px 14px', fontSize: '12px' }} onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>Cancel</button>
+                                                            <button className="save-btn" style={{ padding: '6px 18px', fontSize: '12px', background: 'var(--lp-accent-primary)' }} onClick={handleSaveNote}>
+                                                                {editingNoteId ? "Update Note" : "Save Note"}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {notes.length === 0 && !isAddingNote ? (
+                                                    <div
+                                                        onClick={() => { setIsAddingNote(true); setEditingNoteId(null); }}
+                                                        style={{ padding: '24px', cursor: 'pointer', textAlign: 'center', color: 'var(--lp-text-muted)', fontSize: '13px' }}
+                                                    >
+                                                        No notes yet. Click here to add a note.
+                                                    </div>
+                                                ) : (
+                                                    !isAddingNote && (
+                                                        <div>
+                                                            {notes.map((note, index) => (
+                                                                <div key={note.id} style={{ display: 'flex', padding: '14px 16px', borderBottom: index === notes.length - 1 ? 'none' : '1px solid var(--lp-border-subtle)', alignItems: 'flex-start' }}>
+                                                                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--lp-accent-soft)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, marginRight: '12px', flexShrink: 0 }}>
+                                                                        {(note.user_email?.[0] || 'A').toUpperCase()}
+                                                                    </div>
+                                                                    <div style={{ flex: 1 }}>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+                                                                            <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--lp-text-primary)' }}>{note.user_email || 'User'}</span>
+                                                                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                                                                        </div>
+                                                                        <div style={{ color: 'var(--lp-text-secondary)', fontSize: '13px', lineHeight: '1.5' }} dangerouslySetInnerHTML={{ __html: note.content }} />
+                                                                    </div>
+                                                                    <div style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
+                                                                        <button onClick={() => { setIsAddingNote(true); setEditingNoteId(note.id); setNoteInput(note.content); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}><Edit3 size={13} /></button>
+                                                                        <button onClick={() => deleteNote(note.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}><Trash2 size={13} /></button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                            </div>
+
+                            {/* ── RIGHT COLUMN: LIVE SUMMARY SIDEBAR ── */}
+                            <aside className="clp-live-summary-sidebar">
+                                {/* Header */}
+                                <div className="clp-summary-header">
+                                    <div className="clp-summary-header-left">
+                                        <Sparkles size={16} className="clp-summary-sparkle-icon" />
+                                        <span>Live Summary</span>
+                                    </div>
+                                    <span className="clp-summary-doctype-badge">Lead Details</span>
+                                </div>
+
+                                {/* 4 Action Buttons: Call, Email, Edit, Delete */}
+                                <div className="clp-summary-actions-grid">
+                                    <a
+                                        href={form?.mobileNo ? `tel:${form?.countryCode || ""}${form?.mobileNo}` : undefined}
+                                        className="clp-summary-action-btn"
+                                        title="Call"
+                                        style={{ pointerEvents: form?.mobileNo ? "auto" : "none" }}
+                                        onClick={(e) => !form?.mobileNo && e.preventDefault()}
+                                    >
+                                        <span className="clp-summary-action-icon call"><Phone size={15} /></span>
+                                        <span className="clp-summary-action-label">Call</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        className="clp-summary-action-btn"
+                                        title="Email"
+                                        onClick={() => setShowEmailDrawer(true)}
+                                    >
+                                        <span className="clp-summary-action-icon email"><Mail size={15} /></span>
+                                        <span className="clp-summary-action-label">Email</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="clp-summary-action-btn"
+                                        title="Customize Sidebar Fields"
+                                        onClick={() => setShowFormBuilder(true)}
+                                    >
+                                        <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                                        <span className="clp-summary-action-label">Edit</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="clp-summary-action-btn"
+                                        title="Delete Lead"
+                                        onClick={handleDeleteLead}
+                                    >
+                                        <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                                        <span className="clp-summary-action-label">Delete</span>
+                                    </button>
+                                </div>
+
+                                {/* Identity Header */}
+                                <div style={{ padding: '14px 14px 10px', display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid var(--clp-border-subtle)', background: 'var(--clp-card-bg)' }}>
+                                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                                        <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f3e8ff', color: '#7e22ce', fontWeight: 700, fontSize: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            {((form?.firstName?.[0] || '') + (form?.lastName?.[0] || '')).toUpperCase() || 'L'}
+                                        </div>
+                                        <div style={{ position: 'absolute', bottom: -1, right: -1, width: '16px', height: '16px', borderRadius: '50%', background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            <Camera size={9} color="var(--clp-text-muted)" />
+                                        </div>
+                                    </div>
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--clp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                            {fullName}
+                                        </h3>
+                                        <span style={{ fontSize: '11.5px', color: 'var(--clp-text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                            {form?.email || form?.jobTitle || form?.organizationName || 'Lead Record'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Accordion Sections List */}
+                                {/* Accordion Sections List */}
+                                <div className="clp-summary-accordion-list">
+                                    {/* Pipeline Accordion Section */}
+                                    <div className={`clp-summary-section-box ${openSummarySection === "pipeline" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "pipeline" ? null : "pipeline")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "pipeline" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <GitBranch size={13} color="var(--clp-primary)" />
+                                                <span>Pipeline</span>
+                                            </div>
+                                            <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                                {form?.status || 'Lead'}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "pipeline" && (
+                                            <div className="clp-summary-section-body">
+                                                <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginBottom: '4px' }}>Move this lead forward:</div>
+                                                {[
+                                                    'Lead captured',
+                                                    'First contact',
+                                                    'Qualification call',
+                                                    'Proposal sent',
+                                                    'Contract signed'
+                                                ].map((stage, idx) => {
+                                                    const currentStatus = form?.status || 'Lead captured';
+                                                    const isCurrent = currentStatus.toLowerCase() === stage.toLowerCase() || (idx === 0 && (currentStatus === 'Lead' || currentStatus === 'Lead captured'));
+                                                    return (
+                                                        <div
+                                                            key={stage}
+                                                            onClick={() => handleChange('status', stage)}
+                                                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '3px 0' }}
+                                                        >
+                                                            {isCurrent ? (
+                                                                <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '2px solid var(--clp-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                                    <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--clp-primary)' }} />
+                                                                </div>
+                                                            ) : (
+                                                                <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '1.5px solid var(--clp-border)', flexShrink: 0 }} />
+                                                            )}
+                                                            <span style={{ fontSize: '12px', fontWeight: isCurrent ? 700 : 500, color: isCurrent ? 'var(--clp-text-primary)' : 'var(--clp-text-secondary)' }}>
+                                                                {stage}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section: Overview */}
+                                    <div className={`clp-summary-section-box ${openSummarySection === "overview" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "overview" ? null : "overview")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "overview" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <LayoutDashboard size={13} color="var(--clp-primary)" />
+                                                <span>Overview</span>
+                                            </div>
+                                            <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                                {form?.status || 'Lead'}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "overview" && (
+                                            <div className="clp-summary-section-body">
+                                                <EditableSummaryField label="Status" value={form?.status || 'Lead'} fieldName="status" options={STATUS_OPTIONS} />
+                                                <EditableSummaryField label="Lead Category" value={form?.leadCategory} fieldName="leadCategory" options={leadCategoryOptions} />
+                                                <EditableSummaryField label="Source" value={form?.source} fieldName="source" options={sourceOptions} />
+                                                <EditableSummaryField label="Salutation" value={form?.salutation} fieldName="salutation" options={salutationOptions} />
+                                                <EditableSummaryField label="First Name" value={form?.firstName} fieldName="firstName" />
+                                                <EditableSummaryField label="Last Name" value={form?.lastName} fieldName="lastName" />
+                                                <EditableSummaryField label="Job Title" value={form?.jobTitle} fieldName="jobTitle" />
+                                                <EditableSummaryField label="Gender" value={form?.gender} fieldName="gender" options={genderOptions} />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 1: Main Information */}
+                                    <div className={`clp-summary-section-box ${activeStep === "main_info" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "main_info" ? null : "main_info")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "main_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span>Main Information</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${getSectionFilledCount("main_info") > 0 ? "has-filled" : ""}`}>
+                                                {getSectionFilledCount("main_info")}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "main_info" && (
+                                            <div className="clp-summary-section-body">
+                                                <EditableSummaryField label="First Name" value={form?.firstName} fieldName="firstName" />
+                                                <EditableSummaryField label="Last Name" value={form?.lastName} fieldName="lastName" />
+                                                <EditableSummaryField label="Job Title" value={form?.jobTitle} fieldName="jobTitle" />
+                                                <EditableSummaryField label="Owner" value={form?.leadOwner} fieldName="leadOwner" />
+                                                <EditableSummaryField label="Status" value={form?.status || "Lead"} fieldName="status" options={STATUS_OPTIONS} />
+                                                <EditableSummaryField label="Source" value={form?.source} fieldName="source" options={sourceOptions} />
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-add-field-btn"
+                                                    onClick={() => setActiveStep("main_info")}
+                                                >
+                                                    <Plus size={13} /> Add field
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 2: Organization */}
+                                    <div className={`clp-summary-section-box ${activeStep === "organization" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "organization" ? null : "organization")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "organization" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span>Organization</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${getSectionFilledCount("organization") > 0 ? "has-filled" : ""}`}>
+                                                {getSectionFilledCount("organization")}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "organization" && (
+                                            <div className="clp-summary-section-body">
+                                                <EditableSummaryField label="Organization" value={form?.organizationName} fieldName="organizationName" />
+                                                <EditableSummaryField label="Industry" value={form?.industry} fieldName="industry" options={industryOptions} />
+                                                <EditableSummaryField label="Territory" value={form?.territory} fieldName="territory" options={territoryOptions} />
+                                                <EditableSummaryField label="Currency" value={form?.currency || "USD"} fieldName="currency" options={currencyOptions} />
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-add-field-btn"
+                                                    onClick={() => setActiveStep("organization")}
+                                                >
+                                                    <Plus size={13} /> Add field
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 3: Address Information */}
+                                    <div className={`clp-summary-section-box ${activeStep === "address_contacts" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "address_contacts" ? null : "address_contacts")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "address_contacts" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span>Address</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${getSectionFilledCount("address_contacts") > 0 ? "has-filled" : ""}`}>
+                                                {getSectionFilledCount("address_contacts")}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "address_contacts" && (
+                                            <div className="clp-summary-section-body">
+                                                <EditableSummaryField label="Address" value={form?.addressLine1} fieldName="addressLine1" />
+                                                <EditableSummaryField label="City" value={form?.city} fieldName="city" />
+                                                <EditableSummaryField label="State / Province" value={form?.stateProvince} fieldName="stateProvince" />
+                                                <EditableSummaryField label="Country" value={form?.country} fieldName="country" options={countryOptions} />
+                                                <EditableSummaryField label="Postal Code" value={form?.postalCode} fieldName="postalCode" />
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-add-field-btn"
+                                                    onClick={() => setActiveStep("address_contacts")}
+                                                >
+                                                    <Plus size={13} /> Add field
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 4: Contact Information */}
+                                    <div className={`clp-summary-section-box ${activeStep === "contact_info" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "contact_info" ? null : "contact_info")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "contact_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span>Contact</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${getSectionFilledCount("contact_info") > 0 ? "has-filled" : ""}`}>
+                                                {getSectionFilledCount("contact_info")}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "contact_info" && (
+                                            <div className="clp-summary-section-body">
+                                                <EditableSummaryField label="Email" value={form?.email} fieldName="email" type="email" />
+                                                <EditableSummaryField label="Mobile" value={form?.mobileNo} fieldName="mobileNo" />
+                                                <EditableSummaryField label="Phone" value={form?.phone} fieldName="phone" />
+                                                <EditableSummaryField label="WhatsApp" value={form?.whatsapp} fieldName="whatsapp" />
+                                                <EditableSummaryField label="Website" value={form?.website} fieldName="website" />
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-add-field-btn"
+                                                    onClick={() => setActiveStep("contact_info")}
+                                                >
+                                                    <Plus size={13} /> Add field
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 5: Additional Information */}
+                                    <div className={`clp-summary-section-box ${activeStep === "additional_info" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "additional_info" ? null : "additional_info")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "additional_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <span>Additional</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${getSectionFilledCount("additional_info") > 0 ? "has-filled" : ""}`}>
+                                                {getSectionFilledCount("additional_info")}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "additional_info" && (
+                                            <div className="clp-summary-section-body">
+                                                <div className="clp-summary-field-row">
+                                                    <span className="clp-summary-field-label">Created Date</span>
+                                                    <span className="clp-summary-field-val">
+                                                        {form?.creationDate || (form?.created_at ? new Date(form.created_at).toLocaleDateString() : new Date().toLocaleDateString())}
+                                                    </span>
+                                                </div>
+                                                <EditableSummaryField label="Campaign" value={form?.campaignName} fieldName="campaignName" options={campaignOptions} />
+                                                <EditableSummaryField label="Company" value={form?.company} fieldName="company" />
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-add-field-btn"
+                                                    onClick={() => setActiveStep("additional_info")}
+                                                >
+                                                    <Plus size={13} /> Add field
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Section 6: Notes & Activities */}
+                                    <div className={`clp-summary-section-box ${openSummarySection === "notes_activities" ? "is-active-step" : ""}`}>
+                                        <div
+                                            className="clp-summary-section-header"
+                                            onClick={() => setOpenSummarySection(prev => prev === "notes_activities" ? null : "notes_activities")}
+                                        >
+                                            <div className="clp-summary-section-title-wrap">
+                                                {openSummarySection === "notes_activities" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                <Activity size={13} color="var(--clp-primary)" />
+                                                <span>Notes & Activities</span>
+                                            </div>
+                                            <span className={`clp-summary-count-badge ${(notes.length + activities.length) > 0 ? "has-filled" : ""}`}>
+                                                {notes.length + activities.length}
+                                            </span>
+                                        </div>
+                                        {openSummarySection === "notes_activities" && (
+                                            <div className="clp-summary-section-body" style={{ gap: '10px' }}>
+                                                {/* Quick Add Note input */}
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Notes ({notes.length})</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setActiveStep('review_save'); setIsNotesTagsExpanded(true); setIsAddingNote(true); }}
+                                                            style={{ background: 'none', border: 'none', color: 'var(--clp-primary)', cursor: 'pointer', fontSize: '11px', fontWeight: 600, padding: 0 }}
+                                                        >
+                                                            + New Note
+                                                        </button>
+                                                    </div>
+                                                    {notes.length === 0 ? (
+                                                        <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic', padding: '4px 0' }}>No notes yet</div>
+                                                    ) : (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '160px', overflowY: 'auto' }}>
+                                                            {notes.slice(0, 4).map((note) => (
+                                                                <div key={note.id} style={{ padding: '6px 8px', borderRadius: '6px', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border-subtle)' }}>
+                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                                                                        <span style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>{note.user_email?.split('@')[0] || 'User'}</span>
+                                                                        <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                                                                    </div>
+                                                                    <div style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', lineHeight: 1.3 }} dangerouslySetInnerHTML={{ __html: note.content }} />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Recent Activity history list */}
+                                                <div style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '8px' }}>
+                                                    <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)', marginBottom: '6px' }}>
+                                                        Recent Activities ({activities.length})
+                                                    </div>
+                                                    {activitiesLoading ? (
+                                                        <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)' }}>Loading...</div>
+                                                    ) : activities.length === 0 ? (
+                                                        <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic' }}>No activity history yet</div>
+                                                    ) : (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', maxHeight: '150px', overflowY: 'auto' }}>
+                                                            {activities.slice(0, 4).map((act, idx) => (
+                                                                <div key={act.id || idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px' }}>
+                                                                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--clp-primary)', marginTop: '5px', flexShrink: 0 }} />
+                                                                    <div style={{ flex: 1, color: 'var(--clp-text-secondary)' }}>
+                                                                        <span style={{ fontWeight: 600, color: 'var(--clp-text-primary)' }}>{act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User')}</span>{' '}
+                                                                        <span>{act.description || act.action || 'updated lead'}</span>
+                                                                        <span style={{ color: 'var(--clp-text-muted)', marginLeft: '4px', fontSize: '10px' }}>· {timeAgo(act.created_at)}</span>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Grouped Utility Card */}
+                                    <div className="clp-summary-utility-card" style={{ marginTop: '4px' }}>
+                                        {/* Assigned To */}
+                                        <div className="clp-summary-util-row">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <User size={14} color="var(--clp-text-secondary)" />
+                                                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Assigned To</span>
+                                            </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    {form?.leadOwner ? form.leadOwner.split('@')[0] : 'Unassigned'}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-util-btn"
+                                                    onClick={() => setIsAssignUserOpen(true)}
+                                                    title="Assign User"
+                                                >
+                                                    <Plus size={13} />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Attachments */}
+                                        <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <Paperclip size={14} color="var(--clp-text-secondary)" />
+                                                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Attachments</span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                                                        {attachments?.length || 0}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="clp-summary-util-btn"
+                                                        onClick={() => fileInputRef.current?.click()}
+                                                        title="Upload Attachment"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            {attachments && attachments.length > 0 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px' }}>
+                                                    {attachments.map((att, i) => (
+                                                        <div key={att.id || i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                                                                {getFileIcon(att.file_name)}
+                                                                <a
+                                                                    href={att.file_path ? att.file_path : (att.url ? (att.url.startsWith('http') ? att.url : `${API_BASE_URL}${att.url}`) : '#')}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                    style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--clp-text-primary)', textDecoration: 'none' }}
+                                                                    title={att.file_name}
+                                                                >
+                                                                    {att.file_name}
+                                                                </a>
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteAttachment(att.id)}
+                                                                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#ef4444', display: 'flex', alignItems: 'center' }}
+                                                                title="Delete Attachment"
+                                                            >
+                                                                <X size={12} />
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Tags */}
+                                        <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <Tag size={14} color="var(--clp-text-secondary)" />
+                                                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Tags</span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                                                        {tags?.length || 0}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="clp-summary-util-btn"
+                                                        onClick={() => setIsAddingTagInline(prev => !prev)}
+                                                        title="Add Tag"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            {isAddingTagInline && (
+                                                <div style={{ display: 'flex', gap: '4px' }}>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Tag & Enter..."
+                                                        value={inlineTagInput}
+                                                        onChange={e => setInlineTagInput(e.target.value)}
+                                                        onKeyDown={e => {
+                                                            if (e.key === 'Enter' && inlineTagInput.trim()) {
+                                                                e.preventDefault();
+                                                                handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
+                                                                setInlineTagInput('');
+                                                                setIsAddingTagInline(false);
+                                                            }
+                                                        }}
+                                                        autoFocus
+                                                        style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid var(--clp-primary)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '11px', outline: 'none' }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {tags && tags.length > 0 && (
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                    {tags.map((t, idx) => (
+                                                        <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '10px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--clp-border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                                            {t.tag_name || t.name || t}
+                                                            <button onClick={() => handleRemoveTag(t.id || t)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--clp-text-muted)', fontSize: '10px' }}>×</button>
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Shared With */}
+                                        <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <Users size={14} color="var(--clp-text-secondary)" />
+                                                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Shared With</span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                                                        {(form?.custom_fields?.team || []).length}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="clp-summary-util-btn"
+                                                        onClick={() => setShowShareModal(true)}
+                                                        title="Share Record"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            {(form?.custom_fields?.team || []).length > 0 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '2px' }}>
+                                                    {(form.custom_fields.team).map((m, idx) => (
+                                                        <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
+                                                            <span style={{ fontWeight: 500, color: 'var(--clp-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                {m.email}
+                                                            </span>
+                                                            <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{m.role || 'Viewer'}</span>
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
 
-
-                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', minHeight: '28px', alignItems: 'center' }}>
-                                        {tags && tags.length > 0 ? tags.map(tag => (
-                                            <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
-                                                {tag.tag_name || tag.name}
-                                            </span>
-                                        )) : (
-                                            <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
-                                        )}
-                                    </div>
                                 </div>
+                            </aside>
 
-                                {/* Notes Section Container */}
-                                <div style={{
-                                    width: '100%',
-                                    border: '1px solid #e2e6ea',
-                                    borderRadius: '8px',
-                                    background: '#fff',
-                                    overflow: 'hidden'
-                                }}>
-                                    {/* Notes Header & New Note Button */}
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderBottom: '1px solid #e2e6ea', width: '100%' }}>
-                                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                            </svg>
-                                            Notes
-                                        </span>
-                                        {!isAddingNote && notes.length > 0 && (
-                                            <button
-                                                onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
-                                                style={{
-                                                    background: 'none', border: 'none', color: '#4361ee',
-                                                    cursor: 'pointer', fontSize: '13px',
-                                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                                    fontWeight: '500'
-                                                }}
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                    <line x1="12" y1="5" x2="12" y2="19" />
-                                                    <line x1="5" y1="12" x2="19" y2="12" />
-                                                </svg>
-                                                New Note
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {/* When there are NO notes - Show clickable empty state */}
-                                    {notes.length === 0 && !isAddingNote && (
-                                        <div
-                                            onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
-                                            style={{
-                                                padding: '60px 24px',
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                color: '#9ca3af',
-                                                fontSize: '14px',
-                                                minHeight: '200px',
-                                                transition: 'all 0.2s',
-                                                background: '#fff'
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#fafbfc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                                        >
-                                            <div style={{ textAlign: 'center' }}>
-                                                <div style={{ marginBottom: '8px' }}>
-                                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2">
-                                                        <line x1="12" y1="5" x2="12" y2="19" />
-                                                        <line x1="5" y1="12" x2="19" y2="12" />
-                                                    </svg>
-                                                </div>
-                                                <span>No notes yet. Click here to start.</span>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* When adding/editing a note - Show editor */}
-                                    {isAddingNote && (
-                                        <div style={{
-                                            padding: '24px',
-                                            background: '#fafbfc'
-                                        }}>
-                                            <textarea
-                                                autoFocus
-                                                className="note-textarea"
-                                                placeholder="Type your note here..."
-                                                value={noteInput}
-                                                onChange={(e) => setNoteInput(e.target.value)}
-                                                style={{
-                                                    width: '100%',
-                                                    border: '1px solid #e2e6ea',
-                                                    borderRadius: '8px',
-                                                    padding: '12px 16px',
-                                                    minHeight: '120px',
-                                                    fontSize: '15px',
-                                                    lineHeight: '1.6',
-                                                    color: '#1a1a1a',
-                                                    resize: 'vertical',
-                                                    fontFamily: 'inherit',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={e => e.target.style.borderColor = '#099268'}
-                                                onBlur={e => e.target.style.borderColor = '#e2e6ea'}
-                                            />
-                                            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' }}>
-                                                <button
-                                                    className="tb-btn"
-                                                    style={{ padding: '8px 20px', fontSize: '13px' }}
-                                                    onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>
-                                                    Cancel
-                                                </button>
-                                                <button
-                                                    className="save-btn"
-                                                    style={{ padding: '8px 25px', fontSize: '13px', background: '#111827' }}
-                                                    onClick={handleSaveNote}>
-                                                    {editingNoteId ? "Update Note" : "Save Note"}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* When there ARE notes - Show notes list */}
-                                    {notes.length > 0 && !isAddingNote && (
-                                        <div>
-                                            {notes.map((note, index) => (
-                                                <div key={note.id} style={{
-                                                    display: 'flex',
-                                                    padding: '20px 24px',
-                                                    borderBottom: index === notes.length - 1 ? 'none' : '1px solid #f1f3f5',
-                                                    alignItems: 'flex-start',
-                                                }}>
-                                                    {/* Left: Avatar */}
-                                                    <div style={{ marginRight: '16px' }}>
-                                                        <div style={{
-                                                            width: '36px', height: '36px', borderRadius: '50%',
-                                                            background: '#d1fae5', color: '#059669',
-                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                            fontSize: '14px', fontWeight: '700'
-                                                        }}>
-                                                            {(note.user_email?.[0] || 'A').toUpperCase()}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Middle: Content */}
-                                                    <div style={{ flex: 1 }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-                                                            <span style={{ fontWeight: '600', fontSize: '14px', color: '#111827' }}>
-                                                                {note.user_email || 'User'}
-                                                            </span>
-                                                            <span style={{ fontSize: '12px', color: '#9ca3af' }}>
-                                                                {new Date(note.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })},
-                                                                {" " + new Date(note.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                            </span>
-                                                        </div>
-                                                        <div
-                                                            style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.6' }}
-                                                            dangerouslySetInnerHTML={{ __html: note.content }}
-                                                        />
-                                                    </div>
-
-                                                    {/* Right: Actions */}
-                                                    <div style={{ display: 'flex', gap: '8px', marginLeft: '16px' }}>
-                                                        <button
-                                                            onClick={() => startEditNote(note)}
-                                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: '4px' }}
-                                                            title="Edit"
-                                                        >
-                                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                                            </svg>
-                                                        </button>
-                                                        <button
-                                                            onClick={() => deleteNote(note.id)}
-                                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: '4px' }}
-                                                            title="Delete"
-                                                        >
-                                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                <polyline points="3 6 5 6 21 6" />
-                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                            </svg>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                    </div>
-                    <button
-                        className="sidebar-toggle-btn"
-                        style={{ top: '20px', right: rightSidebarCollapsed ? '0px' : '308px', zIndex: 50 }}
-                        onClick={() => setRightSidebarCollapsed(p => !p)}
-                    >
-                        <ArrowRight size={14} style={{ transform: rightSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
-                    </button>
-
-                    <div className={`right-sidebar ${rightSidebarCollapsed ? 'collapsed' : ''}`}>
-                        <div className="crm-panel-breadcrumb">{lead?.series || form.series}</div>
-
-                        <div className="crm-panel-header">
-                            <div
-                                className="crm-panel-avatar"
-                                style={{
-                                    cursor: 'pointer',
-                                    backgroundColor: '#f1f5f9', // light grayish blue
-                                    backgroundImage: form.image ? `url(${form.image})` : 'none',
-                                    backgroundSize: 'cover',
-                                    backgroundPosition: 'center',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: '#64748b', // darker gray for the text
-                                    border: '1px dashed #cbd5e1',
-                                    position: 'relative'
-                                }}
-                                onClick={() => document.getElementById('avatar-upload').click()}
-                                title="Click to upload image"
-                            >
-                                {!form.image && <span style={{ fontSize: '24px', fontWeight: 'bold' }}>{initials}</span>}
-
-                                <div style={{
-                                    position: 'absolute',
-                                    bottom: '-4px',
-                                    right: '-4px',
-                                    background: '#ffffff',
-                                    borderRadius: '50%',
-                                    padding: '4px',
-                                    border: '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                                }}>
-                                    <Camera size={14} color="#64748b" />
-                                </div>
-                                <input
-                                    id="avatar-upload"
-                                    type="file"
-                                    accept="image/*"
-                                    style={{ display: 'none' }}
-                                    onChange={(e) => {
-                                        const file = e.target.files[0];
-                                        if (file) {
-                                            const reader = new FileReader();
-                                            reader.onloadend = () => {
-                                                handleChange('image', reader.result);
-                                            };
-                                            reader.readAsDataURL(file);
-                                        }
-                                    }}
-                                />
-                            </div>
-                            <div className="crm-panel-name">{fullName || getDoctypeAlias('Lead')}</div>
-                            <div className="crm-panel-icon-row">
-                                <a className="crm-icon-btn" href={form.phone ? `tel:${form.phone}` : undefined} title="Call">
-                                    <Phone size={15} />
-                                </a>
-                                <button className="crm-icon-btn" title="Email" onClick={() => setShowSendEmailModal(true)}>
-                                    <Mail size={15} />
-                                </button>
-                                <button
-                                    className="crm-icon-btn danger"
-                                    title="Delete"
-                                    onClick={async () => {
-                                        if (window.confirm("Are you sure you want to delete this lead?")) {
-                                            const token = localStorage.getItem('access_token');
-                                            const res = await fetch(`${API_BASE_URL}/leads/${id}`, {
-                                                method: 'DELETE',
-                                                headers: { 'Authorization': `Bearer ${token}` }
-                                            });
-                                            if (res.ok) navigate('/leadlist');
-                                        }
-                                    }}
-                                >
-                                    <Trash2 size={15} />
-                                </button>
-                                <button
-                                    className="crm-icon-btn"
-                                    title="Customize Sidebar Fields"
-                                    onClick={() => setShowFormBuilder(true)}
-                                >
-                                    <Pencil size={14} />
-                                </button>
-                            </div>
                         </div>
-
-                        {getActiveSidebarLayout().map((section) => (
-                            <div key={section.key}>
-                                <div className="crm-section-toggle" onClick={() => toggleSection(section.key)}>
-                                    <div className="crm-section-toggle-left">
-                                        <ChevronRight size={14} className="chevron" style={{ transform: collapsed[section.key] ? 'rotate(0deg)' : 'rotate(90deg)' }} />
-                                        {section.label}
-                                    </div>
-                                </div>
-                                {!collapsed[section.key] && (
-                                    <div>
-                                        {section.fields.map((field) => {
-                                            if (field.is_custom) {
-                                                const value = form.custom_fields?.[field.fieldname] || "";
-                                                const opts = field.fieldtype === "Select"
-                                                    ? (field.options || "").split(",").map(o => o.trim()).filter(Boolean)
-                                                    : null;
-                                                return (
-                                                    <EditableField
-                                                        key={field.fieldname}
-                                                        label={field.label}
-                                                        value={field.fieldtype === "Check" ? (value ? "Yes" : "No") : value}
-                                                        onChange={v => handleCustomChange(field.fieldname, field.fieldtype === "Check" ? v === "Yes" : v)}
-                                                        options={field.fieldtype === "Check" ? ["Yes", "No"] : opts}
-                                                        type={field.fieldtype === "Date" ? "date" : "text"}
-                                                        placeholder={`Add ${field.label}...`}
-                                                    />
-                                                );
-                                            }
-                                            const config = SIDEBAR_FIELD_CONFIG[field.fieldname] || {};
-                                            const rawValue = form[field.fieldname];
-                                            const value = config.boolField ? (rawValue ? "Yes" : "No") : rawValue;
-                                            const displayLabel = field.fieldname === "stateProvince" ? getStateFieldLabel(form.country) : field.label;
-                                            return (
-                                                <EditableField
-                                                    key={field.fieldname}
-                                                    label={field.label}
-                                                    value={value}
-                                                    onChange={(v) => {
-                                                        if (config.boolField) return handleChange(field.fieldname, v === "Yes");
-                                                        if (config.transform) return handleChange(field.fieldname, config.transform(v));
-                                                        return handleChange(field.fieldname, v);
-                                                    }}
-                                                    options={config.boolField ? ["Yes", "No"] : config.options}
-                                                    type={config.type || "text"}
-                                                    placeholder={`Add ${field.label}...`}
-                                                />
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
                     </div>
-
                 </div>
             </div>
 
@@ -10171,7 +12966,7 @@ export default function LeadScreen() {
                     setShowCreateUserModal(false);
                 }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 1100, overflowY: 'auto', padding: '40px 20px' }}>
                     <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: '20px', alignItems: 'flex-start', maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
-                        {/* Create New {getDoctypeAlias('User Form')} */}
+                        {/* Create New User Form */}
                         <div style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '100%', padding: 0, overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
                             <CreateUserModal
                                 isOpen={showCreateUserModal}
@@ -10496,25 +13291,25 @@ export default function LeadScreen() {
             {showAssignColleagueModal && (
                 <div
                     onClick={(e) => { if (e.target === e.currentTarget) setShowAssignColleagueModal(false); }}
-                    style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, backdropFilter: 'blur(4px)' }}
+                    style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, backdropFilter: 'blur(4px)' }}
                 >
-                    <div style={{ background: '#fff', borderRadius: '16px', width: '480px', maxWidth: '95vw', boxShadow: '0 25px 60px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', maxHeight: '80vh', overflow: 'hidden' }}>
+                    <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '16px', width: '480px', maxWidth: '95vw', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column', maxHeight: '80vh', overflow: 'hidden' }}>
                         {/* Header */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid #f1f5f9' }}>
-                            <span style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Assign Colleague</span>
-                            <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>—</button>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid var(--lp-border)' }}>
+                            <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Assign Colleague</span>
+                            <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary)', fontSize: '20px', lineHeight: 1 }}>✕</button>
                         </div>
                         {/* Search */}
-                        <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px' }}>
-                                <Search size={15} color="#94a3b8" />
+                        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--lp-border)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 12px' }}>
+                                <Search size={15} color="var(--lp-text-muted)" />
                                 <input
                                     autoFocus
                                     type="text"
                                     placeholder="Search by name or email..."
                                     value={colleagueSearch}
                                     onChange={e => setColleagueSearch(e.target.value)}
-                                    style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '14px', color: '#1e293b', width: '100%' }}
+                                    style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '14px', color: 'var(--lp-text-primary)', width: '100%' }}
                                 />
                             </div>
                         </div>
@@ -10524,7 +13319,7 @@ export default function LeadScreen() {
                                 const q = colleagueSearch.toLowerCase();
                                 return !q || u.email?.toLowerCase().includes(q) || u.first_name?.toLowerCase().includes(q) || u.last_name?.toLowerCase().includes(q);
                             }).length === 0 ? (
-                                <div style={{ textAlign: 'center', padding: '32px', color: '#94a3b8', fontSize: '14px' }}>No users found</div>
+                                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--lp-text-muted)', fontSize: '14px' }}>No users found</div>
                             ) : (
                                 users.filter(u => {
                                     const q = colleagueSearch.toLowerCase();
@@ -10547,18 +13342,18 @@ export default function LeadScreen() {
                                                 }
                                                 setShowAssignColleagueModal(false);
                                             }}
-                                            style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isSelected ? '#f0fdf4' : 'transparent', border: isSelected ? '1px solid #bbf7d0' : '1px solid transparent', transition: 'all 0.15s' }}
-                                            onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = '#f8fafc'; }}
+                                            style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isSelected ? 'var(--lp-accent-soft)' : 'transparent', border: isSelected ? '1px solid var(--lp-accent-primary)' : '1px solid transparent', transition: 'all 0.15s' }}
+                                            onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'var(--lp-bg-input)'; }}
                                             onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
                                         >
-                                            <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: isSelected ? '#d1fae5' : '#e0e7ff', color: isSelected ? '#059669' : '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
+                                            <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: isSelected ? 'var(--lp-metric-icon-bg-green)' : 'var(--lp-metric-icon-bg-slate)', color: isSelected ? 'var(--lp-accent-primary)' : 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
                                                 {initials}
                                             </div>
                                             <div style={{ flex: 1, minWidth: 0 }}>
-                                                <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{fullName}</div>
-                                                <div style={{ fontSize: '12px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
+                                                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fullName}</div>
+                                                <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
                                             </div>
-                                            {isSelected && <CheckCircle size={16} color="#059669" />}
+                                            {isSelected && <CheckCircle size={16} color="var(--lp-accent-primary)" />}
                                         </div>
                                     );
                                 })
@@ -10767,7 +13562,7 @@ export default function LeadScreen() {
                 <ShareModal
                     onClose={() => setShowShareModal(false)}
                     leadId={id}
-                    leadSeries={lead?.series || getDoctypeAlias('Lead')}
+                    leadSeries={lead?.series || "Lead"}
                 />
             )}
             {showCreateCustomerModal && (
@@ -10902,25 +13697,278 @@ export default function LeadScreen() {
                 onSave={() => fetchCustomFields()}
             />
 
-            <input
-                type="file"
-                id="global-attachment-upload"
-                style={{ display: 'none' }}
-                onChange={handleFileUpload}
-            />
+            {/* New Task Modal */}
+            {showNewTaskModal && (
+                <NewTaskModal
+                    onClose={() => setShowNewTaskModal(false)}
+                    onSubmit={async (task) => {
+                        const success = await createTask(task);
+                        if (success) {
+                            setShowNewTaskModal(false);
+                            fetchTasks();
+                            fetchActivities();
+                        }
+                    }}
+                    users={users}
+                    onRefreshUsers={fetchUsers}
+                    usersLoading={usersLoading}
+                    timezone="Asia/Kolkata"
+                    leadId={id}
+                    onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
+                />
+            )}
+
+            {/* New Event Modal */}
+            {showNewEventModal && (
+                <NewEventModal
+                    onClose={() => setShowNewEventModal(false)}
+                    onSubmit={async (event) => {
+                        const success = await createEvent(event);
+                        if (success) {
+                            setShowNewEventModal(false);
+                            fetchEvents();
+                            fetchActivities();
+                        }
+                    }}
+                    users={users}
+                    onRefreshUsers={fetchUsers}
+                    usersLoading={usersLoading}
+                    timezone="Asia/Kolkata"
+                    leadId={id}
+                    onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
+                />
+            )}
+
+            {/* Email Drawer Composer */}
+            {showEmailDrawer && (
+                <div onClick={() => setShowEmailDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}>
+                    <div onClick={(e) => e.stopPropagation()} style={{ width: '480px', maxWidth: '100%', height: '100%', background: 'var(--lp-bg-card)', borderLeft: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column' }}>
+                        {/* Header */}
+                        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--lp-bg-card)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <Mail size={20} color="var(--lp-accent-primary)" />
+                                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>New Email</h3>
+                            </div>
+                            <button onClick={() => setShowEmailDrawer(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary)', fontSize: '18px' }}>✕</button>
+                        </div>
+
+                        {/* Body */}
+                        <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--lp-bg-card)' }}>
+                            <div>
+                                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-secondary)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>To</label>
+                                <input
+                                    type="email"
+                                    defaultValue={form?.email || ''}
+                                    placeholder="recipient@example.com"
+                                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)', color: 'var(--lp-text-primary)', fontSize: '14px', outline: 'none' }}
+                                />
+                            </div>
+
+                            <div>
+                                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-secondary)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Subject</label>
+                                <input
+                                    type="text"
+                                    placeholder="Email subject..."
+                                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)', color: 'var(--lp-text-primary)', fontSize: '14px', outline: 'none' }}
+                                />
+                            </div>
+
+                            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-secondary)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Message</label>
+                                <textarea
+                                    placeholder="Write your email here..."
+                                    rows={8}
+                                    style={{ flex: 1, width: '100%', padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)', color: 'var(--lp-text-primary)', fontSize: '14px', outline: 'none', resize: 'vertical', fontFamily: 'inherit' }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Footer Actions */}
+                        <div style={{ padding: '16px 24px', borderTop: '1px solid var(--lp-border)', background: 'var(--lp-bg-header)', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                            <button onClick={() => setShowEmailDrawer(false)} style={{ padding: '8px 18px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}>Cancel</button>
+                            <button onClick={async () => {
+                                alert('Email sent successfully!');
+                                setShowEmailDrawer(false);
+                                fetchActivities();
+                            }} style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', background: 'var(--lp-accent-primary)', color: '#ffffff', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>Send Email</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── DOCUMENTS DRAWER ── */}
+            {showDocumentsDrawer && (
+                <div onClick={() => setShowDocumentsDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}>
+                    <div onClick={(e) => e.stopPropagation()} style={{ width: '440px', maxWidth: '100%', height: '100%', background: 'var(--lp-bg-card)', borderLeft: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--lp-bg-card)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <Paperclip size={18} color="var(--lp-accent-primary)" />
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Attachments & Documents</h3>
+                            </div>
+                            <button
+                                onClick={() => setShowDocumentsDrawer(false)}
+                                style={{
+                                    background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-border)', borderRadius: '8px',
+                                    padding: '6px 14px', cursor: 'pointer', color: 'var(--lp-btn-secondary-text)', fontWeight: 700,
+                                    fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px'
+                                }}
+                            >
+                                ✕ Close
+                            </button>
+                        </div>
+                        <div style={{ flex: 1, padding: '20px', overflowY: 'auto', background: 'var(--lp-bg-card)' }}>
+                            <RecordSidebar
+                                doctype="leads"
+                                docId={id}
+                                assignedTo={form?.assigned_to || form?.leadOwner || ''}
+                                onAssignedTo={(email) => handleChange('assigned_to', email)}
+                                ownerOptions={users.map(u => ({ email: u.email, name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email }))}
+                                tags={tags.map(t => t.tag_name || t.name || t).join(', ')}
+                                onTagsChange={(newTags) => handleSaveTags(newTags)}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── CONNECTIONS DRAWER ── */}
+            {showConnectionsDrawer && (
+                <div onClick={() => setShowConnectionsDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}>
+                    <div onClick={(e) => e.stopPropagation()} style={{ width: '440px', maxWidth: '100%', height: '100%', background: 'var(--lp-bg-card)', borderLeft: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--lp-bg-card)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <Link size={18} color="var(--lp-accent-primary)" />
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Linked Connections</h3>
+                            </div>
+                            <button
+                                onClick={() => setShowConnectionsDrawer(false)}
+                                style={{
+                                    background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-border)', borderRadius: '8px',
+                                    padding: '6px 14px', cursor: 'pointer', color: 'var(--lp-btn-secondary-text)', fontWeight: 700,
+                                    fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px'
+                                }}
+                            >
+                                ✕ Close
+                            </button>
+                        </div>
+                        <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--lp-bg-card)' }}>
+                            <div style={{ padding: '16px', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-input)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div>
+                                    <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--lp-text-primary)' }}>Opportunities</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>Converted sales pipeline deals</div>
+                                </div>
+                                <button onClick={() => { setShowConnectionsDrawer(false); handleConvertToOpportunity(); }} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#3b82f6', color: '#ffffff', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>+ Create</button>
+                            </div>
+
+                            <div style={{ padding: '16px', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-input)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div>
+                                    <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--lp-text-primary)' }}>Quotations</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>Pricing proposals & estimates</div>
+                                </div>
+                                <button onClick={() => { setShowConnectionsDrawer(false); navigate(`/quotations/new?lead_id=${id}`); }} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: 'var(--lp-accent-primary)', color: '#ffffff', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>+ Create</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── CALL LOG DRAWER ── */}
+            {showCallLogDrawer && (
+                <div onClick={() => setShowCallLogDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)' }}>
+                    <div onClick={(e) => e.stopPropagation()} style={{ width: '440px', maxWidth: '100%', height: '100%', background: 'var(--lp-bg-card)', borderLeft: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--lp-bg-card)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <Phone size={18} color="var(--lp-accent-primary)" />
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Call Log</h3>
+                            </div>
+                            <button
+                                onClick={() => setShowCallLogDrawer(false)}
+                                style={{
+                                    background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-border)', borderRadius: '8px',
+                                    padding: '6px 14px', cursor: 'pointer', color: 'var(--lp-btn-secondary-text)', fontWeight: 700,
+                                    fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px'
+                                }}
+                            >
+                                ✕ Close
+                            </button>
+                        </div>
+                        <div style={{ flex: 1, padding: '24px', overflowY: 'auto', background: 'var(--lp-bg-card)' }}>
+                            <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', textAlign: 'center', padding: '30px' }}>No call logs recorded for this lead.</p>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Form Builder Modal */}
             <SidebarFormBuilderModal
                 isOpen={showFormBuilder}
                 onClose={() => setShowFormBuilder(false)}
-                initialLayout={sidebarCustomLayout || INITIAL_SIDEBAR_LAYOUT}
+                initialLayout={getActiveSidebarLayout()}
                 onSave={saveSidebarLayout}
+            />
+            {/* ── ASSIGN USER MODAL (FOR LIVE SUMMARY) ── */}
+            {isAssignUserOpen && (
+                <div className="modal-overlay" onClick={() => setIsAssignUserOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200 }}>
+                    <div onClick={e => e.stopPropagation()} style={{ background: 'var(--lp-bg-card)', borderRadius: '12px', width: '380px', maxWidth: '90%', padding: '20px', border: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Assign Lead Owner</h3>
+                            <button onClick={() => setIsAssignUserOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary)' }}><X size={16} /></button>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 12px', marginBottom: '14px' }}>
+                            <Search size={15} color="var(--lp-text-muted)" />
+                            <input
+                                type="text"
+                                placeholder="Search user by name or email..."
+                                value={userSearchQuery}
+                                onChange={(e) => setUserSearchQuery(e.target.value)}
+                                style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '13px', color: 'var(--lp-text-primary)', width: '100%' }}
+                                autoFocus
+                            />
+                        </div>
+
+                        <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            {users.filter(u => {
+                                if (!userSearchQuery) return true;
+                                const q = userSearchQuery.toLowerCase();
+                                const name = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
+                                const email = (u.email || '').toLowerCase();
+                                return name.includes(q) || email.includes(q);
+                            }).map(u => {
+                                const isSelected = (form?.leadOwner === u.email || form?.assigned_to === u.email);
+                                return (
+                                    <div
+                                        key={u.id}
+                                        onClick={() => {
+                                            handleChange('leadOwner', u.email);
+                                            setIsAssignUserOpen(false);
+                                        }}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                            padding: '8px 12px', borderRadius: '8px', cursor: 'pointer',
+                                            background: isSelected ? 'var(--lp-accent-soft)' : 'transparent',
+                                            border: isSelected ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border-subtle)'
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{`${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email}</div>
+                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{u.email}</div>
+                                        </div>
+                                        {isSelected && <Check size={15} color="var(--lp-accent-primary)" />}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Hidden File Input for Attachments */}
+            <input
+                ref={fileInputRef}
+                type="file"
+                style={{ display: 'none' }}
+                onChange={handleFileUpload}
             />
         </>
     );
 }
-
-
-
-
-

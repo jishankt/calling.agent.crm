@@ -1,4 +1,4 @@
-import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+
 import { useState, useEffect } from "react";
 
 import { useNavigate } from "react-router-dom";
@@ -2247,7 +2247,7 @@ export default function UserListScreen({ currentModule }) {
 
                     <div className="top-bar">
 
-                        <h2 className="page-title">{pluralize(getDoctypeAlias('User'))}</h2>
+                        <h2 className="page-title">Users</h2>
 
                         <div className="top-bar-actions">
 
