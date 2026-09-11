@@ -29,7 +29,12 @@ const DashboardChartList = () => {
 
   const fetchCharts = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/dashboard-charts/`);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/dashboard-charts/`, {
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setCharts(data);
@@ -45,7 +50,13 @@ const DashboardChartList = () => {
     e.stopPropagation();
     if (!window.confirm('Are you sure you want to delete this chart?')) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/dashboard-charts/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/dashboard-charts/${id}`, {
+        method: 'DELETE',
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (res.ok) {
         setCharts(prev => prev.filter(c => c.id !== id));
       } else {

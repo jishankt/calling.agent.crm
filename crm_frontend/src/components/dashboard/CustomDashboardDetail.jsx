@@ -35,7 +35,12 @@ const CustomDashboardDetail = () => {
         setCharts(location.state.preservedState.charts);
         setCards(location.state.preservedState.cards);
       } else {
-        fetch(`${API_BASE_URL}/custom-dashboards/${id}`)
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        fetch(`${API_BASE_URL}/custom-dashboards/${id}`, {
+          headers: {
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          }
+        })
           .then(res => res.json())
           .then(data => {
             setDashboardName(data.dashboardName || '');
@@ -51,8 +56,11 @@ const CustomDashboardDetail = () => {
   }, [id, location.state?.preservedState]);
 
   useEffect(() => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+
     // Fetch available charts
-    fetch(`${API_BASE_URL}/dashboard-charts/`)
+    fetch(`${API_BASE_URL}/dashboard-charts/`, { headers })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -61,7 +69,7 @@ const CustomDashboardDetail = () => {
       })
       .catch(err => console.error("Error fetching charts:", err));
 
-    fetch(`${API_BASE_URL}/number-cards/`)
+    fetch(`${API_BASE_URL}/number-cards/`, { headers })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -121,10 +129,12 @@ const CustomDashboardDetail = () => {
     };
 
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/custom-dashboards/${id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
         body: JSON.stringify(payload)
       });

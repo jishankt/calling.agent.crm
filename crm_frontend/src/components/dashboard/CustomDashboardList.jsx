@@ -29,7 +29,12 @@ const CustomDashboardList = () => {
 
   const fetchDashboards = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/custom-dashboards/`);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/custom-dashboards/`, {
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setDashboards(data);
@@ -45,7 +50,13 @@ const CustomDashboardList = () => {
     e.stopPropagation();
     if (!window.confirm('Are you sure you want to delete this dashboard?')) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/custom-dashboards/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/custom-dashboards/${id}`, {
+        method: 'DELETE',
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (res.ok) {
         setDashboards(prev => prev.filter(d => d.id !== id));
       } else {

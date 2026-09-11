@@ -29,7 +29,12 @@ const NumbercardList = () => {
 
   const fetchCards = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/number-cards/`);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/number-cards/`, {
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setCards(data);
@@ -45,7 +50,13 @@ const NumbercardList = () => {
     e.stopPropagation();
     if (!window.confirm('Are you sure you want to delete this number card?')) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/number-cards/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/number-cards/${id}`, {
+        method: 'DELETE',
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
       if (res.ok) {
         setCards(prev => prev.filter(c => c.id !== id));
       } else {

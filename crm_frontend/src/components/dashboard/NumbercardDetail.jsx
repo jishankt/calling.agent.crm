@@ -128,7 +128,12 @@ const NumbercardDetail = () => {
   
   useEffect(() => {
     if (id) {
-      fetch(`${API_BASE_URL}/number-cards/${id}`)
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      fetch(`${API_BASE_URL}/number-cards/${id}`, {
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      })
         .then(res => res.json())
         .then(data => {
           setFormData(prev => ({ ...prev, ...data }));
@@ -154,10 +159,12 @@ const NumbercardDetail = () => {
     }
 
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/number-cards/${id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
         body: JSON.stringify(formData)
       });

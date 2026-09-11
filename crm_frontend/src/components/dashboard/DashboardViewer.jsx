@@ -217,10 +217,13 @@ const DashboardViewer = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+
       const [dashRes, chartsRes, cardsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/custom-dashboards/${id}`),
-        fetch(`${API_BASE_URL}/dashboard-charts/`),
-        fetch(`${API_BASE_URL}/number-cards/`)
+        fetch(`${API_BASE_URL}/custom-dashboards/${id}`, { headers }),
+        fetch(`${API_BASE_URL}/dashboard-charts/`, { headers }),
+        fetch(`${API_BASE_URL}/number-cards/`, { headers })
       ]);
       const dash = await dashRes.json();
       const allCharts = await chartsRes.json();
@@ -231,8 +234,8 @@ const DashboardViewer = () => {
       const configChartNames = (dash.charts || []).map(c => String(c.chart)).filter(Boolean);
       const configCardNames = (dash.cards || []).map(c => String(c.card)).filter(Boolean);
 
-      const filteredCharts = allCharts.filter(c => configChartNames.includes(String(c.chartName)));
-      const filteredCards = allCards.filter(c => configCardNames.includes(String(c.label)));
+      const filteredCharts = (Array.isArray(allCharts) ? allCharts : []).filter(c => configChartNames.includes(String(c.chartName)));
+      const filteredCards = (Array.isArray(allCards) ? allCards : []).filter(c => configCardNames.includes(String(c.label)));
 
       setCharts(filteredCharts);
       setCards(filteredCards);

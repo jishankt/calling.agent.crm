@@ -23,8 +23,11 @@ const CustomDashboard = () => {
   const [availableCards, setAvailableCards] = useState([]);
 
   const fetchAvailableData = () => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+
     // Fetch available charts
-    fetch(`${API_BASE_URL}/dashboard-charts/`)
+    fetch(`${API_BASE_URL}/dashboard-charts/`, { headers })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -34,7 +37,7 @@ const CustomDashboard = () => {
       .catch(err => console.error("Error fetching charts:", err));
 
     // Fetch available number cards
-    fetch(`${API_BASE_URL}/number-cards/`)
+    fetch(`${API_BASE_URL}/number-cards/`, { headers })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -98,10 +101,12 @@ const CustomDashboard = () => {
     };
 
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/custom-dashboards/`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
         body: JSON.stringify(payload)
       });
