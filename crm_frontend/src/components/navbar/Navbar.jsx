@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 const navbarCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -9,10 +10,10 @@ const navbarCss = `
   .navbar {
     position: sticky;
     top: 0;
-    z-index: 100;
-    background: #0b0f19;
-    border-bottom: 1px solid #1f2937;
-    box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.4);
+    z-index: 2000;
+    background: #2563eb;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     padding: 0 24px;
     height: 64px;
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -50,11 +51,32 @@ const navbarCss = `
     opacity: 0.95;
   }
 
-  .logo-text {
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-family: 'Sora', sans-serif;
     font-size: 16px;
     font-weight: 700;
-    color: #ffffff;
+    color: white;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .navbar-logo:hover .logo-icon {
+    box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+  }
+
+  .logo-text {
+    font-family: 'Sora', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
   }
 
   .page-path {
@@ -66,7 +88,7 @@ const navbarCss = `
   }
 
   .path-arrow {
-    color: #6b7280;
+    color: #9ca3af;
     display: flex;
     align-items: center;
   }
@@ -78,7 +100,7 @@ const navbarCss = `
   .path-item {
     font-size: 13.5px;
     font-weight: 500;
-    color: #9ca3af;
+    color: #64748b;
     cursor: pointer;
     padding: 6px 14px;
     border-radius: 10px;
@@ -89,26 +111,26 @@ const navbarCss = `
   }
 
   .path-item:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
+    color: #4f46e5;
+    background: rgba(79, 70, 229, 0.06);
   }
 
   .path-item.active {
-    color: #ffffff;
+    color: #0f172a;
     font-weight: 700;
     background: transparent;
     cursor: default;
   }
 
   .path-item.active:hover {
-    color: #ffffff;
+    color: #0f172a;
     background: transparent;
   }
 
   .nav-divider {
     width: 1px;
     height: 24px;
-    background-color: #1f2937;
+    background-color: #cbd5e1;
     margin: 0 12px;
   }
 
@@ -131,9 +153,9 @@ const navbarCss = `
   .nav-search-wrapper {
     display: flex;
     align-items: center;
-    background: #111827;
-    border: 1px solid #1f2937;
-    border-radius: 8px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
     padding: 0 12px;
     height: 36px;
     gap: 8px;
@@ -142,13 +164,13 @@ const navbarCss = `
   }
 
   .nav-search-wrapper:focus-within {
-    background: #111827;
-    border-color: #a855f7;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+    background: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
   }
 
   .nav-search-icon {
-    color: #9ca3af;
+    color: #94a3b8;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -157,7 +179,7 @@ const navbarCss = `
   }
 
   .nav-search-wrapper:focus-within .nav-search-icon {
-    color: #a855f7;
+    color: #4f46e5;
   }
 
   .nav-search-input {
@@ -171,7 +193,7 @@ const navbarCss = `
     font-weight: 500;
     outline: none !important;
     box-shadow: none !important;
-    color: #ffffff;
+    color: #0f172a;
     height: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -181,14 +203,14 @@ const navbarCss = `
   }
 
   .nav-search-input::placeholder {
-    color: #6b7280;
+    color: #94a3b8;
   }
 
   .nav-search-shortcut {
     display: flex;
     align-items: center;
     gap: 2px;
-    background: #1f2937;
+    background: #e5e7eb;
     border-radius: 4px;
     padding: 2px 6px;
   }
@@ -200,10 +222,10 @@ const navbarCss = `
   }
 
   .nav-clear-search {
-    background: #1f2937;
+    background: #e2e8f0;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
+    color: #475569;
     width: 22px;
     height: 22px;
     display: flex;
@@ -216,8 +238,8 @@ const navbarCss = `
   }
 
   .nav-clear-search:hover {
-    background: #374151;
-    color: #ffffff;
+    background: #cbd5e1;
+    color: #0f172a;
     transform: scale(1.05);
   }
 
@@ -227,10 +249,12 @@ const navbarCss = `
     top: calc(100% + 12px);
     left: 0;
     right: 0;
-    background: #111827;
-    border: 1px solid #1f2937;
-    border-radius: 16px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(226, 232, 240, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
     max-height: 480px;
     overflow-y: auto;
     z-index: 1100;
@@ -251,7 +275,7 @@ const navbarCss = `
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #9ca3af;
+    color: #94a3b8;
   }
 
   .nav-search-item {
@@ -266,18 +290,18 @@ const navbarCss = `
   }
 
   .nav-search-item:hover {
-    background: rgba(168, 85, 247, 0.1);
+    background: rgba(79, 70, 229, 0.05);
   }
 
   .nav-search-item-icon {
     width: 36px;
     height: 36px;
-    background: #1f2937;
+    background: #f1f5f9;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #a855f7;
+    color: #4f46e5;
     font-size: 15px;
     font-weight: 700;
     flex-shrink: 0;
@@ -285,7 +309,7 @@ const navbarCss = `
   }
 
   .nav-search-item:hover .nav-search-item-icon {
-    background: #a855f7;
+    background: #4f46e5;
     color: white;
     transform: scale(1.05);
   }
@@ -297,12 +321,12 @@ const navbarCss = `
   .nav-search-item-title {
     font-size: 13.5px;
     font-weight: 600;
-    color: #ffffff;
+    color: #0f172a;
   }
 
   .nav-search-item-path {
     font-size: 11.5px;
-    color: #9ca3af;
+    color: #64748b;
     margin-top: 1px;
   }
 
@@ -321,15 +345,15 @@ const navbarCss = `
   }
 
   .user-profile:hover {
-    background: #111827;
-    border-color: #1f2937;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    background: white;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
   }
 
   .user-avatar {
     width: 36px;
     height: 36px;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -339,13 +363,13 @@ const navbarCss = `
     font-size: 15px;
     font-family: 'Sora', sans-serif;
     flex-shrink: 0;
-    box-shadow: 0 4px 10px rgba(168, 85, 247, 0.3);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .user-profile:hover .user-avatar {
     transform: translateY(-0.5px);
-    box-shadow: 0 6px 12px rgba(168, 85, 247, 0.4);
+    box-shadow: 0 6px 12px rgba(79, 70, 229, 0.25);
   }
 
   .user-info-text {
@@ -355,13 +379,13 @@ const navbarCss = `
   .user-name {
     font-size: 12.5px;
     font-weight: 700;
-    color: #ffffff;
+    color: #0f172a;
     letter-spacing: -0.1px;
   }
 
   .user-role {
     font-size: 9px;
-    color: #9ca3af;
+    color: #64748b;
     margin-top: 1px;
     text-transform: uppercase;
     font-weight: 700;
@@ -370,7 +394,7 @@ const navbarCss = `
   }
 
   .dropdown-arrow {
-    color: #9ca3af;
+    color: #94a3b8;
     font-size: 10px;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     margin-right: 8px;
@@ -380,111 +404,94 @@ const navbarCss = `
 
   .dropdown-arrow.open {
     transform: rotate(180deg);
-    color: #a855f7;
+    color: #4f46e5;
   }
 
   /* User Dropdown */
   .user-dropdown {
     position: absolute;
-    top: calc(100% + 10px);
+    top: calc(100% + 12px);
     right: 0;
-    background: #111827;
-    border: 1px solid #263044;
-    border-radius: 16px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    width: 280px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(226, 232, 240, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
+    min-width: 290px;
     overflow: hidden;
     z-index: 1100;
-    padding: 6px;
-    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .user-dropdown-header {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid #263044;
+    padding: 24px;
+    background: linear-gradient(to bottom, #f8fafc, white);
+    border-bottom: 1.5px solid #f1f5f9;
+    text-align: center;
   }
 
   .user-dropdown-avatar {
-    width: 40px;
-    height: 40px;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
     font-weight: 700;
-    font-size: 16px;
-    font-family: 'Inter', sans-serif;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
-  }
-
-  .user-dropdown-info {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    text-align: left;
+    font-size: 22px;
+    font-family: 'Sora', sans-serif;
+    margin: 0 auto 12px;
+    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.18);
   }
 
   .user-dropdown-name {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
-    color: #ffffff;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: #0f172a;
+    letter-spacing: -0.2px;
   }
 
   .user-dropdown-email {
-    font-size: 12px;
-    color: #9ca3af;
-    margin-top: 1px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .user-dropdown-menu {
-    padding: 6px 0;
+    font-size: 12.5px;
+    color: #64748b;
+    margin-top: 4px;
   }
 
   .user-dropdown-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 12px;
+    padding: 12px 20px;
     cursor: pointer;
-    transition: all 0.15s ease;
-    color: #ffffff;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #334155;
     font-size: 13.5px;
-    font-weight: 500;
-    border-radius: 8px;
+    font-weight: 600;
+    margin: 4px 8px;
+    border-radius: 12px;
   }
 
   .user-dropdown-item:hover {
-    background: #1f2937;
-    color: #ffffff;
+    background: rgba(79, 70, 229, 0.05);
+    color: #4f46e5;
   }
 
   .user-dropdown-item svg {
-    color: #9ca3af;
-    transition: color 0.15s ease;
-    flex-shrink: 0;
+    color: #94a3b8;
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .user-dropdown-item:hover svg {
-    color: #ffffff;
+    color: #4f46e5;
   }
 
   .user-dropdown-divider {
-    height: 1px;
-    background: #263044;
-    margin: 4px 6px;
+    height: 1.5px;
+    background: #f1f5f9;
+    margin: 4px 0;
   }
 
   .logout-item {
@@ -492,41 +499,15 @@ const navbarCss = `
   }
 
   .logout-item:hover {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-  }
-
-  .logout-item svg {
+    background: #fef2f2;
     color: #ef4444;
   }
 
   .logout-item:hover svg {
-    color: #f87171;
+    color: #ef4444;
   }
 
-  /* ── RESPONSIVE MOBILE SEARCH BUTTON & ROW 2 ── */
-  .nav-mobile-search-btn {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #111827;
-    border: 1px solid #1f2937;
-    color: #9ca3af;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    padding: 0;
-    flex-shrink: 0;
-  }
-  .nav-mobile-search-btn:hover {
-    background: #1f2937;
-    color: #ffffff;
-    border-color: #374151;
-  }
-
-  /* ── GLOBAL THEME TOGGLE (ORIGINAL NEUMORPHIC 3D BUTTON) ── */
+  /* ── GLOBAL THEME TOGGLE (NEUMORPHIC 3D BUTTON) ── */
   .neumorphic-toggle-wrapper {
     display: inline-flex;
     align-items: center;
@@ -623,755 +604,27 @@ const navbarCss = `
     opacity: 0.7;
   }
 
-  .navbar-row2 {
-    display: none;
-    width: 100%;
-    padding: 6px 0 8px;
-    border-top: 1px solid rgba(31, 41, 55, 0.6);
+  @media (max-width: 1024px) {
+    .navbar { padding: 0 24px; }
+    .navbar-search { max-width: 300px; }
+    .logo-text { font-size: 17px; }
   }
 
-  .page-path-row2 {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .page-path-row2::-webkit-scrollbar {
-    display: none;
+  @media (max-width: 768px) {
+    .navbar-search { max-width: 220px; }
+    .search-shortcut { display: none; }
+    .user-name, .user-role { display: none; }
+    .page-path { display: none; }
   }
 
-  .navbar-trial-compact-text {
-    display: none;
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     1. ≥1600px — LARGE DESKTOP
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 1600px) {
-    .navbar {
-      height: 70px;
-      padding: 0 32px;
-    }
-    .navbar-container {
-      gap: 36px;
-    }
-    .navbar-brand-logo-img {
-      height: 34px !important;
-    }
-    .logo-text {
-      font-size: 20px;
-    }
-    .path-item {
-      font-size: 15px;
-      padding: 6px 14px;
-    }
-    .path-home-icon {
-      width: 16px;
-      height: 16px;
-    }
-    .navbar-trial-badge {
-      font-size: 13px;
-      padding: 6px 14px;
-      border-radius: 20px;
-    }
-    .nav-search-container {
-      max-width: 420px;
-    }
-    .nav-search-wrapper {
-      height: 44px;
-      padding: 0 14px;
-    }
-    .nav-search-input {
-      font-size: 14.5px;
-    }
-    .nav-search-icon svg {
-      width: 20px;
-      height: 20px;
-    }
-    .toggle {
-      width: 44px;
-      height: 44px;
-    }
-    .toggle .button {
-      width: 38px;
-      height: 38px;
-      margin-left: -19px;
-      margin-top: -19px;
-    }
-    .toggle:before {
-      width: 40px;
-      height: 40px;
-      margin-left: -20px;
-      margin-top: -20px;
-    }
-    .toggle .label {
-      line-height: 44px;
-      font-size: 18px;
-    }
-    .user-profile {
-      padding: 6px 14px 6px 8px;
-      height: 48px;
-      gap: 12px;
-      border-radius: 16px;
-    }
-    .user-avatar {
-      width: 38px;
-      height: 38px;
-      font-size: 16px;
-    }
-    .user-name {
-      font-size: 13.5px;
-    }
-    .user-role {
-      font-size: 9.5px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     2. 1440px – 1599px — DESKTOP
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 1440px) and (max-width: 1599px) {
-    .navbar {
-      height: 66px;
-      padding: 0 28px;
-    }
-    .navbar-container {
-      gap: 28px;
-    }
-    .navbar-brand-logo-img {
-      height: 32px !important;
-    }
-    .logo-text {
-      font-size: 19px;
-    }
-    .path-item {
-      font-size: 14px;
-      padding: 5px 12px;
-    }
-    .navbar-trial-badge {
-      font-size: 12px;
-      padding: 5px 12px;
-    }
-    .nav-search-container {
-      max-width: 360px;
-    }
-    .nav-search-wrapper {
-      height: 42px;
-    }
-    .nav-search-input {
-      font-size: 13.5px;
-    }
-    .toggle {
-      width: 42px;
-      height: 42px;
-    }
-    .user-profile {
-      height: 44px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     3. 1280px – 1439px — SMALL DESKTOP
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 1280px) and (max-width: 1439px) {
-    .navbar {
-      height: 64px;
-      padding: 0 22px;
-    }
-    .navbar-container {
-      gap: 20px;
-    }
-    .navbar-right {
-      gap: 18px;
-    }
-    .navbar-brand-logo-img {
-      height: 30px !important;
-    }
-    .logo-text {
-      font-size: 18px;
-    }
-    .path-item {
-      font-size: 13.5px;
-      padding: 4px 10px;
-    }
-    .navbar-trial-badge {
-      font-size: 11.5px;
-      padding: 4px 10px;
-    }
-    .nav-search-container {
-      max-width: 280px;
-    }
-    .nav-search-wrapper {
-      height: 40px;
-    }
-    .user-profile {
-      padding: 4px 10px 4px 6px;
-      gap: 10px;
-      height: 42px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     4. 1024px – 1279px — LAPTOP
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 1024px) and (max-width: 1279px) {
-    .navbar {
-      height: 62px;
-      padding: 0 18px;
-    }
-    .navbar-container {
-      gap: 14px;
-    }
-    .navbar-left {
-      gap: 12px;
-    }
-    .navbar-right {
-      gap: 12px;
-    }
-    .navbar-brand-logo-img {
-      height: 28px !important;
-    }
-    .logo-text {
-      font-size: 17.5px;
-    }
-    .page-path {
-      padding-left: 10px;
-    }
-    .path-item {
-      font-size: 13px;
-      padding: 4px 8px;
-    }
-    .navbar-trial-badge {
-      font-size: 11px;
-      padding: 3px 9px;
-    }
-    .nav-search-container {
-      max-width: 220px;
-    }
-    .nav-search-wrapper {
-      height: 38px;
-      padding: 0 10px;
-    }
-    .nav-search-input {
-      font-size: 13px;
-    }
-    .nav-search-icon svg {
-      width: 16px;
-      height: 16px;
-    }
-    .toggle {
-      width: 38px;
-      height: 38px;
-    }
-    .toggle .button {
-      width: 32px;
-      height: 32px;
-      margin-left: -16px;
-      margin-top: -16px;
-    }
-    .toggle .label {
-      line-height: 38px;
-      font-size: 15px;
-    }
-    .user-profile {
-      padding: 3px 8px 3px 5px;
-      gap: 8px;
-      height: 40px;
-    }
-    .user-avatar {
-      width: 32px;
-      height: 32px;
-      font-size: 13px;
-    }
-    .user-name {
-      font-size: 12px;
-    }
-    .user-role {
-      font-size: 8.5px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     5. 768px – 1023px — TABLET (TWO-ROW NAVBAR)
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .navbar {
-      height: auto;
-      min-height: 60px;
-      padding: 8px 18px;
-    }
-    .navbar-container {
-      height: 52px;
-      gap: 14px;
-    }
-    .navbar-left {
-      gap: 10px;
-    }
-    /* Hide row-1 breadcrumb, show row-2 breadcrumb */
-    .navbar-left .page-path {
-      display: none !important;
-    }
-    .navbar-row2 {
-      display: flex;
-    }
-    .navbar-brand-logo-img {
-      height: 28px !important;
-    }
-    .logo-text {
-      font-size: 17px;
-    }
-    .navbar-right {
-      gap: 12px;
-    }
-    .nav-search-container {
-      max-width: 200px;
-    }
-    .nav-search-wrapper {
-      height: 38px;
-      padding: 0 10px;
-    }
-    .nav-search-input {
-      font-size: 13px;
-    }
-    .navbar-trial-badge {
-      font-size: 11px;
-      padding: 4px 10px;
-    }
-    .toggle {
-      width: 38px;
-      height: 38px;
-    }
-    .toggle .button {
-      width: 32px;
-      height: 32px;
-      margin-left: -16px;
-      margin-top: -16px;
-    }
-    .toggle .label {
-      line-height: 38px;
-      font-size: 15px;
-    }
-    .user-profile {
-      padding: 4px 8px;
-      gap: 8px;
-      height: 38px;
-    }
-    .user-avatar {
-      width: 32px;
-      height: 32px;
-      font-size: 13px;
-    }
-    .user-role {
-      display: none;
-    }
-    .user-name {
-      font-size: 12px;
-    }
-    .path-item {
-      font-size: 13px;
-      padding: 4px 10px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     6. 600px – 767px — LARGE MOBILE (TWO-ROW WITH COMPACT SEARCH)
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 600px) and (max-width: 767px) {
-    .navbar {
-      height: auto;
-      min-height: 56px;
-      padding: 6px 16px;
-    }
-    .navbar-container {
-      height: 48px;
-      gap: 10px;
-    }
-    .navbar-left .page-path {
-      display: none !important;
-    }
-    .navbar-row2 {
-      display: flex;
-    }
-    .navbar-brand-logo-img {
-      height: 26px !important;
-    }
-    .logo-text {
-      font-size: 16.5px;
-    }
-    .navbar-right {
-      gap: 10px;
-    }
-    .nav-divider {
-      display: none;
-    }
-    /* Compact Search Input */
-    .nav-search-container {
-      max-width: 170px;
-    }
-    .nav-search-wrapper {
-      height: 36px;
-      padding: 0 8px;
-      gap: 6px;
-    }
-    .nav-search-shortcut {
-      display: none;
-    }
-    .nav-search-input {
-      font-size: 12.5px;
-    }
-    .navbar-trial-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-    }
-    .toggle {
-      width: 36px;
-      height: 36px;
-    }
-    .toggle .button {
-      width: 30px;
-      height: 30px;
-      margin-left: -15px;
-      margin-top: -15px;
-    }
-    .toggle .label {
-      line-height: 36px;
-      font-size: 14px;
-    }
-    .user-profile {
-      padding: 2px 6px;
-      gap: 6px;
-      height: 36px;
-    }
-    .user-avatar {
-      width: 30px;
-      height: 30px;
-      font-size: 12px;
-    }
-    .user-name {
-      font-size: 11.5px;
-    }
-    .user-role {
-      display: none;
-    }
-    .dropdown-arrow {
-      display: none;
-    }
-    .path-item {
-      font-size: 12.5px;
-      padding: 3px 8px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     7. 430px – 599px — MOBILE
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 430px) and (max-width: 599px) {
-    .navbar {
-      height: auto;
-      min-height: 52px;
-      padding: 6px 12px;
-    }
-    .navbar-container {
-      height: 46px;
-      gap: 8px;
-    }
-    .navbar-left .page-path {
-      display: none !important;
-    }
-    .navbar-row2 {
-      display: flex;
-    }
-    .navbar-brand-logo-img {
-      height: 25px !important;
-    }
-    .logo-text {
-      font-size: 16px;
-    }
-    .navbar-right {
-      gap: 8px;
-    }
-    .nav-divider {
-      display: none;
-    }
-    /* Switch search to icon trigger */
-    .nav-mobile-search-btn {
-      display: inline-flex;
-      width: 36px;
-      height: 36px;
-    }
-    .nav-search-container {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 12px;
-      right: 12px;
-      width: calc(100% - 24px);
-      max-width: none;
-      z-index: 1200;
-    }
-    .nav-search-container.mobile-expanded {
-      display: block;
-      animation: slideUp 0.18s ease-out;
-    }
-    .nav-search-wrapper {
-      height: 42px;
-      background: #0f172a;
-      border: 1px solid #3b82f6;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-      padding: 0 12px;
-    }
-    .nav-search-input {
-      font-size: 13.5px;
-    }
-    .navbar-trial-badge {
-      font-size: 10.5px;
-      padding: 2px 7px;
-    }
-    .toggle {
-      width: 36px;
-      height: 36px;
-    }
-    .toggle .button {
-      width: 30px;
-      height: 30px;
-      margin-left: -15px;
-      margin-top: -15px;
-    }
-    .toggle .label {
-      line-height: 36px;
-      font-size: 14px;
-    }
-    .user-profile {
-      padding: 0;
-      border: none;
-      background: transparent !important;
-    }
-    .user-info-text, .dropdown-arrow {
-      display: none;
-    }
-    .user-avatar {
-      width: 34px;
-      height: 34px;
-      font-size: 13px;
-    }
-    .path-item {
-      font-size: 12px;
-      padding: 3px 7px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     8. 390px – 429px — SMALL MOBILE
-  ───────────────────────────────────────────────────────────── */
-  @media (min-width: 390px) and (max-width: 429px) {
-    .navbar {
-      height: auto;
-      min-height: 50px;
-      padding: 5px 10px;
-    }
-    .navbar-container {
-      height: 44px;
-      gap: 6px;
-    }
-    .navbar-left {
-      gap: 6px;
-    }
-    .navbar-left .page-path {
-      display: none !important;
-    }
-    .navbar-row2 {
-      display: flex;
-    }
-    .navbar-brand-logo-img {
-      height: 24px !important;
-    }
-    .logo-text {
-      font-size: 15px;
-    }
-    .navbar-right {
-      gap: 6px;
-    }
-    .nav-divider {
-      display: none;
-    }
-    .nav-mobile-search-btn {
-      display: inline-flex;
-      width: 36px;
-      height: 36px;
-    }
-    .nav-search-container {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 10px;
-      right: 10px;
-      width: calc(100% - 20px);
-      max-width: none;
-      z-index: 1200;
-    }
-    .nav-search-container.mobile-expanded {
-      display: block;
-    }
-    .nav-search-wrapper {
-      height: 40px;
-      background: #0f172a;
-      border: 1px solid #3b82f6;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-      padding: 0 10px;
-    }
-    .navbar-trial-text {
-      display: none;
-    }
-    .navbar-trial-compact-text {
-      display: inline;
-    }
-    .navbar-trial-badge {
-      font-size: 10px;
-      padding: 2px 6px;
-    }
-    .toggle {
-      width: 36px;
-      height: 36px;
-    }
-    .toggle .button {
-      width: 30px;
-      height: 30px;
-      margin-left: -15px;
-      margin-top: -15px;
-    }
-    .toggle .label {
-      line-height: 36px;
-      font-size: 14px;
-    }
-    .user-profile {
-      padding: 0;
-      border: none;
-      background: transparent !important;
-    }
-    .user-info-text, .dropdown-arrow {
-      display: none;
-    }
-    .user-avatar {
-      width: 34px;
-      height: 34px;
-      font-size: 13px;
-    }
-    .path-item {
-      font-size: 11.5px;
-      padding: 2px 6px;
-    }
-  }
-
-  /* ─────────────────────────────────────────────────────────────
-     9. ≤ 389px — EXTRA SMALL MOBILE
-  ───────────────────────────────────────────────────────────── */
-  @media (max-width: 389px) {
-    .navbar {
-      height: auto;
-      min-height: 48px;
-      padding: 4px 8px;
-    }
-    .navbar-container {
-      height: 42px;
-      gap: 5px;
-    }
-    .navbar-left {
-      gap: 5px;
-    }
-    .navbar-left .page-path {
-      display: none !important;
-    }
-    .navbar-row2 {
-      display: flex;
-    }
-    .navbar-brand-logo-img {
-      height: 22px !important;
-    }
-    .logo-text {
-      font-size: 14.5px;
-    }
-    .navbar-right {
-      gap: 5px;
-    }
-    .nav-divider {
-      display: none;
-    }
-    .navbar-trial-text {
-      display: none;
-    }
-    .navbar-trial-compact-text {
-      display: inline;
-    }
-    .navbar-trial-badge {
-      font-size: 9.5px;
-      padding: 2px 5px;
-    }
-    .nav-mobile-search-btn {
-      display: inline-flex;
-      width: 36px;
-      height: 36px;
-    }
-    .nav-search-container {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 8px;
-      right: 8px;
-      width: calc(100% - 16px);
-      max-width: none;
-      z-index: 1200;
-    }
-    .nav-search-container.mobile-expanded {
-      display: block;
-    }
-    .nav-search-wrapper {
-      height: 38px;
-      background: #0f172a;
-      border: 1px solid #3b82f6;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-      padding: 0 8px;
-    }
-    .toggle {
-      width: 36px;
-      height: 36px;
-    }
-    .toggle .button {
-      width: 28px;
-      height: 28px;
-      margin-left: -14px;
-      margin-top: -14px;
-    }
-    .toggle .label {
-      line-height: 36px;
-      font-size: 13px;
-    }
-    .user-profile {
-      padding: 0;
-      border: none;
-      background: transparent !important;
-    }
-    .user-info-text, .dropdown-arrow {
-      display: none;
-    }
-    .user-avatar {
-      width: 34px;
-      height: 34px;
-      font-size: 12px;
-    }
-    .path-item {
-      font-size: 11px;
-      padding: 2px 5px;
-    }
+  @media (max-width: 640px) {
+    .navbar-search { display: none; }
+    .logo-text { display: none; }
   }
 `;
 
 export const PAGES = [
   { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
-  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard", "custom dashboard"] },
-  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard chart", "charts", "graph"] },
-  { title: "Dashboard Cards", path: "/number-cards", icon: "DC", keywords: ["dashboard card", "cards", "number card"] },
   { title: "Leads", path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
@@ -1416,6 +669,7 @@ export const PAGES = [
   { title: "Journal Entry Templates", path: "/journal-entry-templates", icon: "JET", keywords: ["journal entry template", "templates", "accounting", "jet"] },
   { title: "Purchase Receipts", path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt", "purchase receipts", "receipt list", "pre", "pr"] },
   { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
+  { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "purchase", "register", "report", "buying"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
@@ -1429,6 +683,7 @@ export const PAGES = [
   { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings", "email server", "email servers", "server", "servers"] },
   { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server", "email servers", "server", "servers"] },
   { title: "Sales Invoices", path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "sales invoices", "invoice", "invoices"] },
+  { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "sales", "register", "report", "selling"] },
   { title: "Delivery Notes", path: "/delivery-notes", icon: "DN", keywords: ["delivery note", "delivery notes", "note", "notes"] },
   { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal", "year", "fiscal year", "financial"] },
 
@@ -1451,6 +706,96 @@ export const PAGES = [
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
   { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency", "exchange", "rate", "currency exchange", "exchange rates"] },
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules", "list", "system modules"] },
+  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
+  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
+  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
+];
+
+// getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
+const getPages = () => [
+  { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
+  { title: pluralize(getDoctypeAlias('Lead')), path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
+  { title: pluralize(getDoctypeAlias('Opportunity')), path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
+  { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
+  { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization"] },
+  { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master"] },
+  { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master"] },
+  { title: "Sources", path: "/sources", icon: "S", keywords: ["lead source", "master"] },
+  { title: "Countries", path: "/countries", icon: "C", keywords: ["country", "nation"] },
+  { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money"] },
+  { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area"] },
+  { title: "Market Segments", path: "/market-segments", icon: "M", keywords: ["market", "segment"] },
+  { title: "Industries", path: "/industries", icon: "I", keywords: ["industry", "sectors"] },
+  { title: "Campaigns", path: "/campaigns", icon: "C", keywords: ["campaign", "marketing"] },
+  { title: "States", path: "/states", icon: "S", keywords: ["state", "province"] },
+  { title: getDoctypeAlias('Opportunity') + " Types", path: "/opportunity-types", icon: "OT", keywords: ["opportunity type"] },
+  { title: "Sales Stages", path: "/sales-stages", icon: "SS", keywords: ["sales stage", "pipeline"] },
+  { title: getDoctypeAlias('Customer') + " List", path: "/customers", icon: "C", keywords: ["customer", "client"] },
+  { title: getDoctypeAlias('Customer') + " Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group"] },
+  { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing"] },
+  { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category"] },
+  { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["payment method"] },
+  { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term"] },
+  { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template"] },
+  { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "location"] },
+  { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account"] },
+  { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "ledgers"] },
+  { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "storage"] },
+  { title: pluralize(getDoctypeAlias('Contact')), path: "/contact-list", icon: "C", keywords: ["contacts"] },
+  { title: getDoctypeAlias('Item') + " Groups", path: "/items/groups", icon: "IG", keywords: ["item group"] },
+  { title: pluralize(getDoctypeAlias('Item')), path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
+  { title: pluralize(getDoctypeAlias('Quotation')), path: "/quotations", icon: "Q", keywords: ["quotation", "quotes"] },
+  { title: "UOM List", path: "/uom", icon: "U", keywords: ["unit", "measure", "uom"] },
+  { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["uom conversion"] },
+  { title: pluralize(getDoctypeAlias('Supplier')), path: "/Supplier-list", icon: "S", keywords: ["supplier"] },
+  { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
+  { title: getDoctypeAlias('Item') + " Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute"] },
+  { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center"] },
+  { title: pluralize(getDoctypeAlias('Sales Order')), path: "/sales-orders", icon: "SO", keywords: ["sales order", "so"] },
+  { title: pluralize(getDoctypeAlias('Purchase Order')), path: "/purchase-orders", icon: "PO", keywords: ["purchase order", "po"] },
+  { title: pluralize(getDoctypeAlias('Journal Entry')), path: "/journal-entries", icon: "JE", keywords: ["journal entry", "je"] },
+  { title: getDoctypeAlias('Journal Entry') + " Templates", path: "/journal-entry-templates", icon: "JET", keywords: ["journal entry template"] },
+  { title: pluralize(getDoctypeAlias('Purchase Receipt')), path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt"] },
+  { title: pluralize(getDoctypeAlias('Purchase Invoice')), path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice"] },
+  { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "report"] },
+  { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects"] },
+  { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project template"] },
+  { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms"] },
+  { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax"] },
+  { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax"] },
+  { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
+  { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project type"] },
+  { title: "Departments", path: "/departments", icon: "DP", keywords: ["department"] },
+  { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave block"] },
+  { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson"] },
+  { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings"] },
+  { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server"] },
+  { title: pluralize(getDoctypeAlias('Sales Invoice')), path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "invoice"] },
+  { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "report"] },
+  { title: pluralize(getDoctypeAlias('Delivery Note')), path: "/delivery-notes", icon: "DN", keywords: ["delivery note"] },
+  { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal year"] },
+  { title: pluralize(getDoctypeAlias('Payment Entry')), path: "/payment-entries", icon: "PE", keywords: ["payment entry"] },
+  { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account"] },
+  { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank"] },
+  { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type"] },
+  { title: "Bank Account Subtypes List", path: "/bank-account-subtypes", icon: "BAST", keywords: ["bank account subtype"] },
+  { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "staff"] },
+  { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead settings"] },
+  { title: pluralize(getDoctypeAlias('Delivery Trip')), path: "/delivery-trips", icon: "DT", keywords: ["delivery trip"] },
+  { title: "Drivers List", path: "/drivers", icon: "D", keywords: ["driver"] },
+  { title: "Vehicles List", path: "/vehicles", icon: "V", keywords: ["vehicle"] },
+  { title: pluralize(getDoctypeAlias('Supplier Quotation')), path: "/supplier-quotations", icon: "SQ", keywords: ["supplier quotation"] },
+  { title: "User Group", path: "/user-groups", icon: "UG", keywords: ["user group"] },
+  { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimates"] },
+  { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on"] },
+  { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "analytics"] },
+  { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings"] },
+  { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization"] },
+  { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency exchange"] },
+  { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules"] },
+  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
+  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
+  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -1458,8 +803,8 @@ const MAX_HISTORY = 5;
 
 const getPageTitle = (pathname) => {
   if (pathname === "/dashboard") return "Dashboard";
-  if (pathname === "/leadlist") return "Leads";
-  if (pathname === "/opportunity") return "Opportunities";
+  if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
+  if (pathname === "/opportunity") return pluralize(getDoctypeAlias('Opportunity'));
   if (pathname === "/users") return "Users";
   if (pathname === "/companies") return "Companies";
   if (pathname === "/salutations") return "Salutations";
@@ -1467,8 +812,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/genders/new") return "Genders";
   if (pathname === "/sources") return "Source List";
   if (pathname === "/sources/new") return "Sources";
-  if (pathname === "/lead/new") return "Create Lead";
-  if (pathname === "/opportunity/new") return "Create Opportunity";
+  if (pathname === "/lead/new") return "Create " + getDoctypeAlias('Lead');
+  if (pathname === "/opportunity/new") return "Create " + getDoctypeAlias('Opportunity');
   if (pathname === "/countries") return "Countries";
   if (pathname === "/genders") return "Genders";
   if (pathname === "/currencies") return "Currencies";
@@ -1480,55 +825,53 @@ const getPageTitle = (pathname) => {
   if (pathname === "/campaigns") return "Campaigns";
   if (pathname === "/campaigns/new") return "New Campaign";
   if (pathname.includes("/campaigns/") && pathname !== "/campaigns" && pathname !== "/campaigns/new") return "Campaign Details";
-  if (pathname === "/opportunity-types") return "Opportunity Types";
+  if (pathname === "/opportunity-types") return getDoctypeAlias('Opportunity') + " Types";
   if (pathname === "/sales-stages") return "Sales Stages";
-  if (pathname === "/customer-groups") return "Customer Groups";
+  if (pathname === "/customer-groups") return getDoctypeAlias('Customer') + " Groups";
   if (pathname === "/mode-of-payment") return "Mode of Payment";
   if (pathname === "/payment-terms") return "Payment Terms";
   if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
   if (pathname === "/addresses") return "Addresses";
   if (pathname === "/accounts") return "Accounts";
   if (pathname === "/warehouses") return "Warehouses";
-  if (pathname === "/create-contact") return "Contact";
-  if (pathname === "/items/groups") return "Item Groups";
-  if (pathname === "/items") return "Items";
-  if (pathname === "/quotations") return "Quotations";
+  if (pathname === "/create-contact") return getDoctypeAlias('Contact');
+  if (pathname === "/contact-list") return pluralize(getDoctypeAlias('Contact'));
+  if (pathname === "/items/groups") return getDoctypeAlias('Item') + " Groups";
+  if (pathname === "/items") return pluralize(getDoctypeAlias('Item'));
+  if (pathname === "/quotations") return pluralize(getDoctypeAlias('Quotation'));
   if (pathname === "/uom") return "UOM List";
   if (pathname === "/uom/conversions") return "UOM Conversion List";
-  if (pathname === "/supplier-list" || pathname.toLowerCase().includes("/supplier list") || pathname.toLowerCase().includes("/supplier-list")) return "Supplier Master Directory";
-  if (pathname === "/create-supplier" || pathname.toLowerCase().includes("/create-supplier")) return "Create Supplier";
-  if (pathname === "/create-supplier-group" || pathname.toLowerCase().includes("/create-supplier-group")) return "Create Supplier Group";
-  if (pathname === "/supplier-group-list" || pathname.toLowerCase().includes("/supplier-group-list")) return "Supplier Group List";
-  if (pathname === "/supplier-quotations") return "Supplier Quotations";
-  if (pathname === "/supplier-quotations/new") return "Create Supplier Quotation";
+  if (pathname === "/supplier-list" || pathname.toLowerCase().includes("/supplier list") || pathname.toLowerCase().includes("/supplier-list")) return getDoctypeAlias('Supplier') + " Master Directory";
+  if (pathname === "/create-supplier" || pathname.toLowerCase().includes("/create-supplier")) return "Create " + getDoctypeAlias('Supplier');
+  if (pathname === "/create-supplier-group" || pathname.toLowerCase().includes("/create-supplier-group")) return "Create " + getDoctypeAlias('Supplier') + " Group";
+  if (pathname === "/supplier-group-list" || pathname.toLowerCase().includes("/supplier-group-list")) return getDoctypeAlias('Supplier Group') + " List";
+  if (pathname === "/supplier-quotations") return pluralize(getDoctypeAlias('Supplier Quotation'));
+  if (pathname === "/supplier-quotations/new") return "Create " + getDoctypeAlias('Supplier Quotation');
   if (pathname === "/naming-series") return "Naming Series";
-  if (pathname === "/opportunity") return "Opportunities";
-  if (pathname === "/opportunity/new") return "Create Opportunity";
   if (pathname === "/estimations") return "Estimations";
   if (pathname === "/estimations/new") return "Create Estimation";
   if (pathname === "/estimation-based-on") return "Estimation Based On";
-
-  if (pathname === "/item-attributes") return "Item Attributes";
+  if (pathname === "/item-attributes") return getDoctypeAlias('Item') + " Attributes";
   if (pathname === "/cost-centers") return "Cost Centers";
-  if (pathname === "/delivery-notes") return "Delivery Notes";
-  if (pathname === "/delivery-notes/new") return "Create Delivery Note";
-  if (pathname === "/sales-orders") return "Sales Orders";
-  if (pathname === "/sales-orders/new") return "Create Sales Order";
-  if (pathname === "/sales-invoices") return "Sales Invoices";
-  if (pathname === "/sales-invoices/new") return "Create Sales Invoice";
-  if (pathname === "/purchase-orders") return "Purchase Orders";
-  if (pathname === "/purchase-orders/new") return "Create Purchase Order";
-  if (pathname === "/purchase-receipts") return "Purchase Receipts";
-  if (pathname === "/purchase-receipts/new") return "Create Purchase Receipt";
-  if (pathname === "/journal-entries") return "Journal Entries";
-  if (pathname === "/journal-entries/new") return "Create Journal Entry";
+  if (pathname === "/delivery-notes") return pluralize(getDoctypeAlias('Delivery Note'));
+  if (pathname === "/delivery-notes/new") return "Create " + getDoctypeAlias('Delivery Note');
+  if (pathname === "/sales-orders") return pluralize(getDoctypeAlias('Sales Order'));
+  if (pathname === "/sales-orders/new") return "Create " + getDoctypeAlias('Sales Order');
+  if (pathname === "/sales-invoices") return pluralize(getDoctypeAlias('Sales Invoice'));
+  if (pathname === "/sales-invoices/new") return "Create " + getDoctypeAlias('Sales Invoice');
+  if (pathname === "/purchase-orders") return pluralize(getDoctypeAlias('Purchase Order'));
+  if (pathname === "/purchase-orders/new") return "Create " + getDoctypeAlias('Purchase Order');
+  if (pathname === "/purchase-receipts") return pluralize(getDoctypeAlias('Purchase Receipt'));
+  if (pathname === "/purchase-receipts/new") return "Create " + getDoctypeAlias('Purchase Receipt');
+  if (pathname === "/journal-entries") return pluralize(getDoctypeAlias('Journal Entry'));
+  if (pathname === "/journal-entries/new") return "Create " + getDoctypeAlias('Journal Entry');
   if (pathname === "/chart-of-accounts") return "Chart of Accounts";
-  if (pathname === "/journal-entry-templates") return "Journal Entry Templates";
-  if (pathname === "/journal-entry-templates/new") return "Create Journal Entry Template";
-  if (pathname === "/purchase-invoices") return "Purchase Invoices";
-  if (pathname === "/purchase-invoices/new") return "Create Purchase Invoice";
-  if (pathname === "/payment-entries") return "Payment Entries";
-  if (pathname === "/payment-entries/new") return "Create Payment Entry";
+  if (pathname === "/journal-entry-templates") return getDoctypeAlias('Journal Entry') + " Templates";
+  if (pathname === "/journal-entry-templates/new") return "Create " + getDoctypeAlias('Journal Entry') + " Template";
+  if (pathname === "/purchase-invoices") return pluralize(getDoctypeAlias('Purchase Invoice'));
+  if (pathname === "/purchase-invoices/new") return "Create " + getDoctypeAlias('Purchase Invoice');
+  if (pathname === "/payment-entries") return pluralize(getDoctypeAlias('Payment Entry'));
+  if (pathname === "/payment-entries/new") return "Create " + getDoctypeAlias('Payment Entry');
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
@@ -1558,6 +901,12 @@ const getPageTitle = (pathname) => {
   if (pathname === "/reports") return "Reports";
   if (pathname === "/reports/new") return "Create Report";
   if (pathname === "/modules") return "Modules";
+  if (pathname === "/custom-dashboards") return "Custom Dashboards";
+  if (pathname === "/custom-dashboards/new") return "Create Custom Dashboard";
+  if (pathname === "/dashboard-charts") return "Dashboard Charts";
+  if (pathname === "/dashboard-charts/new") return "Create Dashboard Chart";
+  if (pathname === "/number-cards") return "Number Cards";
+  if (pathname === "/number-cards/new") return "Create Number Card";
   if (pathname.includes("/modules/") && pathname !== "/modules") return "Edit Module";
   if (pathname === "/exchange-rates") return "Currency Exchange";
   if (pathname === "/create-exchange-rate") return "Create Currency Exchange";
@@ -1573,60 +922,60 @@ const getPageTitle = (pathname) => {
   if (pathname === "/salesperson") return "Sales Person";
   if (pathname === "/salesperson/new") return "Create Sales Person";
 
-  if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
-  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
-  if (pathname.includes("/users/") && pathname !== "/users") return "User Details";
-  if (pathname.includes("/company/") && pathname !== "/companies") return "Company Details";
-  if (pathname.includes("/customers/") && pathname !== "/customers" && pathname !== "/customers/new") return "Customer Details";
+  if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return `${getDoctypeAlias('Lead')} Details`;
+  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return `${getDoctypeAlias('Opportunity')} Details`;
+  if (pathname.includes("/users/") && pathname !== "/users") return `${getDoctypeAlias('User')} Details`;
+  if (pathname.includes("/company/") && pathname !== "/companies") return `${getDoctypeAlias('Company')} Details`;
+  if (pathname.includes("/customers/") && pathname !== "/customers" && pathname !== "/customers/new") return `${getDoctypeAlias('Customer')} Details`;
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
   if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
   if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
-  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return "Opportunity Type Details";
-  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return "Sales Stage Details";
-  if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return "Customer Group Details";
+  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return `${getDoctypeAlias('Opportunity Type')} Details`;
+  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return `${getDoctypeAlias('Sales Stage')} Details`;
+  if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return `${getDoctypeAlias('Customer Group')} Details`;
   if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
-  if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return "Payment Terms Template Details";
+  if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return `${getDoctypeAlias('Payment Terms Template')} Details`;
   if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
   if (pathname.includes("/accounts/") && pathname !== "/accounts") return "Account Details";
-  if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return "Warehouse Details";
-  if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return "Item Group Details";
-  if (pathname.includes("/items/") && pathname !== "/items") return "Item Details";
-  if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
+  if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return `${getDoctypeAlias('Warehouse')} Details`;
+  if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return `${getDoctypeAlias('Item Group')} Details`;
+  if (pathname.includes("/items/") && pathname !== "/items") return `${getDoctypeAlias('Item')} Details`;
+  if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return `${getDoctypeAlias('Quotation')} Details`;
   if (pathname.includes("/estimations/") && pathname !== "/estimations" && pathname !== "/estimations/new") return "Estimation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
-  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
-  if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
-  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return "Cost Center Details";
-  if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return "Sales Order Details";
-  if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return "Sales Person Details";
-  if (pathname.includes("/journal-entries/") && pathname !== "/journal-entries" && pathname !== "/journal-entries/new") return "Journal Entry Details";
+  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return `${getDoctypeAlias('Opportunity')} Details`;
+  if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return `${getDoctypeAlias('Item Attribute')} Details`;
+  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return `${getDoctypeAlias('Cost Center')} Details`;
+  if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return `${getDoctypeAlias('Sales Order')} Details`;
+  if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return `${getDoctypeAlias('Sales Person')} Details`;
+  if (pathname.includes("/journal-entries/") && pathname !== "/journal-entries" && pathname !== "/journal-entries/new") return `${getDoctypeAlias('Journal Entry')} Details`;
   if (pathname.includes("/journal-entry-templates/") && pathname !== "/journal-entry-templates" && pathname !== "/journal-entry-templates/new") return "Journal Entry Template Details";
-  if (pathname.includes("/sales-invoices/") && pathname !== "/sales-invoices" && pathname !== "/sales-invoices/new") return "Sales Invoice Details";
-  if (pathname.includes("/delivery-notes/") && pathname !== "/delivery-notes" && pathname !== "/delivery-notes/new") return "Delivery Note Details";
-  if (pathname.includes("/purchase-orders/") && pathname !== "/purchase-orders" && pathname !== "/purchase-orders/new") return "Purchase Order Details";
-  if (pathname.includes("/purchase-receipts/") && pathname !== "/purchase-receipts" && pathname !== "/purchase-receipts/new") return "Purchase Receipt Details";
-  if (pathname.includes("/purchase-invoices/") && pathname !== "/purchase-invoices" && pathname !== "/purchase-invoices/new") return "Purchase Invoice Details";
-  if (pathname.includes("/payment-entries/") && pathname !== "/payment-entries" && pathname !== "/payment-entries/new") return "Payment Entry Details";
-  if (pathname.includes("/supplier-details/") || pathname.includes("/suppliers/edit/")) return "Supplier Details";
-  if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return "Supplier Group Details";
-  if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return "Supplier Quotation Details";
-  if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return "Project Details";
-  if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return "Project Template Details";
-  if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return "Employee Details";
-  if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return "Bank Details";
-  if (pathname.includes("/bank-accounts/") && pathname !== "/bank-accounts" && pathname !== "/bank-accounts/new") return "Bank Account Details";
+  if (pathname.includes("/sales-invoices/") && pathname !== "/sales-invoices" && pathname !== "/sales-invoices/new") return `${getDoctypeAlias('Sales Invoice')} Details`;
+  if (pathname.includes("/delivery-notes/") && pathname !== "/delivery-notes" && pathname !== "/delivery-notes/new") return `${getDoctypeAlias('Delivery Note')} Details`;
+  if (pathname.includes("/purchase-orders/") && pathname !== "/purchase-orders" && pathname !== "/purchase-orders/new") return `${getDoctypeAlias('Purchase Order')} Details`;
+  if (pathname.includes("/purchase-receipts/") && pathname !== "/purchase-receipts" && pathname !== "/purchase-receipts/new") return `${getDoctypeAlias('Purchase Receipt')} Details`;
+  if (pathname.includes("/purchase-invoices/") && pathname !== "/purchase-invoices" && pathname !== "/purchase-invoices/new") return `${getDoctypeAlias('Purchase Invoice')} Details`;
+  if (pathname.includes("/payment-entries/") && pathname !== "/payment-entries" && pathname !== "/payment-entries/new") return `${getDoctypeAlias('Payment Entry')} Details`;
+  if (pathname.includes("/supplier-details/") || pathname.includes("/suppliers/edit/")) return `${getDoctypeAlias('Supplier')} Details`;
+  if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return `${getDoctypeAlias('Supplier Group')} Details`;
+  if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return `${getDoctypeAlias('Supplier Quotation')} Details`;
+  if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return `${getDoctypeAlias('Project')} Details`;
+  if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return `${getDoctypeAlias('Project Template')} Details`;
+  if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return `${getDoctypeAlias('Employee')} Details`;
+  if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return `${getDoctypeAlias('Bank')} Details`;
+  if (pathname.includes("/bank-accounts/") && pathname !== "/bank-accounts" && pathname !== "/bank-accounts/new") return `${getDoctypeAlias('Bank Account')} Details`;
   if (pathname.includes("/bank-account-types/") && pathname !== "/bank-account-types" && pathname !== "/bank-account-types/new") return "Bank Account Type Details";
   if (pathname.includes("/bank-account-subtypes/") && pathname !== "/bank-account-subtypes" && pathname !== "/bank-account-subtypes/new") return "Bank Account Subtype Details";
   if (pathname.includes("/fiscal-year/") && pathname !== "/fiscal-year" && pathname !== "/fiscal-year/new") return "Fiscal Year Details";
   if (pathname.includes("/sales-taxes-templates/") && pathname !== "/sales-taxes-templates" && pathname !== "/sales-taxes-templates/new") return "Sales Taxes Template Details";
   if (pathname.includes("/purchase-taxes-templates/") && pathname !== "/purchase-taxes-templates" && pathname !== "/purchase-taxes-templates/new") return "Purchase Taxes Template Details";
-  if (pathname.includes("/departments/") && pathname !== "/departments" && pathname !== "/departments/new") return "Department Details";
+  if (pathname.includes("/departments/") && pathname !== "/departments" && pathname !== "/departments/new") return `${getDoctypeAlias('Department')} Details`;
   if (pathname.includes("/terms/") && pathname !== "/terms" && pathname !== "/terms/new") return "Terms Details";
-  if (pathname.includes("/delivery-trips/") && pathname !== "/delivery-trips" && pathname !== "/delivery-trips/new") return "Delivery Trip Details";
-  if (pathname.includes("/drivers/") && pathname !== "/drivers" && pathname !== "/drivers/new") return "Driver Details";
-  if (pathname.includes("/vehicles/") && pathname !== "/vehicles" && pathname !== "/vehicles/new") return "Vehicle Details";
+  if (pathname.includes("/delivery-trips/") && pathname !== "/delivery-trips" && pathname !== "/delivery-trips/new") return `${getDoctypeAlias('Delivery Trip')} Details`;
+  if (pathname.includes("/drivers/") && pathname !== "/drivers" && pathname !== "/drivers/new") return `${getDoctypeAlias('Driver')} Details`;
+  if (pathname.includes("/vehicles/") && pathname !== "/vehicles" && pathname !== "/vehicles/new") return `${getDoctypeAlias('Vehicle')} Details`;
   if (pathname.includes("/leave-block-lists/") && pathname !== "/leave-block-lists" && pathname !== "/leave-block-lists/new") return "Leave Block List Details";
   if (pathname.includes("/project-types/") && pathname !== "/project-types" && pathname !== "/project-types/new") return "Project Type Details";
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
@@ -1638,67 +987,76 @@ const getPageTitle = (pathname) => {
 
 
 const getParentBreadcrumb = (pageTitle) => {
+  const a = getDoctypeAlias;
   const map = {
-    "Lead Details": { title: "Leads", path: "/leadlist" },
-    "Opportunity Details": { title: "Opportunities", path: "/opportunity" },
-    "User Details": { title: "Users", path: "/users" },
-    "Company Details": { title: "Companies", path: "/companies" },
+    [`${a('Lead')} Details`]: { title: a('Lead') + "s", path: "/leadlist" },
+    ["Create " + a('Lead')]: { title: a('Lead') + "s", path: "/leadlist" },
+    [`${a('Opportunity')} Details`]: { title: a('Opportunity') + "s", path: "/opportunity" },
+    ["Create " + a('Opportunity')]: { title: a('Opportunity') + "s", path: "/opportunity" },
+    [`${a('User')} Details`]: { title: "Users", path: "/users" },
+    [`${a('Company')} Details`]: { title: "Companies", path: "/companies" },
     "Salutation Details": { title: "Salutations", path: "/salutations" },
     "Source Details": { title: "Sources", path: "/sources" },
     "Currency Details": { title: "Currencies", path: "/currencies" },
-    "Opportunity Type Details": { title: "Opportunity Types", path: "/opportunity-types" },
-    "Sales Stage Details": { title: "Sales Stages", path: "/sales-stages" },
-    "Customer Group Details": { title: "Customer Groups", path: "/customer-groups" },
+    [`${a('Opportunity Type')} Details`]: { title: a('Opportunity') + " Types", path: "/opportunity-types" },
+    [`${a('Sales Stage')} Details`]: { title: "Sales Stages", path: "/sales-stages" },
+    [`${a('Customer Group')} Details`]: { title: a('Customer') + " Groups", path: "/customer-groups" },
     "Mode of Payment Details": { title: "Mode of Payment", path: "/mode-of-payment" },
     "Payment Term Details": { title: "Payment Terms", path: "/payment-terms" },
-    "Payment Terms Template Details": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
+    [`${a('Payment Terms Template')} Details`]: { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Address Details": { title: "Addresses", path: "/addresses" },
     "Account Details": { title: "Accounts", path: "/accounts" },
-    "Warehouse Details": { title: "Warehouses", path: "/warehouses" },
-    "Item Group Details": { title: "Item Groups", path: "/items/groups" },
-    "Item Details": { title: "Items", path: "/items" },
-    "Quotation Details": { title: "Quotations", path: "/quotations" },
+    [`${a('Warehouse')} Details`]: { title: "Warehouses", path: "/warehouses" },
+    [`${a('Item Group')} Details`]: { title: a('Item') + " Groups", path: "/items/groups" },
+    [`${a('Item')} Details`]: { title: a('Item') + "s", path: "/items" },
+    ["Create " + a('Item')]: { title: a('Item') + "s", path: "/items" },
+    [`${a('Quotation')} Details`]: { title: a('Quotation') + "s", path: "/quotations" },
     "Estimation Details": { title: "Estimations", path: "/estimations" },
     "Unit of Measure Details": { title: "UOM List", path: "/uom" },
     "UOM Conversion Details": { title: "UOM Conversion List", path: "/uom/conversions" },
-    "Item Attribute Details": { title: "Item Attributes", path: "/item-attributes" },
-    "Cost Center Details": { title: "Cost Centers", path: "/cost-centers" },
-    "Sales Order Details": { title: "Sales Orders", path: "/sales-orders" },
-    "Sales Invoice Details": { title: "Sales Invoices", path: "/sales-invoices" },
-    "Create Sales Invoice": { title: "Sales Invoices", path: "/sales-invoices" },
-    "Delivery Note Details": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Create Delivery Note": { title: "Delivery Notes", path: "/delivery-notes" },
-    "Purchase Order Details": { title: "Purchase Orders", path: "/purchase-orders" },
-    "Purchase Receipt Details": { title: "Purchase Receipts", path: "/purchase-receipts" },
-    "Purchase Invoice Details": { title: "Purchase Invoices", path: "/purchase-invoices" },
-    "Sales Person Details": { title: "Sales Person", path: "/salesperson" },
-    "Journal Entry Details": { title: "Journal Entries", path: "/journal-entries" },
-    "Journal Entry Template Details": { title: "Journal Entry Templates", path: "/journal-entry-templates" },
-    "Payment Entry Details": { title: "Payment Entries", path: "/payment-entries" },
-    "Create Payment Entry": { title: "Payment Entries", path: "/payment-entries" },
-    "Project Details": { title: "Projects", path: "/projects" },
-    "Project Template Details": { title: "Project Templates", path: "/project-templates" },
-    "Employee Details": { title: "Employees", path: "/employee-list" },
-    "Bank Details": { title: "Banks", path: "/banks" },
-    "Bank Account Details": { title: "Bank Accounts", path: "/bank-accounts" },
+    [`${a('Item Attribute')} Details`]: { title: a('Item') + " Attributes", path: "/item-attributes" },
+    [`${a('Cost Center')} Details`]: { title: "Cost Centers", path: "/cost-centers" },
+    [`${a('Sales Order')} Details`]: { title: a('Sales Order') + "s", path: "/sales-orders" },
+    ["Create " + a('Sales Order')]: { title: a('Sales Order') + "s", path: "/sales-orders" },
+    [`${a('Sales Invoice')} Details`]: { title: a('Sales Invoice') + "s", path: "/sales-invoices" },
+    ["Create " + a('Sales Invoice')]: { title: a('Sales Invoice') + "s", path: "/sales-invoices" },
+    [`${a('Delivery Note')} Details`]: { title: a('Delivery Note') + "s", path: "/delivery-notes" },
+    ["Create " + a('Delivery Note')]: { title: a('Delivery Note') + "s", path: "/delivery-notes" },
+    [`${a('Purchase Order')} Details`]: { title: a('Purchase Order') + "s", path: "/purchase-orders" },
+    ["Create " + a('Purchase Order')]: { title: a('Purchase Order') + "s", path: "/purchase-orders" },
+    [`${a('Purchase Receipt')} Details`]: { title: a('Purchase Receipt') + "s", path: "/purchase-receipts" },
+    ["Create " + a('Purchase Receipt')]: { title: a('Purchase Receipt') + "s", path: "/purchase-receipts" },
+    [`${a('Purchase Invoice')} Details`]: { title: a('Purchase Invoice') + "s", path: "/purchase-invoices" },
+    ["Create " + a('Purchase Invoice')]: { title: a('Purchase Invoice') + "s", path: "/purchase-invoices" },
+    [`${a('Sales Person')} Details`]: { title: "Sales Person", path: "/salesperson" },
+    [`${a('Journal Entry')} Details`]: { title: a('Journal Entry') + "s", path: "/journal-entries" },
+    ["Create " + a('Journal Entry')]: { title: a('Journal Entry') + "s", path: "/journal-entries" },
+    "Journal Entry Template Details": { title: a('Journal Entry') + " Templates", path: "/journal-entry-templates" },
+    [`${a('Payment Entry')} Details`]: { title: a('Payment Entry') + "s", path: "/payment-entries" },
+    ["Create " + a('Payment Entry')]: { title: a('Payment Entry') + "s", path: "/payment-entries" },
+    [`${a('Project')} Details`]: { title: "Projects", path: "/projects" },
+    [`${a('Project Template')} Details`]: { title: "Project Templates", path: "/project-templates" },
+    [`${a('Employee')} Details`]: { title: "Employees", path: "/employee-list" },
+    [`${a('Bank')} Details`]: { title: "Banks", path: "/banks" },
+    [`${a('Bank Account')} Details`]: { title: "Bank Accounts", path: "/bank-accounts" },
     "Bank Account Type Details": { title: "Bank Account Types", path: "/bank-account-types" },
     "Bank Account Subtype Details": { title: "Bank Account Subtypes", path: "/bank-account-subtypes" },
     "Fiscal Year Details": { title: "Fiscal Years", path: "/fiscal-year" },
     "Sales Taxes Template Details": { title: "Sales Taxes Templates", path: "/sales-taxes-templates" },
     "Purchase Taxes Template Details": { title: "Purchase Taxes Templates", path: "/purchase-taxes-templates" },
-    "Department Details": { title: "Departments", path: "/departments" },
+    [`${a('Department')} Details`]: { title: "Departments", path: "/departments" },
     "Terms Details": { title: "Terms", path: "/terms" },
-    "Create Supplier": { title: "Supplier Master Directory", path: "/supplier-list" },
-    "Supplier Details": { title: "Supplier Master Directory", path: "/supplier-list" },
-    "Create Supplier Group": { title: "Supplier Group List", path: "/supplier-group-list" },
-    "Supplier Group Details": { title: "Supplier Group List", path: "/supplier-group-list" },
-    "Create Supplier Quotation": { title: "Supplier Quotations", path: "/supplier-quotations" },
-    "Supplier Quotation Details": { title: "Supplier Quotations", path: "/supplier-quotations" },
-    "Delivery Trip Details": { title: "Delivery Trips", path: "/delivery-trips" },
-    "Create Delivery Trip": { title: "Delivery Trips", path: "/delivery-trips" },
-    "Driver Details": { title: "Drivers", path: "/drivers" },
+    ["Create " + a('Supplier')]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },
+    [a('Supplier') + " Details"]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },
+    ["Create " + a('Supplier') + " Group"]: { title: a('Supplier') + " Group List", path: "/supplier-group-list" },
+    [a('Supplier') + " Group Details"]: { title: a('Supplier') + " Group List", path: "/supplier-group-list" },
+    ["Create " + a('Supplier Quotation')]: { title: pluralize(a('Supplier Quotation')), path: "/supplier-quotations" },
+    [`${a('Supplier Quotation')} Details`]: { title: pluralize(a('Supplier Quotation')), path: "/supplier-quotations" },
+    [`${a('Delivery Trip')} Details`]: { title: a('Delivery Trip') + "s", path: "/delivery-trips" },
+    ["Create " + a('Delivery Trip')]: { title: a('Delivery Trip') + "s", path: "/delivery-trips" },
+    [`${a('Driver')} Details`]: { title: "Drivers", path: "/drivers" },
     "Create Driver": { title: "Drivers", path: "/drivers" },
-    "Vehicle Details": { title: "Vehicles", path: "/vehicles" },
+    [`${a('Vehicle')} Details`]: { title: "Vehicles", path: "/vehicles" },
     "Create Vehicle": { title: "Vehicles", path: "/vehicles" },
     "Leave Block List Details": { title: "Leave Block Lists", path: "/leave-block-lists" },
     "Create Leave Block List": { title: "Leave Block Lists", path: "/leave-block-lists" },
@@ -1707,9 +1065,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "User Group Details": { title: "User Groups", path: "/user-groups" },
     "Create User Group": { title: "User Groups", path: "/user-groups" },
     "Project Templates": { title: "Projects", path: "/projects" },
-    "Customer Details": { title: "Customers", path: "/customers" },
-    "Create Customer": { title: "Customers", path: "/customers" },
-    "Create Item": { title: "Items", path: "/items" },
+    [a('Customer') + " Details"]: { title: a('Customer') + "s", path: "/customers" },
+    ["Create " + a('Customer')]: { title: a('Customer') + "s", path: "/customers" },
     "Create Project": { title: "Projects", path: "/projects" },
     "Create Payment Terms Template": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Create Employee": { title: "Employees", path: "/employee-list" },
@@ -1741,13 +1098,6 @@ export default function Navbar() {
   const userRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const isLeadDetailsPage =
-    (location.pathname.startsWith('/lead/') && location.pathname !== '/lead/new' && location.pathname !== '/leadlist') ||
-    location.pathname.startsWith('/lead-details/');
-  const isOpportunityDetailsPage =
-    (location.pathname.startsWith('/opportunity/') && location.pathname !== '/opportunity/new' && location.pathname !== '/opportunity') ||
-    (location.pathname.startsWith('/opportunities/') && location.pathname !== '/opportunities/new' && location.pathname !== '/opportunities') ||
-    location.pathname.startsWith('/opportunity-details/');
   const [daysLeft, setDaysLeft] = useState(null)
   const [showWarning, setShowWarning] = useState(true);
 
@@ -1802,18 +1152,12 @@ export default function Navbar() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        const token = localStorage.getItem("token");
         if (!token) return;
 
-        let decodedToken;
-        try {
-          decodedToken = JSON.parse(atob(token.split('.')[1]));
-        } catch (e) {
-          console.error("Invalid token format:", e);
-          return;
-        }
-
+        const decodedToken = JSON.parse(atob(token.split('.')[1]));
         const currentUserEmail = decodedToken.sub;
+
         let currentUser;
 
         if (currentUserEmail === "admin") {
@@ -1844,23 +1188,6 @@ export default function Navbar() {
           localStorage.removeItem('token');
           localStorage.removeItem('access_token');
           window.location.href = '/login';
-          return;
-        }
-
-        // Safe fallback for UI resilience if /users is temporarily unavailable or non-401
-        try {
-          const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-          if (token) {
-            const decodedToken = JSON.parse(atob(token.split('.')[1]));
-            setUser(prevUser => prevUser || {
-              first_name: decodedToken.sub === "admin" ? "Super" : "User",
-              role: decodedToken.role || "admin",
-              email: decodedToken.sub,
-              id: decodedToken.user_id
-            });
-          }
-        } catch (fallbackErr) {
-          console.error("Navbar user fallback error:", fallbackErr);
         }
       }
     };
@@ -1920,7 +1247,7 @@ export default function Navbar() {
   const isAuthPage = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"].includes(location.pathname);
   if (isAuthPage) return null;
 
-  const allPages = [...PAGES, ...DynamicPages];
+  const allPages = [...getPages(), ...DynamicPages];
   const filteredPages = allPages.filter(page => {
     const term = searchTerm.toLowerCase();
     return (
@@ -1962,17 +1289,6 @@ export default function Navbar() {
     return "U";
   };
 
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-
-  // Close mobile search on Escape or navigation
-  useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === "Escape") setMobileSearchOpen(false);
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, []);
-
   const currentPageTitle = getPageTitle(location.pathname);
   const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
   const parentPath = getParentBreadcrumb(currentPageTitle);
@@ -1985,27 +1301,31 @@ export default function Navbar() {
 
           {/* Left: Logo + Path */}
           <div className="navbar-left">
-            <div className="navbar-logo" onClick={() => navigate("/dashboard")}>
-              <img src="/kylecrm.svg" alt="KyleCRM" className="navbar-brand-logo-img" />
+            <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
+              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
               <span className="logo-text">KyleCRM</span>
             </div>
 
             {showPath && (
               <div className="page-path">
-                <span className="path-item" onClick={() => navigate("/dashboard")} style={{ color: currentPageTitle === "Dashboard" ? '#ffffff' : '#9ca3af', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500' }}>
-                  <svg className="path-home-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                     <polyline points="9 22 9 12 15 12 15 22"></polyline>
                   </svg>
-                  <span className="path-text">Dashboard</span>
-                </span>
+                  Dashboard
+                </Link>
 
                 {currentPageTitle !== "Dashboard" && (
                   <>
-                    <span className="path-arrow">/</span>
-                    <span className="path-item active" style={{ color: '#ffffff', fontWeight: '600' }}>
-                      <span className="path-text">{currentPageTitle}</span>
-                    </span>
+                    <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                    {parentPath && (
+                      <>
+                        <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
+                        <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                      </>
+                    )}
+                    <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
                   </>
                 )}
               </div>
@@ -2016,45 +1336,41 @@ export default function Navbar() {
           <div className="navbar-right">
 
             {daysLeft !== null && (
-              <div
-                className="navbar-trial-badge"
-                title={daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
-              >
-                <span className="navbar-trial-dot-container">
-                  <span className="navbar-trial-dot" />
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: '16px',
+                fontSize: '11px',
+                fontWeight: '600',
+                whiteSpace: 'nowrap',
+                letterSpacing: '0.01em',
+                lineHeight: '1',
+                cursor: 'default',
+                background: '#dcfce7',
+                color: '#166534',
+                border: '1px solid #bbf7d0',
+              }}>
+                <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  <span style={{
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#16a34a',
+                    display: 'block',
+                    position: 'relative',
+                    zIndex: 1,
+                  }} />
                 </span>
-                <span className="navbar-trial-text">
-                  {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
-                </span>
-                <span className="navbar-trial-compact-text">
-                  {daysLeft > 0 ? `${daysLeft}d` : 'Exp'}
-                </span>
+                {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
               </div>
             )}
 
-            {/* Mobile Search Trigger Icon Button (≤ 767px) */}
-            <button
-              type="button"
-              className="nav-mobile-search-btn"
-              onClick={() => {
-                setMobileSearchOpen(prev => !prev);
-                setTimeout(() => {
-                  if (!mobileSearchOpen) {
-                    searchRef.current?.querySelector("input")?.focus();
-                  }
-                }, 100);
-              }}
-              title="Search"
-              aria-label="Search"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </button>
 
-            {/* Desktop / Tablet Search Bar */}
-            <div className={`nav-search-container ${mobileSearchOpen ? 'mobile-expanded' : ''}`} ref={searchRef}>
+
+            {/* Search Bar */}
+            <div className="nav-search-container" ref={searchRef}>
               <div className="nav-search-wrapper">
                 <span className="nav-search-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2069,12 +1385,7 @@ export default function Navbar() {
                   value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
                   onFocus={() => setShowResults(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setShowResults(false);
-                      setMobileSearchOpen(false);
-                    }
-                  }}
+                  onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
                 />
                 {searchTerm ? (
                   <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
@@ -2092,7 +1403,7 @@ export default function Navbar() {
                     <div className="nav-search-section">
                       <div className="nav-search-section-title">Search Results</div>
                       {filteredPages.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => { handleNavigate(page); setMobileSearchOpen(false); }}>
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
                           <div className="nav-search-item-icon">{page.icon}</div>
                           <div className="nav-search-item-info">
                             <div className="nav-search-item-title">{page.title}</div>
@@ -2113,7 +1424,7 @@ export default function Navbar() {
                     <div className="nav-search-section">
                       <div className="nav-search-section-title">Recent Pages</div>
                       {searchHistory.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => { handleNavigate(page); setMobileSearchOpen(false); }}>
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
                           <div className="nav-search-item-icon">{page.icon}</div>
                           <div className="nav-search-item-info">
                             <div className="nav-search-item-title">{page.title}</div>
@@ -2165,28 +1476,24 @@ export default function Navbar() {
                   <div className="user-dropdown">
                     <div className="user-dropdown-header">
                       <div className="user-dropdown-avatar">{getUserInitials()}</div>
-                      <div className="user-dropdown-info">
-                        <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
-                        <div className="user-dropdown-email">{user.email}</div>
-                      </div>
+                      <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
+                      <div className="user-dropdown-email">{user.email}</div>
                     </div>
-                    <div className="user-dropdown-menu">
-                      <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="3"></circle>
-                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                        </svg>
-                        Account Settings
-                      </div>
-                      <div className="user-dropdown-divider" />
-                      <div className="user-dropdown-item logout-item" onClick={handleLogout}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                          <polyline points="16 17 21 12 16 7"></polyline>
-                          <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
-                        Sign Out
-                      </div>
+                    <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                      </svg>
+                      Account Settings
+                    </div>
+                    <div className="user-dropdown-divider" />
+                    <div className="user-dropdown-item logout-item" onClick={handleLogout}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                      </svg>
+                      Sign Out
                     </div>
                   </div>
                 )}
@@ -2195,34 +1502,10 @@ export default function Navbar() {
           </div>
 
         </div>
-
-        {/* Row 2: Breadcrumbs row for Tablet & Mobile (≤ 1023px) */}
-        {showPath && (
-          <div className="navbar-row2">
-            <div className="page-path-row2">
-              <span className="path-item" onClick={() => navigate("/dashboard")}>
-                <svg className="path-home-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                </svg>
-                <span className="path-text">Dashboard</span>
-              </span>
-
-              {currentPageTitle !== "Dashboard" && (
-                <>
-                  <span className="path-arrow">/</span>
-                  <span className="path-item active">
-                    <span className="path-text">{currentPageTitle}</span>
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </nav>
 
-      {/* 🌟 3 ദിവസമോ അതിൽ താഴെയോ ആണെങ്കിൽ ഈ Warning Banner വരും 🌟 */}
-      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && !isLeadDetailsPage && !isOpportunityDetailsPage && (
+
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
         <div style={{
           backgroundColor: '#fffbeb',
           borderBottom: '1px solid #fde68a',
@@ -2283,5 +1566,3 @@ export default function Navbar() {
     </>
   );
 }
-
-

@@ -18,6 +18,7 @@ from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
 from app.services.coa_seeder import create_default_coa
+from app.services.sidebar_seeder import seed_default_sidebar
 
 router = APIRouter()
 DOCTYPES = [
@@ -53,6 +54,9 @@ def create_company(
         
         # Create Default COA — pass country for localized chart of accounts
         is_generic = create_default_coa(new_company.id, new_company.company_name, new_company.abbr, new_company.country or "default", db)
+        
+        # Setup Default Sidebar and ensure default Modules/Doctypes exist
+        seed_default_sidebar(new_company.id, db)
         
         db.commit()  # അതിന് ശേഷം പെർമനന്റ് ആയി സേവ് ചെയ്യുന്നു
         

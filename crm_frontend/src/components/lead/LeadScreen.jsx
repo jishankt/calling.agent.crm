@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -31,7 +31,6 @@ import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import CountryCreateForm from "../country/CountryCreateForm";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
-
 import IndustryModal from "../industry/IndustryModal";
 import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
@@ -1577,6 +1576,43 @@ input:checked + .slider:before { transform: translateX(14px); }
     transition: box-shadow 0.2s ease;
   }
 
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .details-section {
+      padding: 20px 22px;
+    }
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .details-section {
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+  }
+
+  @media (max-width: 767px) and (min-width: 600px) {
+    .details-section {
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+    }
+  }
+
+  @media (max-width: 599px) and (min-width: 430px) {
+    .details-section {
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .details-section {
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+    }
+  }
+
 .details-section-title {
   font-size: 15px;          
   font-weight: 700;
@@ -1643,6 +1679,32 @@ input:checked + .slider:before { transform: translateX(14px); }
     color: var(--lp-subtab-active-text);
     box-shadow: var(--lp-subtab-active-shadow);
     border: 1px solid var(--lp-border);
+  }
+
+  @media (max-width: 767px) {
+    .premium-subtabs-bar {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex-wrap: nowrap;
+    }
+    .premium-subtabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .premium-subtab-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .premium-subtab-btn {
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
   }
 
   /* Proportional Uiverse Go Back Button */
@@ -1740,27 +1802,66 @@ input:checked + .slider:before { transform: translateX(14px); }
 }
 
 /* ===== RESPONSIVE ===== */
-@media (max-width: 1400px) {
+@media (min-width: 1600px) {
   .details-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1599px) and (min-width: 1440px) {
+  .details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1439px) and (min-width: 1280px) {
+  .details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1279px) and (min-width: 1024px) {
   .details-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 992px) {
+@media (max-width: 1023px) and (min-width: 768px) {
   .details-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) and (min-width: 600px) {
+  .details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
   .details-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .details-grid {
+    gap: 12px 16px;
+  }
+  .details-section-title {
+    font-size: 13.5px;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 429px) {
+  .details-grid {
+    gap: 10px;
+  }
+  .details-section-title {
+    font-size: 13px;
+    margin-bottom: 10px;
   }
 }
 
@@ -1902,9 +2003,28 @@ input:checked + .slider:before { transform: translateX(14px); }
     transition: height 0.2s ease, padding 0.2s ease;
   }
 
-  @media (max-width: 1439px) and (min-width: 1024px) {
+  @media (min-width: 1600px) {
+    .clp-header {
+      padding: 0 28px;
+    }
+  }
+
+  @media (max-width: 1599px) and (min-width: 1440px) {
+    .clp-header {
+      padding: 0 24px;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-header {
       padding: 0 20px;
+    }
+  }
+
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-header {
+      padding: 0 18px;
+      gap: 10px;
     }
   }
 
@@ -1912,22 +2032,72 @@ input:checked + .slider:before { transform: translateX(14px); }
     .clp-header {
       padding: 0 16px;
       gap: 12px;
+      height: 48px !important;
+      min-height: 48px !important;
+      flex-wrap: nowrap !important;
+    }
+    .clp-header-left {
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: flex-start !important;
+      gap: 10px;
+    }
+    .clp-header-actions {
+      flex-shrink: 0;
+      width: auto !important;
+      justify-content: flex-end !important;
+      gap: 8px;
+    }
+    .clp-lead-name {
+      max-width: 260px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 767px) and (min-width: 600px) {
+    .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 14px !important;
+      flex-wrap: nowrap !important;
+      gap: 10px;
+    }
+    .clp-header-left {
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: flex-start !important;
+      gap: 10px;
+      width: auto !important;
+    }
+    .clp-header-actions {
+      flex-shrink: 0;
+      width: auto !important;
+      justify-content: flex-end !important;
+      gap: 8px;
+    }
+    .clp-lead-name {
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  @media (max-width: 599px) and (min-width: 430px) {
     .clp-header {
       height: auto;
       min-height: 52px;
-      padding: 10px 14px;
+      padding: 8px 12px;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-header {
-      padding: 8px 12px;
+      padding: 8px 10px;
       gap: 8px;
     }
   }
@@ -1943,8 +2113,8 @@ input:checked + .slider:before { transform: translateX(14px); }
   @media (max-width: 767px) {
     .clp-header-left {
       gap: 10px;
-      width: 100%;
-      justify-content: space-between;
+      width: auto;
+      justify-content: flex-start;
     }
   }
 
@@ -1963,7 +2133,7 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   @media (max-width: 767px) {
     .clp-header-actions {
-      width: 100%;
+      width: auto;
       justify-content: flex-end;
       gap: 8px;
     }
@@ -1973,7 +2143,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     .clp-header-actions {
       justify-content: space-between;
       gap: 8px;
-      width: 100%;
+      width: auto;
     }
     .clp-header-actions .primary-btn-3d {
       flex: 1 1 auto;
@@ -2150,12 +2320,6 @@ input:checked + .slider:before { transform: translateX(14px); }
     gap: 5px !important;
   }
 
-  @media (max-width: 429px) {
-    .clp-save-btn-compact .button-inner {
-      height: 40px !important;
-    }
-  }
-
   /* ── RESPONSIVE METRIC CARDS STRIP ── */
   .clp-metric-strip {
     padding: 10px 24px;
@@ -2166,6 +2330,13 @@ input:checked + .slider:before { transform: translateX(14px); }
     gap: 14px;
     box-sizing: border-box;
     width: 100%;
+  }
+
+  @media (min-width: 1600px) {
+    .clp-metric-strip {
+      padding: 10px 28px;
+      gap: 16px;
+    }
   }
 
   @media (max-width: 1599px) and (min-width: 1440px) {
@@ -2198,19 +2369,30 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
-  @media (max-width: 767px) and (min-width: 430px) {
+  @media (max-width: 767px) {
     .clp-metric-strip {
       padding: 8px 12px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      gap: 10px !important;
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    .clp-metric-strip::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
   }
 
   @media (max-width: 429px) {
     .clp-metric-strip {
-      padding: 6px 10px;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 6px;
+      padding: 6px 10px !important;
+      gap: 8px !important;
     }
   }
 
@@ -2235,11 +2417,24 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
+  @media (max-width: 767px) {
+    .clp-metric-card {
+      flex: 0 0 auto !important;
+      min-width: 145px !important;
+      max-width: 200px !important;
+      padding: 6px 10px !important;
+      gap: 8px !important;
+      border-radius: 10px !important;
+    }
+  }
+
   @media (max-width: 429px) {
     .clp-metric-card {
-      padding: 8px 10px;
-      gap: 8px;
-      border-radius: 9px;
+      min-width: 130px !important;
+      max-width: 175px !important;
+      padding: 5px 8px !important;
+      gap: 7px !important;
+      border-radius: 9px !important;
     }
   }
 
@@ -2254,6 +2449,12 @@ input:checked + .slider:before { transform: translateX(14px); }
     min-width: 0;
   }
 
+  @media (min-width: 1600px) {
+    .clp-workspace {
+      padding: 20px 28px 40px;
+    }
+  }
+
   @media (max-width: 1599px) and (min-width: 1440px) {
     .clp-workspace {
       padding: 16px 20px 32px;
@@ -2266,15 +2467,27 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-workspace {
+      padding: 14px 16px 24px;
+    }
+  }
+
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-workspace {
       padding: 14px 16px 24px;
     }
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 767px) and (min-width: 600px) {
     .clp-workspace {
-      padding: 12px 12px 20px;
+      padding: 12px 14px 20px;
+    }
+  }
+
+  @media (max-width: 599px) and (min-width: 430px) {
+    .clp-workspace {
+      padding: 10px 12px 20px;
     }
   }
 
@@ -2284,7 +2497,29 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
+
+  /* ── WORKSPACE INNER WRAPPER (full-width responsive) ── */
+  .clp-workspace-inner {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 1599px) and (min-width: 1440px) {
+    .clp-workspace-inner {
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 1439px) {
+    .clp-workspace-inner {
+      max-width: 100%;
+    }
+  }
+
   /* ── 2-COLUMN WORKSPACE GRID (Left Form / Right Live Summary) ── */
+
   .clp-main-content-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 350px;
@@ -2296,10 +2531,31 @@ input:checked + .slider:before { transform: translateX(14px); }
     transition: gap 0.15s ease;
   }
 
-  @media (max-width: 1439px) and (min-width: 1024px) {
+  @media (min-width: 1600px) {
     .clp-main-content-layout {
-      grid-template-columns: minmax(0, 1fr) 330px;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 24px;
+    }
+  }
+
+  @media (max-width: 1599px) and (min-width: 1440px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr) 320px;
       gap: 16px;
+    }
+  }
+
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-main-content-layout {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 14px;
     }
   }
 
@@ -2319,87 +2575,47 @@ input:checked + .slider:before { transform: translateX(14px); }
     box-sizing: border-box;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 767px) and (min-width: 600px) {
+    .clp-form-column {
+      gap: 14px;
+    }
+  }
+
+  @media (max-width: 599px) and (min-width: 430px) {
     .clp-form-column {
       gap: 12px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-form-column {
+      gap: 10px;
     }
   }
 
   /* ── RESPONSIVE HORIZONTAL STEPPER ── */
   .clp-stepper-bar {
     width: 100%;
+    max-width: 100%;
     background: transparent;
     padding: 0 0 6px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
     position: relative;
     box-sizing: border-box;
     overflow-x: visible;
   }
 
-  @media (min-width: 1280px) {
-    .clp-stepper-bar {
-      overflow-x: visible;
-    }
-  }
-
-  @media (max-width: 1439px) and (min-width: 1280px) {
-    .clp-stepper-bar {
-      gap: 6px;
-    }
-    .clp-step-item {
-      padding: 6px 8px;
-    }
-  }
-
-  @media (max-width: 1279px) {
-    .clp-stepper-bar {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 6px;
-      padding-bottom: 6px;
-    }
-    .clp-stepper-bar::-webkit-scrollbar {
-      display: none;
-    }
-    .clp-step-item {
-      flex: 0 0 auto;
-      min-width: 130px;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .clp-stepper-bar {
-      gap: 6px;
-      padding-bottom: 6px;
-    }
-    .clp-step-item {
-      flex: 0 0 auto;
-      min-width: 125px;
-      padding: 8px 10px;
-      min-height: 40px;
-    }
-  }
-
-  @media (max-width: 429px) {
-    .clp-step-item {
-      min-width: 120px;
-      padding: 8px 9px;
-      min-height: 44px;
-    }
-  }
-
   .clp-step-item {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: fit-content;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    padding: 6px 10px;
+    gap: 8px;
+    padding: 8px 14px;
     border-radius: 9px;
     background: #FFFFFF;
     border: 1px solid var(--clp-border);
@@ -2412,6 +2628,68 @@ input:checked + .slider:before { transform: translateX(14px); }
     box-sizing: border-box;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  @media (min-width: 1280px) {
+    .clp-stepper-bar {
+      justify-content: space-between;
+      overflow-x: visible;
+    }
+  }
+
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar {
+      gap: 6px;
+    }
+    .clp-step-item {
+      padding: 6px 10px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 8px;
+      padding-bottom: 6px;
+      width: 100%;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 7px 12px !important;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-stepper-bar {
+      gap: 8px;
+      padding: 4px 2px 8px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 7px 12px !important;
+      min-height: 38px;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-stepper-bar {
+      gap: 6px;
+      padding: 4px 0 8px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 7px 11px !important;
+      min-height: 38px;
+      gap: 6px;
+    }
   }
 
   [data-theme="dark"] .clp-step-item,
@@ -2427,14 +2705,14 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   /* Active step: soft highlighted blue background and clean blue border */
   .clp-step-item.active {
-    background: #eff6ff;
-    border: 1.5px solid #93c5fd;
+    background: #eff6ff !important;
+    border: 1.5px solid #93c5fd !important;
     box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
   }
   [data-theme="dark"] .clp-step-item.active,
   html[data-theme="dark"] .clp-step-item.active {
-    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg);
-    border-color: #00A878;
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg) !important;
+    border-color: #00A878 !important;
     box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
   }
 
@@ -2684,7 +2962,8 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
-  /* ── RESPONSIVE 3-COLUMN FORM GRID (>=1280px: 3 col, 768-1279px: 2 col, <=767px: 1 col) ── */
+  /* ── RESPONSIVE 3-COLUMN FORM GRID ── */
+  /* >=1280px: 3 col, 768-1279px: 2 col, 600-767px: 2 col, <600px: 1 col */
   .clp-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2701,10 +2980,25 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 767px) and (min-width: 600px) {
     .clp-grid-3 {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 14px;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px 10px !important;
+    }
+    /* Full-width fields for large inputs on small mobile screens */
+    .clp-field-full {
+      grid-column: 1 / -1 !important;
+    }
+    /* Compact fields (default to 1 column in a 2-column mobile grid) */
+    .clp-field-compact {
+      grid-column: span 1 !important;
     }
   }
 
@@ -2889,6 +3183,11 @@ input:checked + .slider:before { transform: translateX(14px); }
       overflow: visible;
       width: 100%;
     }
+    .clp-summary-header {
+      position: static !important;
+      top: auto !important;
+      border-radius: 14px 14px 0 0;
+    }
   }
 
   .clp-summary-header {
@@ -3032,8 +3331,9 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   @media (max-width: 1023px) {
     .clp-summary-accordion-list {
-      max-height: none;
-      height: auto;
+      max-height: none !important;
+      height: auto !important;
+      overflow: visible !important;
       overflow-y: visible !important;
       padding-bottom: 16px;
     }
@@ -3389,6 +3689,432 @@ input:checked + .slider:before { transform: translateX(14px); }
     background: var(--clp-primary-tint, rgba(0, 168, 120, 0.08));
     color: var(--clp-primary, #00A878);
   }
+
+  /* ═════════════ RESPONSIVE FINISHING LAYER — LEAD DETAILS ═════════════ */
+
+  /* ── Overflow guards: NEVER allow page-level horizontal scroll ── */
+  .lead-page, .clp-workspace, .clp-workspace-inner, .clp-form-column,
+  .clp-main-content-layout, .details-grid, .clp-metric-strip { min-width: 0; }
+  .clp-workspace { overflow-x: hidden; }
+  .lifecycle-stepper-track { max-width: 100%; }
+  .lead-page img, .lead-page svg, .lead-page video, .lead-page canvas { max-width: 100%; }
+
+  /* ── Header lead name: truncate on desktop, wrap ≤767px ── */
+  .clp-lead-name-col { min-width: 0; max-width: 100%; }
+  .clp-lead-name-row { min-width: 0; flex-wrap: nowrap; }
+  .clp-lead-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── InlineEditableField (details view) base — replaces inline styles ── */
+  .lp-ief {
+    width: 100%;
+    padding: 0 12px;
+    border: 1.5px solid var(--lp-accent-primary);
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    outline: none;
+    height: 38px;
+    background: var(--lp-bg-input);
+    color: var(--lp-text-primary);
+    box-shadow: 0 0 0 3px var(--lp-accent-soft);
+    font-family: 'Inter', sans-serif;
+    box-sizing: border-box;
+  }
+  .lp-ief-select { cursor: pointer; appearance: none; background-image: none; }
+  .lp-ief-view {
+    cursor: pointer;
+    border: 1px solid var(--lp-border-input);
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+  }
+  .lp-ief-view:hover {
+    border-color: var(--lp-accent-primary);
+    background-color: var(--lp-bg-input-hover);
+    box-shadow: 0 0 0 1px var(--lp-accent-primary);
+  }
+
+  /* ── 1280–1439 · Small Desktop ── */
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .lp-ief { font-size: 13px; }
+  }
+
+  /* ── 1024–1279 · Tablet Landscape ── */
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .lp-ief { font-size: 13px; height: 37px; }
+  }
+
+  /* ── 768–1023 · Tablet Portrait ── */
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .lp-ief { font-size: 13px; }
+  }
+
+  /* ── 600–767 · Mobile Large: 1-col details grid, 2-col metrics, wrap name ── */
+  @media (max-width: 767px) and (min-width: 600px) {
+    .details-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .clp-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .clp-lead-name-row { flex-wrap: wrap; }
+    .clp-lead-name {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.25;
+    }
+    .lp-ief { font-size: 13px; }
+    .checkbox-field-row { flex-wrap: wrap; height: auto; min-height: 44px; padding: 8px 12px; row-gap: 6px; }
+    .checkbox-field-value { max-width: 100%; width: 100%; }
+  }
+
+  /* ── 430–599 · Mobile ── */
+  @media (max-width: 599px) and (min-width: 430px) {
+    .clp-header {
+      height: auto !important;
+      min-height: 48px !important;
+      padding: 8px 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+    }
+    .clp-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      gap: 8px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+    }
+    .clp-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      gap: 6px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+    }
+    .uiverse-back-btn {
+      width: 32px !important;
+      min-width: 32px !important;
+      height: 32px !important;
+      padding: 0 !important;
+      justify-content: center !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: none !important;
+    }
+    .uiverse-back-btn .green-box {
+      left: 2px !important;
+      top: 2px !important;
+      width: 26px !important;
+      height: 26px !important;
+      padding-left: 6.5px !important;
+    }
+    .details-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .clp-lead-name-row { flex-wrap: nowrap !important; }
+    .clp-lead-name { white-space: nowrap !important; text-overflow: ellipsis !important; overflow: hidden !important; max-width: 140px !important; font-size: 14px !important; }
+    .lp-ief { font-size: 12.5px; height: 40px; }
+    .details-field-label { font-size: 10.5px; }
+    .checkbox-field-row { flex-wrap: wrap; height: auto; min-height: 44px; padding: 8px 10px; row-gap: 6px; }
+    .checkbox-field-value { max-width: 100%; width: 100%; }
+    .crm-right-drawer { width: 100%; max-width: 100vw; }
+  }
+
+  /* ── ≤429 · Small Mobile ── */
+  @media (max-width: 429px) {
+    .clp-header {
+      height: auto !important;
+      min-height: 44px !important;
+      padding: 5px 8px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 5px !important;
+    }
+    .clp-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      gap: 6px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+    }
+    .uiverse-back-btn {
+      width: 28px !important;
+      min-width: 28px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      justify-content: center !important;
+      border-radius: 7px !important;
+      flex-shrink: 0 !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: none !important;
+    }
+    .uiverse-back-btn .green-box {
+      left: 2px !important;
+      top: 2px !important;
+      width: 22px !important;
+      height: 22px !important;
+      border-radius: 5px !important;
+      padding-left: 5px !important;
+    }
+    .clp-header-avatar {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 7px !important;
+      font-size: 11.5px !important;
+      flex-shrink: 0 !important;
+    }
+    .clp-lead-name-col {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      max-width: none !important;
+    }
+    .clp-lead-name-row {
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      gap: 5px !important;
+    }
+    .clp-lead-name {
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      font-size: 13.5px !important;
+      font-weight: 650 !important;
+      max-width: 100% !important;
+      display: block !important;
+    }
+    .clp-unsaved-badge {
+      font-size: 9.5px !important;
+      padding: 0 5px !important;
+      height: 18px !important;
+    }
+    .clp-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      gap: 5px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+    }
+    .clp-header-status-btn {
+      height: 29px !important;
+      min-width: 0 !important;
+      padding: 0 7px !important;
+      font-size: 11.5px !important;
+      gap: 4px !important;
+      border-radius: 7px !important;
+    }
+    .clp-header-more-btn {
+      width: 29px !important;
+      height: 29px !important;
+      border-radius: 7px !important;
+      flex-shrink: 0 !important;
+    }
+    .clp-header-actions .primary-btn-3d {
+      flex: 0 0 auto !important;
+      width: auto !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner {
+      height: 29px !important;
+      padding: 0 8px !important;
+      border-radius: 7px !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner span {
+      font-size: 11px !important;
+      gap: 4px !important;
+    }
+    .clp-save-chevron {
+      display: none !important;
+    }
+    .details-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    .lp-ief { font-size: 12px; height: 40px; padding: 0 10px; }
+    .details-field-label { font-size: 10px; }
+    .details-section-title { font-size: 12.5px; }
+    .checkbox-field-row { flex-wrap: wrap; height: auto; min-height: 40px; padding: 6px 10px; row-gap: 4px; }
+    .checkbox-field-value { max-width: 100%; width: 100%; }
+    .crm-right-drawer { width: 100%; max-width: 100vw; }
+    .drawer-body { padding: 14px; }
+  }
+
+  /* ── ≤380 · Smallest devices (e.g. 320–375px) ── */
+  @media (max-width: 380px) {
+    .clp-header {
+      padding: 4px 6px !important;
+      gap: 4px !important;
+    }
+    .clp-header-left {
+      gap: 4px !important;
+    }
+    .uiverse-back-btn {
+      width: 26px !important;
+      min-width: 26px !important;
+      height: 26px !important;
+    }
+    .uiverse-back-btn .green-box {
+      width: 20px !important;
+      height: 20px !important;
+      padding-left: 4px !important;
+    }
+    .clp-header-avatar {
+      width: 26px !important;
+      height: 26px !important;
+      font-size: 10.5px !important;
+    }
+    .clp-lead-name {
+      font-size: 12.5px !important;
+    }
+    .clp-header-actions {
+      gap: 4px !important;
+    }
+    .clp-header-status-btn {
+      height: 27px !important;
+      padding: 0 5px !important;
+      font-size: 10.5px !important;
+    }
+    .clp-header-more-btn {
+      width: 27px !important;
+      height: 27px !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner {
+      height: 27px !important;
+      padding: 0 6px !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner span {
+      font-size: 10.5px !important;
+    }
+    .clp-metric-card { padding: 7px 9px; gap: 7px; }
+    .clp-metric-card .clp-metric-label { font-size: 10px; }
+    .clp-metric-card .clp-metric-value { font-size: 12px; }
+    .lp-ief { height: 40px; }
+    .premium-subtab-btn { padding: 6px 9px; font-size: 11px; }
+  }
+
+  /* ── Stepper: hard guarantee it scrolls inside its own box only and never clips ── */
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      max-width: 100% !important;
+      width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      white-space: nowrap !important;
+      scrollbar-width: none !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      width: auto !important;
+      box-sizing: border-box !important;
+    }
+    .clp-step-info {
+      flex: 0 0 auto !important;
+      width: auto !important;
+    }
+    .clp-step-title {
+      white-space: nowrap !important;
+      display: inline-block !important;
+    }
+  }
+
+  /* ── MOBILE SCROLL FIX & CLEANUP FOR SMALL SCREENS (≤767px) ── */
+  @media (max-width: 767px) {
+    /* Ensure the entire lead page scrolls smoothly without getting trapped */
+    .lead-page {
+      height: 100% !important;
+      min-height: 100% !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* Outer workspace provides plenty of bottom scroll buffer */
+    .clp-workspace {
+      flex: 1 0 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow-y: visible !important;
+      overflow-x: hidden !important;
+      padding-bottom: 120px !important;
+    }
+
+    /* Live summary accordion and sidebar expand freely so user can scroll past it */
+    .clp-live-summary-sidebar {
+      position: static !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05) !important;
+      margin-bottom: 24px !important;
+    }
+
+    .clp-summary-accordion-list {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      overscroll-behavior: auto !important;
+      padding-bottom: 16px !important;
+    }
+
+    .clp-summary-accordion-list .clp-summary-section-box {
+      overflow: visible !important;
+    }
+
+    /* Compact 5-card horizontal swipe strip */
+    .clp-metric-strip {
+      flex-shrink: 0 !important;
+      border-radius: 0 !important;
+      padding: 8px 12px !important;
+      gap: 8px !important;
+    }
+
+    .clp-metric-card {
+      height: 48px !important;
+      padding: 4px 10px !important;
+      gap: 8px !important;
+    }
+
+    .clp-metric-card .clp-metric-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 6px !important;
+    }
+
+    .clp-metric-card .clp-metric-label {
+      font-size: 9px !important;
+      letter-spacing: 0.3px !important;
+    }
+
+    .clp-metric-card .clp-metric-value {
+      font-size: 11.5px !important;
+      margin-top: 1px !important;
+    }
+
+    /* Micro notes and activities lists allow touch scroll without trapping parent scroll */
+    .clp-live-summary-sidebar div[style*="overflowY: 'auto'"],
+    .clp-live-summary-sidebar div[style*="overflow-y: auto"] {
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+  }
 `;
 
 
@@ -3529,13 +4255,13 @@ const DEFAULT_STATES = [
     "Andhra Pradesh", "West Bengal", "Rajasthan", "Punjab", "Haryana", "Bihar", "Madhya Pradesh", "Goa",
     "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
 ];
-const DEFAULT_GENDERS = [];
-const DEFAULT_SALUTATIONS = [];
-const DEFAULT_SOURCES = [];
-const DEFAULT_INDUSTRIES = [];
-const DEFAULT_TERRITORIES = [];
-const DEFAULT_CAMPAIGNS = [];
-const DEFAULT_MARKET_SEGMENTS = [];
+const DEFAULT_GENDERS = ["Female", "Male", "Other", "Prefer not to say"];
+const DEFAULT_SALUTATIONS = ["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."];
+const DEFAULT_SOURCES = ["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"];
+const DEFAULT_INDUSTRIES = ["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"];
+const DEFAULT_TERRITORIES = ["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"];
+const DEFAULT_CAMPAIGNS = ["Summer Sale", "Newsletter Signup", "Webinar Series"];
+const DEFAULT_MARKET_SEGMENTS = ["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"];
 
 function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -3633,23 +4359,40 @@ function AdvancedSearchableDropdown({
     }, []);
 
     useEffect(() => {
-        if (isOpen && dropdownRef.current) {
-            const rect = dropdownRef.current.getBoundingClientRect();
-            setDropdownStyle({
-                position: "fixed",
-                top: rect.bottom + 4,
-                left: rect.left,
-                width: rect.width,
-                zIndex: 999999,
-                background: "var(--clp-header-bg, #FFFFFF)",
-                border: "1px solid var(--clp-border, #E2E8F0)",
-                borderRadius: "7px",
-                boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
-                maxHeight: "250px",
-                overflowY: "auto",
-                padding: "4px 0"
-            });
-        }
+        if (!isOpen) return;
+
+        const updatePosition = () => {
+            if (dropdownRef.current) {
+                const rect = dropdownRef.current.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const dropdownHeight = 250;
+                const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+
+                setDropdownStyle({
+                    position: "fixed",
+                    top: openUpward ? Math.max(8, rect.top - dropdownHeight - 4) : rect.bottom + 4,
+                    left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
+                    width: Math.min(rect.width, window.innerWidth - 16),
+                    zIndex: 999999,
+                    background: "var(--clp-header-bg, #FFFFFF)",
+                    border: "1px solid var(--clp-border, #E2E8F0)",
+                    borderRadius: "7px",
+                    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+                    maxHeight: "250px",
+                    overflowY: "auto",
+                    padding: "4px 0"
+                });
+            }
+        };
+
+        updatePosition();
+        window.addEventListener("scroll", updatePosition, true);
+        window.addEventListener("resize", updatePosition);
+
+        return () => {
+            window.removeEventListener("scroll", updatePosition, true);
+            window.removeEventListener("resize", updatePosition);
+        };
     }, [isOpen]);
 
     const getDisplayValue = () => {
@@ -4148,7 +4891,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                         </div>
 
                         {/* Two column layout for Date and Assigned To */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "24px", marginBottom: "24px" }}>
                             {/* Date - Changed to datetime-local */}
                             <div>
                                 <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
@@ -4793,7 +5536,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         </div>
 
                         {/* Summary and Date Row */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "24px", marginBottom: "24px" }}>
                             <div>
                                 <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
                                     Subject <span style={{ color: "#e53e3e" }}>*</span>
@@ -5238,7 +5981,7 @@ function LeadStageStepper({ status, form, onChange, opportunityCount = 0 }) {
             justifyContent: 'space-between',
             position: 'relative',
             width: '100%',
-            minWidth: '590px',
+            minWidth: 'min(590px, 100%)',
             padding: '2px 6px',
             boxSizing: 'border-box'
         }}>
@@ -6203,24 +6946,7 @@ function InlineEditableField({
                     onChange={e => setTempValue(e.target.value)}
                     onBlur={handleSave}
                     onKeyDown={handleKeyDown}
-                    style={{
-                        width: '100%',
-                        padding: '0 12px',
-                        border: '1.5px solid var(--lp-accent-primary)',
-                        borderRadius: '8px',
-                        fontSize: '13.5px',
-                        fontWeight: 500,
-                        outline: 'none',
-                        height: '38px',
-                        background: 'var(--lp-bg-input)',
-                        color: 'var(--lp-text-primary)',
-                        cursor: 'pointer',
-                        boxShadow: '0 0 0 3px var(--lp-accent-soft)',
-                        fontFamily: 'Inter, sans-serif',
-                        appearance: 'none',
-                        backgroundImage: 'none',
-                        boxSizing: 'border-box'
-                    }}
+                    className="lp-ief lp-ief-select"
                     autoFocus
                 >
                     <option value="">Select...</option>
@@ -6244,21 +6970,7 @@ function InlineEditableField({
                         } catch (err) { }
                     }
                 }}
-                style={{
-                    width: '100%',
-                    padding: '0 12px',
-                    border: '1.5px solid var(--lp-accent-primary)',
-                    borderRadius: '8px',
-                    fontSize: '13.5px',
-                    fontWeight: 500,
-                    outline: 'none',
-                    height: '38px',
-                    background: 'var(--lp-bg-input)',
-                    color: 'var(--lp-text-primary)',
-                    boxShadow: '0 0 0 3px var(--lp-accent-soft)',
-                    fontFamily: 'Inter, sans-serif',
-                    boxSizing: 'border-box'
-                }}
+                className="lp-ief lp-ief-input"
                 autoFocus
             />
         );
@@ -6267,23 +6979,7 @@ function InlineEditableField({
     return (
         <div
             onClick={() => setIsEditing(true)}
-            style={{
-                cursor: 'pointer',
-                padding: '0 12px',
-                height: '38px',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                transition: 'all 0.15s ease',
-                backgroundColor: 'var(--lp-bg-input)',
-                border: '1px solid var(--lp-border-input)',
-                color: 'var(--lp-text-primary)',
-                fontSize: '13.5px',
-                fontWeight: 500,
-                boxSizing: 'border-box'
-            }}
+            className="lp-ief lp-ief-view"
             onMouseEnter={(e) => {
                 e.currentTarget.style.borderColor = 'var(--lp-accent-primary)';
                 e.currentTarget.style.backgroundColor = 'var(--lp-bg-input-hover)';
@@ -6670,7 +7366,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                             {/* Add field row */}
                             {addingToSection === section.key ? (
                                 <div style={{ marginTop: '10px', background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '10px', marginBottom: '10px' }}>
                                         <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
                                             placeholder="Field label" style={{ height: '36px', fontSize: '13px', padding: '0 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none' }} />
                                         <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
@@ -6837,9 +7533,18 @@ export default function LeadScreen() {
     const fileInputRef = useRef(null);
     const [showActionDropdown, setShowActionDropdown] = useState(false);
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+    const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
     const statusDropdownRef = useRef(null);
     const actionDropdownRef = useRef(null);
     const createDropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleResize = () => {
+            setIsSmallScreen(window.innerWidth <= 429);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -6946,9 +7651,11 @@ export default function LeadScreen() {
 
     // ── CREATE LEAD DESIGN SYSTEM STEPPER & LIVE SUMMARY STATES ──
     const [activeStep, setActiveStep] = useState("main_info");
-    const [openSummarySection, setOpenSummarySection] = useState("main_info");
+    const [openSummarySection, setOpenSummarySection] = useState("overview");
+    const [isConnectionsExpanded, setIsConnectionsExpanded] = useState(true);
     const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
     const [isNotesTagsExpanded, setIsNotesTagsExpanded] = useState(false);
+    const [customerCount, setCustomerCount] = useState(0);
     const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
     const [userSearchQuery, setUserSearchQuery] = useState("");
     const [isAddingTagInline, setIsAddingTagInline] = useState(false);
@@ -7146,6 +7853,37 @@ export default function LeadScreen() {
             }
         } catch (error) {
             console.error("Failed to fetch quotation count:", error);
+        }
+    };
+
+    const fetchCustomerCount = async () => {
+        if (!id || id === 'new') return;
+        try {
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const response = await fetch(`${API_BASE_URL}/customers`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const leadPartyName = (form?.organizationName || fullName || form?.firstName || '').trim().toLowerCase();
+                const leadEmail = (form?.email || '').trim().toLowerCase();
+                const leadPhone = (form?.mobileNo || form?.phone || '').replace(/[^\d]/g, '');
+
+                const matches = list.filter(cust => {
+                    const custName = (cust.customer_name || cust.name || '').trim().toLowerCase();
+                    const custEmail = (cust.email_id || cust.email || '').trim().toLowerCase();
+                    const custPhone = (cust.mobile_no || cust.phone_no || cust.primary_contact_number || '').replace(/[^\d]/g, '');
+
+                    if (leadPartyName && custName && custName === leadPartyName) return true;
+                    if (leadEmail && custEmail && custEmail === leadEmail) return true;
+                    if (leadPhone && custPhone && leadPhone.length >= 7 && (custPhone.includes(leadPhone) || leadPhone.includes(custPhone))) return true;
+                    return false;
+                });
+                setCustomerCount(matches.length);
+            }
+        } catch (error) {
+            console.error("Failed to fetch customer count:", error);
         }
     };
 
@@ -8461,6 +9199,7 @@ export default function LeadScreen() {
             // Refetch counts when returning
             fetchOpportunityCount();
             fetchQuotationCount();
+            fetchCustomerCount();
 
             fetchLead();
             fetchSalutationOptions();
@@ -8523,6 +9262,9 @@ export default function LeadScreen() {
         fetchActivities();
         fetchTags();
         fetchSidebarLayout();
+        fetchOpportunityCount();
+        fetchQuotationCount();
+        fetchCustomerCount();
     }, [id]);
 
 
@@ -9351,7 +10093,7 @@ export default function LeadScreen() {
         switch (fieldname) {
             case 'salutation':
                 return (
-                    <div className="clp-form-group" key="salutation">
+                    <div className="clp-form-group clp-field-compact" key="salutation">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9374,7 +10116,7 @@ export default function LeadScreen() {
                 );
             case 'firstName':
                 return (
-                    <div className="clp-form-group" key="firstName">
+                    <div className="clp-form-group clp-field-compact" key="firstName">
                         <label className="clp-label">
                             <span>{label} <span className="clp-required-star">*</span></span>
                         </label>
@@ -9389,7 +10131,7 @@ export default function LeadScreen() {
                 );
             case 'middleName':
                 return (
-                    <div className="clp-form-group" key="middleName">
+                    <div className="clp-form-group clp-field-compact" key="middleName">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9404,7 +10146,7 @@ export default function LeadScreen() {
                 );
             case 'lastName':
                 return (
-                    <div className="clp-form-group" key="lastName">
+                    <div className="clp-form-group clp-field-compact" key="lastName">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9419,7 +10161,7 @@ export default function LeadScreen() {
                 );
             case 'leadOwner':
                 return (
-                    <div className="clp-form-group" key="leadOwner">
+                    <div className="clp-form-group clp-field-full" key="leadOwner">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9442,7 +10184,7 @@ export default function LeadScreen() {
                 );
             case 'leadCategory':
                 return (
-                    <div className="clp-form-group" key="leadCategory">
+                    <div className="clp-form-group clp-field-compact" key="leadCategory">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9460,7 +10202,7 @@ export default function LeadScreen() {
                 );
             case 'jobTitle':
                 return (
-                    <div className="clp-form-group" key="jobTitle">
+                    <div className="clp-form-group clp-field-compact" key="jobTitle">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9475,7 +10217,7 @@ export default function LeadScreen() {
                 );
             case 'status':
                 return (
-                    <div className="clp-form-group" key="status">
+                    <div className="clp-form-group clp-field-compact" key="status">
                         <label className="clp-label">
                             <span>{label} <span className="clp-required-star">*</span></span>
                         </label>
@@ -9490,7 +10232,7 @@ export default function LeadScreen() {
                 );
             case 'gender':
                 return (
-                    <div className="clp-form-group" key="gender">
+                    <div className="clp-form-group clp-field-compact" key="gender">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9513,7 +10255,7 @@ export default function LeadScreen() {
                 );
             case 'source':
                 return (
-                    <div className="clp-form-group" key="source">
+                    <div className="clp-form-group clp-field-compact" key="source">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9536,7 +10278,7 @@ export default function LeadScreen() {
                 );
             case 'requestType':
                 return (
-                    <div className="clp-form-group" key="requestType">
+                    <div className="clp-form-group clp-field-compact" key="requestType">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9552,7 +10294,7 @@ export default function LeadScreen() {
                 );
             case 'email':
                 return (
-                    <div className="clp-form-group" key="email">
+                    <div className="clp-form-group clp-field-full" key="email">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9567,7 +10309,7 @@ export default function LeadScreen() {
                 );
             case 'mobileNo':
                 return (
-                    <div className="clp-form-group" key="mobileNo">
+                    <div className="clp-form-group clp-field-full" key="mobileNo">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9598,7 +10340,7 @@ export default function LeadScreen() {
                 );
             case 'primaryContactNumber':
                 return (
-                    <div className="clp-form-group" key="primaryContactNumber">
+                    <div className="clp-form-group clp-field-full" key="primaryContactNumber">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9629,7 +10371,7 @@ export default function LeadScreen() {
                 );
             case 'phone':
                 return (
-                    <div className="clp-form-group" key="phone">
+                    <div className="clp-form-group clp-field-full" key="phone">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9648,7 +10390,7 @@ export default function LeadScreen() {
                 );
             case 'website':
                 return (
-                    <div className="clp-form-group" key="website">
+                    <div className="clp-form-group clp-field-compact" key="website">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9663,7 +10405,7 @@ export default function LeadScreen() {
                 );
             case 'whatsapp':
                 return (
-                    <div className="clp-form-group" key="whatsapp">
+                    <div className="clp-form-group clp-field-full" key="whatsapp">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9692,7 +10434,7 @@ export default function LeadScreen() {
                 );
             case 'phoneExt':
                 return (
-                    <div className="clp-form-group" key="phoneExt">
+                    <div className="clp-form-group clp-field-compact" key="phoneExt">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9707,7 +10449,7 @@ export default function LeadScreen() {
                 );
             case 'organizationName':
                 return (
-                    <div className="clp-form-group" key="organizationName">
+                    <div className="clp-form-group clp-field-full" key="organizationName">
                         <label className="clp-label">
                             <span>{label} <span className="clp-required-star">*</span></span>
                         </label>
@@ -9722,7 +10464,7 @@ export default function LeadScreen() {
                 );
             case 'annualRevenue':
                 return (
-                    <div className="clp-form-group" key="annualRevenue">
+                    <div className="clp-form-group clp-field-full" key="annualRevenue">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9737,7 +10479,7 @@ export default function LeadScreen() {
                 );
             case 'territory':
                 return (
-                    <div className="clp-form-group" key="territory">
+                    <div className="clp-form-group clp-field-full" key="territory">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9760,7 +10502,7 @@ export default function LeadScreen() {
                 );
             case 'noOfEmployees':
                 return (
-                    <div className="clp-form-group" key="noOfEmployees">
+                    <div className="clp-form-group clp-field-full" key="noOfEmployees">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9775,7 +10517,7 @@ export default function LeadScreen() {
                 );
             case 'industry':
                 return (
-                    <div className="clp-form-group" key="industry">
+                    <div className="clp-form-group clp-field-full" key="industry">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9798,7 +10540,7 @@ export default function LeadScreen() {
                 );
             case "currency":
                 return (
-                    <div className="clp-form-group" key="currency">
+                    <div className="clp-form-group clp-field-full" key="currency">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9823,7 +10565,7 @@ export default function LeadScreen() {
                 );
             case 'fax':
                 return (
-                    <div className="clp-form-group" key="fax">
+                    <div className="clp-form-group clp-field-compact" key="fax">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9838,7 +10580,7 @@ export default function LeadScreen() {
                 );
             case 'marketSegment':
                 return (
-                    <div className="clp-form-group" key="marketSegment">
+                    <div className="clp-form-group clp-field-full" key="marketSegment">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9867,7 +10609,7 @@ export default function LeadScreen() {
                 );
             case 'addressLine1':
                 return (
-                    <div className="clp-form-group col-span-2" key="addressLine1">
+                    <div className="clp-form-group col-span-2 clp-field-full" key="addressLine1">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9882,7 +10624,7 @@ export default function LeadScreen() {
                 );
             case 'addressLine2':
                 return (
-                    <div className="clp-form-group col-span-2" key="addressLine2">
+                    <div className="clp-form-group col-span-2 clp-field-full" key="addressLine2">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9897,7 +10639,7 @@ export default function LeadScreen() {
                 );
             case 'landmark':
                 return (
-                    <div className="clp-form-group" key="landmark">
+                    <div className="clp-form-group clp-field-compact" key="landmark">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9912,7 +10654,7 @@ export default function LeadScreen() {
                 );
             case 'city':
                 return (
-                    <div className="clp-form-group" key="city">
+                    <div className="clp-form-group clp-field-compact" key="city">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9928,7 +10670,7 @@ export default function LeadScreen() {
             case 'stateProvince':
                 const stateLabel = getStateFieldLabel(form.country);
                 return (
-                    <div className="clp-form-group" key="stateProvince">
+                    <div className="clp-form-group clp-field-compact" key="stateProvince">
                         <label className="clp-label">
                             <span>{stateLabel}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9952,7 +10694,7 @@ export default function LeadScreen() {
                 );
             case 'postalCode':
                 return (
-                    <div className="clp-form-group" key="postalCode">
+                    <div className="clp-form-group clp-field-compact" key="postalCode">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -9967,7 +10709,7 @@ export default function LeadScreen() {
                 );
             case 'country':
                 return (
-                    <div className="clp-form-group" key="country">
+                    <div className="clp-form-group clp-field-full" key="country">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -10000,7 +10742,7 @@ export default function LeadScreen() {
                 );
             case 'addressType':
                 return (
-                    <div className="clp-form-group" key="addressType">
+                    <div className="clp-form-group clp-field-compact" key="addressType">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -10018,7 +10760,7 @@ export default function LeadScreen() {
                 );
             case 'qualificationStatus':
                 return (
-                    <div className="clp-form-group" key="qualificationStatus">
+                    <div className="clp-form-group clp-field-compact" key="qualificationStatus">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -10033,7 +10775,7 @@ export default function LeadScreen() {
                 );
             case 'qualifiedBy':
                 return (
-                    <div className="clp-form-group" key="qualifiedBy">
+                    <div className="clp-form-group clp-field-compact" key="qualifiedBy">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -10048,7 +10790,7 @@ export default function LeadScreen() {
                 );
             case 'qualifiedOn':
                 return (
-                    <div className="clp-form-group" key="qualifiedOn">
+                    <div className="clp-form-group clp-field-compact" key="qualifiedOn">
                         <label className="clp-label">
                             <span>{label}{required && <span className="clp-required-star">*</span>}</span>
                         </label>
@@ -10062,7 +10804,7 @@ export default function LeadScreen() {
                 );
             case 'campaignName':
                 return (
-                    <div className="clp-form-group" key="campaignName">
+                    <div className="clp-form-group clp-field-full" key="campaignName">
                         <label className="clp-label">{label}</label>
                         <AdvancedSearchableDropdown
                             options={campaignOptions}
@@ -10085,14 +10827,14 @@ export default function LeadScreen() {
                 );
             case 'printLanguage':
                 return (
-                    <div className="clp-form-group" key="printLanguage">
+                    <div className="clp-form-group clp-field-compact" key="printLanguage">
                         <label className="clp-label">{label}</label>
                         <input className="clp-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
                     </div>
                 );
             case 'company':
                 return (
-                    <div className="clp-form-group" key="company">
+                    <div className="clp-form-group clp-field-full" key="company">
                         <label className="clp-label">{label}</label>
                         <input
                             type="text"
@@ -10105,7 +10847,7 @@ export default function LeadScreen() {
                 );
             case 'disabled':
                 return (
-                    <div className="clp-form-group" key="disabled">
+                    <div className="clp-form-group clp-field-full" key="disabled">
                         <label className="clp-label">{label}</label>
                         <div
                             className="clp-toggle-box"
@@ -10120,7 +10862,7 @@ export default function LeadScreen() {
                 );
             case 'unsubscribed':
                 return (
-                    <div className="clp-form-group" key="unsubscribed">
+                    <div className="clp-form-group clp-field-full" key="unsubscribed">
                         <label className="clp-label">{label}</label>
                         <div
                             className="clp-toggle-box"
@@ -10135,7 +10877,7 @@ export default function LeadScreen() {
                 );
             case 'blogSubscriber':
                 return (
-                    <div className="clp-form-group" key="blogSubscriber">
+                    <div className="clp-form-group clp-field-full" key="blogSubscriber">
                         <label className="clp-label">{label}</label>
                         <div
                             className="clp-toggle-box"
@@ -10378,7 +11120,7 @@ export default function LeadScreen() {
                                         {renderField('printLanguage', 'Print Language', form.printLanguage)}
                                         {renderField('company', 'Company', form.company)}
                                     </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--lp-border)' }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--lp-border)' }}>
                                         {renderCheckboxField('disabled', 'Disabled', form.disabled)}
                                         {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
                                         {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
@@ -10569,7 +11311,7 @@ export default function LeadScreen() {
 
                                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                                     {form?.firstName ? (
-                                        <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '16px', background: 'var(--lp-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: 'min(280px, 100%)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '16px', background: 'var(--lp-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                                                 <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
                                                     {form.firstName?.[0]}{form.lastName?.[0]}
@@ -10959,7 +11701,7 @@ export default function LeadScreen() {
                                         <h4 style={{ fontSize: "14px", fontWeight: 600, color: "#212529", marginBottom: "12px" }}>
                                             Add Custom Field to {section.label}
                                         </h4>
-                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
+                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: "12px", marginBottom: "12px" }}>
                                             <div>
                                                 <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Label</label>
                                                 <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
@@ -11317,7 +12059,7 @@ export default function LeadScreen() {
                             <span className="btn-label">Go Back</span>
                         </button>
 
-                        <div style={{
+                        <div className="clp-header-avatar" style={{
                             width: '32px', height: '32px', borderRadius: '8px',
                             background: 'linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)',
                             color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -11326,13 +12068,13 @@ export default function LeadScreen() {
                             {initials || "LD"}
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ fontSize: '15px', fontWeight: 650, lineHeight: '18px', color: 'var(--lp-text-primary)', letterSpacing: '-0.01em' }}>
+                        <div className="clp-lead-name-col" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div className="clp-lead-name-row" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span className="clp-lead-name" style={{ fontSize: '15px', fontWeight: 650, lineHeight: '18px', color: 'var(--lp-text-primary)', letterSpacing: '-0.01em' }}>
                                     {form?.organizationName || form?.companyName || fullName || "Lead"}
                                 </span>
                                 {isDirty && (
-                                    <span style={{ height: '20px', padding: '1px 7px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+                                    <span className="clp-unsaved-badge" style={{ height: '20px', padding: '1px 7px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                                         Unsaved changes
                                     </span>
                                 )}
@@ -11346,6 +12088,8 @@ export default function LeadScreen() {
                         {/* Status Dropdown */}
                         <div style={{ position: 'relative' }} ref={statusDropdownRef}>
                             <button
+                                type="button"
+                                className="clp-header-status-btn"
                                 onClick={() => setShowStatusDropdown(!showStatusDropdown)}
                                 style={{
                                     height: '32px', minWidth: '92px', padding: '0 12px',
@@ -11359,12 +12103,12 @@ export default function LeadScreen() {
                             >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     <div style={{
-                                        width: '7px', height: '7px', borderRadius: '50%',
+                                        width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0,
                                         background: form.status === 'Lead' ? 'var(--lp-accent-primary)' : form.status === 'Open' ? '#3b82f6' : form.status === 'Converted' ? '#10b981' : form.status === 'Do Not Contact' ? '#ef4444' : '#f59e0b'
                                     }} />
-                                    <span>{form.status || "Lead"}</span>
+                                    <span className="clp-status-btn-text">{form.status || "Lead"}</span>
                                 </div>
-                                <ChevronDown size={13} color="var(--lp-text-secondary)" />
+                                <ChevronDown size={13} color="var(--lp-text-secondary)" className="clp-status-btn-chevron" />
                             </button>
                             {showStatusDropdown && (
                                 <div style={{
@@ -11395,6 +12139,8 @@ export default function LeadScreen() {
                         {/* More Menu (3 dots) */}
                         <div style={{ position: 'relative' }} ref={actionDropdownRef}>
                             <button
+                                type="button"
+                                className="clp-header-more-btn"
                                 onClick={() => setShowActionDropdown(!showActionDropdown)}
                                 style={{
                                     width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--lp-btn-secondary-border)',
@@ -11461,6 +12207,7 @@ export default function LeadScreen() {
                         {/* Save / Create Action */}
                         {isDirty ? (
                             <button
+                                type="button"
                                 className="primary-btn-3d clp-save-btn-compact"
                                 onClick={handleSave}
                                 disabled={saving}
@@ -11469,7 +12216,7 @@ export default function LeadScreen() {
                                     <div className="button-inner">
                                         <span>
                                             <Check size={13} strokeWidth={2.5} />
-                                            {saving ? "Saving..." : "Save Changes"}
+                                            {saving ? "Saving..." : isSmallScreen ? "Save" : "Save Changes"}
                                         </span>
                                     </div>
                                 </div>
@@ -11477,12 +12224,17 @@ export default function LeadScreen() {
                         ) : (
                             <div style={{ position: 'relative' }} ref={createDropdownRef}>
                                 <button
+                                    type="button"
                                     className="primary-btn-3d clp-save-btn-compact"
                                     onClick={() => setShowCreateDropdown(!showCreateDropdown)}
                                 >
                                     <div className="button-outer">
                                         <div className="button-inner">
-                                            <span><Plus size={13} strokeWidth={2.5} /> Save Changes <ChevronDown size={13} /></span>
+                                            <span>
+                                                <Plus size={13} strokeWidth={2.5} />
+                                                {isSmallScreen ? "Save" : "Save Changes"}
+                                                <ChevronDown size={13} className="clp-save-chevron" />
+                                            </span>
                                         </div>
                                     </div>
                                 </button>
@@ -11535,7 +12287,7 @@ export default function LeadScreen() {
                 <div className="clp-metric-strip">
                     {/* Card 1: Lead ID */}
                     <div className="clp-metric-card">
-                        <div style={{
+                        <div className="clp-metric-icon" style={{
                             width: '34px', height: '34px', borderRadius: '8px',
                             background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
@@ -11543,8 +12295,8 @@ export default function LeadScreen() {
                             <FileText size={17} />
                         </div>
                         <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>LEAD ID</div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>LEAD ID</div>
+                            <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {form?.series || (id !== 'new' ? id : 'LD-NEW')}
                                 </span>
@@ -11581,7 +12333,7 @@ export default function LeadScreen() {
 
                     {/* Card 2: Estimated Value */}
                     <div className="clp-metric-card">
-                        <div style={{
+                        <div className="clp-metric-icon" style={{
                             width: '34px', height: '34px', borderRadius: '8px',
                             background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
@@ -11590,8 +12342,8 @@ export default function LeadScreen() {
                             $
                         </div>
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ESTIMATED VALUE</div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: form.estimatedValue ? 'var(--lp-accent-primary)' : 'var(--lp-text-muted)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ESTIMATED VALUE</div>
+                            <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: form.estimatedValue ? 'var(--lp-accent-primary)' : 'var(--lp-text-muted)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue) : '--'}
                             </div>
                         </div>
@@ -11599,7 +12351,7 @@ export default function LeadScreen() {
 
                     {/* Card 3: Source */}
                     <div className="clp-metric-card">
-                        <div style={{
+                        <div className="clp-metric-icon" style={{
                             width: '34px', height: '34px', borderRadius: '8px',
                             background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
@@ -11607,8 +12359,8 @@ export default function LeadScreen() {
                             <Globe size={17} />
                         </div>
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>SOURCE</div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>SOURCE</div>
+                            <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {form.source || '--'}
                             </div>
                         </div>
@@ -11616,7 +12368,7 @@ export default function LeadScreen() {
 
                     {/* Card 4: Assigned To */}
                     <div className="clp-metric-card">
-                        <div style={{
+                        <div className="clp-metric-icon" style={{
                             width: '34px', height: '34px', borderRadius: '8px',
                             background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
@@ -11624,8 +12376,8 @@ export default function LeadScreen() {
                             <User size={17} />
                         </div>
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
+                            <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {form.assigned_to ? form.assigned_to.split('@')[0] : (form.leadOwner ? form.leadOwner.split('@')[0] : 'status')}
                             </div>
                         </div>
@@ -11633,7 +12385,7 @@ export default function LeadScreen() {
 
                     {/* Card 5: Tags */}
                     <div className="clp-metric-card">
-                        <div style={{
+                        <div className="clp-metric-icon" style={{
                             width: '34px', height: '34px', borderRadius: '8px',
                             background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
@@ -11641,8 +12393,8 @@ export default function LeadScreen() {
                             <Tag size={17} />
                         </div>
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>TAGS</div>
-                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                            <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>TAGS</div>
+                            <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                                 {tags && tags.length > 0 ? (
                                     <>
                                         <span style={{ padding: '1px 7px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>
@@ -11662,7 +12414,7 @@ export default function LeadScreen() {
 
                 {/* ── 4. MAIN WORKSPACE CONTENT AREA WITH 2-COLUMN CLP LAYOUT ── */}
                 <div className="clp-workspace">
-                    <div style={{ maxWidth: '1440px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+                    <div className="clp-workspace-inner">
                         <div className="clp-main-content-layout">
 
                             {/* ── LEFT COLUMN: STEPPER + ACTIVE CARD + ACCORDIONS ── */}
@@ -11880,11 +12632,11 @@ export default function LeadScreen() {
                                                 <div className="clp-section-body">
                                                     {currentSection.key === 'additional_info' ? (
                                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '12px 18px', width: '100%' }}>
                                                                 {renderDefaultField('campaignName', 'Campaign Name')}
                                                                 {renderDefaultField('company', 'Company')}
                                                             </div>
-                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px 18px', width: '100%' }}>
                                                                 {renderDefaultField('disabled', 'Disabled')}
                                                                 {renderDefaultField('unsubscribed', 'Unsubscribed')}
                                                                 {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
@@ -11964,7 +12716,7 @@ export default function LeadScreen() {
                                                 <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px', background: '#8b5cf6' }}>+ New Email</button>
                                             </div>
 
-                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '16px' }}>
                                                 {/* Tasks Card */}
                                                 <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
                                                     <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 14px 0' }}>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</h4>
@@ -12240,6 +12992,214 @@ export default function LeadScreen() {
                                                         <div style={{ color: 'var(--lp-text-muted)', fontSize: '12px', textAlign: 'center' }}>No activity history recorded yet.</div>
                                                     )}
                                                 </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* ── COLLAPSIBLE CONNECTIONS ACCORDION ── */}
+                                <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => setIsConnectionsExpanded(prev => !prev)}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">
+                                                <Link size={13} />
+                                            </div>
+                                            <div className="clp-section-title-wrap">
+                                                <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                                                    Connections
+                                                </h2>
+                                                <p className="clp-section-desc">
+                                                    Linked customer ({customerCount}), quotation ({quotationCount}), and opportunity ({opportunityCount}) records
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                                        </div>
+                                    </div>
+
+                                    {isConnectionsExpanded && (
+                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px' }}>
+                                            {/* Customer Connection Row */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        background: 'var(--lp-bg-card-secondary)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '10px 14px',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        transition: 'border-color 0.15s, background 0.15s'
+                                                    }}
+                                                    onClick={() => {
+                                                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                                                        navigate(`/customers?search=${encodeURIComponent(form?.organizationName || fullName || form?.firstName || '')}`);
+                                                    }}
+                                                    title="View linked customers"
+                                                >
+                                                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</span>
+                                                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
+                                                        {customerCount}
+                                                    </span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setShowCreateCustomerModal(true);
+                                                    }}
+                                                    style={{
+                                                        background: 'var(--lp-btn-secondary-bg)',
+                                                        border: '1px solid var(--lp-btn-secondary-border)',
+                                                        borderRadius: '8px',
+                                                        width: '38px',
+                                                        height: '38px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        color: 'var(--lp-text-secondary)',
+                                                        flexShrink: 0,
+                                                        transition: 'all 0.15s'
+                                                    }}
+                                                    title="Create Customer from Lead"
+                                                >
+                                                    <Plus size={16} />
+                                                </button>
+                                            </div>
+
+                                            {/* Quotation Connection Row */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        background: 'var(--lp-bg-card-secondary)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '10px 14px',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        transition: 'border-color 0.15s, background 0.15s'
+                                                    }}
+                                                    onClick={() => {
+                                                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                                                        navigate(`/quotations?lead_id=${id}`);
+                                                    }}
+                                                    title="View linked quotations"
+                                                >
+                                                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</span>
+                                                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
+                                                        {quotationCount}
+                                                    </span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const quotationData = {
+                                                            lead_id: id,
+                                                            party: fullName || form?.organizationName || form?.firstName,
+                                                            customer_name: fullName || form?.organizationName || form?.firstName,
+                                                            company: form?.organizationName || form?.company,
+                                                            email: form?.email,
+                                                            phone: form?.phone || form?.mobileNo,
+                                                            mobile: form?.mobileNo,
+                                                            address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
+                                                            address_line_1: form?.addressLine1 || '',
+                                                            address_line_2: form?.addressLine2 || '',
+                                                            city: form?.city || '',
+                                                            state: form?.stateProvince || '',
+                                                            country: form?.country || '',
+                                                            postal_code: form?.postalCode || '',
+                                                            currency: form?.currency || 'USD',
+                                                            source: form?.source || '',
+                                                            sales_person: form?.leadOwner || '',
+                                                            territory: form?.territory || '',
+                                                            industry: form?.industry || '',
+                                                            website: form?.website || '',
+                                                            notes: form?.notes || ''
+                                                        };
+                                                        sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                                                        saveCurrentState();
+                                                        navigate(`/quotations/new?lead_id=${id}`);
+                                                    }}
+                                                    style={{
+                                                        background: 'var(--lp-btn-secondary-bg)',
+                                                        border: '1px solid var(--lp-btn-secondary-border)',
+                                                        borderRadius: '8px',
+                                                        width: '38px',
+                                                        height: '38px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        color: 'var(--lp-text-secondary)',
+                                                        flexShrink: 0,
+                                                        transition: 'all 0.15s'
+                                                    }}
+                                                    title="Create Quotation from Lead"
+                                                >
+                                                    <Plus size={16} />
+                                                </button>
+                                            </div>
+
+                                            {/* Opportunity Connection Row */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <div
+                                                    style={{
+                                                        flex: 1,
+                                                        background: 'var(--lp-bg-card-secondary)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '10px 14px',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        transition: 'border-color 0.15s, background 0.15s'
+                                                    }}
+                                                    onClick={() => {
+                                                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                                                        navigate(`/opportunity?lead_id=${id}`);
+                                                    }}
+                                                    title="View linked opportunities"
+                                                >
+                                                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Opportunity</span>
+                                                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
+                                                        {opportunityCount}
+                                                    </span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        handleConvertToOpportunity();
+                                                    }}
+                                                    style={{
+                                                        background: 'var(--lp-btn-secondary-bg)',
+                                                        border: '1px solid var(--lp-btn-secondary-border)',
+                                                        borderRadius: '8px',
+                                                        width: '38px',
+                                                        height: '38px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        color: 'var(--lp-text-secondary)',
+                                                        flexShrink: 0,
+                                                        transition: 'all 0.15s'
+                                                    }}
+                                                    title="Create Opportunity from Lead"
+                                                >
+                                                    <Plus size={16} />
+                                                </button>
                                             </div>
                                         </div>
                                     )}
@@ -12540,7 +13500,7 @@ export default function LeadScreen() {
                                         {openSummarySection === "overview" && (
                                             <div className="clp-summary-section-body">
                                                 <EditableSummaryField label="Status" value={form?.status || 'Lead'} fieldName="status" options={STATUS_OPTIONS} />
-                                                <EditableSummaryField label="Lead Category" value={form?.leadCategory} fieldName="leadCategory" options={leadCategoryOptions} />
+                                                <EditableSummaryField label="Lead Category" value={form?.leadCategory} fieldName="leadCategory" options={LEAD_CATEGORY_OPTIONS} />
                                                 <EditableSummaryField label="Source" value={form?.source} fieldName="source" options={sourceOptions} />
                                                 <EditableSummaryField label="Salutation" value={form?.salutation} fieldName="salutation" options={salutationOptions} />
                                                 <EditableSummaryField label="First Name" value={form?.firstName} fieldName="firstName" />

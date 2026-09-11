@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
-from .. import models, schemas
-from ..database import get_db
+from app import models, schemas
+from app.database import get_db
 
 router = APIRouter(
     prefix="/api/bank-accounts",
