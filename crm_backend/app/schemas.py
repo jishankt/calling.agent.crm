@@ -5455,6 +5455,8 @@ class NumberCardBase(BaseModel):
     label: Optional[str] = None
     type: Optional[str] = None
     function: Optional[str] = None
+    aggregateFunctionBasedOn: Optional[str] = None
+    basedOn: Optional[str] = None
     documentType: Optional[str] = None
     isPublic: Optional[bool] = False
     currency: Optional[str] = None

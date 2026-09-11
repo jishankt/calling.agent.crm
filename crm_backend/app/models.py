@@ -4326,6 +4326,8 @@ class NumberCard(Base):
     label = Column(String, index=True)
     type = Column(String)
     function = Column(String)
+    aggregateFunctionBasedOn = Column(String, nullable=True)
+    basedOn = Column(String, nullable=True)
     documentType = Column(String)
     isPublic = Column(Boolean, default=False)
     currency = Column(String)

@@ -1,19 +1,50 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 from typing import List, Optional
 from pydantic import BaseModel
 from datetime import datetime, timedelta
 
 from app import models, schemas
-from app.database import SessionLocal, get_db
+from app.database import get_db
+from app.auth import get_current_user
 
 router = APIRouter(prefix="/api", tags=["Custom Dashboard"])
+
+def set_tenant_schema(db: Session, current_user: dict):
+    """Ensure search path is properly set to the user's company tenant schema."""
+    user_id = current_user.get("user_id")
+    company_name = current_user.get("company_name")
+    
+    schema_name = None
+    if company_name:
+        creator = db.execute(
+            text("SELECT owner_id FROM public.companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
+            {"company_name": company_name}
+        ).first()
+        if creator and creator[0]:
+            schema_name = f"comp_{creator[0]}"
+    
+    if not schema_name and user_id:
+        schema_name = f"comp_{user_id}"
+        
+    if schema_name:
+        db.active_schema = schema_name
+        db.execute(text(f"SET search_path TO {schema_name}, public"))
+    else:
+        db.active_schema = "public"
+        db.execute(text("SET search_path TO public"))
 
 # ─── Number Cards ─────────────────────────────────────────────────────────────
 
 @router.post("/number-cards/", response_model=schemas.NumberCardResponse)
-def create_number_card(card: schemas.NumberCardCreate, db: Session = Depends(get_db)):
+def create_number_card(
+    card: schemas.NumberCardCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if db.query(models.NumberCard).filter(models.NumberCard.label == card.label).first():
         raise HTTPException(status_code=400, detail="A Number Card with this label already exists")
     db_card = models.NumberCard(**card.model_dump())
@@ -24,12 +55,23 @@ def create_number_card(card: schemas.NumberCardCreate, db: Session = Depends(get
 
 
 @router.get("/number-cards/", response_model=List[schemas.NumberCardResponse])
-def get_number_cards(db: Session = Depends(get_db)):
+def get_number_cards(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     return db.query(models.NumberCard).all()
 
 
 @router.get("/number-cards/{card_id}", response_model=schemas.NumberCardResponse)
-def get_number_card(card_id: int, db: Session = Depends(get_db)):
+def get_number_card(
+    card_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_card = db.query(models.NumberCard).filter(models.NumberCard.id == card_id).first()
     if not db_card:
         raise HTTPException(status_code=404, detail="NumberCard not found")
@@ -37,7 +79,14 @@ def get_number_card(card_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/number-cards/{card_id}", response_model=schemas.NumberCardResponse)
-def update_number_card(card_id: int, card: schemas.NumberCardUpdate, db: Session = Depends(get_db)):
+def update_number_card(
+    card_id: int,
+    card: schemas.NumberCardUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if card.label:
         existing = db.query(models.NumberCard).filter(models.NumberCard.label == card.label, models.NumberCard.id != card_id).first()
         if existing:
@@ -53,7 +102,13 @@ def update_number_card(card_id: int, card: schemas.NumberCardUpdate, db: Session
 
 
 @router.delete("/number-cards/{card_id}")
-def delete_number_card(card_id: int, db: Session = Depends(get_db)):
+def delete_number_card(
+    card_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_card = db.query(models.NumberCard).filter(models.NumberCard.id == card_id).first()
     if not db_card:
         raise HTTPException(status_code=404, detail="NumberCard not found")
@@ -65,7 +120,13 @@ def delete_number_card(card_id: int, db: Session = Depends(get_db)):
 # ─── Dashboard Charts ─────────────────────────────────────────────────────────
 
 @router.post("/dashboard-charts/", response_model=schemas.DashboardChartResponse)
-def create_dashboard_chart(chart: schemas.DashboardChartCreate, db: Session = Depends(get_db)):
+def create_dashboard_chart(
+    chart: schemas.DashboardChartCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if db.query(models.DashboardChart).filter(models.DashboardChart.chartName == chart.chartName).first():
         raise HTTPException(status_code=400, detail="A Dashboard Chart with this name already exists")
     db_chart = models.DashboardChart(**chart.model_dump())
@@ -76,12 +137,23 @@ def create_dashboard_chart(chart: schemas.DashboardChartCreate, db: Session = De
 
 
 @router.get("/dashboard-charts/", response_model=List[schemas.DashboardChartResponse])
-def get_dashboard_charts(db: Session = Depends(get_db)):
+def get_dashboard_charts(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     return db.query(models.DashboardChart).all()
 
 
 @router.get("/dashboard-charts/{chart_id}", response_model=schemas.DashboardChartResponse)
-def get_dashboard_chart(chart_id: int, db: Session = Depends(get_db)):
+def get_dashboard_chart(
+    chart_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_chart = db.query(models.DashboardChart).filter(models.DashboardChart.id == chart_id).first()
     if not db_chart:
         raise HTTPException(status_code=404, detail="DashboardChart not found")
@@ -89,7 +161,14 @@ def get_dashboard_chart(chart_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/dashboard-charts/{chart_id}", response_model=schemas.DashboardChartResponse)
-def update_dashboard_chart(chart_id: int, chart: schemas.DashboardChartUpdate, db: Session = Depends(get_db)):
+def update_dashboard_chart(
+    chart_id: int,
+    chart: schemas.DashboardChartUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if chart.chartName:
         existing = db.query(models.DashboardChart).filter(models.DashboardChart.chartName == chart.chartName, models.DashboardChart.id != chart_id).first()
         if existing:
@@ -105,7 +184,13 @@ def update_dashboard_chart(chart_id: int, chart: schemas.DashboardChartUpdate, d
 
 
 @router.delete("/dashboard-charts/{chart_id}")
-def delete_dashboard_chart(chart_id: int, db: Session = Depends(get_db)):
+def delete_dashboard_chart(
+    chart_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_chart = db.query(models.DashboardChart).filter(models.DashboardChart.id == chart_id).first()
     if not db_chart:
         raise HTTPException(status_code=404, detail="DashboardChart not found")
@@ -117,7 +202,13 @@ def delete_dashboard_chart(chart_id: int, db: Session = Depends(get_db)):
 # ─── Custom Dashboards ────────────────────────────────────────────────────────
 
 @router.post("/custom-dashboards/", response_model=schemas.CustomDashboardResponse)
-def create_custom_dashboard(dashboard: schemas.CustomDashboardCreate, db: Session = Depends(get_db)):
+def create_custom_dashboard(
+    dashboard: schemas.CustomDashboardCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if db.query(models.CustomDashboard).filter(models.CustomDashboard.dashboardName == dashboard.dashboardName).first():
         raise HTTPException(status_code=400, detail="A Custom Dashboard with this name already exists")
     db_dashboard = models.CustomDashboard(**dashboard.model_dump())
@@ -128,12 +219,23 @@ def create_custom_dashboard(dashboard: schemas.CustomDashboardCreate, db: Sessio
 
 
 @router.get("/custom-dashboards/", response_model=List[schemas.CustomDashboardResponse])
-def get_custom_dashboards(db: Session = Depends(get_db)):
+def get_custom_dashboards(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     return db.query(models.CustomDashboard).all()
 
 
 @router.get("/custom-dashboards/{dashboard_id}", response_model=schemas.CustomDashboardResponse)
-def get_custom_dashboard(dashboard_id: int, db: Session = Depends(get_db)):
+def get_custom_dashboard(
+    dashboard_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_dashboard = db.query(models.CustomDashboard).filter(models.CustomDashboard.id == dashboard_id).first()
     if not db_dashboard:
         raise HTTPException(status_code=404, detail="CustomDashboard not found")
@@ -141,7 +243,14 @@ def get_custom_dashboard(dashboard_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/custom-dashboards/{dashboard_id}", response_model=schemas.CustomDashboardResponse)
-def update_custom_dashboard(dashboard_id: int, dashboard: schemas.CustomDashboardUpdate, db: Session = Depends(get_db)):
+def update_custom_dashboard(
+    dashboard_id: int,
+    dashboard: schemas.CustomDashboardUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     if dashboard.dashboardName:
         existing = db.query(models.CustomDashboard).filter(models.CustomDashboard.dashboardName == dashboard.dashboardName, models.CustomDashboard.id != dashboard_id).first()
         if existing:
@@ -157,7 +266,13 @@ def update_custom_dashboard(dashboard_id: int, dashboard: schemas.CustomDashboar
 
 
 @router.delete("/custom-dashboards/{dashboard_id}")
-def delete_custom_dashboard(dashboard_id: int, db: Session = Depends(get_db)):
+def delete_custom_dashboard(
+    dashboard_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     db_dashboard = db.query(models.CustomDashboard).filter(models.CustomDashboard.id == dashboard_id).first()
     if not db_dashboard:
         raise HTTPException(status_code=404, detail="CustomDashboard not found")
@@ -165,11 +280,65 @@ def delete_custom_dashboard(dashboard_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "CustomDashboard deleted"}
 
+
 # ─── Evaluation Engine ────────────────────────────────────────────────────────
 
+DOCTYPE_MODEL_MAP = {
+    "lead": models.Lead,
+    "leads": models.Lead,
+    "opportunity": models.Opportunity,
+    "opportunities": models.Opportunity,
+    "customer": models.Customer,
+    "customers": models.Customer,
+    "customergroup": models.CustomerGroup,
+    "customergroups": models.CustomerGroup,
+    "quotation": models.Quotation,
+    "quotations": models.Quotation,
+    "salesorder": models.SalesOrder,
+    "salesorders": models.SalesOrder,
+    "deliverynote": models.DeliveryNote,
+    "deliverynotes": models.DeliveryNote,
+    "salesinvoice": models.SalesInvoice,
+    "salesinvoices": models.SalesInvoice,
+    "salesinvioce": models.SalesInvoice,
+    "supplierquotation": models.SupplierQuotation,
+    "supplierquotations": models.SupplierQuotation,
+    "supplier": models.Supplier,
+    "suppliers": models.Supplier,
+    "purchaseorder": models.PurchaseOrder,
+    "purchaseorders": models.PurchaseOrder,
+    "purchasereceipt": models.PurchaseReceipt,
+    "purchasereceipts": models.PurchaseReceipt,
+    "purchaseinvoice": models.PurchaseInvoice,
+    "purchaseinvoices": models.PurchaseInvoice,
+    "user": models.User,
+    "users": models.User,
+    "employee": models.Employee,
+    "employees": models.Employee,
+    "salesperson": getattr(models, "SalesPersonDB", None) or getattr(models, "SalesPerson", None),
+    "salespersons": getattr(models, "SalesPersonDB", None) or getattr(models, "SalesPerson", None),
+    "chartofaccounts": getattr(models, "Account", None),
+    "account": getattr(models, "Account", None),
+    "accounts": getattr(models, "Account", None),
+    "journalentry": getattr(models, "JournalEntryDB", None) or getattr(models, "JournalEntry", None),
+    "journalentries": getattr(models, "JournalEntryDB", None) or getattr(models, "JournalEntry", None),
+    "paymententry": getattr(models, "PaymentEntry", None),
+    "paymententries": getattr(models, "PaymentEntry", None),
+    "item": getattr(models, "ItemMaster", None),
+    "itemmaster": getattr(models, "ItemMaster", None),
+    "items": getattr(models, "ItemMaster", None),
+    "company": models.Company,
+    "companies": models.Company,
+    "campaign": models.Campaign,
+    "campaigns": models.Campaign,
+}
+
 def get_model_from_doctype(doctype: str):
-    if not doctype: return None
-    normalized_dt = doctype.replace(" ", "").lower()
+    if not doctype:
+        return None
+    normalized_dt = str(doctype).replace(" ", "").replace("_", "").replace("-", "").lower()
+    if normalized_dt in DOCTYPE_MODEL_MAP:
+        return DOCTYPE_MODEL_MAP[normalized_dt]
     for mapper in models.Base.registry.mappers:
         if mapper.class_.__name__.lower() == normalized_dt:
             return mapper.class_
@@ -185,7 +354,13 @@ class EvaluateRequest(BaseModel):
     type: Optional[str] = None
 
 @router.post("/custom-dashboards/evaluate")
-def evaluate_dashboard_item(req: EvaluateRequest, db: Session = Depends(get_db)):
+def evaluate_dashboard_item(
+    req: EvaluateRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    set_tenant_schema(db, current_user)
     model = get_model_from_doctype(req.documentType)
     if not model:
         raise HTTPException(status_code=400, detail=f"Invalid documentType: {req.documentType}")
@@ -196,7 +371,7 @@ def evaluate_dashboard_item(req: EvaluateRequest, db: Session = Depends(get_db))
     
     # Fallbacks if the specific date column doesn't exist on this model
     if not date_col:
-        date_col = getattr(model, "current_date", None) or getattr(model, "date", None)
+        date_col = getattr(model, "current_date", None) or getattr(model, "date", None) or getattr(model, "posting_date", None) or getattr(model, "transaction_date", None)
 
     query = db.query(model)
     
@@ -223,16 +398,18 @@ def evaluate_dashboard_item(req: EvaluateRequest, db: Session = Depends(get_db))
             val = query.with_entities(func.sum(agg_col)).scalar() or 0
         elif req.function == "Average" and agg_col:
             val = query.with_entities(func.avg(agg_col)).scalar() or 0
+        else:
+            val = query.count()
             
         return {"value": float(val), "change": 0.0}
 
     # CHART EVALUATION
     else:
         if req.type.lower() in ["donut", "pie"]:
-            # Categorical Grouping (fallback to status or owner)
-            group_col = getattr(model, "status", None) or getattr(model, "owner", None)
+            # Categorical Grouping (fallback to status, doc_status, lead_status, or owner)
+            group_col = getattr(model, "status", None) or getattr(model, "doc_status", None) or getattr(model, "lead_status", None) or getattr(model, "owner", None)
             if not group_col:
-                return [{"name": "Default", "value": query.count()}]
+                return [{"name": "Total", "value": query.count()}]
             
             res = query.with_entities(group_col, func.count()).group_by(group_col).all()
             return [{"name": str(r[0] if r[0] else 'Unknown'), "value": r[1]} for r in res]
