@@ -5,8 +5,8 @@ class ModuleBase(BaseModel):
     name: str
     label: str
     icon: Optional[str] = None
-    sequence: int = 0
-    is_system: bool = False
+    sequence: Optional[int] = 0
+    is_system: Optional[bool] = False
 
 class ModuleCreate(ModuleBase):
     pass

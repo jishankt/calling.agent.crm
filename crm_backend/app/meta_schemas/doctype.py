@@ -7,14 +7,14 @@ class DocTypeBase(BaseModel):
     module_id: Optional[UUID4] = None
     route: Optional[str] = None
     icon: Optional[str] = None
-    is_system: bool = False
-    is_custom: bool = False
-    is_single: bool = False
+    is_system: Optional[bool] = False
+    is_custom: Optional[bool] = False
+    is_single: Optional[bool] = False
     table_name: Optional[str] = None
     backend_model: Optional[str] = None
     frontend_component: Optional[str] = None
-    is_active: bool = True
-    sequence: int = 0
+    is_active: Optional[bool] = True
+    sequence: Optional[int] = 0
     description: Optional[str] = None
 
 class DocTypeCreate(DocTypeBase):
