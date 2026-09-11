@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Settings } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
@@ -991,8 +991,6 @@ const CreatePurchaseReceipt = () => {
                                                         value={form.currency}
                                                         onChange={(val) => handleChange("currency", val)}
                                                         placeholder="Select Currency..."
-                                                        onCreateNew={() => navigate('/currencies/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Currency"
                                                     />
                                                 </div>
                                                 {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (

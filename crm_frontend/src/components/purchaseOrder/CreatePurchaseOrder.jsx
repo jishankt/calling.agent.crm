@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Settings } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
@@ -905,8 +905,6 @@ const CreatePurchase = () => {
                               label: item.name || item.currency_name
                             }))}
                             placeholder="Select Currency..."
-                            onCreateNew={() => navigate("/create-currency")}
-                            createNewText="+ Create a new Currency"
                           />
                         </div>
                         {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (

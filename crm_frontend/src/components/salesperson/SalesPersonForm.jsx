@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -581,7 +581,7 @@ const SalesPersonForm = () => {
                                     }))}
                                     placeholder="Select Employee"
                                     onCreateNew={() => navigate("/employee-create", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New {getDoctypeAlias('Employee')}"
+                                    createNewText={`+ Create New ${getDoctypeAlias('Employee')}`}
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -595,7 +595,7 @@ const SalesPersonForm = () => {
                                     }))}
                                     placeholder="Select Parent Sales Person"
                                     onCreateNew={() => navigate("/salesperson/new", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New {getDoctypeAlias('Sales Person')}"
+                                    createNewText={`+ Create New ${getDoctypeAlias('Sales Person')}`}
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -609,7 +609,7 @@ const SalesPersonForm = () => {
                                     }))}
                                     placeholder="Select Cost Centre"
                                     onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New {getDoctypeAlias('Cost Center')}"
+                                    createNewText={`+ Create New ${getDoctypeAlias('Cost Center')}`}
                                 />
                             </div>
                             <div className="sp-form-group">
@@ -632,7 +632,7 @@ const SalesPersonForm = () => {
                                     }))}
                                     placeholder="Select User"
                                     onCreateNew={() => navigate("/users/create", { state: { returnUrl: location.pathname } })}
-                                    createNewText="+ Create New {getDoctypeAlias('User')}"
+                                    createNewText={`+ Create New ${getDoctypeAlias('User')}`}
                                 />
                             </div>
                         </div>

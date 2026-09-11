@@ -3529,13 +3529,13 @@ const DEFAULT_STATES = [
     "Andhra Pradesh", "West Bengal", "Rajasthan", "Punjab", "Haryana", "Bihar", "Madhya Pradesh", "Goa",
     "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
 ];
-const DEFAULT_GENDERS = ["Female", "Male", "Other", "Prefer not to say"];
-const DEFAULT_SALUTATIONS = ["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."];
-const DEFAULT_SOURCES = ["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"];
-const DEFAULT_INDUSTRIES = ["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"];
-const DEFAULT_TERRITORIES = ["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"];
-const DEFAULT_CAMPAIGNS = ["Summer Sale", "Newsletter Signup", "Webinar Series"];
-const DEFAULT_MARKET_SEGMENTS = ["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"];
+const DEFAULT_GENDERS = [];
+const DEFAULT_SALUTATIONS = [];
+const DEFAULT_SOURCES = [];
+const DEFAULT_INDUSTRIES = [];
+const DEFAULT_TERRITORIES = [];
+const DEFAULT_CAMPAIGNS = [];
+const DEFAULT_MARKET_SEGMENTS = [];
 
 function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
     const [isOpen, setIsOpen] = useState(false);

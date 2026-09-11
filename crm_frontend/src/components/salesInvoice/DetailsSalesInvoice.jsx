@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
@@ -1402,8 +1402,6 @@ const DetailsSalesInvoice = () => {
                                                                 }))}
                                                                 placeholder="Select Currency..."
                                                                 isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create New {getDoctypeAlias('Currency')}"
                                                             />
                                                         </div>
                                                         {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (

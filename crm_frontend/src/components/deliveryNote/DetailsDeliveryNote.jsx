@@ -1531,8 +1531,6 @@ const DetailsDeliveryNote = () => {
                                                         value={formData.currency}
                                                         onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
                                                         placeholder="Select Currency..."
-                                                        onCreateNew={() => navigate('/currencies/new', { state: { returnUrl: "/delivery-notes/new" } })}
-                                                        createNewText="+ Create a new Currency"
                                                     />
                                                 </div>
                                                 {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (

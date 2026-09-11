@@ -638,6 +638,20 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     
+    trial_starts_at_str = None
+    if user.trial_ends_at:
+        from app.models import TrialExtensionRequest
+        latest_ext = db.query(TrialExtensionRequest).filter(
+            TrialExtensionRequest.user_id == user.id,
+            TrialExtensionRequest.status == "approved"
+        ).order_by(TrialExtensionRequest.updated_at.desc()).first()
+        
+        if latest_ext:
+            start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
+            trial_starts_at_str = start_dt.isoformat()
+        else:
+            trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
+
     to_encode = {
         "sub": user.email,
         "email": user.email,        
@@ -646,6 +660,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "company_name": user.company_name,
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
+        "trial_starts_at": trial_starts_at_str,
         "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
         "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google"),
         "exp": expire
@@ -708,6 +723,161 @@ async def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = 
         print(e)
         raise HTTPException(status_code=500, detail="Error in sending email")
 
+
+
+@router.post("/api/request-trial-extension")
+async def request_trial_extension(request: dict, db: Session = Depends(get_db)):
+    from app.models import User, TrialExtensionRequest
+    
+    email = request.get("email")
+    days = int(request.get("requested_days", 7))
+    
+    if not email:
+        raise HTTPException(status_code=400, detail="Email is required")
+        
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    # Check if a pending request already exists
+    existing = db.query(TrialExtensionRequest).filter(
+        TrialExtensionRequest.user_id == user.id,
+        TrialExtensionRequest.status == "pending"
+    ).first()
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="You already have a pending extension request.")
+        
+    new_req = TrialExtensionRequest(
+        user_id=user.id,
+        requested_days=days,
+        status="pending"
+    )
+    db.add(new_req)
+    db.commit()
+    
+    html = f"""
+    <html>
+        <body>
+            <p>Hello Admin,</p>
+            <p>The user with email <b>{email}</b> has requested a {days}-day trial extension for their CRM account.</p>
+            <p>Please review their account and extend the trial if appropriate.</p>
+            <br>
+            <p>Best regards,<br>The KyleCRM System</p>
+        </body>
+    </html>
+    """
+    
+    message = MessageSchema(
+        subject=f"Trial Extension Request: {email}",
+        recipients=["dev@kylesolutions.in"],
+        body=html,
+        subtype=MessageType.html
+    )
+    
+    try:
+        conf = get_mail_config(db)
+        fm = FastMail(conf)
+        await fm.send_message(message)
+    except Exception as e:
+        print(f"Error sending trial extension request email: {e}")
+        # Proceed even if email fails, since it's saved in DB
+        pass
+        
+    return {"status": "success", "detail": "Trial extension request sent successfully."}
+
+from fastapi import Header
+
+@router.get("/api/admin/trial-extensions")
+def get_trial_extensions(db: Session = Depends(get_db), authorization: str = Header(None)):
+    from app.models import User, TrialExtensionRequest
+    if not authorization:
+        raise HTTPException(status_code=401)
+    token = authorization.split(" ")[1]
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("role") != "super_admin":
+            raise HTTPException(status_code=403, detail="Not authorized")
+    except:
+        raise HTTPException(status_code=401, detail="Invalid token")
+        
+    requests = db.query(TrialExtensionRequest).order_by(TrialExtensionRequest.created_at.desc()).all()
+    res = []
+    for req in requests:
+        res.append({
+            "id": req.id,
+            "user_email": req.user.email if req.user else "Unknown",
+            "first_name": req.user.first_name if req.user else "",
+            "last_name": req.user.last_name if req.user else "",
+            "requested_days": req.requested_days,
+            "status": req.status,
+            "created_at": req.created_at.isoformat() if req.created_at else None,
+            "updated_at": req.updated_at.isoformat() if getattr(req, "updated_at", None) else None,
+            "trial_ends_at": req.user.trial_ends_at.isoformat() if req.user and req.user.trial_ends_at else None
+        })
+    return res
+
+@router.put("/api/admin/trial-extensions/{req_id}")
+def update_trial_extension(req_id: str, request: dict, db: Session = Depends(get_db), authorization: str = Header(None)):
+    from app.models import User, TrialExtensionRequest
+    if not authorization:
+        raise HTTPException(status_code=401)
+    token = authorization.split(" ")[1]
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("role") != "super_admin":
+            raise HTTPException(status_code=403, detail="Not authorized")
+    except:
+        raise HTTPException(status_code=401, detail="Invalid token")
+        
+    action = request.get("action") # "approve" or "reject"
+    approved_until = request.get("approved_until")
+    if action not in ["approve", "reject"]:
+        raise HTTPException(status_code=400, detail="Invalid action")
+        
+    extension_req = db.query(TrialExtensionRequest).filter(TrialExtensionRequest.id == req_id).first()
+    if not extension_req:
+        raise HTTPException(status_code=404, detail="Request not found")
+        
+    if extension_req.status != "pending":
+        raise HTTPException(status_code=400, detail="Request already processed")
+        
+    user = db.query(User).filter(User.id == extension_req.user_id).first()
+    
+    if action == "approve":
+        extension_req.status = "approved"
+        if user:
+            if approved_until:
+                # User wants this date to be the START date of the extension
+                start_dt = datetime.strptime(approved_until, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                user.trial_ends_at = start_dt + timedelta(days=extension_req.requested_days)
+            else:
+                current_end = user.trial_ends_at
+                # if no current end or it's in the past, calculate from now
+                now = datetime.now(timezone.utc)
+                if not current_end or current_end.replace(tzinfo=timezone.utc) < now:
+                    current_end = now
+                else:
+                    current_end = current_end.replace(tzinfo=timezone.utc)
+                user.trial_ends_at = current_end + timedelta(days=extension_req.requested_days)
+    else:
+        extension_req.status = "rejected"
+        
+    db.commit()
+    return {"status": "success", "message": f"Request {action}d successfully"}
+@router.get("/api/trial-extension-status")
+def get_trial_extension_status(email: str, db: Session = Depends(get_db)):
+    from app.models import User, TrialExtensionRequest
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return {"status": "none"}
+    existing = db.query(TrialExtensionRequest).filter(
+        TrialExtensionRequest.user_id == user.id,
+        TrialExtensionRequest.status == "pending"
+    ).first()
+    if existing:
+        return {"status": "pending"}
+    return {"status": "none"}
 
 
 @router.post("/api/reset-password")

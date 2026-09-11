@@ -25,11 +25,62 @@ const SystemSettings = () => {
     exchange_rate_api_key: ""
   });
 
+  const [trialRequests, setTrialRequests] = useState([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+  const [approvedDates, setApprovedDates] = useState({});
+
+  const fetchTrialRequests = async () => {
+    setLoadingRequests(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/admin/trial-extensions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTrialRequests(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingRequests(false);
+    }
+  };
+
+  const handleActionRequest = async (id, action, customDate = null) => {
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/admin/trial-extensions/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ action, approved_until: customDate })
+      });
+      if (res.ok) {
+        alert(`Request ${action}d successfully`);
+        fetchTrialRequests();
+      } else {
+        alert("Failed to update request");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+     if (activeTab === 'Trial Extensions') {
+         fetchTrialRequests();
+     }
+  }, [activeTab]);
+
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const tabs = [
     { name: 'Email Server', icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: 2 }}><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg> },
     { name: 'Integrations', icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: 2 }}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> },
+    { name: 'Trial Extensions', icon: <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: 2 }}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> },
   ];
 
   useEffect(() => {
@@ -441,6 +492,77 @@ const SystemSettings = () => {
                       </button>
                     </div>
                   </form>
+                </div>
+              )}
+
+              {activeTab === 'Trial Extensions' && (
+                <div>
+                  <h5 style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 20 }}>
+                    Pending Trial Extensions
+                  </h5>
+                  {loadingRequests ? <div style={{padding: "20px"}}>Loading requests...</div> : (
+                    <div style={{overflowX: "auto"}}>
+                      <table style={{width: "100%", borderCollapse: "collapse"}}>
+                        <thead>
+                          <tr style={{borderBottom: "2px solid #e2e8f0"}}>
+                            <th style={{textAlign: "left", padding: "10px", fontSize: "13px", color: "#64748b"}}>User Email</th>
+                            <th style={{textAlign: "left", padding: "10px", fontSize: "13px", color: "#64748b"}}>Requested Days</th>
+                            <th style={{textAlign: "left", padding: "10px", fontSize: "13px", color: "#64748b"}}>Status</th>
+                            <th style={{textAlign: "left", padding: "10px", fontSize: "13px", color: "#64748b"}}>Date</th>
+                            <th style={{textAlign: "left", padding: "10px", fontSize: "13px", color: "#64748b"}}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trialRequests.length === 0 ? (
+                            <tr><td colSpan="5" style={{padding: "20px", textAlign: "center", color: "#94a3b8"}}>No requests found.</td></tr>
+                          ) : trialRequests.map(req => (
+                            <tr key={req.id} style={{borderBottom: "1px solid #f1f5f9"}}>
+                              <td style={{padding: "10px", fontSize: "14px", color: "#1e293b", fontWeight: 500}}>{req.user_email}</td>
+                              <td style={{padding: "10px", fontSize: "14px"}}>
+                                {req.requested_days} days
+                                {req.status === 'approved' && req.trial_ends_at && (
+                                  <div style={{fontSize: "12px", color: "#64748b", marginTop: "4px"}}>
+                                    ({new Date(new Date(req.trial_ends_at).getTime() - req.requested_days * 24 * 60 * 60 * 1000).toLocaleDateString()} to {new Date(req.trial_ends_at).toLocaleDateString()})
+                                  </div>
+                                )}
+                              </td>
+                              <td style={{padding: "10px", fontSize: "14px"}}>
+                                  <span style={{
+                                      padding: "4px 8px", 
+                                      borderRadius: "4px", 
+                                      fontSize: "12px", 
+                                      fontWeight: 600,
+                                      background: req.status === 'pending' ? '#fef3c7' : req.status === 'approved' ? '#d1fae5' : '#fee2e2',
+                                      color: req.status === 'pending' ? '#92400e' : req.status === 'approved' ? '#065f46' : '#991b1b'
+                                  }}>
+                                      {req.status.toUpperCase()}
+                                  </span>
+                              </td>
+                              <td style={{padding: "10px", fontSize: "13px", color: "#64748b"}}>
+                                {new Date(req.created_at).toLocaleDateString()}
+                              </td>
+                              <td style={{padding: "10px"}}>
+                                {req.status === 'pending' && (
+                                  <div style={{display: "flex", gap: "8px", alignItems: "center"}}>
+                                    <input 
+                                      type="date" 
+                                      className="ss-input"
+                                      style={{ width: "130px", height: "30px", padding: "0 8px" }}
+                                      value={approvedDates[req.id] || ""}
+                                      onChange={(e) => setApprovedDates(prev => ({...prev, [req.id]: e.target.value}))}
+                                      title="Select exact start date for the extension (optional)"
+                                    />
+                                    <button type="button" onClick={() => handleActionRequest(req.id, 'approve', approvedDates[req.id])} style={{padding: "6px 12px", background: "#099268", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600"}}>Approve</button>
+                                    <button type="button" onClick={() => handleActionRequest(req.id, 'reject')} style={{padding: "6px 12px", background: "#ef4444", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600"}}>Reject</button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
 

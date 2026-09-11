@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ChevronDown, ChevronUp, Settings, Plus } from "lucide-react";
@@ -1108,8 +1108,6 @@ const DetailPurchaseOrder = () => {
                                 label: item.name || item.currency_name
                               }))}
                               placeholder="Select Currency..."
-                              onCreateNew={() => navigate("/create-currency")}
-                              createNewText="+ Create a new Currency"
                             />
                           </div>
                           

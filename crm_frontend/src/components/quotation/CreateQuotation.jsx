@@ -2205,10 +2205,6 @@ const CreateQuotation = () => {
                               onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
                               options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
                               placeholder="Search Currency..."
-                              onCreateNew={() => {
-                                navigate('/currencies/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
-                              }}
-                              createNewText="+ Create a new Currency"
                             />
                           </div>
 

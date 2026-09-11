@@ -2462,13 +2462,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
   ];
 
-  const [genderOptions, setGenderOptions] = useState(["Female", "Male", "Other", "Prefer not to say"]);
-  const [salutationOptions, setSalutationOptions] = useState(["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."]);
-  const [sourceOptions, setSourceOptions] = useState(["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"]);
-  const [industryOptions, setIndustryOptions] = useState(["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"]);
-  const [territoryOptions, setTerritoryOptions] = useState(["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"]);
-  const [campaignOptions, setCampaignOptions] = useState(["Summer Sale", "Newsletter Signup", "Webinar Series"]);
-  const [marketSegmentOptions, setMarketSegmentOptions] = useState(["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"]);
+  const [genderOptions, setGenderOptions] = useState([]);
+  const [salutationOptions, setSalutationOptions] = useState([]);
+  const [sourceOptions, setSourceOptions] = useState([]);
+  const [industryOptions, setIndustryOptions] = useState([]);
+  const [territoryOptions, setTerritoryOptions] = useState([]);
+  const [campaignOptions, setCampaignOptions] = useState([]);
+  const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const { permissions } = usePermissions();
 
   // Masters State
@@ -3287,7 +3287,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               onChange={(val) => handleChange("currency", val)}
               placeholder="Select currency..."
               entityName="Currency"
-              onCreateNew={() => openSubModal("new-currency")}
             />
           </div>
         );

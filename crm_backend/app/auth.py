@@ -77,13 +77,25 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         if email is None:
             raise credentials_exception
         
-        # Trial Expiry Logic
+        # Trial Expiry & Start Logic
         trial_ends_at_str = payload.get("trial_ends_at")
+        trial_starts_at_str = payload.get("trial_starts_at")
+        
+        allowed_paths = ["/api/login", "/api/auth", "/api/billing", "/api/users/me"]
+        path = request.url.path
+        
+        if trial_starts_at_str:
+            trial_starts_at = datetime.fromisoformat(trial_starts_at_str)
+            if datetime.now(timezone.utc) < trial_starts_at:
+                if not any(path.startswith(allowed) for allowed in allowed_paths):
+                    raise HTTPException(
+                        status_code=403,
+                        detail=f"Your trial extension begins on {trial_starts_at.strftime('%Y-%m-%d')}."
+                    )
+                    
         if trial_ends_at_str:
             trial_ends_at = datetime.fromisoformat(trial_ends_at_str)
             if datetime.now(timezone.utc) > trial_ends_at:
-                allowed_paths = ["/api/login", "/api/auth", "/api/billing", "/api/users/me"]
-                path = request.url.path
                 if not any(path.startswith(allowed) for allowed in allowed_paths):
                     raise HTTPException(
                         status_code=403,

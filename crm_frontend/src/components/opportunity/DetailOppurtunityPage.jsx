@@ -3288,7 +3288,7 @@ export default function DetailOpportunityPage() {
         onClose={() => setIsCustomizeMode(false)}
         doctype="Opportunity"
         onSave={() => {
-          console.log("{getDoctypeAlias('Opportunity')} Details Form layout saved");
+          console.log(`${getDoctypeAlias('Opportunity')} Details Form layout saved`);
           setIsCustomizeMode(false);
         }}
       />

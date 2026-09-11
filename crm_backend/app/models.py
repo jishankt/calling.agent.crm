@@ -90,6 +90,18 @@ class User(Base):
         pass
 
 
+class TrialExtensionRequest(Base):
+    __tablename__ = "trial_extension_requests"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    requested_days = Column(Integer, nullable=False)
+    status = Column(String, default="pending") # pending, approved, rejected
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    user = relationship("User", backref="trial_requests")
+
+
 class ExchangeRate(Base):
     __tablename__ = "exchange_rates"
     id = Column(Integer, primary_key=True, index=True)

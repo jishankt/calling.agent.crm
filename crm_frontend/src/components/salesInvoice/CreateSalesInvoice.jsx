@@ -1424,8 +1424,6 @@ const CreateSalesInvoice = () => {
                                                             }))}
                                                             placeholder="Select Currency..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
-                                                            createNewText="+ Create New {getDoctypeAlias('Currency')}"
                                                         />
                                                     </div>
                                                     {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (

@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -1032,8 +1032,6 @@ const CreatePurchaseInvoice = () => {
                                                     value={form.currency}
                                                     onChange={(val) => handleChange("currency", val)}
                                                     placeholder="Select Currency..."
-                                                    onCreateNew={() => navigate('/currencies/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                    createNewText="+ Create a new Currency"
                                                 />
                                             </div>
                                             

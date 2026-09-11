@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../config';
 
 const TrialBlocker = ({ children }) => {
   const [isExpired, setIsExpired] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [requestedDays, setRequestedDays] = useState(7);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const [isFuture, setIsFuture] = useState(false);
+  const [futureStartDate, setFutureStartDate] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -16,8 +23,31 @@ const TrialBlocker = ({ children }) => {
           const diffTime = trialEndsAt - today;
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
           
+          if (decoded.trial_starts_at) {
+              const trialStartsAt = new Date(decoded.trial_starts_at);
+              if (today < trialStartsAt) {
+                  setIsFuture(true);
+                  setFutureStartDate(trialStartsAt.toLocaleDateString());
+                  return; // Don't check for expiration if it hasn't even started
+              }
+          }
+
           if (diffDays <= 0) {
             setIsExpired(true);
+            const email = decoded.email || decoded.sub;
+            setUserEmail(email);
+            
+            // Check if there is already a pending request
+            if (email) {
+                fetch(`${API_BASE_URL}/trial-extension-status?email=${encodeURIComponent(email)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'pending') {
+                            setIsPending(true);
+                        }
+                    })
+                    .catch(err => console.error("Error checking pending status", err));
+            }
           }
         }
       } catch (err) {
@@ -114,6 +144,16 @@ const TrialBlocker = ({ children }) => {
             background: #e2e8f0;
           }
 
+          .btn-extension {
+            background: #e0e7ff;
+            color: #4338ca;
+            border: 1px solid #c7d2fe;
+          }
+
+          .btn-extension:hover {
+            background: #c7d2fe;
+          }
+
           .btn-upgrade {
             background: #099268;
             color: white;
@@ -147,6 +187,26 @@ const TrialBlocker = ({ children }) => {
               To continue accessing your dashboard and data, please upgrade your plan.
             </p>
             
+            <div style={{ marginBottom: "24px", textAlign: "left" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#475569", marginBottom: "6px" }}>
+                Request Extension (Days)
+              </label>
+              <input 
+                type="number" 
+                value={requestedDays}
+                onChange={(e) => setRequestedDays(e.target.value)}
+                min="1"
+                max="30"
+                disabled={isPending || isSubmitting}
+                style={{
+                  width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1",
+                  fontSize: "14px", outline: "none", boxSizing: "border-box",
+                  background: (isPending || isSubmitting) ? "#f8fafc" : "#ffffff",
+                  color: (isPending || isSubmitting) ? "#94a3b8" : "#1e293b"
+                }}
+              />
+            </div>
+            
             <div className="trial-btn-group">
               <button 
                 className="trial-btn btn-logout"
@@ -159,6 +219,43 @@ const TrialBlocker = ({ children }) => {
               </button>
               
               <button 
+                className="trial-btn btn-extension"
+                disabled={isSubmitting || isPending}
+                style={{
+                    background: isPending ? "#f59e0b" : "",
+                    color: isPending ? "white" : "",
+                    cursor: isPending ? "not-allowed" : "pointer",
+                }}
+                onClick={async () => {
+                   setIsSubmitting(true);
+                   try {
+                     const response = await fetch(`${API_BASE_URL}/request-trial-extension`, {
+                       method: "POST",
+                       headers: {
+                         "Content-Type": "application/json"
+                       },
+                       body: JSON.stringify({ email: userEmail, requested_days: parseInt(requestedDays) })
+                     });
+                     if (response.ok) {
+                       setIsPending(true);
+                     } else {
+                       const data = await response.json();
+                       if (data.detail && data.detail.toLowerCase().includes("pending")) {
+                         setIsPending(true);
+                       } else {
+                         alert(data.detail || "Failed to send request. Please try again later.");
+                       }
+                     }
+                   } catch (err) {
+                     alert("An error occurred. Please try again.");
+                   } finally {
+                     setIsSubmitting(false);
+                   }
+                }}>
+                {isSubmitting ? "Sending..." : isPending ? "Waiting for Approval" : "Request Extension"}
+              </button>
+              
+              <button 
                 className="trial-btn btn-upgrade"
                 onClick={() => {
                    alert("Billing page coming soon!");
@@ -166,6 +263,57 @@ const TrialBlocker = ({ children }) => {
                 Upgrade Now
               </button>
             </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (isFuture) {
+    return (
+      <>
+        <style>{`
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+          .trial-blocker-bg {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: #f8f9fc; z-index: 99999; display: flex; justify-content: center; align-items: center; font-family: 'Inter', sans-serif;
+          }
+          .trial-blocker-card {
+            background: white; border-radius: 16px; padding: 48px; width: 100%; max-width: 520px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08); text-align: center; border: 1px solid #e2e8f0;
+          }
+          .tb-icon-wrapper {
+            width: 80px; height: 80px; background: #eff6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;
+          }
+          .tb-title { font-size: 24px; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+          .tb-text { font-size: 15px; color: #64748b; line-height: 1.6; margin-bottom: 32px; }
+        `}</style>
+        <div className="trial-blocker-bg">
+          <div className="trial-blocker-card">
+            <div className="tb-icon-wrapper">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h2 className="tb-title">Trial Starting Soon</h2>
+            <p className="tb-text">
+              Your trial extension has been approved and is scheduled to begin on <strong>{futureStartDate}</strong>.
+              <br/><br/>
+              Please check back on that date to continue using KyleCRM.
+            </p>
+            <button 
+              onClick={() => {
+                localStorage.removeItem("token");
+                localStorage.removeItem("access_token");
+                window.location.href = "/login";
+              }}
+              style={{
+                width: '100%', padding: '14px', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '8px', fontSize: '15px', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s'
+              }}
+            >
+              Sign Out
+            </button>
           </div>
         </div>
       </>
