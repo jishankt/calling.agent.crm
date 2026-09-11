@@ -43,7 +43,7 @@ def migrate():
                     if col_name not in existing_cols:
                         print(f"  [MISSING] Column '{col_name}' in {schema}.{table_name}")
                         compiled_type = col.type.compile(engine.dialect)
-                        alter_query = f"ALTER TABLE {schema}.{table_name} ADD COLUMN {col_name} {compiled_type} NULL"
+                        alter_query = f'ALTER TABLE "{schema}"."{table_name}" ADD COLUMN "{col_name}" {compiled_type} NULL'
                         print(f"    Executing: {alter_query}")
                         try:
                             conn.execute(text(alter_query))
