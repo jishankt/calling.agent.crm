@@ -18,8 +18,23 @@ class ModuleUpdate(BaseModel):
     sequence: Optional[int] = None
     is_system: Optional[bool] = None
 
+from pydantic import BaseModel, UUID4
+from typing import Optional, List
+
+class DoctypeOutBase(BaseModel):
+    id: UUID4
+    name: str
+    label: str
+    route: Optional[str] = None
+    icon: Optional[str] = None
+    is_single: Optional[bool] = False
+
+    class Config:
+        from_attributes = True
+
 class ModuleOut(ModuleBase):
     id: UUID4
+    doctypes: List[DoctypeOutBase] = []
 
     class Config:
         from_attributes = True

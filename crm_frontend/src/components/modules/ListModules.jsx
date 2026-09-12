@@ -186,6 +186,7 @@ const ListModules = () => {
                 <tr>
                   <th>Label</th>
                   <th>Name</th>
+                  <th>Doctypes</th>
                   <th>Type</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
@@ -200,6 +201,15 @@ const ListModules = () => {
                   >
                     <td style={{ fontWeight: 500 }}>{mod.label}</td>
                     <td style={{ color: '#64748b' }}>{mod.name}</td>
+                    <td>
+                      {mod.doctypes && mod.doctypes.length > 0 ? (
+                        <span style={{ fontWeight: 600, color: '#475569' }}>
+                          {mod.doctypes.length} {mod.doctypes.length === 1 ? 'doctype' : 'doctypes'}
+                        </span>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '12px' }}>0 doctypes</span>
+                      )}
+                    </td>
                     <td>
                       {mod.is_system ? (
                         <span className="lm-badge lm-badge-system">System</span>

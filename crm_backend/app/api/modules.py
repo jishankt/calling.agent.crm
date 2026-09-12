@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy import text
 from typing import List
 import uuid
@@ -18,7 +19,23 @@ def get_modules(db: Session = Depends(get_db)):
     """List all modules."""
     db.active_schema = "public"
     db.execute(text("SET search_path TO public"))
-    return db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
+    modules = db.query(Module).filter(Module.name != "unassigned").order_by(Module.sequence).all()
+    doctypes = db.query(DocType).filter(DocType.is_active == True).order_by(DocType.sequence).all()
+    
+    result = []
+    for mod in modules:
+        mod_dict = {
+            "id": mod.id,
+            "name": mod.name,
+            "label": mod.label,
+            "icon": mod.icon,
+            "sequence": mod.sequence,
+            "is_system": mod.is_system,
+            "doctypes": [{"id": dt.id, "name": dt.name, "label": dt.label, "route": dt.route, "icon": dt.icon, "is_single": dt.is_single} for dt in doctypes if str(dt.module_id) == str(mod.id)]
+        }
+        result.append(mod_dict)
+        
+    return result
 
 @router.get("/sidebar")
 def get_sidebar(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
@@ -99,9 +116,8 @@ def reorder_modules(reorder: ModuleReorder, db: Session = Depends(get_db), curre
         db.add(config)
     
     config.module_order = reorder.module_ids
+    flag_modified(config, "module_order")
     
-    # Fallback to updating global sequence ONLY if it's the superadmin/setup without tenant
-    # But since we have company_id, we just save to config.
     db.commit()
     return {"message": "Modules reordered successfully for tenant"}
 
@@ -130,10 +146,10 @@ def reorder_doctypes(reorder: DoctypeReorder, db: Session = Depends(get_db), cur
         dt = db.query(DocType).filter(DocType.id == first_uid).first()
         if dt:
             mod_id_str = str(dt.module_id)
-            current_order = config.doctype_order or {}
+            current_order = dict(config.doctype_order) if config.doctype_order else {}
             current_order[mod_id_str] = reorder.doctype_ids
-            # Since JSON mutations aren't always tracked by SQLAlchemy automatically:
-            config.doctype_order = dict(current_order)
+            config.doctype_order = current_order
+            flag_modified(config, "doctype_order")
     except ValueError:
         pass
 

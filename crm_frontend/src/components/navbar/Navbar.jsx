@@ -76,7 +76,7 @@ const navbarCss = `
     font-family: 'Sora', sans-serif;
     font-size: 16px;
     font-weight: 600;
-    color: #111827;
+    color: #c2c5caff;
   }
 
   .page-path {
@@ -88,7 +88,7 @@ const navbarCss = `
   }
 
   .path-arrow {
-    color: #9ca3af;
+    color: #f9fcffff;
     display: flex;
     align-items: center;
   }
@@ -100,7 +100,7 @@ const navbarCss = `
   .path-item {
     font-size: 13.5px;
     font-weight: 500;
-    color: #64748b;
+    color: hsla(0, 3%, 75%, 1.00);
     cursor: pointer;
     padding: 6px 14px;
     border-radius: 10px;
@@ -903,10 +903,13 @@ const getPageTitle = (pathname) => {
   if (pathname === "/modules") return "Modules";
   if (pathname === "/custom-dashboards") return "Custom Dashboards";
   if (pathname === "/custom-dashboards/new") return "Create Custom Dashboard";
+  if (pathname.includes("/custom-dashboards/") && pathname !== "/custom-dashboards" && pathname !== "/custom-dashboards/new") return "Custom Dashboard Details";
   if (pathname === "/dashboard-charts") return "Dashboard Charts";
   if (pathname === "/dashboard-charts/new") return "Create Dashboard Chart";
+  if (pathname.includes("/dashboard-charts/") && pathname !== "/dashboard-charts" && pathname !== "/dashboard-charts/new") return "Dashboard Chart Details";
   if (pathname === "/number-cards") return "Number Cards";
   if (pathname === "/number-cards/new") return "Create Number Card";
+  if (pathname.includes("/number-cards/") && pathname !== "/number-cards" && pathname !== "/number-cards/new") return "Number Card Details";
   if (pathname.includes("/modules/") && pathname !== "/modules") return "Edit Module";
   if (pathname === "/exchange-rates") return "Currency Exchange";
   if (pathname === "/create-exchange-rate") return "Create Currency Exchange";
@@ -1082,6 +1085,12 @@ const getParentBreadcrumb = (pageTitle) => {
     "Tax Category Details": { title: "Tax Categories", path: "/tax-categories" },
     "New Campaign": { title: "Campaigns", path: "/campaigns" },
     "Campaign Details": { title: "Campaigns", path: "/campaigns" },
+    "Custom Dashboard Details": { title: "Custom Dashboards", path: "/custom-dashboards" },
+    "Create Custom Dashboard": { title: "Custom Dashboards", path: "/custom-dashboards" },
+    "Dashboard Chart Details": { title: "Dashboard Charts", path: "/dashboard-charts" },
+    "Create Dashboard Chart": { title: "Dashboard Charts", path: "/dashboard-charts" },
+    "Number Card Details": { title: "Number Cards", path: "/number-cards" },
+    "Create Number Card": { title: "Number Cards", path: "/number-cards" },
   };
   return map[pageTitle] || null;
 };

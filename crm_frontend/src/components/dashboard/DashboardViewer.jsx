@@ -38,9 +38,17 @@ function RenderChart({ chart }) {
           body: JSON.stringify({
              documentType: chart.documentType,
              function: chart.chartType || "Count",
+             aggregateFunctionBasedOn: chart.valueBasedOn,
+             isTimeSeries: chart.isTimeSeries,
+             basedOn: chart.timeSeriesBasedOn,
              type: t,
              timespan: chart.timespan,
-             timeInterval: chart.timeInterval
+             timeInterval: chart.timeInterval,
+             groupByType: chart.groupByType,
+             groupByBasedOn: chart.groupByBasedOn,
+             numberOfGroups: chart.numberOfGroups ? parseInt(chart.numberOfGroups) : null,
+             chartSource: chart.chartSource,
+             reportName: chart.reportName
           })
         });
         if (res.ok) {
@@ -50,7 +58,7 @@ function RenderChart({ chart }) {
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     };
-    if (chart.documentType) fetchEval();
+    if (chart.documentType || chart.chartType === 'Custom' || chart.chartType === 'Report') fetchEval();
     else setLoading(false);
   }, [chart, t]);
 

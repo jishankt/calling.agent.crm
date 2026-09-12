@@ -5,19 +5,48 @@ import { PAGES } from './navbar/Navbar';
 import { IconMap } from '../utils/IconMap';
 import { getDoctypeAlias } from '../utils/doctypeAliases';
 import { applyDefaultSidebarOrder } from './sidebar/defaultSidebar';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
 
 const sidebarStyles = `
   .sidebar {
-    width: 260px;
+    width: 76px;
     height: 100%;
     background: #111827;
     color: #9ca3af;
     display: flex;
     flex-direction: column;
     border-right: 1px solid #1f2937;
-    transition: all 0.3s ease;
+    transition: width 0.3s ease;
     flex-shrink: 0;
     z-index: 100;
+    position: relative;
+  }
+  
+  .sidebar.expanded {
+    width: 260px;
+  }
+
+  .toggle-btn {
+    position: absolute;
+    right: -12px;
+    top: 24px;
+    width: 24px;
+    height: 24px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 50%;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 1000 !important;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  
+  .toggle-btn:hover {
+    color: #ffffff;
+    background: #374151;
   }
 
   .sidebar-header {
@@ -26,6 +55,11 @@ const sidebarStyles = `
     flex-direction: column;
     gap: 8px;
     border-bottom: 1px solid #1f2937;
+    align-items: center;
+  }
+  
+  .sidebar.expanded .sidebar-header {
+    align-items: flex-start;
   }
 
   .sidebar-header h1 {
@@ -35,6 +69,11 @@ const sidebarStyles = `
     color: #f9fafb;
     letter-spacing: -0.5px;
     margin: 0;
+    display: none;
+  }
+  
+  .sidebar.expanded .sidebar-header h1 {
+    display: block;
   }
 
   .sidebar-header p {
@@ -44,6 +83,11 @@ const sidebarStyles = `
     letter-spacing: 1px;
     color: #6b7280;
     margin: 0;
+    display: none;
+  }
+  
+  .sidebar.expanded .sidebar-header p {
+    display: block;
   }
 
   .nav-items {
@@ -56,19 +100,20 @@ const sidebarStyles = `
   }
 
   .nav-items::-webkit-scrollbar {
-    width: 4px;
+    display: none;
   }
 
-  .nav-items::-webkit-scrollbar-thumb {
-    background: #374151;
-    border-radius: 10px;
+  .nav-item-box {
+    position: relative;
+    width: 100%;
   }
 
   .nav-item {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 12px;
     border-radius: 12px;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -76,6 +121,11 @@ const sidebarStyles = `
     font-weight: 500;
     position: relative;
     border: 1px solid transparent;
+  }
+  
+  .sidebar.expanded .nav-item {
+    justify-content: flex-start;
+    padding: 12px 16px;
   }
 
   .nav-item:hover {
@@ -94,10 +144,57 @@ const sidebarStyles = `
     height: 20px;
     stroke-width: 2;
     transition: all 0.2s;
+    min-width: 20px;
   }
 
   .nav-item.active svg {
     color: #ffffff;
+  }
+
+  .nav-item-label {
+    display: none;
+    white-space: nowrap;
+  }
+  
+  .sidebar.expanded .nav-item-label {
+    display: block;
+  }
+  
+  .tooltip {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    border: 1px solid #374151;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+    z-index: 1000;
+  }
+
+  .tooltip::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: transparent #1f2937 transparent transparent;
+  }
+
+  .nav-item-box:hover .tooltip {
+    opacity: 1;
+    visibility: visible;
   }
 
   .module-group {
@@ -106,7 +203,7 @@ const sidebarStyles = `
   }
   
   .module-label {
-    padding: 8px 16px 8px 16px;
+    padding: 8px 0px;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
@@ -114,9 +211,30 @@ const sidebarStyles = `
     letter-spacing: 0.5px;
     cursor: pointer;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     transition: color 0.2s;
+  }
+  
+  .sidebar.expanded .module-label {
+    padding: 8px 16px;
+    justify-content: space-between;
+  }
+  
+  .module-label-text {
+    display: none;
+  }
+  
+  .sidebar.expanded .module-label-text {
+    display: block;
+  }
+  
+  .module-label-icon {
+    display: none;
+  }
+  
+  .sidebar.expanded .module-label-icon {
+    display: block;
   }
   
   .module-label:hover {
@@ -133,9 +251,22 @@ const sidebarStyles = `
     font-size: 12px;
     color: #4b5563;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
   }
+  
+  .sidebar.expanded .sidebar-footer {
+    justify-content: space-between;
+  }
+  
+  .sidebar-footer-text {
+    display: none;
+  }
+  
+  .sidebar.expanded .sidebar-footer-text {
+    display: block;
+  }
+
   .sidebar-footer .edit-icon {
     cursor: pointer;
     transition: color 0.2s;
@@ -149,6 +280,7 @@ const Sidebar = ({ currentModule }) => {
   const navigate = useNavigate();
   const [sidebarData, setSidebarData] = useState([]);
   const [expandedModules, setExpandedModules] = useState({});
+  const [isExpanded, setIsExpanded] = useState(false);
   const [dragItem, setDragItem] = useState(null);
   const [dragOverItem, setDragOverItem] = useState(null);
 
@@ -171,7 +303,7 @@ const Sidebar = ({ currentModule }) => {
       setDragOverItem(null);
       return;
     }
-    
+
     if (dragItem.id === dragOverItem.id) {
       setDragItem(null);
       setDragOverItem(null);
@@ -187,7 +319,7 @@ const Sidebar = ({ currentModule }) => {
         const [movedItem] = newSidebarData.splice(draggedIndex, 1);
         newSidebarData.splice(overIndex, 0, movedItem);
         setSidebarData(newSidebarData);
-        
+
         const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) };
         fetch(`${API_BASE_URL}/modules/reorder`, {
@@ -209,7 +341,7 @@ const Sidebar = ({ currentModule }) => {
           mod.doctypes = newDoctypes;
           newSidebarData[moduleIndex] = mod;
           setSidebarData(newSidebarData);
-          
+
           const token = localStorage.getItem('token') || localStorage.getItem('access_token');
           const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) };
           fetch(`${API_BASE_URL}/modules/reorder-doctypes`, {
@@ -235,9 +367,9 @@ const Sidebar = ({ currentModule }) => {
           const response = await res.json();
           const isCustomized = response.is_customized;
           const rawData = response.data || [];
-          
+
           const finalData = isCustomized ? rawData : applyDefaultSidebarOrder(rawData);
-          
+
           setSidebarData(finalData);
 
           // Expand all by default initially
@@ -255,10 +387,18 @@ const Sidebar = ({ currentModule }) => {
   }, []);
 
   const toggleModule = (id) => {
-    setExpandedModules(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
+    if (isExpanded) {
+      setExpandedModules(prev => ({
+        ...prev,
+        [id]: !prev[id]
+      }));
+    } else {
+      setIsExpanded(true);
+      setExpandedModules(prev => ({
+        ...prev,
+        [id]: true
+      }));
+    }
   };
 
   const resolveRoute = (modName, dt) => {
@@ -277,7 +417,11 @@ const Sidebar = ({ currentModule }) => {
   return (
     <>
       <style>{sidebarStyles}</style>
-      <div className="sidebar">
+      <div className={`sidebar ${isExpanded ? 'expanded' : ''}`}>
+        <button className="toggle-btn" onClick={() => setIsExpanded(!isExpanded)} title={isExpanded ? "Collapse Sidebar" : "Expand Sidebar"}>
+          {isExpanded ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+        </button>
+
         <div className="sidebar-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '24px' }} />
@@ -288,24 +432,30 @@ const Sidebar = ({ currentModule }) => {
         <div className="nav-items">
 
           {/* Static Dashboard Item */}
-          <div
-            className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
-            onClick={() => navigate('/dashboard')}
-          >
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-            <span>Dashboard</span>
+          <div className="nav-item-box">
+            <div
+              className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
+              onClick={() => navigate('/dashboard')}
+            >
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+              <span className="nav-item-label">Dashboard</span>
+            </div>
+            {!isExpanded && <div className="tooltip">Dashboard</div>}
           </div>
 
-          <div
-            className={`nav-item ${currentModule === 'calendar' ? 'active' : ''}`}
-            onClick={() => navigate('/calendar')}
-          >
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Calendar</span>
+          <div className="nav-item-box">
+            <div
+              className={`nav-item ${currentModule === 'calendar' ? 'active' : ''}`}
+              onClick={() => navigate('/calendar')}
+            >
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span className="nav-item-label">Calendar</span>
+            </div>
+            {!isExpanded && <div className="tooltip">Calendar</div>}
           </div>
 
           {/* Dynamic Module Groups */}
@@ -314,7 +464,7 @@ const Sidebar = ({ currentModule }) => {
               <div
                 className="module-label"
                 onClick={() => toggleModule(mod.id)}
-                draggable
+                draggable={isExpanded}
                 onDragStart={(e) => handleDragStart(e, 'module', mod)}
                 onDragEnter={(e) => handleDragEnter(e, 'module', mod)}
                 onDragOver={(e) => e.preventDefault()}
@@ -324,7 +474,7 @@ const Sidebar = ({ currentModule }) => {
                   {(() => {
                     // Default to Grid if no icon is specified or if the specified icon doesn't exist
                     let IconComponent = IconMap.Grid;
-                    
+
                     if (mod.icon && IconMap[mod.icon]) {
                       IconComponent = IconMap[mod.icon];
                     } else if (mod.name.toLowerCase() === 'crm') {
@@ -336,12 +486,13 @@ const Sidebar = ({ currentModule }) => {
                     } else if (mod.name.toLowerCase() === 'team') {
                       IconComponent = IconMap.Users;
                     }
-                    
+
                     return <IconComponent size={16} strokeWidth={2} />;
                   })()}
-                  <span>{mod.label}</span>
+                  <span className="module-label-text">{mod.label}</span>
                 </div>
                 <svg
+                  className="module-label-icon"
                   width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                   style={{ transform: expandedModules[mod.id] ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 >
@@ -352,18 +503,25 @@ const Sidebar = ({ currentModule }) => {
               {expandedModules[mod.id] && (
                 <div className="module-doctypes">
                   {mod.doctypes.map(dt => (
-                    <div
-                      key={dt.id}
-                      className={`nav-item ${currentModule === dt.id ? 'active' : ''}`}
-                      onClick={() => navigate(resolveRoute(mod.name, dt))}
-                      style={{ paddingLeft: '40px' }}
-                      draggable
-                      onDragStart={(e) => { e.stopPropagation(); handleDragStart(e, 'doctype', dt, mod.id); }}
-                      onDragEnter={(e) => { e.stopPropagation(); handleDragEnter(e, 'doctype', dt, mod.id); }}
-                      onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                      onDragEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
-                    >
-                      <span>{getDoctypeAlias(dt.name)}</span>
+                    <div key={dt.id} className="nav-item-box">
+                      <div
+                        className={`nav-item ${currentModule === dt.id ? 'active' : ''}`}
+                        onClick={() => navigate(resolveRoute(mod.name, dt))}
+                        style={{ paddingLeft: isExpanded ? '40px' : '12px' }}
+                        draggable={isExpanded}
+                        onDragStart={(e) => { e.stopPropagation(); handleDragStart(e, 'doctype', dt, mod.id); }}
+                        onDragEnter={(e) => { e.stopPropagation(); handleDragEnter(e, 'doctype', dt, mod.id); }}
+                        onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                        onDragEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
+                      >
+                        {!isExpanded && (
+                          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ width: '16px', height: '16px', minWidth: '16px' }}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                        <span className="nav-item-label">{getDoctypeAlias(dt.name)}</span>
+                      </div>
+                      {!isExpanded && <div className="tooltip">{getDoctypeAlias(dt.name)}</div>}
                     </div>
                   ))}
                 </div>
@@ -373,7 +531,7 @@ const Sidebar = ({ currentModule }) => {
 
         </div>
         <div className="sidebar-footer">
-          <span>v1.2.0</span>
+          <span className="sidebar-footer-text">v1.2.0</span>
           <svg
             onClick={() => navigate('/modules')}
             className="edit-icon"

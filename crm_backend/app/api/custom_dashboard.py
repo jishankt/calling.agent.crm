@@ -227,6 +227,19 @@ def get_custom_dashboards(
     set_tenant_schema(db, current_user)
     return db.query(models.CustomDashboard).all()
 
+@router.get("/custom-dashboards/sources")
+def get_chart_sources(request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Fetch existing dashboard charts as chart sources"""
+    set_tenant_schema(db, current_user)
+    try:
+        res = db.execute(text('SELECT "chartName" FROM dashboard_charts WHERE "chartName" IS NOT NULL')).fetchall()
+        result = [r[0] for r in res]
+        print(f"[Chart Sources] Found {len(result)} sources: {result}")
+        return result
+    except Exception as e:
+        print(f"[Chart Sources Error] {e}")
+        return []
+
 
 @router.get("/custom-dashboards/{dashboard_id}", response_model=schemas.CustomDashboardResponse)
 def get_custom_dashboard(
@@ -345,13 +358,25 @@ def get_model_from_doctype(doctype: str):
     return None
 
 class EvaluateRequest(BaseModel):
-    documentType: str
+    documentType: Optional[str] = None
     function: Optional[str] = "Count"
     aggregateFunctionBasedOn: Optional[str] = None
     basedOn: Optional[str] = "created_at"
     timespan: Optional[str] = None
     timeInterval: Optional[str] = None
+    isTimeSeries: Optional[bool] = False
     type: Optional[str] = None
+    groupByType: Optional[str] = None
+    groupByBasedOn: Optional[str] = None
+    numberOfGroups: Optional[int] = None
+    chartSource: Optional[str] = None
+    reportName: Optional[str] = None
+def get_default_numeric_column(model):
+    preferred_cols = ["grand_total", "net_total", "total_amount", "opportunity_amount", "amount", "total", "salary", "net_pay"]
+    for col_name in preferred_cols:
+        if hasattr(model, col_name):
+            return getattr(model, col_name)
+    return None
 
 @router.post("/custom-dashboards/evaluate")
 def evaluate_dashboard_item(
@@ -361,6 +386,10 @@ def evaluate_dashboard_item(
     current_user: dict = Depends(get_current_user)
 ):
     set_tenant_schema(db, current_user)
+    
+    if req.function == "Custom" or req.function == "Report":
+        return [{"name": "Custom Data Pending Implementation", "value": 0}]
+        
     model = get_model_from_doctype(req.documentType)
     if not model:
         raise HTTPException(status_code=400, detail=f"Invalid documentType: {req.documentType}")
@@ -387,10 +416,10 @@ def evaluate_dashboard_item(
         elif req.timespan == "Last Week":
             query = query.filter(date_col >= now - timedelta(days=7))
 
+    agg_col = getattr(model, req.aggregateFunctionBasedOn, None) if req.aggregateFunctionBasedOn else get_default_numeric_column(model)
+
     # NUMBER CARD EVALUATION
     if not req.type:
-        agg_col = getattr(model, req.aggregateFunctionBasedOn, None) if req.aggregateFunctionBasedOn else None
-        
         val = 0
         if req.function == "Count":
             val = query.count()
@@ -405,30 +434,80 @@ def evaluate_dashboard_item(
 
     # CHART EVALUATION
     else:
+        if req.function == "Group By":
+            group_based_on = req.groupByBasedOn if req.groupByBasedOn else "status"
+            group_col = getattr(model, group_based_on, None)
+            
+            if not group_col:
+                return [{"name": "Invalid Group By Field", "value": 0}]
+
+            if req.groupByType == "Sum" and agg_col:
+                agg_expr = func.sum(agg_col)
+            elif req.groupByType == "Average" and agg_col:
+                agg_expr = func.avg(agg_col)
+            else:
+                agg_expr = func.count()
+                
+            q = query.with_entities(group_col, agg_expr).group_by(group_col).order_by(agg_expr.desc())
+            if req.numberOfGroups:
+                q = q.limit(req.numberOfGroups)
+                
+            res = q.all()
+            return [{"name": str(r[0] if r[0] else 'Unknown'), "value": float(r[1] or 0)} for r in res]
+            
+        if req.function == "Sum" and agg_col:
+            agg_expr = func.sum(agg_col)
+        elif req.function == "Average" and agg_col:
+            agg_expr = func.avg(agg_col)
+        else:
+            agg_expr = func.count()
+
         if req.type.lower() in ["donut", "pie"]:
             # Categorical Grouping (fallback to status, doc_status, lead_status, or owner)
             group_col = getattr(model, "status", None) or getattr(model, "doc_status", None) or getattr(model, "lead_status", None) or getattr(model, "owner", None)
             if not group_col:
-                return [{"name": "Total", "value": query.count()}]
+                val = query.with_entities(agg_expr).scalar() or 0
+                return [{"name": "Total", "value": float(val)}]
             
-            res = query.with_entities(group_col, func.count()).group_by(group_col).all()
-            return [{"name": str(r[0] if r[0] else 'Unknown'), "value": r[1]} for r in res]
+            res = query.with_entities(group_col, agg_expr).group_by(group_col).all()
+            return [{"name": str(r[0] if r[0] else 'Unknown'), "value": float(r[1] or 0)} for r in res]
             
         else: # Bar, Area, Line
+            if not req.isTimeSeries:
+                val = query.with_entities(agg_expr).scalar() or 0
+                return [{"name": "Total", "value": float(val)}]
+                
             if not date_col:
-                return [{"name": "Total", "value": query.count()}]
+                val = query.with_entities(agg_expr).scalar() or 0
+                return [{"name": "Total", "value": float(val)}]
                 
             if req.timeInterval == "Monthly":
                 res = query.with_entities(
-                    func.to_char(date_col, 'Mon YYYY').label('month'),
-                    func.count()
+                    func.to_char(date_col, 'Mon YYYY').label('period'),
+                    agg_expr
                 ).group_by(func.to_char(date_col, 'Mon YYYY')).all()
-                return [{"name": str(r[0]), "value": r[1]} for r in res]
             elif req.timeInterval == "Yearly":
                 res = query.with_entities(
-                    func.to_char(date_col, 'YYYY').label('year'),
-                    func.count()
+                    func.to_char(date_col, 'YYYY').label('period'),
+                    agg_expr
                 ).group_by(func.to_char(date_col, 'YYYY')).all()
-                return [{"name": str(r[0]), "value": r[1]} for r in res]
-            
-            return [{"name": "Total", "value": query.count()}]
+            elif req.timeInterval == "Daily":
+                res = query.with_entities(
+                    func.to_char(date_col, 'DD Mon YYYY').label('period'),
+                    agg_expr
+                ).group_by(func.to_char(date_col, 'DD Mon YYYY')).all()
+            elif req.timeInterval == "Weekly":
+                res = query.with_entities(
+                    func.to_char(date_col, 'IYYY-IW').label('period'),
+                    agg_expr
+                ).group_by(func.to_char(date_col, 'IYYY-IW')).all()
+            elif req.timeInterval == "Quarterly":
+                res = query.with_entities(
+                    func.to_char(date_col, 'YYYY-"Q"Q').label('period'),
+                    agg_expr
+                ).group_by(func.to_char(date_col, 'YYYY-"Q"Q')).all()
+            else:
+                val = query.with_entities(agg_expr).scalar() or 0
+                return [{"name": "Total", "value": float(val)}]
+                
+            return [{"name": str(r[0]), "value": float(r[1] or 0)} for r in res]

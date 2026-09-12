@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -5869,8 +5869,10 @@ const INITIAL_LAYOUT = [
             { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
             { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
             { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+            { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
+            { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
             { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
-            { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true }
+            { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Currency", is_default: true }
         ]
     }, {
         key: "organization",
@@ -9389,8 +9391,8 @@ export default function LeadScreen() {
                 unsubscribed: raw.unsubscribed || false,
                 blogSubscriber: raw.blog_subscriber || false,
                 custom_fields: raw.custom_fields || {},
-                estimatedValue: raw.custom_fields?.estimated_value || "",
-                date: raw.custom_fields?.date || "",
+                estimatedValue: (raw.custom_fields && raw.custom_fields.estimated_value) || raw.estimated_value || "",
+                date: (raw.custom_fields && raw.custom_fields.date) || raw.date || "",
                 mobileNo: mobParsed.number,
                 countryCode: raw.country_code || mobParsed.code || "",
                 primaryContactNumber: pcParsed.number,
@@ -9868,12 +9870,21 @@ export default function LeadScreen() {
                     try {
                         const parsed = JSON.parse(layoutRecord.options);
                         if (Array.isArray(parsed) && parsed.length > 0) {
-                            // Ensure Next Follow-Up is present in custom layouts
+                            // Ensure Date, Next Follow-Up, and Estimated Value are present in custom layouts
                             const mainInfoSection = parsed.find(s => s.key === 'main_info');
-                            if (mainInfoSection && !mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
-                                const sourceIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'source');
-                                const insertIndex = sourceIndex !== -1 ? sourceIndex + 1 : mainInfoSection.fields.length;
-                                mainInfoSection.fields.splice(insertIndex, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up' });
+                            if (mainInfoSection) {
+                                const requestTypeIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'requestType');
+                                let currIndex = requestTypeIndex !== -1 ? requestTypeIndex + 1 : mainInfoSection.fields.length;
+                                
+                                if (!mainInfoSection.fields.some(f => f.fieldname === 'date')) {
+                                    mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'date', label: 'Date', fieldtype: 'Date' });
+                                }
+                                if (!mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
+                                    mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up', fieldtype: 'Date' });
+                                }
+                                if (!mainInfoSection.fields.some(f => f.fieldname === 'estimatedValue')) {
+                                    mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'estimatedValue', label: 'Estimated Value', fieldtype: 'Currency' });
+                                }
                             }
                             setCustomLayout(parsed);
                             return;
@@ -10290,6 +10301,53 @@ export default function LeadScreen() {
                             <option value="">Select Request Type</option>
                             {REQUEST_TYPE_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
+                    </div>
+                );
+            case 'date':
+                return (
+                    <div className="clp-form-group clp-field-compact" key="date">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="date"
+                            className="clp-input"
+                            value={form.date || ""}
+                            onChange={e => handleChange('date', e.target.value)}
+                        />
+                    </div>
+                );
+            case 'nextFollowUp':
+                return (
+                    <div className="clp-form-group clp-field-compact" key="nextFollowUp">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <input
+                            type="date"
+                            className="clp-input"
+                            value={form.nextFollowUp || ""}
+                            onChange={e => handleChange('nextFollowUp', e.target.value)}
+                        />
+                    </div>
+                );
+            case 'estimatedValue':
+                return (
+                    <div className="clp-form-group clp-field-compact" key="estimatedValue">
+                        <label className="clp-label">
+                            <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+                        </label>
+                        <div className="clp-currency-input-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                            <span style={{ position: 'absolute', left: '12px', color: 'var(--lp-text-muted)', fontSize: '13px', fontWeight: 600 }}>$</span>
+                            <input
+                                type="number"
+                                className="clp-input"
+                                style={{ paddingLeft: '28px' }}
+                                value={form.estimatedValue || ""}
+                                onChange={e => handleChange('estimatedValue', e.target.value)}
+                                placeholder="0"
+                            />
+                        </div>
                     </div>
                 );
             case 'email':
@@ -12378,7 +12436,7 @@ export default function LeadScreen() {
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
                             <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
                             <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {form.assigned_to ? form.assigned_to.split('@')[0] : (form.leadOwner ? form.leadOwner.split('@')[0] : 'status')}
+                                {form.assigned_to ? form.assigned_to.split('@')[0] : '--'}
                             </div>
                         </div>
                     </div>
@@ -13758,7 +13816,7 @@ export default function LeadScreen() {
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                 <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                    {form?.leadOwner ? form.leadOwner.split('@')[0] : 'Unassigned'}
+                                                    {form?.assigned_to ? form.assigned_to.split('@')[0] : '--'}
                                                 </span>
                                                 <button
                                                     type="button"

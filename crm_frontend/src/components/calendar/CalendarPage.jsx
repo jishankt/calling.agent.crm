@@ -1,10 +1,10 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  Calendar as CalendarIcon, 
-  Clock, 
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar as CalendarIcon,
+  Clock,
   ExternalLink,
   Plus,
   Filter,
@@ -12,7 +12,8 @@ import {
   Search,
   User as UserIcon,
   MessageSquare,
-  Video
+  Video,
+  Sparkles
 } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
@@ -20,268 +21,1333 @@ import { API_BASE_URL } from '../../config';
 const styles = `
   .calendar-page {
     display: flex;
-    height: calc(100vh - 72px);
-    background: #fdfdfe;
-    overflow: hidden;
+    min-height: calc(100vh - 72px);
+    background: #0b0e17;
+    color: #f8fafc;
     font-family: 'Inter', sans-serif;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .calendar-main {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 32px;
+    padding: 24px 28px;
     overflow-y: auto;
+    overflow-x: hidden;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .calendar-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 32px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 20px;
+    min-width: 0;
   }
 
   .current-month {
     font-family: 'Sora', sans-serif;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 800;
-    color: #1e293b;
+    color: #ffffff;
     letter-spacing: -0.02em;
-    min-width: 240px;
+    min-width: 200px;
   }
 
   .nav-btns {
     display: flex;
-    gap: 12px;
-    background: #f1f5f9;
-    padding: 4px;
-    border-radius: 14px;
+    align-items: center;
+    gap: 4px;
+    background: #131827;
+    padding: 4px 6px;
+    border-radius: 12px;
+    border: 1px solid #263044;
   }
 
   .icon-btn {
-    padding: 8px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    border: none;
-    background: transparent;
-    color: #64748b;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .icon-btn:hover {
-    background: white;
-    color: #6366f1;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  }
-
-  .header-right {
-    display: flex;
-    gap: 16px;
-  }
-
-  .primary-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #6366f1;
-    color: white;
-    padding: 10px 22px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 14px;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .primary-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.4);
-    background: #4f46e5;
-  }
-
-  .calendar-container {
-    background: white;
-    border-radius: 32px;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 750px;
-    overflow: hidden;
-  }
-
-  .days-header {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    background: #f8fafc;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .day-label {
-    padding: 20px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 800;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-
-  .calendar-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    grid-template-rows: repeat(6, 1fr);
-    flex: 1;
-  }
-
-  .calendar-day {
-    border-right: 1px solid #f1f5f9;
-    border-bottom: 1px solid #f1f5f9;
-    padding: 16px;
-    min-height: 120px;
-    transition: all 0.3s ease;
-    position: relative;
-    cursor: pointer;
-  }
-
-  .calendar-day:hover { background: #fafafa; }
-  .calendar-day.selected { background: #f5f3ff; box-shadow: inset 0 0 0 2px #6366f1; z-index: 5; }
-  .calendar-day.other-month { background: #fcfcfc; opacity: 0.5; }
-  .calendar-day.today .day-number { background: #6366f1; color: white; box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4); }
-
-  .day-number {
-    font-size: 14px;
-    font-weight: 700;
-    color: #475569;
-    width: 28px;
-    height: 28px;
+    padding: 6px 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    margin-bottom: 12px;
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-weight: 600;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .event-list { display: flex; flex-direction: column; gap: 6px; }
+  .icon-btn svg {
+    color: #cbd5e1;
+    stroke: currentColor;
+    stroke-width: 2.2;
+  }
+
+  .icon-btn:hover {
+    background: #1e293b;
+    color: #ffffff;
+  }
+
+  .icon-btn:hover svg {
+    color: #ffffff;
+    stroke: #ffffff;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 14px;
+  }
+
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+  }
+
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(
+      -135deg,
+      rgba(5, 5, 5, 0.5),
+      transparent 20%,
+      transparent 100%
+    );
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(5, 5, 5, 1),
+      0 0 0 0 rgba(5, 5, 5, 0.5),
+      0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0.55em 1.2em;
+    background-image: linear-gradient(
+      135deg,
+      #1e293b,
+      #0f172a
+    );
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition:
+      box-shadow 300ms ease,
+      clip-path 250ms ease,
+      background-image 250ms ease,
+      transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(
+      clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+    );
+    box-shadow:
+      0.1em 0.15em 0.05em 0 inset rgba(5, 5, 5, 0.75),
+      -0.025em -0.03em 0.05em 0.025em inset rgba(5, 5, 5, 0.5),
+      0.25em 0.25em 0.2em 0 inset rgba(5, 5, 5, 0.5),
+      0 0 0.05em 0.5em inset rgba(255, 255, 255, 0.15),
+      0 0 0 0 inset rgba(255, 255, 255, 1),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.25),
+      -0.075em -0.12em 0.2em 0.1em inset rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .calendar-container {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .days-header {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border-bottom: none;
+    margin-bottom: 6px;
+  }
+
+  .day-label {
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(6, 1fr);
+    gap: 8px;
+    flex: 1;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .calendar-day {
+    background: #131827;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 8px 10px;
+    min-height: 88px;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .calendar-day:hover { 
+    background: #171e30; 
+    border-color: #2b3854; 
+  }
+
+  .calendar-day.selected { 
+    background: #1b1428; 
+    border: 1px solid #d946ef; 
+    box-shadow: 0 0 12px rgba(217, 70, 239, 0.3); 
+    z-index: 5; 
+  }
+
+  .calendar-day.other-month { 
+    background: #0d111c; 
+    opacity: 0.35; 
+    border-color: #161d2d;
+  }
+
+  .calendar-day.today .day-number { 
+    background: #ec4899; 
+    color: #ffffff; 
+    border-radius: 50%; 
+    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.4); 
+    font-weight: 800;
+  }
+
+  .day-number {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .event-list { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 5px; 
+    width: 100%; 
+    max-width: 100%; 
+    min-width: 0; 
+    box-sizing: border-box; 
+    overflow: hidden; 
+  }
 
   .calendar-event {
     font-size: 11px;
-    padding: 5px 10px;
+    padding: 4px 8px;
     border-radius: 8px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
   }
 
-  .event-crm { background: #eef2ff; color: #4338ca; border-color: #e0e7ff; }
-  .event-gcal { background: #f0f9ff; color: #0369a1; border-color: #e0f2fe; }
+  .event-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .event-title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .event-crm { 
+    background: rgba(217, 70, 239, 0.15); 
+    color: #f472b6; 
+    border: 1px solid rgba(217, 70, 239, 0.3); 
+  }
+  .event-crm .event-dot {
+    background: #d946ef;
+    box-shadow: 0 0 6px rgba(217, 70, 239, 0.6);
+  }
+
+  .event-gcal { 
+    background: rgba(56, 189, 248, 0.15); 
+    color: #38bdf8; 
+    border: 1px solid rgba(56, 189, 248, 0.3); 
+  }
+  .event-gcal .event-dot {
+    background: #38bdf8;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+  }
+
+  .calendar-event:hover {
+    transform: scale(1.02);
+    filter: brightness(1.2);
+  }
 
   .more-indicator {
     font-size: 10px;
-    color: #6366f1;
+    color: #d946ef;
     font-weight: 700;
-    padding: 4px;
+    padding: 3px 6px;
     text-align: center;
-    background: #f5f3ff;
-    border-radius: 6px;
+    background: rgba(217, 70, 239, 0.1);
+    border-radius: 9999px;
     margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .calendar-sidebar {
-    width: 380px;
-    background: #fff;
-    border-left: 1px solid #f1f5f9;
+    width: 360px;
+    background: #0b0e17;
+    border-left: 1px solid #1e2638;
     display: flex;
     flex-direction: column;
-    padding: 32px;
-    gap: 32px;
+    padding: 28px;
+    gap: 24px;
     overflow-y: auto;
+    flex-shrink: 0;
   }
 
-  .sidebar-section h3 { font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+  .sidebar-section h3 { 
+    font-family: 'Sora', sans-serif; 
+    font-size: 20px; 
+    font-weight: 800; 
+    color: #ffffff; 
+    margin-bottom: 6px; 
+  }
+
+  .agenda-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .agenda-empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    background: #131827;
+    border-radius: 20px;
+    border: 1px solid #263044;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .empty-calendar-icon {
+    color: #64748b;
+    margin-bottom: 12px;
+  }
+
+  .empty-title {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+  }
+
+  .empty-subtitle {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0;
+  }
 
   .agenda-item {
-    padding: 20px;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid #f1f5f9;
-    margin-bottom: 16px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 18px;
+    border-radius: 16px;
+    background: #131827;
+    border: 1px solid #263044;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
   }
 
-  .agenda-item:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.08); border-color: #6366f1; }
+  .agenda-item:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4); 
+    border-color: #d946ef; 
+  }
 
-  .agenda-time { font-size: 12px; font-weight: 700; color: #94a3b8; margin-bottom: 8px; display: block; }
-  .agenda-item h4 { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 12px; line-height: 1.4; }
+  .agenda-time { font-size: 12px; font-weight: 700; color: #94a3b8; margin-bottom: 6px; display: block; }
+  .agenda-item h4 { font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 10px; line-height: 1.4; word-break: break-word; }
 
   .agenda-badge {
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
-    border-radius: 8px;
+    border-radius: 9999px;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
 
-  .badge-crm { background: #eef2ff; color: #4338ca; }
-  .badge-gcal { background: #f0f9ff; color: #0369a1; }
+  .badge-crm { background: rgba(217, 70, 239, 0.2); color: #f472b6; }
+  .badge-gcal { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
 
   .join-card {
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-    border-radius: 24px;
+    background-image: url('/quick-sync-dark-bg.webp') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    border-radius: 20px;
     padding: 24px;
-    box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.4);
     color: white;
   }
 
   .join-button-main {
-    background: white;
-    color: #6366f1;
+    background: #0b0e17;
+    color: #ffffff;
     padding: 10px 20px;
-    border-radius: 12px;
+    border-radius: 9999px;
     font-weight: 700;
     text-decoration: none;
     display: inline-block;
-    margin-top: 12px;
+    margin-top: 14px;
+    transition: all 0.2s;
+  }
+  .join-button-main:hover {
+    background: #151b2b;
+    transform: translateY(-1px);
   }
 
-  .legend-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 13px; color: #64748b; font-weight: 600; }
-  .legend-dot { width: 12px; height: 12px; border-radius: 4px; }
+  .event-filters-card {
+    margin-top: 18px;
+    background-image: url('/event-filters-light-bg.webp') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
 
-  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-  .event-modal { background: white; width: 480px; border-radius: 32px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); overflow: hidden; }
-  .modal-header { padding: 24px 32px; background: #f8fafc; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
-  .modal-body { padding: 32px; }
-  .form-group { margin-bottom: 24px; }
-  .form-input { width: 100%; padding: 14px 18px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px; font-family: inherit; transition: all 0.2s; box-sizing: border-box; }
-  .form-input:focus { outline: none; border-color: #6366f1; background: white; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
-  .primary-action { background: #6366f1; color: white; border: none; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 15px; cursor: pointer; transition: all 0.2s; width: 100%; }
-  .primary-action:hover { background: #4f46e5; transform: translateY(-2px); }
-  .close-btn { background: none; border: none; font-size: 28px; color: #94a3b8; cursor: pointer; }
-  .event-title { font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 800; color: #1e293b; margin-bottom: 24px; }
-  .detail-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; color: #64748b; font-size: 14px; font-weight: 500; }
-  .icon-circle { width: 40px; height: 40px; border-radius: 12px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #6366f1; }
-  .type-badge { padding: 6px 14px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+  .filters-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .filters-header h4 {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+
+  .filter-sparkle {
+    color: #ffffff;
+  }
+
+  .filter-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filter-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: default;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; color: #94a3b8; font-weight: 600; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .modal-overlay { 
+    position: fixed; 
+    top: 0; left: 0; right: 0; bottom: 0; 
+    background: rgba(5, 7, 13, 0.75); 
+    backdrop-filter: blur(10px); 
+    display: flex; align-items: center; justify-content: center; 
+    z-index: 9999 !important; 
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .event-modal { 
+    background: #131827; 
+    border: 1px solid #263044;
+    width: 500px; max-width: 92vw; 
+    max-height: 90vh;
+    border-radius: 24px; 
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6); 
+    overflow-y: auto; 
+    display: flex;
+    flex-direction: column;
+    color: #f8fafc;
+    margin: auto;
+  }
+  .modal-header { 
+    padding: 20px 28px; 
+    background: #0f1422; 
+    border-bottom: 1px solid #263044; 
+    display: flex; justify-content: space-between; align-items: center; 
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .modal-body { padding: 28px; overflow-y: auto; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 8px; }
+  .form-input { 
+    width: 100%; 
+    padding: 12px 16px; 
+    border-radius: 12px; 
+    border: 1px solid #263044; 
+    background: #0b0e17; 
+    color: #ffffff;
+    font-size: 14px; 
+    font-family: inherit; 
+    transition: all 0.2s; 
+    box-sizing: border-box; 
+  }
+  .form-input:focus { 
+    outline: none; 
+    border-color: #d946ef; 
+    background: #0f1422; 
+    box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2); 
+  }
+  .form-input option {
+    background-color: #0f1422 !important;
+    color: #ffffff !important;
+    padding: 8px 12px;
+  }
+  .primary-action { 
+    background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%); 
+    color: white; 
+    border: none; 
+    padding: 14px; 
+    border-radius: 9999px; 
+    font-weight: 700; 
+    font-size: 15px; 
+    cursor: pointer; 
+    transition: all 0.2s; 
+    width: 100%; 
+  }
+  .primary-action:hover { 
+    filter: brightness(1.1); 
+    transform: translateY(-1px); 
+  }
+  .close-btn { background: none; border: none; font-size: 24px; color: #94a3b8; cursor: pointer; }
+  .close-btn:hover { color: white; }
+  .event-title { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 800; color: #ffffff; margin-bottom: 20px; word-break: break-word; }
+  .detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; color: #cbd5e1; font-size: 14px; font-weight: 500; }
+  .icon-circle { width: 38px; height: 38px; border-radius: 12px; background: #1e2638; display: flex; align-items: center; justify-content: center; color: #d946ef; }
+  .type-badge { padding: 6px 14px; border-radius: 9999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Responsive Media Queries */
+  @media (max-width: 1280px) {
+    .calendar-page {
+      flex-direction: column;
+      height: auto;
+      min-height: calc(100vh - 72px);
+      overflow-y: auto;
+    }
+    .calendar-sidebar {
+      width: 100%;
+      border-left: none;
+      border-top: 1px solid #1e2638;
+      box-sizing: border-box;
+    }
+    .calendar-main {
+      padding: 24px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .calendar-main {
+      padding: 16px 14px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .calendar-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .current-month {
+      font-size: 20px;
+      min-width: 0;
+    }
+    .header-right {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    .days-header {
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .day-label {
+      padding: 6px 2px;
+      font-size: 10px;
+      text-align: center;
+    }
+    .calendar-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      gap: 4px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .calendar-day {
+      padding: 6px 4px;
+      min-height: 75px;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .day-number {
+      font-size: 11px;
+      width: 20px;
+      height: 20px;
+      margin-bottom: 4px;
+    }
+    .calendar-event {
+      font-size: 9.5px;
+      padding: 2px 4px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .calendar-main {
+      padding: 10px 10px 24px 10px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .calendar-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+    .current-month {
+      font-size: 16px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-btns {
+      padding: 2px 4px;
+      border-radius: 8px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .header-right {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+    .primary-btn-3d {
+      flex: 1;
+    }
+    .primary-btn-3d .button-inner {
+      padding: 0.4em 0.7em;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .primary-btn-3d .button-inner span {
+      font-size: 11.5px;
+      gap: 4px;
+      justify-content: center;
+    }
+
+    /* 7 Calendar Columns shrink proportionally with ZERO overflow */
+    .calendar-container {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .days-header {
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      gap: 2px;
+      margin-bottom: 4px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .day-label {
+      padding: 3px 0;
+      font-size: 8.5px;
+      letter-spacing: 0;
+      text-align: center;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: clip;
+    }
+    .calendar-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      gap: 2px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .calendar-day {
+      padding: 3px 2px;
+      min-height: 52px;
+      border-radius: 5px;
+      min-width: 0;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    .day-number {
+      font-size: 9.5px;
+      width: 16px;
+      height: 16px;
+      margin-bottom: 2px;
+    }
+    .event-list {
+      gap: 2px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .calendar-event {
+      font-size: 7.5px;
+      padding: 1px 2px;
+      border-radius: 3px;
+      gap: 2px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event-dot {
+      width: 3px;
+      height: 3px;
+    }
+    .event-title-text {
+      font-size: 7.5px;
+      line-height: 1.1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .more-indicator {
+      font-size: 7px;
+      padding: 1px 1px;
+      margin-top: 1px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .calendar-sidebar {
+      padding: 12px 10px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      gap: 14px;
+    }
+
+    .sidebar-section h3 {
+      font-size: 16px;
+      margin-bottom: 3px;
+    }
+
+    .sidebar-section p {
+      font-size: 12px !important;
+    }
+
+    .agenda-list {
+      gap: 8px;
+    }
+
+    .agenda-empty-state {
+      padding: 20px 14px;
+      border-radius: 14px;
+    }
+
+    .empty-calendar-icon {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 8px;
+    }
+
+    .empty-title {
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .empty-subtitle {
+      font-size: 11.5px;
+    }
+
+    .agenda-item {
+      padding: 12px 10px;
+      border-radius: 12px;
+    }
+
+    .agenda-time {
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .agenda-item h4 {
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .agenda-badge {
+      font-size: 9px;
+      padding: 2px 7px;
+    }
+
+    .join-card {
+      padding: 14px 12px;
+      border-radius: 14px;
+    }
+
+    .join-card h4 {
+      font-size: 14px !important;
+      margin-bottom: 4px !important;
+    }
+
+    .join-card p {
+      font-size: 11px !important;
+      margin-bottom: 10px !important;
+    }
+
+    .join-button-main {
+      padding: 8px 14px;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .event-filters-card {
+      margin-top: 10px;
+      padding: 12px 10px;
+      border-radius: 14px;
+    }
+
+    .filters-header {
+      margin-bottom: 8px;
+    }
+
+    .filters-header h4 {
+      font-size: 12.5px;
+    }
+
+    .filter-items-list {
+      gap: 8px;
+    }
+
+    .filter-item {
+      font-size: 11.5px;
+      gap: 8px;
+    }
+
+    /* Header Action Buttons on Mobile */
+    .header-right {
+      gap: 6px;
+    }
+
+    .primary-btn-3d .button-inner {
+      padding: 0.35em 0.8em !important;
+      height: 32px !important;
+    }
+
+    .primary-btn-3d .button-inner span {
+      font-size: 11px !important;
+      gap: 4px;
+    }
+
+    /* Modal Popup on Mobile */
+    .modal-overlay {
+      padding: 10px;
+    }
+
+    .event-modal {
+      width: 100% !important;
+      max-width: 95vw !important;
+      border-radius: 16px;
+      max-height: 88vh;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+    }
+
+    .modal-body {
+      padding: 16px 14px;
+    }
+
+    .event-title {
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+
+    .event-modal .join-card {
+      padding: 12px 10px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+    }
+
+    .event-modal .join-button-main {
+      padding: 6px 14px;
+      font-size: 11.5px;
+      margin-top: 8px;
+    }
+
+    .detail-row {
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .icon-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+
+    .icon-circle svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .type-badge {
+      padding: 4px 10px;
+      font-size: 9.5px;
+    }
+
+    .close-btn {
+      font-size: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      font-size: 11.5px;
+      margin-bottom: 4px;
+    }
+
+    .form-input {
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .primary-action {
+      padding: 10px;
+      font-size: 13px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     KYLECRM SELF-CONTAINED LIGHT THEME OVERRIDES FOR CALENDAR
+     (Ensures Calendar looks stunning in Light Theme even if isolated)
+  ───────────────────────────────────────────────────────────── */
+  html[data-theme="light"] .calendar-page,
+  [data-theme="light"] .calendar-page {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .current-month,
+  [data-theme="light"] .current-month {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .nav-btns,
+  [data-theme="light"] .nav-btns {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  html[data-theme="light"] .icon-btn,
+  [data-theme="light"] .icon-btn {
+    color: #475569 !important;
+  }
+
+  html[data-theme="light"] .icon-btn svg,
+  [data-theme="light"] .icon-btn svg {
+    color: #475569 !important;
+    stroke: currentColor !important;
+  }
+
+  html[data-theme="light"] .icon-btn:hover,
+  [data-theme="light"] .icon-btn:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .icon-btn:hover svg,
+  [data-theme="light"] .icon-btn:hover svg {
+    color: #0f172a !important;
+    stroke: #0f172a !important;
+  }
+
+  html[data-theme="light"] .day-label,
+  [data-theme="light"] .day-label {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .calendar-day,
+  [data-theme="light"] .calendar-day {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+  }
+
+  html[data-theme="light"] .calendar-day:hover,
+  [data-theme="light"] .calendar-day:hover {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  html[data-theme="light"] .calendar-day.empty,
+  [data-theme="light"] .calendar-day.empty {
+    background: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+    opacity: 0.6 !important;
+  }
+
+  html[data-theme="light"] .calendar-day.today,
+  [data-theme="light"] .calendar-day.today {
+    background: #fdf2f8 !important;
+    border-color: #f472b6 !important;
+  }
+
+  html[data-theme="light"] .calendar-day.selected,
+  [data-theme="light"] .calendar-day.selected {
+    border-color: #d946ef !important;
+    box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.25) !important;
+  }
+
+  html[data-theme="light"] .day-number,
+  [data-theme="light"] .day-number {
+    color: #1e293b !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .calendar-day.today .day-number,
+  [data-theme="light"] .calendar-day.today .day-number {
+    background: #d946ef !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  /* Event Badges in Light Mode */
+  html[data-theme="light"] .event-crm,
+  [data-theme="light"] .event-crm {
+    background: #fdf2f8 !important;
+    color: #c026d3 !important;
+    border: 1px solid #fbcfe8 !important;
+  }
+
+  html[data-theme="light"] .event-gcal,
+  [data-theme="light"] .event-gcal {
+    background: #f0f9ff !important;
+    color: #0284c7 !important;
+    border: 1px solid #bae6fd !important;
+  }
+
+  html[data-theme="light"] .more-indicator,
+  [data-theme="light"] .more-indicator {
+    background: #fdf2f8 !important;
+    color: #c026d3 !important;
+  }
+
+  /* Calendar Sidebar in Light Mode */
+  html[data-theme="light"] .calendar-sidebar,
+  [data-theme="light"] .calendar-sidebar {
+    background: #f8fafc !important;
+    border-left: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .sidebar-section h3,
+  [data-theme="light"] .sidebar-section h3 {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .agenda-empty-state,
+  [data-theme="light"] .agenda-empty-state {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .empty-title,
+  [data-theme="light"] .empty-title {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .empty-subtitle,
+  [data-theme="light"] .empty-subtitle {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .agenda-item,
+  [data-theme="light"] .agenda-item {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  html[data-theme="light"] .agenda-item h4,
+  [data-theme="light"] .agenda-item h4 {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .agenda-time,
+  [data-theme="light"] .agenda-time {
+    color: #64748b !important;
+  }
+
+  /* Modal in Light Mode */
+  html[data-theme="light"] .event-modal,
+  [data-theme="light"] .event-modal {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  html[data-theme="light"] .modal-header,
+  [data-theme="light"] .modal-header {
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .modal-header h3,
+  [data-theme="light"] .modal-header h3,
+  html[data-theme="light"] .event-title,
+  [data-theme="light"] .event-title {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .form-group label,
+  [data-theme="light"] .form-group label {
+    color: #475569 !important;
+  }
+
+  html[data-theme="light"] .form-input,
+  [data-theme="light"] .form-input {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .form-input:focus,
+  [data-theme="light"] .form-input:focus {
+    background: #ffffff !important;
+    border-color: #d946ef !important;
+  }
+
+  html[data-theme="light"] .form-input option,
+  [data-theme="light"] .form-input option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .close-btn,
+  [data-theme="light"] .close-btn {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .close-btn:hover,
+  [data-theme="light"] .close-btn:hover {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .detail-row,
+  [data-theme="light"] .detail-row {
+    color: #334155 !important;
+  }
+
+  html[data-theme="light"] .icon-circle,
+  [data-theme="light"] .icon-circle {
+    background: #f1f5f9 !important;
+    color: #d946ef !important;
+  }
 `;
 
 const CalendarPage = () => {
@@ -312,22 +1378,21 @@ const CalendarPage = () => {
 
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const res = await axios.get(`${API_BASE_URL}/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // The backend returns { success: true, users: [], total: 0 }
-      setUsers(res.data.users || []);
+      setUsers(res.data.users || (Array.isArray(res.data) ? res.data : []));
     } catch (err) { console.error("Error fetching users:", err); }
   };
 
   const fetchLeads = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const res = await axios.get(`${API_BASE_URL}/leads`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      const data = res.data.data || res.data;
+      const data = res.data.data || res.data.leads || res.data;
       setLeads(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Error fetching leads:", err);
@@ -342,7 +1407,7 @@ const CalendarPage = () => {
       const crmRes = await axios.get(`${API_BASE_URL}/events/all`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
+
       try {
         const gcalRes = await fetch(`${API_BASE_URL}/gcal/events`, {
           headers: { Authorization: `Bearer ${token}` }
@@ -365,10 +1430,10 @@ const CalendarPage = () => {
   const handleCreateEvent = async (e) => {
     e.preventDefault();
     if (!newEventData.leadId) return alert("Please select a lead");
-    
+
     try {
       const token = localStorage.getItem('access_token');
-      
+
       await axios.post(`${API_BASE_URL}/leads/${newEventData.leadId}/events`, {
         summary: newEventData.title,
         description: newEventData.description,
@@ -445,7 +1510,7 @@ const CalendarPage = () => {
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const days = [];
-    
+
     const prevMonthDays = new Date(year, month, 0).getDate();
     for (let i = firstDay - 1; i >= 0; i--) {
       days.push({ day: prevMonthDays - i, month: 'prev', date: new Date(year, month - 1, prevMonthDays - i) });
@@ -480,7 +1545,7 @@ const CalendarPage = () => {
       if (start) {
         const evDate = new Date(start);
         if (evDate.toDateString() === targetDate.toDateString()) {
-          const crmMatch = crmDayEvents.find(crmEv => 
+          const crmMatch = crmDayEvents.find(crmEv =>
             (crmEv.summary === ev.summary || crmEv.title === ev.summary) &&
             Math.abs(new Date(crmEv.date).getTime() - new Date(start).getTime()) < 60000
           );
@@ -507,27 +1572,34 @@ const CalendarPage = () => {
   return (
     <div className="calendar-page">
       <style>{styles}</style>
-            
+
       <div className="calendar-main">
         <div className="calendar-header">
           <div className="header-left">
             <h2 className="current-month">{monthName} {yearNum}</h2>
             <div className="nav-btns">
-              <button className="icon-btn" onClick={prevMonth}><ChevronLeft size={20}/></button>
+              <button className="icon-btn" onClick={prevMonth}><ChevronLeft size={20} /></button>
               <button className="icon-btn" onClick={() => {
                 setCurrentDate(new Date());
                 setSelectedDate(new Date());
               }}>Today</button>
-              <button className="icon-btn" onClick={nextMonth}><ChevronRight size={20}/></button>
+              <button className="icon-btn" onClick={nextMonth}><ChevronRight size={20} /></button>
             </div>
           </div>
           <div className="header-right">
-            <button className="icon-btn" onClick={fetchEvents} style={{gap: '8px'}}>
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              Sync
+            <button className="primary-btn-3d" onClick={fetchEvents}>
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Sync</span>
+                </div>
+              </div>
             </button>
-            <button className="primary-btn" onClick={() => setIsCreateModalOpen(true)}>
-              <Plus size={18} /> New Event
+            <button className="primary-btn-3d" onClick={() => setIsCreateModalOpen(true)}>
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span><Plus size={16} /> New Event</span>
+                </div>
+              </div>
             </button>
           </div>
         </div>
@@ -543,18 +1615,19 @@ const CalendarPage = () => {
               const dayEvents = getEventsForDay(d.date);
               const isSelected = d.date.toDateString() === selectedDate.toDateString();
               const isToday = d.date.toDateString() === new Date().toDateString();
-              
+
               return (
-                <div 
-                  key={i} 
+                <div
+                  key={i}
                   className={`calendar-day ${d.month} ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
                   onClick={() => setSelectedDate(d.date)}
                 >
                   <div className="day-number">{d.day}</div>
                   <div className="event-list">
                     {dayEvents.slice(0, 2).map((ev, idx) => (
-                      <div key={idx} className={`calendar-event event-${ev.type}`}>
-                        {ev.summary || ev.title}
+                      <div key={idx} className={`calendar-event event-${ev.type}`} title={ev.summary || ev.title}>
+                        <span className="event-dot"></span>
+                        <span className="event-title-text">{ev.summary || ev.title}</span>
                       </div>
                     ))}
                     {dayEvents.length > 2 && (
@@ -571,50 +1644,59 @@ const CalendarPage = () => {
       <div className="calendar-sidebar">
         <div className="sidebar-section">
           <h3>Daily Agenda</h3>
-          <p style={{fontSize: '14px', color: '#64748b', fontWeight: '500'}}>
+          <p style={{ fontSize: '14px', color: '#64748b', fontWeight: '500' }}>
             {selectedDate.toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
 
         <div className="agenda-list">
           {selectedDayEvents.length === 0 ? (
-            <div style={{padding: '40px 20px', textAlign: 'center', background: '#f8fafc', borderRadius: '24px', border: '2px dashed #e2e8f0'}}>
-              <CalendarIcon size={32} style={{color: '#cbd5e1', marginBottom: '12px'}} />
-              <p style={{color: '#94a3b8', fontSize: '14px', fontWeight: '600'}}>No events scheduled</p>
+            <div className="agenda-empty-state">
+              <CalendarIcon size={32} className="empty-calendar-icon" />
+              <p className="empty-title">No events scheduled</p>
+              <p className="empty-subtitle">Enjoy your free time!</p>
             </div>
           ) : (
             selectedDayEvents.map((ev, idx) => (
               <div key={idx} className="agenda-item" onClick={() => setSelectedEvent(ev)}>
                 <span className="agenda-time">
-                  {ev.date ? new Date(ev.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'All Day'}
+                  {ev.date ? new Date(ev.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All Day'}
                 </span>
                 <h4>{ev.summary || ev.title}</h4>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className={`agenda-badge badge-${ev.type}`}>{ev.type}</span>
-                  {ev.hangoutLink && <Video size={16} style={{color: '#6366f1'}} />}
+                  {ev.hangoutLink && <Video size={16} style={{ color: '#d946ef' }} />}
                 </div>
               </div>
             ))
           )}
         </div>
 
-        <div className="sidebar-section" style={{marginTop: 'auto'}}>
+        <div className="sidebar-section" style={{ marginTop: 'auto' }}>
           <div className="join-card">
-            <h4 style={{fontSize: '16px', fontWeight: '800', marginBottom: '8px'}}>Quick Sync</h4>
-            <p style={{fontSize: '12px', opacity: 0.9, marginBottom: '16px'}}>Sync your CRM with Google Calendar to keep everyone updated.</p>
-            <button className="join-button-main" onClick={fetchEvents} style={{border: 'none', cursor: 'pointer', width: '100%'}}>
+            <h4 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '8px' }}>Quick Sync</h4>
+            <p style={{ fontSize: '12px', opacity: 0.9, marginBottom: '16px' }}>Sync your CRM with Google Calendar to keep everyone updated.</p>
+            <button className="join-button-main" onClick={fetchEvents} style={{ border: 'none', cursor: 'pointer', width: '100%' }}>
               Refresh Sync
             </button>
           </div>
-          
-          <div style={{marginTop: '24px'}}>
-            <div className="legend-item">
-              <div className="legend-dot" style={{background: '#eef2ff', border: '1px solid #e0e7ff'}}></div>
-              <span>CRM Events</span>
+
+          <div className="event-filters-card">
+            <div className="filters-header">
+              <h4>Event Filters</h4>
+              <Sparkles size={16} className="filter-sparkle" />
             </div>
-            <div className="legend-item">
-              <div className="legend-dot" style={{background: '#f0f9ff', border: '1px solid #e0f2fe'}}></div>
-              <span>Google Calendar</span>
+
+            <div className="filter-items-list">
+              <div className="filter-item">
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#d946ef', boxShadow: '0 0 6px rgba(217,70,239,0.6)', display: 'inline-block' }}></span>
+                CRM Events
+              </div>
+
+              <div className="filter-item">
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 6px rgba(56,189,248,0.6)', display: 'inline-block' }}></span>
+                Google Calendar
+              </div>
             </div>
           </div>
         </div>
@@ -625,36 +1707,39 @@ const CalendarPage = () => {
         <div className="modal-overlay" onClick={() => setIsCreateModalOpen(false)}>
           <div className="event-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 style={{fontFamily: 'Sora', fontWeight: 800, margin: 0}}>Quick Schedule</h3>
+              <h3 style={{ fontFamily: 'Sora', fontWeight: 800, margin: 0 }}>Quick Schedule</h3>
               <button className="close-btn" onClick={() => setIsCreateModalOpen(false)}>&times;</button>
             </div>
             <form onSubmit={handleCreateEvent} className="modal-body">
               <div className="form-group">
                 <label>Event Title</label>
-                <input 
+                <input
                   type="text" className="form-input" placeholder="Discovery Call..." required
                   value={newEventData.title}
-                  onChange={e => setNewEventData({...newEventData, title: e.target.value})}
+                  onChange={e => setNewEventData({ ...newEventData, title: e.target.value })}
                 />
               </div>
-              <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px'}}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div className="form-group">
                   <label>Link to Lead</label>
-                  <select 
+                  <select
                     className="form-input" required
                     value={newEventData.leadId}
-                    onChange={e => setNewEventData({...newEventData, leadId: e.target.value})}
+                    onChange={e => setNewEventData({ ...newEventData, leadId: e.target.value })}
                   >
                     <option value="">Select Lead</option>
-                    {leads.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                    {leads.map(l => {
+                      const leadName = [l.first_name, l.last_name].filter(Boolean).join(" ") || l.full_name || l.organization_name || l.company || l.email || `Lead #${l.id.slice(0, 8)}`;
+                      return <option key={l.id} value={l.id}>{leadName}</option>;
+                    })}
                   </select>
                 </div>
                 <div className="form-group">
                   <label>Category</label>
-                  <select 
+                  <select
                     className="form-input"
                     value={newEventData.category}
-                    onChange={e => setNewEventData({...newEventData, category: e.target.value})}
+                    onChange={e => setNewEventData({ ...newEventData, category: e.target.value })}
                   >
                     <option value="Meeting">Meeting (G-Meet)</option>
                     <option value="Follow-up">Follow-up</option>
@@ -664,29 +1749,32 @@ const CalendarPage = () => {
               </div>
               <div className="form-group">
                 <label>Assign To (Email Invite)</label>
-                <select 
+                <select
                   className="form-input"
                   value={newEventData.assignedTo}
-                  onChange={e => setNewEventData({...newEventData, assignedTo: e.target.value})}
+                  onChange={e => setNewEventData({ ...newEventData, assignedTo: e.target.value })}
                 >
                   <option value="">Select User</option>
-                  {users.map(u => <option key={u.id} value={u.email}>{u.name || u.email}</option>)}
+                  {users.map(u => {
+                    const userName = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || u.username || `User #${u.id}`;
+                    return <option key={u.id} value={u.email}>{userName} ({u.email})</option>;
+                  })}
                 </select>
               </div>
               <div className="form-group">
                 <label>Date & Time</label>
-                <input 
+                <input
                   type="datetime-local" className="form-input" required
                   value={newEventData.date}
-                  onChange={e => setNewEventData({...newEventData, date: e.target.value})}
+                  onChange={e => setNewEventData({ ...newEventData, date: e.target.value })}
                 />
               </div>
               <div className="form-group">
                 <label>Description</label>
-                <textarea 
+                <textarea
                   className="form-input" rows="3" placeholder="Notes for the team..."
                   value={newEventData.description}
-                  onChange={e => setNewEventData({...newEventData, description: e.target.value})}
+                  onChange={e => setNewEventData({ ...newEventData, description: e.target.value })}
                 ></textarea>
               </div>
               <button type="submit" className="primary-action">Create & Send Invites</button>
@@ -705,16 +1793,16 @@ const CalendarPage = () => {
             </div>
             <div className="modal-body">
               <h2 className="event-title">{selectedEvent.summary || selectedEvent.title}</h2>
-              
+
               {selectedEvent.hangoutLink && (
                 <div className="join-card">
-                  <div style={{display: 'flex', alignItems: 'center', gap: '16px'}}>
-                    <div className="icon-circle" style={{background: 'rgba(255,255,255,0.2)', color: 'white'}}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div className="icon-circle" style={{ background: 'rgba(255,255,255,0.2)', color: 'white' }}>
                       <Video size={20} />
                     </div>
                     <div>
-                      <p style={{fontSize: '11px', textTransform: 'uppercase', fontWeight: 800, margin: 0, opacity: 0.8}}>Google Meet</p>
-                      <p style={{margin: 0, fontWeight: 700}}>Online Meeting</p>
+                      <p style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 800, margin: 0, opacity: 0.8 }}>Google Meet</p>
+                      <p style={{ margin: 0, fontWeight: 700 }}>Online Meeting</p>
                     </div>
                   </div>
                   <a href={selectedEvent.hangoutLink} target="_blank" rel="noreferrer" className="join-button-main">Join Now</a>
@@ -722,23 +1810,23 @@ const CalendarPage = () => {
               )}
 
               <div className="detail-row">
-                <div className="icon-circle"><Clock size={18}/></div>
+                <div className="icon-circle"><Clock size={18} /></div>
                 <div>
-                  <p style={{margin: 0, fontWeight: 700}}>{new Date(selectedEvent.date || selectedEvent.start?.dateTime).toLocaleDateString()}</p>
-                  <p style={{margin: 0, fontSize: '12px'}}>{new Date(selectedEvent.date || selectedEvent.start?.dateTime).toLocaleTimeString()}</p>
+                  <p style={{ margin: 0, fontWeight: 700 }}>{new Date(selectedEvent.date || selectedEvent.start?.dateTime).toLocaleDateString()}</p>
+                  <p style={{ margin: 0, fontSize: '12px' }}>{new Date(selectedEvent.date || selectedEvent.start?.dateTime).toLocaleTimeString()}</p>
                 </div>
               </div>
 
               {selectedEvent.description && (
-                <div className="detail-row" style={{alignItems: 'flex-start'}}>
-                  <div className="icon-circle"><MessageSquare size={18}/></div>
-                  <p style={{margin: 0, lineHeight: 1.6}}>{selectedEvent.description}</p>
+                <div className="detail-row" style={{ alignItems: 'flex-start' }}>
+                  <div className="icon-circle"><MessageSquare size={18} /></div>
+                  <p style={{ margin: 0, lineHeight: 1.6 }}>{selectedEvent.description}</p>
                 </div>
               )}
 
               {selectedEvent.htmlLink && (
-                <a href={selectedEvent.htmlLink} target="_blank" rel="noreferrer" 
-                   style={{display: 'flex', alignItems: 'center', gap: '8px', color: '#6366f1', textDecoration: 'none', fontWeight: 700, fontSize: '14px', marginTop: '24px'}}>
+                <a href={selectedEvent.htmlLink} target="_blank" rel="noreferrer"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#6366f1', textDecoration: 'none', fontWeight: 700, fontSize: '14px', marginTop: '24px' }}>
                   <ExternalLink size={16} /> View in Google Calendar
                 </a>
               )}

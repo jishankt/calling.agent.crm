@@ -111,6 +111,10 @@ class LeadBase(BaseModel):
     source: Optional[str] = None
     lead_category: Optional[str] = None
     disposition: Optional[str] = None
+    date: Optional[dt.date] = None
+    next_follow_up: Optional[dt.date] = None
+    estimated_value: Optional[float] = None
+
 
     # Contact Information
     email: Optional[EmailStr] = None
@@ -5490,6 +5494,12 @@ class DashboardChartBase(BaseModel):
     type: Optional[str] = None
     showValuesOverChart: Optional[bool] = False
     color: Optional[str] = None
+    valueBasedOn: Optional[str] = None
+    groupByType: Optional[str] = None
+    groupByBasedOn: Optional[str] = None
+    numberOfGroups: Optional[int] = None
+    chartSource: Optional[str] = None
+    reportName: Optional[str] = None
     customOptions: Optional[str] = None
 
 class DashboardChartCreate(DashboardChartBase):

@@ -95,6 +95,7 @@ def seed_default_sidebar(company_id: str, db: Session):
     # Create or update SidebarConfig for the company
     config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first()
     if not config:
+        # New company - seed with defaults
         config = SidebarConfig(
             company_id=company_id,
             module_order=module_ids,
@@ -102,8 +103,21 @@ def seed_default_sidebar(company_id: str, db: Session):
         )
         db.add(config)
     else:
-        config.module_order = module_ids
-        config.doctype_order = doctype_ids_by_module
+        # Existing company - ONLY fill in missing keys, never overwrite existing customizations
+        if not config.module_order:
+            config.module_order = module_ids
+        if not config.doctype_order:
+            config.doctype_order = doctype_ids_by_module
+        else:
+            # Add any NEW modules/doctypes that weren't in the config before, but don't touch existing order
+            existing_dt_order = dict(config.doctype_order)
+            updated = False
+            for mod_id_str, dt_ids in doctype_ids_by_module.items():
+                if mod_id_str not in existing_dt_order:
+                    existing_dt_order[mod_id_str] = dt_ids
+                    updated = True
+            if updated:
+                config.doctype_order = existing_dt_order
 
     # We do not commit here, so the caller (company creation) can commit the whole transaction
     return True

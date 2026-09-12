@@ -1,5 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -7,49 +6,14 @@ import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
 
 const css = `
-  /* --- Frappe/SaaS Inspired Design --- */
-  :root {
-    --primary: #0c9b63; /* KyleCRM Green */
-    --primary-dark: #0a7d51;
-    --primary-light: #e6f7ef;
-    
-    --gray-50: #f8f9fa;
-    --gray-100: #f1f3f5;
-    --gray-200: #e9ecef;
-    --gray-300: #dee2e6;
-    --gray-400: #ced4da;
-    --gray-500: #adb5bd;
-    --gray-600: #868e96;
-    --gray-700: #495057;
-    --gray-800: #343a40;
-    --gray-900: #212529;
-    
-    --border-radius: 8px;
-    --border-radius-sm: 4px;
-    --spacing-xs: 4px;
-    --spacing-sm: 8px;
-    --spacing-md: 16px;
-    --spacing-lg: 24px;
-    --spacing-xl: 32px;
-    
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
-    --shadow-md: 0 4px 6px rgba(0,0,0,0.06);
-    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  Body {
-    font-family: var(--font-sans);
-    font-size: 14px;
-    color: var(--gray-700);
-    background: #f8f9fa;
-  }
-
+  /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
   .app-container {
     display: flex;
-    height: 100vh;
+    height: calc(100vh - 72px);
+    background: #0b0e17;
+    color: #f8fafc;
     overflow: hidden;
+    font-family: 'Inter', sans-serif;
   }
 
   /* Main Layout */
@@ -58,371 +22,1202 @@ const css = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #f8f9fa;
+    background: #0b0e17;
+    padding: 20px 24px;
+    gap: 14px;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
   }
 
-  /* 1. Top Breadcrumb & Search Bar */
-  .top-header {
-    background: #ffffff;
-    padding: 10px var(--spacing-xl);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--gray-200);
-    flex-shrink: 0;
-  }
-
-  .breadcrumb-area {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--gray-500);
-  }
-
-  .breadcrumb-separator { color: var(--gray-300); }
-  .breadcrumb-current { color: var(--gray-800); font-weight: 500; }
-
-  .header-actions-area {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .global-search {
-    display: flex;
-    align-items: center;
-    background: white;
-    border: 1px solid var(--gray-200);
-    border-radius: 20px;
-    padding: 6px 14px;
-    width: 240px;
-    transition: all 0.2s;
-  }
-  .global-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(12, 155, 99, 0.1); }
-  .global-search svg { color: var(--gray-400); width: 16px; height: 16px; margin-right: 8px; }
-  .global-search input {
-    border: none; outline: none; background: transparent;
-    font-size: 13px; width: 100%; color: var(--gray-700);
-  }
-  .global-search input::placeholder { color: var(--gray-400); }
-  .kbd-hint {
-    font-size: 10px; color: var(--gray-400); background: var(--gray-100);
-    padding: 2px 6px; border-radius: 4px; border: 1px solid var(--gray-200);
-    margin-left: auto; white-space: nowrap;
-  }
-
-  .user-badge {
-    display: flex; align-items: center; gap: 8px;
-    cursor: pointer;
-  }
-  .user-avatar-sm {
-    width: 32px; height: 32px; border-radius: 50%;
-    background: #7048e8; color: white;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: 14px;
-  }
-  .user-details { display: flex; flex-direction: column; line-height: 1.2; }
-  .user-name { font-size: 13px; font-weight: 600; color: var(--gray-800); }
-  .user-role { font-size: 10px; color: var(--primary); font-weight: 600; text-transform: uppercase; }
-
-  /* 2. Page Title & Action Bar */
+  /* Page Header */
   .page-action-bar {
-    padding: 24px var(--spacing-xl) 16px var(--spacing-xl);
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    background: #f8f9fa;
+    align-items: flex-end;
+    background: transparent;
+    padding: 0;
+    min-height: 48px;
+  }
+
+  .header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .page-title {
-    font-size: 24px; font-weight: 700; color: var(--gray-900);
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 500;
   }
 
   .action-group {
     display: flex;
-    gap: 12px;
+    gap: 8px;
     align-items: center;
   }
 
-  /* View Toggle */
   .view-dropdown {
-    background: white; border: 1px solid var(--gray-200);
-    border-radius: 6px; padding: 8px 14px; font-size: 13px;
-    color: var(--gray-700); cursor: pointer; outline: none;
-  }
-  .view-dropdown:focus { border-color: var(--primary); }
-
-  /* Icons */
-  .icon-btn {
-    background: transparent; border: none; cursor: pointer;
-    color: var(--gray-500); padding: 6px; border-radius: 6px;
-    transition: all 0.2s; display: flex; align-items: center;
-  }
-  .icon-btn:hover { background: var(--gray-100); color: var(--gray-700); }
-  .icon-btn svg { width: 18px; height: 18px; }
-
-  /* Primary Pill Action Button */
-  .btn-primary-pill {
-    background: var(--primary); color: white;
-    padding: 8px 16px; border-radius: 6px; border: none;
-    font-size: 13px; font-weight: 600; cursor: pointer;
-    display: flex; align-items: center; gap: 6px;
+    height: 36px;
+    background: #151b2b;
+    border: 1px solid #263044;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f8fafc;
+    cursor: pointer;
+    outline: none;
     transition: all 0.2s;
+  }
+  .view-dropdown:hover { border-color: #3b4d6e; background: #1a2236; }
+  .view-dropdown option { background: #131827; color: #ffffff; }
+
+  .icon-btn {
+    height: 36px;
+    background: #151b2b;
+    border: 1px solid #263044;
+    cursor: pointer;
+    color: #94a3b8;
+    padding: 0 10px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  .btn-primary-pill {
+    height: 38px;
+    background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%);
+    color: white;
+    padding: 0 18px;
+    border-radius: 9999px;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 8px 16px -4px rgba(217, 70, 239, 0.4);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     white-space: nowrap;
   }
-  .btn-primary-pill:hover { background: var(--primary-dark); }
+  .btn-primary-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 20px -4px rgba(217, 70, 239, 0.6);
+    filter: brightness(1.08);
+  }
 
-  /* 3. Filter Bar - ALIGNED (single row, sort pinned top-right) */
-.filter-bar {
-  background: #f8f9fa;
-  padding: 0 var(--spacing-xl) 20px var(--spacing-xl);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-  gap: 12px;
-}
+  /* 3D Primary Button (Same as New Event button) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
 
-.filter-group-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
-  flex: 1 1 auto;
-  min-width: 0;
-}
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(
+      -135deg,
+      rgba(5, 5, 5, 0.5),
+      transparent 20%,
+      transparent 100%
+    );
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
 
-.filter-group-right {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
 
-  /* UNIFORM HEIGHT & PILL SHAPE FOR BOTH LEFT AND RIGHT */
+  .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(5, 5, 5, 1),
+      0 0 0 0 rgba(5, 5, 5, 0.5),
+      0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 18px !important;
+    height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(
+      135deg,
+      #1e293b,
+      #0f172a
+    );
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition:
+      box-shadow 300ms ease,
+      clip-path 250ms ease,
+      background-image 250ms ease,
+      transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(
+      clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+    );
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  /* Filter Bar */
+  .filter-bar {
+    background: #151d27;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    min-height: 52px;
+  }
+
+  [data-theme="light"] .filter-bar,
+  html[data-theme="light"] .filter-bar,
+  body[data-theme="light"] .filter-bar {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  .filter-group-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .filter-group-right {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
   .filter-input, 
   .status-select, 
   .sort-select {
-    height: 40px; /* Forces identical height */
-    border: 1px solid var(--gray-200);
-    border-radius: 999px; /* Matches pill shape of inputs */
-    font-size: 14px;
-    background: white;
-    color: var(--gray-700);
+    height: 36px;
+    border: 1px solid #263044;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    background: #0b0e17;
+    color: #f8fafc;
     outline: none;
     transition: all 0.2s;
     box-sizing: border-box;
-    padding: 0 16px;
+    padding: 0 12px;
   }
+
+  .filter-input::placeholder { color: #64748b; }
 
   .filter-input:focus, 
   .status-select:focus, 
   .sort-select:focus { 
-    border-color: var(--primary); 
-    box-shadow: 0 0 0 3px rgba(12, 155, 99, 0.1); 
+    border-color: #d946ef; 
+    box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2); 
   }
 
-  /* Specific widths for inputs */
-.filter-input.id { width: 90px; flex-shrink: 1; min-width: 70px; }
-.filter-input.name { width: 130px; flex-shrink: 1; min-width: 100px; }
-.filter-input.org { width: 160px; flex-shrink: 1; min-width: 120px; }
+  .filter-input.id { width: 90px; flex-shrink: 1; min-width: 70px; }
+  .filter-input.name { width: 160px; flex-shrink: 1; min-width: 110px; }
+  .filter-input.org { width: 170px; flex-shrink: 1; min-width: 120px; }
 
-  /* Dropdown arrow overrides - uniform for both */
   .status-select, .sort-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 16px;
+    background-position: right 10px center;
+    background-size: 14px;
     appearance: none;
-    padding-right: 36px;
+    padding-right: 28px;
   }
 
-  .status-select { min-width: 150px; }
-  .sort-select { min-width: 160px; font-weight: 500; }
+  .status-select { min-width: 130px; }
+  .status-select option, .sort-select option { background: #131827; color: #ffffff; }
+  .sort-select { min-width: 150px; font-weight: 600; }
 
-  /* 4. Table Container */
+  /* Table Container */
   .table-wrapper {
     flex: 1;
-    overflow: auto;
-    padding: 0 var(--spacing-xl) var(--spacing-xl) var(--spacing-xl);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .table-card {
-    background: white;
-    border: 1px solid var(--gray-200);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-sm);
+    background: #131827;
+    border: 1px solid #1e2638;
+    border-radius: 14px;
+    box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.3);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
   }
 
-  /* 5. Table Design */
+  .table-scroll-container {
+    overflow-y: auto;
+    overflow-x: auto;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Table Design */
   .data-table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
+    white-space: nowrap;
+    table-layout: auto;
   }
 
   .data-table thead {
-    background: #fafbfc;
-    border-bottom: 1px solid var(--gray-200);
+    background: #0f1422;
+    border-bottom: 1px solid #1e2638;
+    height: 44px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
 
   .data-table th {
-    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    background: #0f1422;
+    z-index: 10;
+    padding: 10px 14px;
     font-size: 11px;
-    font-weight: 600;
-    color: var(--gray-600);
+    font-weight: 800;
+    color: #94a3b8;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.08em;
   }
-  .data-table th:first-child { width: 40px; padding-left: 24px; padding-right: 0; }
-  .data-table th:last-child { width: 60px; text-align: center; padding-right: 24px; }
+  .data-table th:first-child { width: 44px; padding-left: 16px; padding-right: 0; }
+  .data-table th:nth-child(2) { width: 32%; }
+  .data-table th:nth-child(3) { width: 16%; }
+  .data-table th:nth-child(4) { width: 22%; }
+  .data-table th:nth-child(5) { width: 18%; }
+  .data-table th:last-child { width: 60px; text-align: center; padding-right: 16px; }
 
   .data-table tbody tr {
-    border-bottom: 1px solid var(--gray-100);
-    transition: background 0.15s;
+    border-bottom: 1px solid #1a2234;
+    transition: all 0.15s ease;
     cursor: pointer;
+    background: #131827;
+    height: 56px;
   }
   .data-table tbody tr:last-child { border-bottom: none; }
-  .data-table tbody tr:hover { background: var(--gray-50); }
+  .data-table tbody tr:hover { background: #171e30; }
+  .data-table tbody tr.selected-row { background: #1b1428; border-left: 3px solid #d946ef; }
 
   .data-table td {
-    padding: 16px 16px;
-    font-size: 14px;
-    color: var(--gray-700);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #e2e8f0;
     vertical-align: middle;
   }
-  .data-table td:first-child { padding-left: 24px; }
-  .data-table td:last-child { text-align: center; padding-right: 24px; }
+  .data-table td:first-child { padding-left: 16px; }
+  .data-table td:last-child { text-align: center; padding-right: 16px; }
 
-  /* Row Data Styling */
+  /* Checkbox */
   .row-checkbox {
-    width: 16px; height: 16px; cursor: pointer;
-    accent-color: var(--primary);
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background-color: #151b28;
+    border: 1.5px solid #2d3748;
+    border-radius: 4px;
+    cursor: pointer;
+    vertical-align: middle;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.15s ease;
+    margin: 0;
   }
 
-  .lead-name { font-weight: 600; color: var(--gray-900); }
-  .lead-company { font-size: 12px; color: var(--gray-400); margin-top: 2px; display: block; }
+  .row-checkbox:hover {
+    border-color: #d946ef;
+    background-color: #1e2638;
+  }
 
+  .row-checkbox:checked {
+    background-color: #d946ef;
+    border-color: #d946ef;
+  }
+
+  .row-checkbox:checked::after {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 8px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    position: absolute;
+    top: 1px;
+    left: 4.5px;
+  }
+
+  .row-checkbox:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.25);
+  }
+
+  html[data-theme="light"] .row-checkbox,
+  [data-theme="light"] .row-checkbox {
+    background-color: #ffffff;
+    border-color: #cbd5e1;
+  }
+
+  html[data-theme="light"] .row-checkbox:hover,
+  [data-theme="light"] .row-checkbox:hover {
+    background-color: #f8fafc;
+    border-color: #d946ef;
+  }
+
+  html[data-theme="light"] .row-checkbox:checked,
+  [data-theme="light"] .row-checkbox:checked {
+    background-color: #d946ef;
+    border-color: #d946ef;
+  }
+
+  /* Lead Name & Avatar Column */
+  .lead-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lead-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(56, 189, 248, 0.2));
+    border: 1px solid rgba(217, 70, 239, 0.4);
+    color: #f472b6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .lead-info-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lead-name { font-weight: 600; color: #ffffff; font-size: 13.5px; }
+  .lead-company { font-size: 12px; color: #64748b; margin-top: 1px; }
+
+  /* Status Badges */
   .status-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 130px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
-  /* Status Colors */
-  .status-lead { background: #e3f2fd; color: #1565c0; }
-  .status-open { background: #fff3e0; color: #e65100; }
-  .status-replied { background: #e8f5e9; color: #2e7d32; }
-  .status-opportunity { background: #e8f0fe; color: #1967d2; }
-  .status-quotation { background: #f3e5f5; color: #6a1b9a; }
-  .status-lost { background: #fce8e6; color: #c5221f; }
-  .status-interested { background: #fff9c4; color: #f57f17; }
-  .status-converted { background: #e8f5e9; color: #1b5e20; }
-  .status-do-not-contact { background: #efebe9; color: #5d4037; }
 
-  .workspace-badge {
-    background: #e8f5e9; color: #2e7d32;
-    padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
+  .status-lead { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+  .status-open { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .status-replied { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .status-opportunity { background: rgba(217, 70, 239, 0.15); color: #f472b6; border: 1px solid rgba(217, 70, 239, 0.3); }
+  .status-quotation { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+  .status-lost { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .status-interested { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .status-converted { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .status-do-not-contact { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+
+  .lead-id-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #94a3b8;
+    background: #0b0e17;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid #1e2638;
     display: inline-block;
   }
 
-  .delete-btn-small {
-    background: none;
+  .job-title-text {
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 500;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+
+  .workspace-badge {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-block;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .trash-btn {
+    background: transparent;
     border: none;
     cursor: pointer;
-    padding: 6px;
+    color: #64748b;
+    padding: 5px;
     border-radius: 6px;
-    color: #dc3545;
     transition: all 0.2s;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
-  .delete-btn-small:hover {
-    background: #fce8e6;
-    color: #c5221f;
-  }
+  .trash-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.15); }
+  .trash-btn svg { width: 15px; height: 15px; }
 
   /* Pagination */
   .pagination {
-    display: flex; justify-content: flex-end; gap: 6px;
-    padding: 16px var(--spacing-xl);
-    border-top: 1px solid var(--gray-200); background: white;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-top: 1px solid #1e2638;
+    background: #0f1422;
   }
   .page-btn {
-    padding: 6px 12px; border: 1px solid var(--gray-200);
-    background: white; border-radius: 6px; cursor: pointer;
-    font-size: 13px; color: var(--gray-600);
+    padding: 5px 10px;
+    border: 1px solid #263044;
+    background: #131827;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    transition: all 0.2s;
   }
-  .page-btn:hover { background: var(--gray-50); }
-  .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .page-btn:hover { background: #1e293b; color: #ffffff; }
+  .page-btn.active {
+    background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 10px rgba(217, 70, 239, 0.3);
+  }
 
-  /* Loaders & Modals */
-  .loading-container { display: flex; justify-content: center; align-items: center; height: 100%; }
-  .spinner { border: 3px solid var(--gray-200); border-top: 3px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+  /* Loaders & Toasts */
+  .loading-container { display: flex; justify-content: center; align-items: center; min-height: 250px; }
+  .spinner { border: 3px solid #1e2638; border-top: 3px solid #d946ef; border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   
   .success-toast {
-    position: fixed; bottom: 24px; right: 24px;
-    background: white; border: 1px solid var(--gray-200);
-    border-left: 4px solid var(--primary);
-    padding: 12px 20px; border-radius: var(--border-radius);
-    box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 10px;
-    font-size: 14px; color: var(--gray-800); font-weight: 500;
+    position: fixed; bottom: 20px; right: 20px;
+    background: #131827; border: 1px solid #263044;
+    border-left: 4px solid #10b981;
+    padding: 10px 16px; border-radius: 10px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #ffffff; font-weight: 600;
     z-index: 1000; animation: fadeIn 0.3s ease;
   }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-  /* Card View Styles */
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--spacing-lg); padding: var(--spacing-lg) var(--spacing-xl); overflow-y: auto; }
-  .quotation-card { background: white; border: 1px solid var(--gray-200); border-radius: var(--border-radius); padding: var(--spacing-lg); transition: all 0.2s; cursor: pointer; }
-  .quotation-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
-  .card-header { display: flex; align-items: center; gap: 14px; margin-bottom: var(--spacing-md); }
-  .card-avatar { width: 52px; height: 52px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--font-size-lg); }
-  .card-title h3 { font-size: var(--font-size-md); font-weight: 600; margin-bottom: 6px; color: var(--gray-900); }
-  .card-title p { font-size: var(--font-size-sm); color: var(--gray-600); }
-  .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); margin-bottom: var(--spacing-md); }
-  .detail-item { font-size: var(--font-size-sm); }
-  .detail-label { color: var(--gray-500); margin-bottom: 6px; font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.3px; }
-  .detail-value { font-weight: 500; color: var(--gray-800); font-size: var(--font-size-sm); }
-  .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: var(--spacing-md); border-top: 1px solid var(--gray-200); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { padding: 4px 10px; background: var(--gray-100); border-radius: 6px; font-size: var(--font-size-xs); color: var(--gray-600); }
-  
-  /* Kanban View Styles */
-  .kanban-board { display: flex; gap: var(--spacing-lg); padding: var(--spacing-lg) var(--spacing-xl); overflow-x: auto; flex: 1; align-items: flex-start; }
-  .kanban-column { min-width: 320px; background: var(--gray-100); border-radius: var(--border-radius); display: flex; flex-direction: column; max-height: 100%; }
-  .column-header { padding: var(--spacing-md); background: white; border-radius: var(--border-radius) var(--border-radius) 0 0; border-bottom: 1px solid var(--gray-200); font-weight: 600; font-size: var(--font-size-sm); display: flex; justify-content: space-between; align-items: center; }
-  .column-count { background: var(--gray-200); padding: 4px 10px; border-radius: 20px; font-size: var(--font-size-xs); font-weight: 500; }
-  .column-cards { flex: 1; padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-sm); overflow-y: auto; min-height: 200px; }
-  .kanban-card { background: white; border-radius: var(--border-radius-sm); padding: var(--spacing-md); border: 1px solid var(--gray-200); transition: all 0.2s; }
-  .kanban-card:hover { box-shadow: var(--shadow-sm); border-color: var(--gray-300); }
-  .kanban-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
-  .kanban-card-content { flex: 1; cursor: pointer; }
-  .kanban-card-title { font-weight: 600; font-size: var(--font-size-sm); margin-bottom: 6px; }
-  .kanban-card-company { font-size: var(--font-size-xs); color: var(--gray-600); margin-bottom: 10px; }
-  .kanban-card-value { font-size: var(--font-size-sm); font-weight: 500; color: var(--gray-800); }
+
+  /* Responsive Media Queries */
+  @media (max-width: 1023px) {
+    .filter-bar {
+      padding: 10px 12px;
+      gap: 8px;
+      border-radius: 10px;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      align-items: center;
+      height: auto;
+      min-height: auto;
+    }
+    .filter-group-left,
+    .filter-group-right {
+      display: contents !important;
+    }
+    .filter-input.id {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+    }
+    .filter-input.name,
+    .filter-input.org,
+    .status-select,
+    .sort-select {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .filter-input, 
+    .status-select, 
+    .sort-select {
+      height: 36px;
+      font-size: 12px;
+      padding: 0 10px;
+      box-sizing: border-box;
+    }
+    .status-select,
+    .sort-select {
+      padding-right: 24px;
+      background-size: 13px;
+    }
+  }
+
+
+  @media (max-width: 768px) {
+    .main-content { padding: 14px; gap: 12px; }
+    .page-action-bar { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .action-group { flex-wrap: wrap; width: 100%; }
+    .page-title { font-size: 22px; }
+  }
+
+  @media (max-width: 599px) {
+    .main-content {
+      padding: 10px 8px;
+      gap: 10px;
+    }
+
+    .page-action-bar {
+      gap: 8px;
+      min-height: auto;
+    }
+
+    .page-title {
+      font-size: 18px;
+    }
+
+    .page-subtitle {
+      font-size: 11px;
+    }
+
+    .action-group {
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .view-dropdown {
+      height: 32px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    .icon-btn {
+      height: 32px;
+      padding: 0 8px;
+    }
+
+    .primary-btn-3d .button-inner {
+      height: 32px !important;
+      padding: 0 12px !important;
+    }
+
+    .primary-btn-3d .button-inner span {
+      font-size: 11.5px;
+    }
+
+    /* Filter Bar Mobile: ID on 1st row (100%), other 4 fields in 2 columns (2 per row) */
+    .filter-bar {
+      padding: 10px;
+      gap: 6px;
+      border-radius: 10px;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      align-items: center;
+    }
+
+    .filter-group-left,
+    .filter-group-right {
+      display: contents !important;
+    }
+
+    .filter-input.id {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+    }
+
+    .filter-input.name,
+    .filter-input.org,
+    .status-select,
+    .sort-select {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    .filter-input, 
+    .status-select, 
+    .sort-select {
+      height: 32px;
+      font-size: 11px;
+      padding: 0 8px;
+      box-sizing: border-box;
+    }
+
+    .status-select,
+    .sort-select {
+      padding-right: 22px;
+      background-size: 12px;
+    }
+
+    /* Table Mobile Compact */
+    .table-card {
+      border-radius: 10px;
+    }
+
+    .data-table {
+      min-width: 480px;
+    }
+
+    .data-table thead {
+      height: 36px;
+    }
+
+    .data-table th {
+      padding: 6px 8px;
+      font-size: 9.5px;
+      letter-spacing: 0.04em;
+    }
+
+    .data-table tbody tr {
+      height: 44px;
+    }
+
+    .data-table td {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .lead-name-cell {
+      gap: 6px;
+    }
+
+    .lead-avatar {
+      width: 26px;
+      height: 26px;
+      font-size: 10px;
+    }
+
+    .lead-name {
+      font-size: 11.5px;
+    }
+
+    .lead-company {
+      font-size: 10px;
+    }
+
+    .status-badge {
+      height: 22px;
+      padding: 0 6px;
+      font-size: 9px;
+    }
+
+    .lead-id-code {
+      font-size: 9.5px;
+      padding: 1px 5px;
+    }
+
+    .job-title-text {
+      font-size: 10.5px;
+    }
+
+    /* Pagination Mobile Compact */
+    .pagination {
+      padding: 8px 10px;
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .page-btn {
+      padding: 4px 8px;
+      font-size: 10.5px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     KYLECRM SELF-CONTAINED LIGHT THEME OVERRIDES
+     (Applies cleanly under [data-theme="light"] without external CSS)
+  ───────────────────────────────────────────────────────────── */
+  html[data-theme="light"] .app-container,
+  [data-theme="light"] .app-container,
+  html[data-theme="light"] .main-content,
+  [data-theme="light"] .main-content {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .page-title,
+  [data-theme="light"] .page-title {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .page-subtitle,
+  [data-theme="light"] .page-subtitle {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .view-dropdown,
+  [data-theme="light"] .view-dropdown,
+  html[data-theme="light"] .icon-btn,
+  [data-theme="light"] .icon-btn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  html[data-theme="light"] .view-dropdown:hover,
+  [data-theme="light"] .view-dropdown:hover,
+  html[data-theme="light"] .icon-btn:hover,
+  [data-theme="light"] .icon-btn:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
+
+  html[data-theme="light"] .view-dropdown option,
+  [data-theme="light"] .view-dropdown option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Filter Bar in Light Mode */
+  html[data-theme="light"] .filter-bar,
+  [data-theme="light"] .filter-bar {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  html[data-theme="light"] .filter-input,
+  [data-theme="light"] .filter-input,
+  html[data-theme="light"] .status-select,
+  [data-theme="light"] .status-select,
+  html[data-theme="light"] .sort-select,
+  [data-theme="light"] .sort-select {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .filter-input::placeholder,
+  [data-theme="light"] .filter-input::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  html[data-theme="light"] .filter-input:focus,
+  [data-theme="light"] .filter-input:focus,
+  html[data-theme="light"] .status-select:focus,
+  [data-theme="light"] .status-select:focus,
+  html[data-theme="light"] .sort-select:focus,
+  [data-theme="light"] .sort-select:focus {
+    background-color: #ffffff !important;
+    border-color: #d946ef !important;
+    box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.15) !important;
+  }
+
+  html[data-theme="light"] .status-select option,
+  [data-theme="light"] .status-select option,
+  html[data-theme="light"] .sort-select option,
+  [data-theme="light"] .sort-select option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Table Card & Container in Light Mode */
+  html[data-theme="light"] .table-card,
+  [data-theme="light"] .table-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03) !important;
+  }
+
+  html[data-theme="light"] .data-table thead,
+  [data-theme="light"] .data-table thead {
+    background: #f1f5f9 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .data-table th,
+  [data-theme="light"] .data-table th {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .data-table tbody tr,
+  [data-theme="light"] .data-table tbody tr {
+    background: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+
+  html[data-theme="light"] .data-table tbody tr:hover,
+  [data-theme="light"] .data-table tbody tr:hover {
+    background: #f8fafc !important;
+  }
+
+  html[data-theme="light"] .data-table tbody tr.selected-row,
+  [data-theme="light"] .data-table tbody tr.selected-row {
+    background: #fdf2f8 !important;
+    border-left: 3px solid #d946ef !important;
+  }
+
+  html[data-theme="light"] .data-table td,
+  [data-theme="light"] .data-table td {
+    color: #1e293b !important;
+  }
+
+  html[data-theme="light"] .lead-name,
+  [data-theme="light"] .lead-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-theme="light"] .lead-company,
+  [data-theme="light"] .lead-company {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .lead-avatar,
+  [data-theme="light"] .lead-avatar {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+    color: #c026d3 !important;
+    border: 1px solid #fbcfe8 !important;
+  }
+
+  html[data-theme="light"] .job-title-text,
+  [data-theme="light"] .job-title-text {
+    color: #334155 !important;
+  }
+
+  html[data-theme="light"] .lead-id-code,
+  [data-theme="light"] .lead-id-code {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .trash-btn,
+  [data-theme="light"] .trash-btn {
+    color: #94a3b8 !important;
+  }
+
+  html[data-theme="light"] .trash-btn:hover,
+  [data-theme="light"] .trash-btn:hover {
+    color: #ef4444 !important;
+    background: #fee2e2 !important;
+  }
+
+  /* Pagination in Light Mode */
+  html[data-theme="light"] .pagination,
+  [data-theme="light"] .pagination {
+    background: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .page-btn,
+  [data-theme="light"] .page-btn {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #475569 !important;
+  }
+
+  html[data-theme="light"] .page-btn:hover,
+  [data-theme="light"] .page-btn:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .page-btn.active,
+  [data-theme="light"] .page-btn.active {
+    background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  /* Kanban View Styles (Light & Dark) */
+  .kanban-board {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .kanban-column {
+    flex: 0 0 300px;
+    background: #131827;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  html[data-theme="light"] .kanban-column,
+  [data-theme="light"] .kanban-column {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+  }
+
+  .column-header {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid #1e2638;
+    color: #ffffff;
+  }
+
+  html[data-theme="light"] .column-header,
+  [data-theme="light"] .column-header {
+    border-bottom: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    background: #f8fafc !important;
+  }
+
+  .column-count {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  html[data-theme="light"] .column-count,
+  [data-theme="light"] .column-count {
+    background: #e2e8f0 !important;
+    color: #475569 !important;
+  }
+
+  .column-cards {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .kanban-card {
+    background: #182032;
+    border: 1px solid #232d42;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .kanban-card:hover {
+    transform: translateY(-2px);
+    border-color: #d946ef;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  html[data-theme="light"] .kanban-card,
+  [data-theme="light"] .kanban-card {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .kanban-card:hover,
+  [data-theme="light"] .kanban-card:hover {
+    background: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  .kanban-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+
+  html[data-theme="light"] .kanban-card-title,
+  [data-theme="light"] .kanban-card-title {
+    color: #0f172a !important;
+  }
+
+  .kanban-card-company {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+
+  html[data-theme="light"] .kanban-card-company,
+  [data-theme="light"] .kanban-card-company {
+    color: #64748b !important;
+  }
+
+  .kanban-card-value {
+    font-size: 11px;
+    color: #38bdf8;
+    font-weight: 600;
+  }
+
+  html[data-theme="light"] .kanban-card-value,
+  [data-theme="light"] .kanban-card-value {
+    color: #0284c7 !important;
+  }
+
+  .delete-btn-small {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 4px;
+    border-radius: 4px;
+  }
+
+  .delete-btn-small:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.15);
+  }
+
+  .kanban-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .kanban-card-content {
+    flex: 1;
+    min-width: 0;
+  }
 `;
 
 /* Helper Functions */
 const mapLead = (raw) => {
-  const firstInitial = raw.first_name?.[0] || '';
-  const lastInitial = raw.last_name?.[0] || '';
-  const initials = (firstInitial + lastInitial).toUpperCase() || '?';
-  const dealValue = raw.deal_value != null ? `?${Number(raw.deal_value).toLocaleString('en-IN')}` : 'N/A';
+  const firstName = raw.first_name || raw.firstName || '';
+  const lastName = raw.last_name || raw.lastName || '';
+  const fullName = (raw.full_name || raw.fullName || '').trim() || `${firstName} ${lastName}`.trim();
+  const displayName = fullName || raw.organization_name || raw.organizationName || raw.company || 'Unknown';
+
+  const firstInitial = firstName?.[0] || fullName?.[0] || displayName?.[0] || '';
+  const lastInitial = lastName?.[0] || (fullName.includes(' ') ? fullName.split(' ').filter(Boolean).pop()?.[0] : '') || '';
+  const initials = (firstInitial + (lastInitial !== firstInitial ? lastInitial : '')).toUpperCase() || firstInitial.toUpperCase() || '?';
+
+  const dealVal = raw.deal_value ?? raw.dealValue ?? raw.estimated_value ?? raw.estimatedValue;
+  const dealValue = dealVal != null ? `₹${Number(dealVal).toLocaleString('en-IN')}` : 'N/A';
+
   const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact'];
   const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
+
+  const company = raw.company || raw.organization_name || raw.organizationName || 'N/A';
+  const title = raw.job_title || raw.jobTitle || '';
+
   return {
     ...raw,
-    name: raw.full_name || `${raw.first_name || ''} ${raw.last_name || ''}`.trim() || 'Unknown',
-    initials, dealValue, status,
-    company: raw.company || 'N/A',
-    title: raw.job_title || '',
+    name: displayName,
+    initials,
+    dealValue,
+    status,
+    company,
+    organization_name: raw.organization_name || raw.organizationName || raw.company || '',
+    title,
   };
 };
 
@@ -517,7 +1312,7 @@ export default function LeadListScreen({ currentModule }) {
     let failedCount = 0;
     try {
       const token = localStorage.getItem('access_token');
-      const deletePromises = selectedLeads.map(leadId => 
+      const deletePromises = selectedLeads.map(leadId =>
         fetch(`${API_BASE_URL}/leads/${leadId}`, {
           method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }
         })
@@ -545,7 +1340,7 @@ export default function LeadListScreen({ currentModule }) {
     navigate(`/lead/${lead.id}${lead.company_schema ? `?schema=${lead.company_schema}` : ''}`);
   };
 
-// --- Filtering Logic ---
+  // --- Filtering Logic ---
   const filteredLeads = leads.filter(lead => {
     if (!canViewLead(permissions, lead.assigned_to, permissions.email)) return false;
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
@@ -607,11 +1402,14 @@ export default function LeadListScreen({ currentModule }) {
     <>
       <style>{css}</style>
       <div className="app-container">
-        
+
         <div className="main-content">
-          {/* 2. Page Title & Action Buttons */}
+          {/* Page Title & Action Buttons */}
           <div className="page-action-bar">
-            <h1 className="page-title">{pluralize(getDoctypeAlias('Lead'))}</h1>
+            <div className="header-titles">
+              <h1 className="page-title">Leads</h1>
+              <span className="page-subtitle">Manage and track your sales leads</span>
+            </div>
             <div className="action-group">
               <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
                 <option value="table">List View</option>
@@ -620,35 +1418,35 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="report">Report View</option>
               </select>
 
-              <button className="icon-btn" onClick={fetchLeads}><RefreshIcon /></button>
+              <button className="icon-btn" onClick={fetchLeads} title="Refresh"><RefreshIcon /></button>
 
               <div style={{ position: 'relative' }}>
-                <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)}><MoreIcon /></button>
+                <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options"><MoreIcon /></button>
                 {showMoreMenu && (
-                  <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'white', border: '1px solid var(--gray-200)', borderRadius: 6, boxShadow: 'var(--shadow-lg)', zIndex: 100, minWidth: 150, overflow: 'hidden' }}>
-                    <button onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'block', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: 'var(--gray-700)' }}>? Customize</button>
+                  <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+                    <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
                   </div>
                 )}
               </div>
 
               <div style={{ display: 'flex', gap: '8px' }}>
                 {selectedLeads.length > 0 && (
-                  <button className="btn-primary-pill" style={{ background: '#ef4444' }} onClick={handleDeleteSelected}>
+                  <button className="btn-primary-pill" style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }} onClick={handleDeleteSelected}>
                     Delete Selected ({selectedLeads.length})
                   </button>
                 )}
-                <button className="btn-primary-pill" onClick={() => navigate('/lead/new')}>
-                  <PlusIcon /> Add Lead
+                <button className="primary-btn-3d" onClick={() => navigate('/lead/new')}>
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span><PlusIcon /> Add Lead</span>
+                    </div>
+                  </div>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 3. Filter Bar - UNIFORM ALIGNMENT */}
-          {viewMode === 'report' ? (
-            <LeadReportView />
-          ) : (
-            <>
+          {/* Filter Bar */}
           <div className="filter-bar">
             <div className="filter-group-left">
               <input
@@ -682,6 +1480,15 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="Lost Quotation">Lost Quotation</option>
                 <option value="Do Not Contact">Do Not Contact</option>
               </select>
+
+              {(filters.id || filters.name || filters.organization || statusFilter !== 'all') && (
+                <button
+                  onClick={() => { setFilters({ id: '', name: '', organization: '' }); setStatusFilter('all'); setIsFilterActive(false); }}
+                  style={{ background: 'transparent', border: 'none', color: '#f472b6', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: '0 8px' }}
+                >
+                  Clear Filters
+                </button>
+              )}
             </div>
 
             <div className="filter-group-right">
@@ -695,22 +1502,22 @@ export default function LeadListScreen({ currentModule }) {
             </div>
           </div>
 
-          {/* 4. Views area */}
+          {/* Table Area */}
           <div className="table-wrapper">
-            {viewMode === 'table' && (
-              <div className="table-card">
+            <div className="table-card">
+              <div className="table-scroll-container">
                 <table className="data-table">
                   <thead>
                     <tr>
                       <th>
-                        <input 
-                          type="checkbox" 
-                          className="row-checkbox" 
+                        <input
+                          type="checkbox"
+                          className="row-checkbox"
                           onChange={handleSelectAll}
                           checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                         />
                       </th>
-                      <th>Organization / Name</th>
+                      <th>Name / Company</th>
                       <th>Status</th>
                       <th>Job Title</th>
                       <th>ID</th>
@@ -720,31 +1527,40 @@ export default function LeadListScreen({ currentModule }) {
                   </thead>
                   <tbody>
                     {paginatedLeads.map(lead => (
-                      <tr key={lead.id} onClick={() => handleLeadClick(lead)}>
+                      <tr key={lead.id} className={selectedLeads.includes(lead.id) ? 'selected-row' : ''} onClick={() => handleLeadClick(lead)}>
                         <td onClick={(e) => e.stopPropagation()}>
-                          <input 
-                            type="checkbox" 
-                            className="row-checkbox" 
+                          <input
+                            type="checkbox"
+                            className="row-checkbox"
                             checked={selectedLeads.includes(lead.id)}
                             onChange={(e) => handleSelectLead(lead.id, e)}
                           />
                         </td>
                         <td>
-                          <span className="lead-name">{lead.organization_name || lead.name}</span>
-                          <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
+                          <div className="lead-name-cell">
+                            <div className="lead-avatar">{lead.initials}</div>
+                            <div className="lead-info-text">
+                              <span className="lead-name">{lead.name}</span>
+                              <span className="lead-company">{lead.company}</span>
+                            </div>
+                          </div>
                         </td>
                         <td>
                           <span className={`status-badge ${getStatusClass(lead.status)}`}>
                             {lead.status}
                           </span>
                         </td>
-                        <td>{lead.title || '—'}</td>
-                        <td>{lead.series || lead.id}</td>
+                        <td>
+                          <span className="job-title-text" title={lead.title}>{lead.title || '—'}</span>
+                        </td>
+                        <td>
+                          <span className="lead-id-code">{lead.series || lead.id}</span>
+                        </td>
                         {isSuperAdmin && (
                           <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
                         )}
                         <td onClick={(e) => e.stopPropagation()}>
-                          <button className="delete-btn-small" onClick={(e) => handleDeleteLead(lead.id, e)}>
+                          <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
                             <TrashIcon />
                           </button>
                         </td>
@@ -753,61 +1569,14 @@ export default function LeadListScreen({ currentModule }) {
                   </tbody>
                 </table>
 
-                {totalPages > 1 && (
-                  <div className="pagination">
-                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</button>
-                    {[...Array(Math.min(totalPages, 5))].map((_, i) => (
-                      <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
-                    ))}
-                    {totalPages > 5 && <span style={{ padding: '6px 8px', color: 'var(--gray-400)' }}>...</span>}
-                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</button>
+                {paginatedLeads.length === 0 && !loading && (
+                  <div style={{ padding: '60px 20px', textAlign: 'center', background: '#131827' }}>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <h4 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '700', marginBottom: '6px' }}>No leads found</h4>
+                    <p style={{ color: '#94a3b8', fontSize: '13px' }}>Try adjusting your filters or search criteria.</p>
                   </div>
                 )}
               </div>
-            )}
-
-            {/* Card View */}
-            {viewMode === 'card' && (
-            <div className="card-grid">
-              {paginatedLeads.map((lead) => (
-                <div key={lead.id} className="quotation-card" onClick={() => handleLeadClick(lead)}>
-                  <div className="card-header">
-                    <div className="card-avatar">{(lead.organization_name || lead.name) ? (lead.organization_name || lead.name).charAt(0).toUpperCase() : 'L'}</div>
-                    <div className="card-title">
-                      <h3>{lead.organization_name || lead.name}</h3>
-                      <p>{lead.series || lead.id} {lead.organization_name && lead.organization_name !== lead.name ? `— ${lead.name}` : ''}</p>
-                    </div>
-                  </div>
-                  <div className="card-details">
-                    <div className="detail-item">
-                      <div className="detail-label">Status</div>
-                      <div className="detail-value">
-                        <span className={`status-badge ${getStatusClass(lead.status)}`}>{lead.status}</span>
-                      </div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-label">Job Title</div>
-                      <div className="detail-value">{lead.title || '—'}</div>
-                    </div>
-                    {isSuperAdmin && (
-                      <div className="detail-item">
-                        <div className="detail-label">Workspace</div>
-                        <div className="detail-value">{lead.companySchema || 'Main'}</div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="card-footer">
-                    <div className="tags">
-                      <span className="tag">Lead</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
-                        <TrashIcon />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
 
               {totalPages > 1 && (
                 <div className="pagination" style={{ gridColumn: '1 / -1' }}>
@@ -815,45 +1584,41 @@ export default function LeadListScreen({ currentModule }) {
                   {[...Array(Math.min(totalPages, 5))].map((_, i) => (
                     <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
                   ))}
-                  {totalPages > 5 && <span style={{ padding: '6px 8px', color: 'var(--gray-400)' }}>...</span>}
+                  {totalPages > 5 && <span style={{ padding: '6px 8px', color: '#64748b' }}>...</span>}
                   <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</button>
                 </div>
               )}
             </div>
-          )}
-
-          {/* Kanban View */}
-          {viewMode === 'kanban' && (
-            <div className="kanban-board">
-              {Object.entries(kanbanColumns).map(([status, statusLeads]) => (
-                <div key={status} className="kanban-column">
-                  <div className="column-header">
-                    <span>{status}</span>
-                    <span className="column-count">{statusLeads.length}</span>
-                  </div>
-                  <div className="column-cards">
-                    {statusLeads.map(lead => (
-                      <div key={lead.id} className="kanban-card" onClick={() => handleLeadClick(lead)}>
-                        <div className="kanban-card-header">
-                          <div className="kanban-card-content">
-                            <div className="kanban-card-title">{lead.organization_name || lead.name}</div>
-                            <div className="kanban-card-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</div>
-                            <div className="kanban-card-value">{lead.title || '—'}</div>
+            {/* Kanban View */}
+            {viewMode === 'kanban' && (
+              <div className="kanban-board">
+                {Object.entries(kanbanColumns).map(([status, statusLeads]) => (
+                  <div key={status} className="kanban-column">
+                    <div className="column-header">
+                      <span>{status}</span>
+                      <span className="column-count">{statusLeads.length}</span>
+                    </div>
+                    <div className="column-cards">
+                      {statusLeads.map(lead => (
+                        <div key={lead.id} className="kanban-card" onClick={() => handleLeadClick(lead)}>
+                          <div className="kanban-card-header">
+                            <div className="kanban-card-content">
+                              <div className="kanban-card-title">{lead.organization_name || lead.name}</div>
+                              <div className="kanban-card-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</div>
+                              <div className="kanban-card-value">{lead.title || '—'}</div>
+                            </div>
+                            <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
+                              <TrashIcon />
+                            </button>
                           </div>
-                          <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
-                            <TrashIcon />
-                          </button>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
           </div>
-            </>
-          )}
         </div>
       </div>
 

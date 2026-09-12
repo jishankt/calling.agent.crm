@@ -4352,6 +4352,12 @@ class DashboardChart(Base):
     type = Column(String)
     showValuesOverChart = Column(Boolean, default=False)
     color = Column(String)
+    valueBasedOn = Column(String)
+    groupByType = Column(String)
+    groupByBasedOn = Column(String)
+    numberOfGroups = Column(Integer)
+    chartSource = Column(String)
+    reportName = Column(String)
     customOptions = Column(Text)
 
 class CustomDashboard(Base):

@@ -81,15 +81,90 @@ const DashboardChart = () => {
     timeSeriesBasedOn: '',
     type: 'Line',
     showValuesOverChart: false,
-    color: ''
+    color: '',
+    valueBasedOn: '',
+    groupByType: 'Count',
+    groupByBasedOn: '',
+    numberOfGroups: '',
+    chartSource: '',
+    reportName: ''
   });
   const [filters, setFilters] = useState([]);
   const [roles, setRoles] = useState([]);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [dateFields, setDateFields] = useState([]);
+  const [numericFields, setNumericFields] = useState([]);
+
+  useEffect(() => {
+    const fetchSchemaFields = async () => {
+      if (!formData.documentType) {
+        setDateFields([]);
+        setNumericFields([]);
+        return;
+      }
+      try {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+        const res = await fetch(`${API_BASE_URL}/system/schema/${formData.documentType}`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.fields) {
+            const dFields = data.fields.filter(
+              f => f.fieldtype === 'Date' || f.fieldtype === 'Datetime'
+            );
+            setDateFields(dFields);
+            
+            const nFields = data.fields.filter(
+              f => f.fieldtype === 'Int' || f.fieldtype === 'Float' || f.fieldtype === 'Currency'
+            );
+            setNumericFields(nFields);
+            
+            // If currently selected timeSeriesBasedOn is not in the new list, clear it
+            if (formData.timeSeriesBasedOn && !dFields.find(f => f.fieldname === formData.timeSeriesBasedOn)) {
+              setFormData(prev => ({ ...prev, timeSeriesBasedOn: '' }));
+            }
+            
+            // If currently selected valueBasedOn is not in the new list, clear it
+            if (formData.valueBasedOn && !nFields.find(f => f.fieldname === formData.valueBasedOn)) {
+              setFormData(prev => ({ ...prev, valueBasedOn: '' }));
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Error fetching schema:", e);
+      }
+    };
+    fetchSchemaFields();
+  }, [formData.documentType]);
 
   // Color picker state
   const [hsv, setHsv] = useState([0, 1, 1]);
   const [rgb, setRgb] = useState({ r: 0, g: 0, b: 0 });
+  const [customChartSources, setCustomChartSources] = useState([]);
+  const [reportSources, setReportSources] = useState([]);
+
+  useEffect(() => {
+    const fetchChartSources = async () => {
+      try {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+        const res = await fetch(`${API_BASE_URL}/custom-dashboards/sources`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          setCustomChartSources(data);
+        }
+
+        const reportsRes = await fetch(`${API_BASE_URL}/reports/`, { headers });
+        if (reportsRes.ok) {
+          const reportsData = await reportsRes.json();
+          setReportSources(reportsData.map(r => r.report_name));
+        }
+      } catch (e) {
+        console.error("Error fetching chart sources:", e);
+      }
+    };
+    fetchChartSources();
+  }, []);
 
   const mapRef = useRef(null);
   const hueRef = useRef(null);
@@ -118,12 +193,41 @@ const DashboardChart = () => {
       alert("Please enter a Chart Name.");
       return;
     }
-    if (!formData.documentType) {
-      alert("Please select a Document Type.");
+    
+    if (formData.chartType === 'Report') {
+      if (!formData.reportName) {
+        alert("Please enter a Report Name.");
+        return;
+      }
+    } else if (formData.chartType === 'Custom') {
+      // chartSource is optional or required depending on user preference, but we'll enforce it if it's the only source
+      if (!formData.chartSource) {
+        alert("Please enter a Chart Source.");
+        return;
+      }
+    } else {
+      if (!formData.documentType) {
+        alert("Please select a Document Type.");
+        return;
+      }
+    }
+
+    if ((formData.chartType === 'Sum' || formData.chartType === 'Average') && !formData.valueBasedOn) {
+      alert("Please enter a Value Based On field.");
+      return;
+    }
+
+    if (formData.chartType === 'Group By' && !formData.groupByBasedOn) {
+      alert("Please enter a Group By Based On field.");
       return;
     }
 
     try {
+      const payload = { ...formData };
+      if (payload.numberOfGroups === '') {
+        payload.numberOfGroups = null;
+      }
+      
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/dashboard-charts/`, {
         method: 'POST',
@@ -131,7 +235,7 @@ const DashboardChart = () => {
           'Content-Type': 'application/json',
           ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       });
 
       if (response.ok) {
@@ -285,23 +389,107 @@ const DashboardChart = () => {
                 <option value="Count">Count</option>
                 <option value="Sum">Sum</option>
                 <option value="Average">Average</option>
-                <option value="Group By">Group By</option>
                 <option value="Custom">Custom</option>
                 <option value="Report">Report</option>
               </select>
             </div>
 
-            <div className="dc-form-group">
-              <label className="dc-label">Document Type <span className="text-danger">*</span></label>
-              <SearchableSelect
-                options={doctypes}
-                value={formData.documentType || ''}
-                onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
-                placeholder="Select DocType"
-                className="dc-input"
-                required={true}
-              />
-            </div>
+            {(formData.chartType === 'Sum' || formData.chartType === 'Average') && (
+              <div className="dc-form-group">
+                <label className="dc-label">Value Based On <span className="text-danger">*</span></label>
+                <select
+                  className="dc-input"
+                  name="valueBasedOn"
+                  value={formData.valueBasedOn || ''}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value=""></option>
+                  {numericFields.map(f => (
+                    <option key={f.fieldname} value={f.fieldname}>{f.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {formData.chartType === 'Report' ? (
+              <div className="dc-form-group">
+                <label className="dc-label">Report Name <span className="text-danger">*</span></label>
+                <SearchableSelect
+                  options={reportSources.length > 0 ? reportSources : []}
+                  value={formData.reportName || ''}
+                  onChange={(val) => handleChange({ target: { name: 'reportName', value: val } })}
+                  placeholder="Select Report Name"
+                  className="dc-input"
+                />
+              </div>
+            ) : formData.chartType === 'Custom' ? (
+              <div className="dc-form-group">
+                <label className="dc-label">Chart Source</label>
+                <SearchableSelect
+                  options={customChartSources.length > 0 ? customChartSources : []}
+                  value={formData.chartSource || ''}
+                  onChange={(val) => handleChange({ target: { name: 'chartSource', value: val } })}
+                  placeholder="Select Chart Source"
+                  className="dc-input"
+                />
+              </div>
+            ) : (
+              <div className="dc-form-group">
+                <label className="dc-label">Document Type <span className="text-danger">*</span></label>
+                <SearchableSelect
+                  options={doctypes}
+                  value={formData.documentType || ''}
+                  onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
+                  placeholder="Select DocType"
+                  className="dc-input"
+                  required={true}
+                />
+              </div>
+            )}
+
+            {formData.chartType === 'Group By' && (
+              <>
+                <div className="dc-form-group">
+                  <label className="dc-label">Group By Type</label>
+                  <select
+                    className="dc-input"
+                    name="groupByType"
+                    value={formData.groupByType || 'Count'}
+                    onChange={handleChange}
+                  >
+                    <option value="Count">Count</option>
+                    <option value="Sum">Sum</option>
+                    <option value="Average">Average</option>
+                  </select>
+                </div>
+
+                <div className="dc-form-group">
+                  <label className="dc-label">Group By Based On <span className="text-danger">*</span></label>
+                  <input
+                    type="text"
+                    className="dc-input"
+                    name="groupByBasedOn"
+                    value={formData.groupByBasedOn || ''}
+                    onChange={handleChange}
+                    placeholder="e.g. status"
+                    required={formData.chartType === 'Group By'}
+                  />
+                </div>
+
+                <div className="dc-form-group">
+                  <label className="dc-label">Number of Groups</label>
+                  <input
+                    type="number"
+                    className="dc-input"
+                    name="numberOfGroups"
+                    value={formData.numberOfGroups || ''}
+                    onChange={handleChange}
+                    placeholder="e.g. 5"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="dc-form-group">
               <label className="dc-label">Time Series Based On</label>
@@ -311,9 +499,12 @@ const DashboardChart = () => {
                 value={formData.timeSeriesBasedOn}
                 onChange={handleChange}
               >
-                <option></option>
-                <option>Created On</option>
-                <option>Last Modified On</option>
+                <option value=""></option>
+                <option value="created_at">Created On</option>
+                <option value="updated_at">Last Modified On</option>
+                {dateFields.filter(f => f.fieldname !== 'created_at' && f.fieldname !== 'updated_at').map(f => (
+                  <option key={f.fieldname} value={f.fieldname}>{f.label}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -390,7 +581,6 @@ const DashboardChart = () => {
                 <option>Percentage</option>
                 <option>Pie</option>
                 <option>Donut</option>
-                <option>Heatmap</option>
               </select>
             </div>
 

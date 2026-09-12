@@ -1991,7 +1991,8 @@ const INITIAL_FORM = {
   source: "",
   date: null,
   nextFollowUp: null,
-  estimatedValue: "",
+  estimatedValue: 0,
+  currency: "",
   requestType: "",
   leadCategory: "",
   email: "",
@@ -2007,7 +2008,6 @@ const INITIAL_FORM = {
   noOfEmployees: "1-10",
   industry: "",
   fax: "",
-  currency: "USD",
   marketSegment: "",
   city: "",
   stateProvince: "",
@@ -2446,6 +2446,18 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     const baseForm = initialData || INITIAL_FORM;
     let companyName = baseForm.company || localStorage.getItem("setup_company_name") || "";
     let currentUserEmail = baseForm.leadOwner || "";
+    if (!currentUserEmail) {
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        if (token) {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          currentUserEmail = payload.sub;
+        }
+      } catch (e) {
+        console.error("Error decoding token:", e);
+      }
+    }
+    
     return {
       ...baseForm,
       company: companyName,
@@ -2895,7 +2907,58 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     try {
       const token = localStorage.getItem("access_token");
       const payload = {
-        ...formData,
+        series: formData.series,
+        salutation: formData.salutation,
+        first_name: formData.firstName,
+        middle_name: formData.middleName,
+        last_name: formData.lastName,
+        full_name: [formData.firstName, formData.middleName, formData.lastName].filter(Boolean).join(" "),
+        gender: formData.gender,
+        status: formData.status,
+        job_title: formData.jobTitle,
+        lead_owner: formData.leadOwner,
+        request_type: formData.requestType,
+        source: formData.source,
+        lead_category: formData.leadCategory,
+        date: formData.date || null,
+        next_follow_up: formData.nextFollowUp || null,
+        estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
+        email: formData.email || null,
+        mobile_no: formData.mobileNo,
+        phone: formData.phone,
+        phone_ext: formData.phoneExt,
+        whatsapp: formData.whatsapp,
+        website: formData.website,
+        primary_contact: formData.primaryContact,
+        country_code: formData.countryCode,
+        whatsapp_code: formData.whatsappCode,
+        primary_contact_code: formData.primaryContactCode,
+        primary_contact_number: formData.primaryContactNumber,
+        organization_name: formData.organizationName,
+        annual_revenue: formData.annualRevenue ? String(formData.annualRevenue) : null,
+        territory: formData.territory,
+        no_of_employees: formData.noOfEmployees,
+        industry: formData.industry,
+        fax: formData.fax,
+        market_segment: formData.marketSegment,
+        currency: formData.currency,
+        city: formData.city,
+        state_province: formData.stateProvince,
+        country: formData.country,
+        address_line_1: formData.addressLine1,
+        address_line_2: formData.addressLine2,
+        landmark: formData.landmark,
+        postal_code: formData.postalCode,
+        address_type: formData.addressType,
+        qualification_status: formData.qualificationStatus,
+        qualified_by: formData.qualifiedBy,
+        qualified_on: formData.qualifiedOn || null,
+        campaign_name: formData.campaignName,
+        print_language: formData.printLanguage,
+        company: formData.company,
+        disabled: formData.disabled,
+        unsubscribed: formData.unsubscribed,
+        blog_subscriber: formData.blogSubscriber,
         custom_fields: customFieldValues,
       };
 
@@ -2916,7 +2979,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.detail || "Failed to save lead");
+        const errorMsg = typeof errData.detail === 'object' ? JSON.stringify(errData.detail) : errData.detail;
+        throw new Error(errorMsg || "Failed to save lead");
       }
 
       const saved = await res.json();
@@ -3283,7 +3347,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <label className="clp-label">{label}</label>
             <SearchableDropdown
               options={currencyOptions}
-              value={formData.currency || "USD"}
+              value={formData.currency || ""}
               onChange={(val) => handleChange("currency", val)}
               placeholder="Select currency..."
               entityName="Currency"
@@ -3895,7 +3959,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                         </div>
                         <div className="clp-review-row">
                           <span className="clp-review-label">Currency:</span>
-                          <span className="clp-review-value">{formData.currency || "USD"}</span>
+                          <span className="clp-review-value">{formData.currency || "-"}</span>
                         </div>
                       </div>
 
@@ -4276,7 +4340,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 onClose={closeSubModal}
                 onSuccess={(newSeg) => {
                   fetchMarketSegmentOptions();
-                  if (newSeg) handleChange("marketSegment", newSeg);
+                  const name = typeof newSeg === "string" ? newSeg : newSeg?.market_segment_name || newSeg?.name || newSeg?.market_segment;
+                  if (name) handleChange("marketSegment", name);
                   closeSubModal();
                 }}
               />
