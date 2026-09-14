@@ -23,7 +23,9 @@ const CustomDashboardDetail = () => {
   const [cards, setCards] = useState([]);
   
   const [availableCharts, setAvailableCharts] = useState([]);
+  const [availableChartObjects, setAvailableChartObjects] = useState([]);
   const [availableCards, setAvailableCards] = useState([]);
+  const [availableCardObjects, setAvailableCardObjects] = useState([]);
 
   useEffect(() => {
     if (id) {
@@ -64,6 +66,7 @@ const CustomDashboardDetail = () => {
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
+          setAvailableChartObjects(data);
           setAvailableCharts(data.map(c => c.chartName || 'Unnamed Chart'));
         }
       })
@@ -73,6 +76,7 @@ const CustomDashboardDetail = () => {
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
+          setAvailableCardObjects(data);
           setAvailableCards(data.map(c => c.label || 'Unnamed Card'));
         }
       })
@@ -244,7 +248,22 @@ const CustomDashboardDetail = () => {
                       </select>
                     </td>
                     <td className="text-center">
-                      <button type="button" className="cd-icon-btn"><Edit2 size={14} /></button>
+                      <button 
+                        type="button" 
+                        className="cd-icon-btn"
+                        onClick={() => {
+                          if (chart.chart) {
+                            const foundChart = availableChartObjects.find(c => c.chartName === chart.chart);
+                            if (foundChart && foundChart.id) {
+                              navigate(`/dashboard-charts/${foundChart.id}`);
+                            } else {
+                              alert("Cannot edit this chart, please save first or select a valid chart.");
+                            }
+                          }
+                        }}
+                      >
+                        <Edit2 size={14} />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -302,7 +321,22 @@ const CustomDashboardDetail = () => {
                         />
                       </td>
                       <td className="text-center">
-                        <button className="cd-icon-btn"><Edit2 size={14} /></button>
+                        <button 
+                          className="cd-icon-btn"
+                          type="button"
+                          onClick={() => {
+                            if (card.card) {
+                              const foundCard = availableCardObjects.find(c => c.label === card.card);
+                              if (foundCard && foundCard.id) {
+                                navigate(`/number-cards/${foundCard.id}`);
+                              } else {
+                                alert("Cannot edit this card, please save first or select a valid card.");
+                              }
+                            }
+                          }}
+                        >
+                          <Edit2 size={14} />
+                        </button>
                       </td>
                     </tr>
                   ))

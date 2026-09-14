@@ -427,6 +427,10 @@ def evaluate_dashboard_item(
             val = query.with_entities(func.sum(agg_col)).scalar() or 0
         elif req.function == "Average" and agg_col:
             val = query.with_entities(func.avg(agg_col)).scalar() or 0
+        elif req.function == "Minimum" and agg_col:
+            val = query.with_entities(func.min(agg_col)).scalar() or 0
+        elif req.function == "Maximum" and agg_col:
+            val = query.with_entities(func.max(agg_col)).scalar() or 0
         else:
             val = query.count()
             
@@ -445,6 +449,10 @@ def evaluate_dashboard_item(
                 agg_expr = func.sum(agg_col)
             elif req.groupByType == "Average" and agg_col:
                 agg_expr = func.avg(agg_col)
+            elif req.groupByType == "Minimum" and agg_col:
+                agg_expr = func.min(agg_col)
+            elif req.groupByType == "Maximum" and agg_col:
+                agg_expr = func.max(agg_col)
             else:
                 agg_expr = func.count()
                 
@@ -459,6 +467,10 @@ def evaluate_dashboard_item(
             agg_expr = func.sum(agg_col)
         elif req.function == "Average" and agg_col:
             agg_expr = func.avg(agg_col)
+        elif req.function == "Minimum" and agg_col:
+            agg_expr = func.min(agg_col)
+        elif req.function == "Maximum" and agg_col:
+            agg_expr = func.max(agg_col)
         else:
             agg_expr = func.count()
 

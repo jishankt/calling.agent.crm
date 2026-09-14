@@ -82,11 +82,35 @@ const DashboardChartDetail = () => {
     timeSeriesBasedOn: '',
     type: 'Line',
     showValuesOverChart: false,
-    color: ''
+    color: '',
+    currency: ''
   });
   const [filters, setFilters] = useState([]);
   const [roles, setRoles] = useState([]);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [currencies, setCurrencies] = useState([]);
+
+  useEffect(() => {
+    const fetchCurrencies = async () => {
+      try {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const res = await fetch(`${API_BASE_URL}/currencies`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const formattedCurrencies = data.map(c => ({
+            value: c.currency_name || c.name || c,
+            label: c.currency_name || c.name || c
+          }));
+          setCurrencies(formattedCurrencies);
+        }
+      } catch (err) {
+        console.error("Error fetching currencies:", err);
+      }
+    };
+    fetchCurrencies();
+  }, []);
 
   // Color picker state
   const [hsv, setHsv] = useState([0, 1, 1]);
@@ -296,6 +320,8 @@ const DashboardChartDetail = () => {
                 <option value="Count">Count</option>
                 <option value="Sum">Sum</option>
                 <option value="Average">Average</option>
+                <option value="Minimum">Minimum</option>
+                <option value="Maximum">Maximum</option>
                 <option value="Group By">Group By</option>
                 <option value="Custom">Custom</option>
                 <option value="Report">Report</option>
@@ -418,12 +444,12 @@ const DashboardChartDetail = () => {
 
             <div className="dc-form-group">
               <label className="dc-label">Currency</label>
-              <input
-                type="text"
+              <SearchableSelect
+                options={currencies}
+                value={formData.currency || ''}
+                onChange={(val) => setFormData({ ...formData, currency: val })}
+                placeholder="Select Currency"
                 className="dc-input"
-                name="currency"
-                value={formData.currency}
-                onChange={handleChange}
               />
             </div>
           </div>

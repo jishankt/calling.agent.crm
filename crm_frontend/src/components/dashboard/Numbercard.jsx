@@ -64,6 +64,8 @@ const NumberCard = () => {
 
   const { doctypes } = useDoctypes();
   const [currencies, setCurrencies] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [reportFields, setReportFields] = useState([]);
 
   useEffect(() => {
     const fetchCurrencies = async () => {
@@ -86,7 +88,26 @@ const NumberCard = () => {
         console.error("Error fetching currencies:", err);
       }
     };
+    const fetchReports = async () => {
+      try {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const res = await fetch(`${API_BASE_URL}/reports/`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const formattedReports = data.map(r => ({
+            value: r.report_name || r.name,
+            label: r.report_name || r.name
+          }));
+          setReports(formattedReports);
+        }
+      } catch (err) {
+        console.error("Error fetching reports:", err);
+      }
+    };
     fetchCurrencies();
+    fetchReports();
   }, []);
   const [formData, setFormData] = useState({
     isStandard: false,
@@ -95,12 +116,14 @@ const NumberCard = () => {
     function: 'Count',
     documentType: '',
     isPublic: false,
-    currency: 'AED',
+    currency: '',
     showFullNumber: false,
     showPercentageStats: true,
     statsTimeInterval: 'Daily',
     color: '',
-    backgroundColor: ''
+    backgroundColor: '',
+    reportName: '',
+    field: ''
   });
 
   const handleChange = (e) => {
@@ -110,6 +133,34 @@ const NumberCard = () => {
       [name]: type === 'checkbox' ? checked : value
     });
   };
+
+  useEffect(() => {
+    if (formData.type === 'Report' && formData.reportName) {
+      const fetchReportFields = async () => {
+        try {
+          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+          const res = await fetch(`${API_BASE_URL}/reports/execute/${formData.reportName}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.columns) {
+              const fields = data.columns.map(c => ({
+                label: c.label || c.fieldname,
+                value: c.fieldname
+              }));
+              setReportFields(fields);
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching report fields:", err);
+        }
+      };
+      fetchReportFields();
+    } else {
+      setReportFields([]);
+    }
+  }, [formData.type, formData.reportName]);
 
   // --- Color Picker State ---
   const [activePicker, setActivePicker] = useState(null); // 'color' or 'backgroundColor'
@@ -143,9 +194,19 @@ const NumberCard = () => {
       alert("Please enter a Label Name.");
       return;
     }
-    if (!formData.documentType) {
+    if (formData.type === 'Document Type' && !formData.documentType) {
       alert("Please select a Document Type.");
       return;
+    }
+    if (formData.type === 'Report') {
+      if (!formData.reportName) {
+        alert("Please enter a Report Name.");
+        return;
+      }
+      if (!formData.field) {
+        alert("Please enter a Field.");
+        return;
+      }
     }
 
     try {
@@ -291,36 +352,84 @@ const NumberCard = () => {
               </select>
             </div>
 
-            <div className="dc-form-group">
-              <label className="dc-label">Function <span className="text-danger">*</span></label>
-              <select
-                className="dc-input"
-                name="function"
-                value={formData.function}
-                onChange={handleChange}
-              >
-                <option value="Count">Count</option>
-                <option value="Sum">Sum</option>
-                <option value="Average">Average</option>
-                <option value="Minimum">Minimum</option>
-                <option value="Maximum">Maximum</option>
-              </select>
-            </div>
+            {formData.type === 'Report' && (
+              <div className="dc-form-group">
+                <label className="dc-label">Report Name <span className="text-danger">*</span></label>
+                <SearchableSelect
+                  options={reports}
+                  value={formData.reportName || ''}
+                  onChange={(val) => handleChange({ target: { name: 'reportName', value: val } })}
+                  placeholder="Select Report"
+                  className="dc-input"
+                  required={true}
+                />
+              </div>
+            )}
+
+            {formData.type !== 'Report' && (
+              <div className="dc-form-group">
+                <label className="dc-label">Function <span className="text-danger">*</span></label>
+                <select
+                  className="dc-input"
+                  name="function"
+                  value={formData.function}
+                  onChange={handleChange}
+                >
+                  <option value="Count">Count</option>
+                  <option value="Sum">Sum</option>
+                  <option value="Average">Average</option>
+                  <option value="Minimum">Minimum</option>
+                  <option value="Maximum">Maximum</option>
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Right Column */}
           <div className="dc-col">
-            <div className="dc-form-group">
-              <label className="dc-label">Document Type <span className="text-danger">*</span></label>
-              <SearchableSelect
-                options={doctypes}
-                value={formData.documentType || ''}
-                onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
-                placeholder="Select DocType"
-                className="dc-input"
-                required={true}
-              />
-            </div>
+            {formData.type === 'Report' && (
+              <>
+                <div className="dc-form-group">
+                  <label className="dc-label">Field <span className="text-danger">*</span></label>
+                  <SearchableSelect
+                    options={reportFields}
+                    value={formData.field || ''}
+                    onChange={(val) => handleChange({ target: { name: 'field', value: val } })}
+                    placeholder="Select Field"
+                    className="dc-input"
+                    required={true}
+                  />
+                </div>
+                <div className="dc-form-group dc-mt-md">
+                  <label className="dc-label">Function <span className="text-danger">*</span></label>
+                  <select
+                    className="dc-input"
+                    name="function"
+                    value={formData.function}
+                    onChange={handleChange}
+                  >
+                    <option value="Sum">Sum</option>
+                    <option value="Average">Average</option>
+                    <option value="Minimum">Minimum</option>
+                    <option value="Maximum">Maximum</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            {formData.type !== 'Report' && (
+              <div className="dc-form-group">
+                <label className="dc-label">Document Type <span className="text-danger">*</span></label>
+                <SearchableSelect
+                  options={doctypes}
+                  value={formData.documentType || ''}
+                  onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
+                  placeholder="Select DocType"
+                  className="dc-input"
+                  required={true}
+                />
+              </div>
+            )}
 
             <div className="dc-checkbox-group dc-mt-md">
               <label className="dc-checkbox-label">
@@ -362,39 +471,41 @@ const NumberCard = () => {
         </div>
 
         {/* Stats Section */}
-        <div className="dc-section dc-border-top">
-          <h3 className="dc-section-title">Stats</h3>
+        {formData.type !== 'Report' && (
+          <div className="dc-section dc-border-top">
+            <h3 className="dc-section-title">Stats</h3>
 
-          <div className="dc-checkbox-group">
-            <label className="dc-checkbox-label">
-              <input
-                type="checkbox"
-                name="showPercentageStats"
-                checked={formData.showPercentageStats}
-                onChange={handleChange}
-              />
-              Show Percentage Stats
-            </label>
-          </div>
-
-          {formData.showPercentageStats && (
-            <div className="dc-form-group dc-mt-md" style={{ maxWidth: '50%' }}>
-              <label className="dc-label">Stats Time Interval</label>
-              <select
-                className="dc-input"
-                name="statsTimeInterval"
-                value={formData.statsTimeInterval}
-                onChange={handleChange}
-              >
-                <option>Daily</option>
-                <option>Weekly</option>
-                <option>Monthly</option>
-                <option>Yearly</option>
-              </select>
-              <p className="dc-help-text-inline">Show percentage difference according to this time interval</p>
+            <div className="dc-checkbox-group">
+              <label className="dc-checkbox-label">
+                <input
+                  type="checkbox"
+                  name="showPercentageStats"
+                  checked={formData.showPercentageStats}
+                  onChange={handleChange}
+                />
+                Show Percentage Stats
+              </label>
             </div>
-          )}
-        </div>
+
+            {formData.showPercentageStats && (
+              <div className="dc-form-group dc-mt-md" style={{ maxWidth: '50%' }}>
+                <label className="dc-label">Stats Time Interval</label>
+                <select
+                  className="dc-input"
+                  name="statsTimeInterval"
+                  value={formData.statsTimeInterval}
+                  onChange={handleChange}
+                >
+                  <option>Daily</option>
+                  <option>Weekly</option>
+                  <option>Monthly</option>
+                  <option>Yearly</option>
+                </select>
+                <p className="dc-help-text-inline">Show percentage difference according to this time interval</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Colors Section */}
         <div className="dc-section dc-border-top">

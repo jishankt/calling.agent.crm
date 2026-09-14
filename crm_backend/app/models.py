@@ -4336,6 +4336,8 @@ class NumberCard(Base):
     statsTimeInterval = Column(String)
     color = Column(String)
     backgroundColor = Column(String)
+    reportName = Column(String, nullable=True)
+    field = Column(String, nullable=True)
 
 class DashboardChart(Base):
     __tablename__ = "dashboard_charts"

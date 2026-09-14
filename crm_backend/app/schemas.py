@@ -5469,6 +5469,8 @@ class NumberCardBase(BaseModel):
     statsTimeInterval: Optional[str] = None
     color: Optional[str] = None
     backgroundColor: Optional[str] = None
+    reportName: Optional[str] = None
+    field: Optional[str] = None
 
 class NumberCardCreate(NumberCardBase):
     pass
