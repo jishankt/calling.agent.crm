@@ -24,6 +24,11 @@ export const defaultSidebarOrder = {
       "User",
       "Employee",
       "Sales Person"
+    ],
+    "accounting": [
+      "Chart of Accounts",
+      "Journal Entry",
+      "Payment Entry"
     ]
   }
 };

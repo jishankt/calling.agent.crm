@@ -109,6 +109,7 @@ from app.api import report
 from app.api import doctype_schema
 from app.api import exchange_rate
 from app.api import custom_dashboard
+from app.api import email_account
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -474,6 +475,7 @@ app.include_router(report.router)
 app.include_router(doctype_schema.router)
 app.include_router(exchange_rate.router)
 app.include_router(custom_dashboard.router)
+app.include_router(email_account.router, prefix="/api")
 
 
 create_all_tables_in_all_schemas()

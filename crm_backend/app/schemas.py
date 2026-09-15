@@ -5533,3 +5533,37 @@ class CustomDashboardResponse(CustomDashboardBase):
     class Config:
         from_attributes = True
 
+class EmailAccountBase(BaseModel):
+    email_address: Optional[str] = None
+    domain: Optional[str] = None
+    company: Optional[str] = None
+    service: Optional[str] = None
+    email_account_name: Optional[str] = None
+    method: Optional[str] = None
+    password: Optional[str] = None
+    awaiting_password: Optional[bool] = False
+    use_different_email_id: Optional[bool] = False
+    use_ascii_encoding: Optional[bool] = False
+    enable_incoming: Optional[bool] = False
+    create_contacts_from_incoming: Optional[bool] = False
+    enable_automatic_linking: Optional[bool] = False
+    notify_if_unreplied: Optional[bool] = False
+    enable_outgoing: Optional[bool] = False
+    send_unsubscribe_message: Optional[bool] = False
+    track_email_status: Optional[bool] = False
+    disable_smtp_server_auth: Optional[bool] = False
+    always_bcc_address: Optional[str] = None
+    signature: Optional[str] = None
+    auto_reply: Optional[str] = None
+    footer: Optional[str] = None
+
+class EmailAccountCreate(EmailAccountBase):
+    email_address: str
+
+class EmailAccountUpdate(EmailAccountBase):
+    pass
+
+class EmailAccountResponse(EmailAccountBase):
+    id: int
+    class Config:
+        from_attributes = True

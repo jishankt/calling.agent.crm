@@ -4908,7 +4908,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         document.body
                     )}
 
-                    {activeSubModal === 'new-uom' && (
+                    {activeSubModal === 'new-uom' && createPortal(
                         <div
                             className="sub-modal-overlay"
                             onMouseDown={(e) => {
@@ -4969,10 +4969,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     }}
                                 />
                             </div>
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
-                    {activeSubModal === 'new-account' && (
+                    {activeSubModal === 'new-account' && createPortal(
                         <div
                             className="sub-modal-overlay"
                             onMouseDown={(e) => {
@@ -4999,12 +5000,13 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     }}
                                 />
                             </div>
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
 
 
-                    {activeSubModal === 'new-company' && (
+                    {activeSubModal === 'new-company' && createPortal(
                         <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
                             <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                                 <CompanyCreateModal
@@ -5024,7 +5026,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     isEditing={false}
                                 />
                             </div>
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
                     {showPriceListModal && createPortal(
@@ -5048,7 +5051,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         document.body
                     )}
 
-                    {activeSubModal === 'new-tax-category' && (
+                    {activeSubModal === 'new-tax-category' && createPortal(
                         <div
                             className="sub-modal-overlay"
                             onMouseDown={(e) => {
@@ -5075,10 +5078,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     }}
                                 />
                             </div>
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
-                    {activeSubModal === 'new-item-attribute' && (
+                    {activeSubModal === 'new-item-attribute' && createPortal(
                         <div
                             className="sub-modal-overlay"
                             onMouseDown={(e) => {
@@ -5117,10 +5121,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     isEditing={false}
                                 />
                             </div>
-                        </div>
+                        </div>,
+                        document.body
                     )}
 
-                    {showWarehouseModal && (
+                    {showWarehouseModal && createPortal(
                         <WarehouseModal
                             isOpen={true}
                             onClose={() => setShowWarehouseModal(false)}
@@ -5157,7 +5162,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 }
                                 setShowWarehouseModal(false);
                             }}
-                        />
+                        />,
+                        document.body
                     )}
 
                     {showCreateCustomerModal && createPortal(
@@ -5190,7 +5196,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         document.body
                     )}
 
-                    {showCreateCustomerGroupModal && (
+                    {showCreateCustomerGroupModal && createPortal(
                         <CustomerGroupModal
                             isOpen={true}
                             onClose={() => setShowCreateCustomerGroupModal(false)}
@@ -5205,7 +5211,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 }
                                 setShowCreateCustomerGroupModal(false);
                             }}
-                        />
+                        />,
+                        document.body
                     )}
 
                     {/* SINGLE VARIANT MODAL */}
@@ -5616,7 +5623,5 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         </>
     );
 }
-
-
 
 

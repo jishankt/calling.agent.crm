@@ -101,17 +101,19 @@ const styles = `
 
   .dashboard-header h2 {
     font-family: 'Inter', sans-serif;
-    font-size: 22px;
-    font-weight: 700;
+    font-size: clamp(16px, 1.8vw + 10px, 22px) !important;
+    font-weight: 700 !important;
     color: var(--text-main);
-    margin: 0 0 4px 0;
+    margin: 0 0 4px 0 !important;
     letter-spacing: -0.02em;
+    line-height: 1.25;
   }
 
   .dashboard-subtitle {
-    font-size: 13.5px;
+    font-size: clamp(11.5px, 0.5vw + 10px, 13.5px) !important;
     color: var(--text-sub);
-    margin: 0;
+    margin: 0 !important;
+    line-height: 1.4;
   }
 
   /* Stats Grid - 4 Columns on Desktop */
@@ -175,7 +177,8 @@ const styles = `
   .stat-info .label {
     font-size: 13px;
     font-weight: 500;
-    color: var(--text-sub);
+    color: #cbd5e1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -183,11 +186,12 @@ const styles = `
 
   .stat-info .value {
     font-family: 'Inter', sans-serif;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.02em;
     line-height: 1.2;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -664,11 +668,11 @@ const styles = `
     }
 
     .dashboard-header h2 {
-      font-size: 20px;
+      font-size: 20px !important;
     }
 
     .dashboard-subtitle {
-      font-size: 13px;
+      font-size: 13px !important;
     }
 
     /* 2-Column KPI Cards Grid */
@@ -755,11 +759,11 @@ const styles = `
     }
 
     .dashboard-header h2 {
-      font-size: 20px;
+      font-size: 18.5px !important;
     }
 
     .dashboard-subtitle {
-      font-size: 12.5px;
+      font-size: 12px !important;
     }
 
     /* MUST BE 2 Columns for Stat Cards at 600px-767px (e.g., 765px, 720px, 680px) */
@@ -848,11 +852,13 @@ const styles = `
     }
 
     .dashboard-header h2 {
-      font-size: 18px;
+      font-size: 16px !important;
+      letter-spacing: -0.01em;
     }
 
     .dashboard-subtitle {
-      font-size: 11.5px;
+      font-size: 11.5px !important;
+      line-height: 1.35;
     }
 
     /* 2 Cards per Row on Mobile / Small Screens */
@@ -875,11 +881,11 @@ const styles = `
 
     .stat-info .label {
       font-size: 11px !important;
+      font-weight: 500 !important;
       line-height: 1.2 !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow: visible !important;
-      text-overflow: clip !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
 
     .stat-info .value,
@@ -1039,6 +1045,16 @@ const styles = `
     .deal-badge {
       padding: 2px 7px !important;
       font-size: 9.5px !important;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .dashboard-header h2 {
+      font-size: 15px !important;
+    }
+
+    .dashboard-subtitle {
+      font-size: 11px !important;
     }
   }
 

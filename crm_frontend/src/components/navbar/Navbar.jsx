@@ -10,10 +10,10 @@ const navbarCss = `
   .navbar {
     position: sticky;
     top: 0;
-    z-index: 2000;
-    background: #2563eb;
-    border-bottom: 1px solid #e5e7eb;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    z-index: 100;
+    background: #0b0f19;
+    border-bottom: 1px solid #1f2937;
+    box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.4);
     padding: 0 24px;
     height: 64px;
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -42,7 +42,7 @@ const navbarCss = `
     align-items: center;
     gap: 12px;
     cursor: pointer;
-    text-decoration: none;
+    text-decoration: none !important;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -51,86 +51,73 @@ const navbarCss = `
     opacity: 0.95;
   }
 
-  .logo-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Sora', sans-serif;
-    font-size: 16px;
-    font-weight: 700;
-    color: white;
-    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .navbar-logo:hover .logo-icon {
-    box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
-    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+  .navbar-brand-logo-img {
+    height: 30px;
+    width: auto;
+    max-height: 32px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
   }
 
   .logo-text {
     font-family: 'Sora', sans-serif;
     font-size: 16px;
-    font-weight: 600;
-    color: #c2c5caff;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.01em;
   }
 
   .page-path {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-left: 16px;
-    height: 32px;
+    gap: 6px;
   }
 
   .path-arrow {
-    color: #f9fcffff;
+    color: rgba(255, 255, 255, 0.4);
     display: flex;
     align-items: center;
-  }
-
-  .path-arrow svg {
-    stroke-width: 2.5;
+    font-size: 13px;
+    user-select: none;
+    padding: 0 2px;
   }
 
   .path-item {
     font-size: 13.5px;
     font-weight: 500;
-    color: hsla(0, 3%, 75%, 1.00);
+    color: #9ca3af;
     cursor: pointer;
     padding: 6px 14px;
     border-radius: 10px;
+    text-decoration: none !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
   }
 
   .path-item:hover {
-    color: #4f46e5;
-    background: rgba(79, 70, 229, 0.06);
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   .path-item.active {
-    color: #0f172a;
+    color: #ffffff !important;
     font-weight: 700;
     background: transparent;
     cursor: default;
   }
 
   .path-item.active:hover {
-    color: #0f172a;
+    color: #ffffff !important;
     background: transparent;
   }
 
   .nav-divider {
     width: 1px;
     height: 24px;
-    background-color: #cbd5e1;
+    background-color: #1f2937;
     margin: 0 12px;
   }
 
@@ -153,9 +140,9 @@ const navbarCss = `
   .nav-search-wrapper {
     display: flex;
     align-items: center;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 8px;
     padding: 0 12px;
     height: 36px;
     gap: 8px;
@@ -164,13 +151,13 @@ const navbarCss = `
   }
 
   .nav-search-wrapper:focus-within {
-    background: #ffffff;
-    border-color: #cbd5e1;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    background: #111827;
+    border-color: #a855f7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
   }
 
   .nav-search-icon {
-    color: #94a3b8;
+    color: #9ca3af;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -179,7 +166,7 @@ const navbarCss = `
   }
 
   .nav-search-wrapper:focus-within .nav-search-icon {
-    color: #4f46e5;
+    color: #a855f7;
   }
 
   .nav-search-input {
@@ -193,7 +180,7 @@ const navbarCss = `
     font-weight: 500;
     outline: none !important;
     box-shadow: none !important;
-    color: #0f172a;
+    color: #ffffff;
     height: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -203,14 +190,14 @@ const navbarCss = `
   }
 
   .nav-search-input::placeholder {
-    color: #94a3b8;
+    color: #6b7280;
   }
 
   .nav-search-shortcut {
     display: flex;
     align-items: center;
     gap: 2px;
-    background: #e5e7eb;
+    background: #1f2937;
     border-radius: 4px;
     padding: 2px 6px;
   }
@@ -222,10 +209,10 @@ const navbarCss = `
   }
 
   .nav-clear-search {
-    background: #e2e8f0;
+    background: #1f2937;
     border: none;
     cursor: pointer;
-    color: #475569;
+    color: #9ca3af;
     width: 22px;
     height: 22px;
     display: flex;
@@ -238,8 +225,8 @@ const navbarCss = `
   }
 
   .nav-clear-search:hover {
-    background: #cbd5e1;
-    color: #0f172a;
+    background: #374151;
+    color: #ffffff;
     transform: scale(1.05);
   }
 
@@ -247,14 +234,13 @@ const navbarCss = `
   .nav-search-dropdown {
     position: absolute;
     top: calc(100% + 12px);
-    left: 0;
     right: 0;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1.5px solid rgba(226, 232, 240, 0.8);
-    border-radius: 20px;
-    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+    width: 360px;
+    max-width: 90vw;
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
     max-height: 480px;
     overflow-y: auto;
     z-index: 1100;
@@ -275,7 +261,7 @@ const navbarCss = `
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #94a3b8;
+    color: #9ca3af;
   }
 
   .nav-search-item {
@@ -290,18 +276,18 @@ const navbarCss = `
   }
 
   .nav-search-item:hover {
-    background: rgba(79, 70, 229, 0.05);
+    background: rgba(168, 85, 247, 0.1);
   }
 
   .nav-search-item-icon {
     width: 36px;
     height: 36px;
-    background: #f1f5f9;
+    background: #1f2937;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #4f46e5;
+    color: #a855f7;
     font-size: 15px;
     font-weight: 700;
     flex-shrink: 0;
@@ -309,7 +295,7 @@ const navbarCss = `
   }
 
   .nav-search-item:hover .nav-search-item-icon {
-    background: #4f46e5;
+    background: #a855f7;
     color: white;
     transform: scale(1.05);
   }
@@ -321,12 +307,12 @@ const navbarCss = `
   .nav-search-item-title {
     font-size: 13.5px;
     font-weight: 600;
-    color: #0f172a;
+    color: #ffffff;
   }
 
   .nav-search-item-path {
     font-size: 11.5px;
-    color: #64748b;
+    color: #9ca3af;
     margin-top: 1px;
   }
 
@@ -345,15 +331,15 @@ const navbarCss = `
   }
 
   .user-profile:hover {
-    background: white;
-    border-color: #e2e8f0;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    background: #111827;
+    border-color: #1f2937;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
   }
 
   .user-avatar {
     width: 36px;
     height: 36px;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -363,13 +349,13 @@ const navbarCss = `
     font-size: 15px;
     font-family: 'Sora', sans-serif;
     flex-shrink: 0;
-    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 4px 10px rgba(168, 85, 247, 0.3);
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .user-profile:hover .user-avatar {
     transform: translateY(-0.5px);
-    box-shadow: 0 6px 12px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 6px 12px rgba(168, 85, 247, 0.4);
   }
 
   .user-info-text {
@@ -379,13 +365,13 @@ const navbarCss = `
   .user-name {
     font-size: 12.5px;
     font-weight: 700;
-    color: #0f172a;
+    color: #ffffff;
     letter-spacing: -0.1px;
   }
 
   .user-role {
     font-size: 9px;
-    color: #64748b;
+    color: #9ca3af;
     margin-top: 1px;
     text-transform: uppercase;
     font-weight: 700;
@@ -394,7 +380,7 @@ const navbarCss = `
   }
 
   .dropdown-arrow {
-    color: #94a3b8;
+    color: #9ca3af;
     font-size: 10px;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     margin-right: 8px;
@@ -404,94 +390,111 @@ const navbarCss = `
 
   .dropdown-arrow.open {
     transform: rotate(180deg);
-    color: #4f46e5;
+    color: #a855f7;
   }
 
   /* User Dropdown */
   .user-dropdown {
     position: absolute;
-    top: calc(100% + 12px);
+    top: calc(100% + 10px);
     right: 0;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1.5px solid rgba(226, 232, 240, 0.8);
-    border-radius: 20px;
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
-    min-width: 290px;
+    background: #111827;
+    border: 1px solid #263044;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    width: 280px;
     overflow: hidden;
     z-index: 1100;
-    animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: 6px;
+    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .user-dropdown-header {
-    padding: 24px;
-    background: linear-gradient(to bottom, #f8fafc, white);
-    border-bottom: 1.5px solid #f1f5f9;
-    text-align: center;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #263044;
   }
 
   .user-dropdown-avatar {
-    width: 60px;
-    height: 60px;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
     font-weight: 700;
-    font-size: 22px;
-    font-family: 'Sora', sans-serif;
-    margin: 0 auto 12px;
-    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.18);
+    font-size: 16px;
+    font-family: 'Inter', sans-serif;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+  }
+
+  .user-dropdown-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    text-align: left;
   }
 
   .user-dropdown-name {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.2px;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .user-dropdown-email {
-    font-size: 12.5px;
-    color: #64748b;
-    margin-top: 4px;
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-dropdown-menu {
+    padding: 6px 0;
   }
 
   .user-dropdown-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 20px;
+    gap: 10px;
+    padding: 10px 12px;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    color: #334155;
+    transition: all 0.15s ease;
+    color: #ffffff;
     font-size: 13.5px;
-    font-weight: 600;
-    margin: 4px 8px;
-    border-radius: 12px;
+    font-weight: 500;
+    border-radius: 8px;
   }
 
   .user-dropdown-item:hover {
-    background: rgba(79, 70, 229, 0.05);
-    color: #4f46e5;
+    background: #1f2937;
+    color: #ffffff;
   }
 
   .user-dropdown-item svg {
-    color: #94a3b8;
-    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #9ca3af;
+    transition: color 0.15s ease;
+    flex-shrink: 0;
   }
 
   .user-dropdown-item:hover svg {
-    color: #4f46e5;
+    color: #ffffff;
   }
 
   .user-dropdown-divider {
-    height: 1.5px;
-    background: #f1f5f9;
-    margin: 4px 0;
+    height: 1px;
+    background: #263044;
+    margin: 4px 6px;
   }
 
   .logout-item {
@@ -499,15 +502,41 @@ const navbarCss = `
   }
 
   .logout-item:hover {
-    background: #fef2f2;
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+  }
+
+  .logout-item svg {
     color: #ef4444;
   }
 
   .logout-item:hover svg {
-    color: #ef4444;
+    color: #f87171;
   }
 
-  /* ── GLOBAL THEME TOGGLE (NEUMORPHIC 3D BUTTON) ── */
+  /* ── RESPONSIVE MOBILE SEARCH BUTTON & ROW 2 ── */
+  .nav-mobile-search-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .nav-mobile-search-btn:hover {
+    background: #1f2937;
+    color: #ffffff;
+    border-color: #374151;
+  }
+
+  /* ── GLOBAL THEME TOGGLE (ORIGINAL NEUMORPHIC 3D BUTTON) ── */
   .neumorphic-toggle-wrapper {
     display: inline-flex;
     align-items: center;
@@ -604,22 +633,1250 @@ const navbarCss = `
     opacity: 0.7;
   }
 
-  @media (max-width: 1024px) {
-    .navbar { padding: 0 24px; }
-    .navbar-search { max-width: 300px; }
-    .logo-text { font-size: 17px; }
+  .navbar-row2 {
+    display: none;
+    width: 100%;
+    padding: 6px 0 8px;
+    border-top: 1px solid rgba(31, 41, 55, 0.6);
   }
 
-  @media (max-width: 768px) {
-    .navbar-search { max-width: 220px; }
-    .search-shortcut { display: none; }
-    .user-name, .user-role { display: none; }
-    .page-path { display: none; }
+  .page-path-row2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .page-path-row2::-webkit-scrollbar {
+    display: none;
   }
 
-  @media (max-width: 640px) {
-    .navbar-search { display: none; }
-    .logo-text { display: none; }
+  .navbar-trial-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    border-radius: 9999px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: default;
+    user-select: none;
+    background: rgba(37, 99, 235, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    color: #60a5fa;
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .navbar-trial-dot-container {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .navbar-trial-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #3b82f6;
+    display: inline-block;
+  }
+
+  .navbar-trial-text {
+    white-space: nowrap !important;
+    display: inline-block;
+  }
+
+  .navbar-trial-compact-text {
+    display: none;
+    white-space: nowrap !important;
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     1. ≥1600px — LARGE DESKTOP
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 1600px) {
+    .navbar {
+      height: 70px;
+      padding: 0 32px;
+    }
+    .navbar-container {
+      gap: 36px;
+    }
+    .navbar-brand-logo-img {
+      height: 34px !important;
+    }
+    .logo-text {
+      font-size: 20px;
+    }
+    .path-item {
+      font-size: 15px;
+      padding: 6px 14px;
+    }
+    .path-home-icon {
+      width: 16px;
+      height: 16px;
+    }
+    .navbar-trial-badge {
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+    .nav-search-container {
+      max-width: 420px;
+    }
+    .nav-search-wrapper {
+      height: 44px;
+      padding: 0 14px;
+    }
+    .nav-search-input {
+      font-size: 14.5px;
+    }
+    .nav-search-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+    .toggle {
+      width: 44px;
+      height: 44px;
+    }
+    .toggle .button {
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
+    }
+    .toggle:before {
+      width: 40px;
+      height: 40px;
+      margin-left: -20px;
+      margin-top: -20px;
+    }
+    .toggle .label {
+      line-height: 44px;
+      font-size: 18px;
+    }
+    .user-profile {
+      padding: 6px 14px 6px 8px;
+      height: 48px;
+      gap: 12px;
+      border-radius: 16px;
+    }
+    .user-avatar {
+      width: 38px;
+      height: 38px;
+      font-size: 16px;
+    }
+    .user-name {
+      font-size: 13.5px;
+    }
+    .user-role {
+      font-size: 9.5px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     2. 1440px – 1599px — DESKTOP
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 1440px) and (max-width: 1599px) {
+    .navbar {
+      height: 66px;
+      padding: 0 28px;
+    }
+    .navbar-container {
+      gap: 28px;
+    }
+    .navbar-brand-logo-img {
+      height: 32px !important;
+    }
+    .logo-text {
+      font-size: 19px;
+    }
+    .path-item {
+      font-size: 14px;
+      padding: 5px 12px;
+    }
+    .navbar-trial-badge {
+      font-size: 12px;
+      padding: 5px 12px;
+    }
+    .nav-search-container {
+      max-width: 360px;
+    }
+    .nav-search-wrapper {
+      height: 42px;
+    }
+    .nav-search-input {
+      font-size: 13.5px;
+    }
+    .toggle {
+      width: 42px;
+      height: 42px;
+    }
+    .user-profile {
+      height: 44px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     3. 1280px – 1439px — SMALL DESKTOP
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    .navbar {
+      height: 64px;
+      padding: 0 22px;
+    }
+    .navbar-container {
+      gap: 20px;
+    }
+    .navbar-right {
+      gap: 18px;
+    }
+    .navbar-brand-logo-img {
+      height: 30px !important;
+    }
+    .logo-text {
+      font-size: 18px;
+    }
+    .path-item {
+      font-size: 13.5px;
+      padding: 4px 10px;
+    }
+    .navbar-trial-badge {
+      font-size: 11.5px;
+      padding: 4px 10px;
+    }
+    .nav-search-container {
+      max-width: 280px;
+    }
+    .nav-search-wrapper {
+      height: 40px;
+    }
+    .user-profile {
+      padding: 4px 10px 4px 6px;
+      gap: 10px;
+      height: 42px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     4. 1024px – 1279px — LAPTOP
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .navbar {
+      height: 62px;
+      padding: 0 18px;
+    }
+    .navbar-container {
+      gap: 14px;
+    }
+    .navbar-left {
+      gap: 12px;
+    }
+    .navbar-right {
+      gap: 12px;
+    }
+    .navbar-brand-logo-img {
+      height: 28px !important;
+    }
+    .logo-text {
+      font-size: 17.5px;
+    }
+    .page-path {
+      padding-left: 10px;
+    }
+    .path-item {
+      font-size: 13px;
+      padding: 4px 8px;
+    }
+    .navbar-trial-badge {
+      font-size: 11px;
+      padding: 3px 9px;
+    }
+    .nav-search-container {
+      max-width: 220px;
+    }
+    .nav-search-wrapper {
+      height: 38px;
+      padding: 0 10px;
+    }
+    .nav-search-input {
+      font-size: 13px;
+    }
+    .nav-search-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    .toggle {
+      width: 38px;
+      height: 38px;
+    }
+    .toggle .button {
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      margin-top: -16px;
+    }
+    .toggle .label {
+      line-height: 38px;
+      font-size: 15px;
+    }
+    .user-profile {
+      padding: 3px 8px 3px 5px;
+      gap: 8px;
+      height: 40px;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 13px;
+    }
+    .user-name {
+      font-size: 12px;
+    }
+    .user-role {
+      font-size: 8.5px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     5. 768px – 1023px — TABLET (TWO-ROW NAVBAR)
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .navbar {
+      height: auto;
+      min-height: 60px;
+      padding: 8px 18px;
+    }
+    .navbar-container {
+      height: 52px;
+      gap: 14px;
+    }
+    .navbar-left {
+      gap: 10px;
+    }
+    /* Hide row-1 breadcrumb, show row-2 breadcrumb */
+    .navbar-left .page-path {
+      display: none !important;
+    }
+    .navbar-row2 {
+      display: flex;
+    }
+    .navbar-brand-logo-img {
+      height: 28px !important;
+    }
+    .logo-text {
+      font-size: 17px;
+    }
+    .navbar-right {
+      gap: 12px;
+    }
+    .nav-search-container {
+      max-width: 200px;
+    }
+    .nav-search-wrapper {
+      height: 38px;
+      padding: 0 10px;
+    }
+    .nav-search-input {
+      font-size: 13px;
+    }
+    .navbar-trial-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+    }
+    .toggle {
+      width: 38px;
+      height: 38px;
+    }
+    .toggle .button {
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      margin-top: -16px;
+    }
+    .toggle .label {
+      line-height: 38px;
+      font-size: 15px;
+    }
+    .user-profile {
+      padding: 4px 8px;
+      gap: 8px;
+      height: 38px;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 13px;
+    }
+    .user-role {
+      display: none;
+    }
+    .user-name {
+      font-size: 12px;
+    }
+    .path-item {
+      font-size: 13px;
+      padding: 4px 10px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     6. 600px – 767px — LARGE MOBILE (TWO-ROW WITH COMPACT SEARCH)
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 600px) and (max-width: 767px) {
+    .navbar {
+      height: auto;
+      min-height: 56px;
+      padding: 6px 16px;
+    }
+    .navbar-container {
+      height: 48px;
+      gap: 10px;
+    }
+    .navbar-left .page-path {
+      display: none !important;
+    }
+    .navbar-row2 {
+      display: flex;
+    }
+    .navbar-brand-logo-img {
+      height: 26px !important;
+    }
+    .logo-text {
+      font-size: 16.5px;
+    }
+    .navbar-right {
+      gap: 10px;
+    }
+    .nav-divider {
+      display: none;
+    }
+    /* Compact Search Input */
+    .nav-search-container {
+      max-width: 170px;
+    }
+    .nav-search-wrapper {
+      height: 36px;
+      padding: 0 8px;
+      gap: 6px;
+    }
+    .nav-search-shortcut {
+      display: none;
+    }
+    .nav-search-input {
+      font-size: 12.5px;
+    }
+    .navbar-trial-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+    }
+    .toggle {
+      width: 36px;
+      height: 36px;
+    }
+    .toggle .button {
+      width: 30px;
+      height: 30px;
+      margin-left: -15px;
+      margin-top: -15px;
+    }
+    .toggle .label {
+      line-height: 36px;
+      font-size: 14px;
+    }
+    .user-profile {
+      padding: 2px 6px;
+      gap: 6px;
+      height: 36px;
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+    }
+    .user-name {
+      font-size: 11.5px;
+    }
+    .user-role {
+      display: none;
+    }
+    .dropdown-arrow {
+      display: none;
+    }
+    .path-item {
+      font-size: 12.5px;
+      padding: 3px 8px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     7. 430px – 599px — MOBILE
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 430px) and (max-width: 599px) {
+    .navbar {
+      height: auto;
+      min-height: 52px;
+      padding: 6px 12px;
+    }
+    .navbar-container {
+      height: 46px;
+      gap: 8px;
+    }
+    .navbar-left .page-path {
+      display: none !important;
+    }
+    .navbar-row2 {
+      display: flex;
+    }
+    .navbar-brand-logo-img {
+      height: 25px !important;
+    }
+    .logo-text {
+      font-size: 16px;
+    }
+    .navbar-right {
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nav-divider {
+      display: none;
+    }
+    /* Switch search to icon trigger */
+    .nav-mobile-search-btn {
+      display: inline-flex;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .nav-search-container {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 12px;
+      right: 12px;
+      width: calc(100% - 24px);
+      max-width: none;
+      z-index: 1200;
+    }
+    .nav-search-container.mobile-expanded {
+      display: block;
+      animation: slideUp 0.18s ease-out;
+    }
+    .nav-search-container.mobile-expanded .nav-search-dropdown {
+      width: 100% !important;
+      max-width: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .nav-search-wrapper {
+      height: 42px;
+      background: #0f172a;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      padding: 0 12px;
+    }
+    .nav-search-input {
+      font-size: 13.5px;
+    }
+    .navbar-trial-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      flex-shrink: 0;
+    }
+    .toggle {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .toggle .button {
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
+    }
+    .toggle .label {
+      line-height: 34px;
+      font-size: 13px;
+    }
+    .user-profile {
+      padding: 2px !important;
+      border: none !important;
+      background: transparent !important;
+      flex-shrink: 0 !important;
+      margin-right: 4px;
+    }
+    .user-info-text, .dropdown-arrow {
+      display: none !important;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 12.5px;
+      flex-shrink: 0 !important;
+    }
+    .path-item {
+      font-size: 12px;
+      padding: 3px 7px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     8. 390px – 429px — SMALL MOBILE
+  ───────────────────────────────────────────────────────────── */
+  @media (min-width: 390px) and (max-width: 429px) {
+    .navbar {
+      height: auto;
+      min-height: 50px;
+      padding: 5px 12px 5px 10px;
+    }
+    .navbar-container {
+      height: 44px;
+      gap: 6px;
+    }
+    .navbar-left {
+      gap: 6px;
+    }
+    .navbar-left .page-path {
+      display: none !important;
+    }
+    .navbar-row2 {
+      display: flex;
+    }
+    .navbar-brand-logo-img {
+      height: 24px !important;
+    }
+    .logo-text {
+      font-size: 15px;
+    }
+    .navbar-right {
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .nav-divider {
+      display: none;
+    }
+    .nav-mobile-search-btn {
+      display: inline-flex;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .nav-search-container {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 10px;
+      right: 10px;
+      width: calc(100% - 20px);
+      max-width: none;
+      z-index: 1200;
+    }
+    .nav-search-container.mobile-expanded {
+      display: block;
+    }
+    .nav-search-container.mobile-expanded .nav-search-dropdown {
+      width: 100% !important;
+      max-width: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .nav-search-wrapper {
+      height: 40px;
+      background: #0f172a;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      padding: 0 10px;
+    }
+    .navbar-trial-text {
+      display: none;
+    }
+    .navbar-trial-compact-text {
+      display: inline;
+    }
+    .navbar-trial-badge {
+      font-size: 9.5px;
+      padding: 2px 5px;
+      flex-shrink: 0;
+    }
+    .toggle {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .toggle .button {
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
+    }
+    .toggle .label {
+      line-height: 34px;
+      font-size: 13px;
+    }
+    .user-profile {
+      padding: 2px !important;
+      border: none !important;
+      background: transparent !important;
+      flex-shrink: 0 !important;
+      margin-right: 4px;
+    }
+    .user-info-text, .dropdown-arrow {
+      display: none !important;
+    }
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 12.5px;
+      flex-shrink: 0 !important;
+    }
+    .path-item {
+      font-size: 11.5px;
+      padding: 2px 6px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     9. ≤ 389px — EXTRA SMALL MOBILE
+  ───────────────────────────────────────────────────────────── */
+  @media (max-width: 389px) {
+    .navbar {
+      height: auto;
+      min-height: 48px;
+      padding: 4px 10px 4px 8px;
+    }
+    .navbar-container {
+      height: 42px;
+      gap: 5px;
+    }
+    .navbar-left {
+      gap: 5px;
+    }
+    .navbar-left .page-path {
+      display: none !important;
+    }
+    .navbar-row2 {
+      display: flex;
+    }
+    .navbar-brand-logo-img {
+      height: 22px !important;
+    }
+    .logo-text {
+      font-size: 14.5px;
+    }
+    .navbar-right {
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .nav-divider {
+      display: none;
+    }
+    .navbar-trial-text {
+      display: none;
+    }
+    .navbar-trial-compact-text {
+      display: inline;
+    }
+    .navbar-trial-badge {
+      font-size: 9px;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+    .nav-mobile-search-btn {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .nav-search-container {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 8px;
+      right: 8px;
+      width: calc(100% - 16px);
+      max-width: none;
+      z-index: 1200;
+    }
+    .nav-search-container.mobile-expanded {
+      display: block;
+    }
+    .nav-search-container.mobile-expanded .nav-search-dropdown {
+      width: 100% !important;
+      max-width: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .nav-search-wrapper {
+      height: 38px;
+      background: #0f172a;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      padding: 0 8px;
+    }
+    .toggle {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .toggle .button {
+      width: 26px;
+      height: 26px;
+      margin-left: -13px;
+      margin-top: -13px;
+    }
+    .toggle .label {
+      line-height: 32px;
+      font-size: 12px;
+    }
+    .user-profile {
+      padding: 2px !important;
+      border: none !important;
+      background: transparent !important;
+      flex-shrink: 0 !important;
+      margin-right: 2px;
+    }
+    .user-info-text, .dropdown-arrow {
+      display: none !important;
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      flex-shrink: 0 !important;
+    }
+    .path-item {
+      font-size: 11px;
+      padding: 2px 5px;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     COMPACT PREMIUM SEARCH DROPDOWN FOR MOBILE & SMALL TABLET (≤ 599px)
+  ───────────────────────────────────────────────────────────── */
+  @media (max-width: 599px) {
+    .nav-search-dropdown {
+      padding: 4px 6px !important;
+      border-radius: 14px !important;
+      max-height: 60vh !important;
+    }
+
+    .nav-search-section {
+      padding: 4px 0 !important;
+    }
+
+    .nav-search-section-title {
+      padding: 4px 10px 4px !important;
+      font-size: 9.5px !important;
+      letter-spacing: 0.5px !important;
+    }
+
+    .nav-search-item {
+      gap: 10px !important;
+      padding: 6px 8px !important;
+      margin: 1px 2px !important;
+      border-radius: 8px !important;
+    }
+
+    .nav-search-item-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 7px !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+    }
+
+    .nav-search-item-title {
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      line-height: 1.25 !important;
+    }
+
+    .nav-search-item-path {
+      font-size: 10px !important;
+      margin-top: 1px !important;
+      line-height: 1.2 !important;
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     KYLECRM SELF-CONTAINED LIGHT THEME OVERRIDES FOR NAVBAR
+     (Ensures Navbar looks stunning in Light Theme even if isolated)
+  ───────────────────────────────────────────────────────────── */
+  html[data-theme="light"] .navbar,
+  [data-theme="light"] .navbar {
+    background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 4px 20px -2px rgba(30, 64, 175, 0.25), 0 2px 6px -1px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  html[data-theme="light"] .navbar .logo-text,
+  [data-theme="light"] .navbar .logo-text,
+  html[data-theme="light"] .navbar .page-path .path-item.active,
+  [data-theme="light"] .navbar .page-path .path-item.active,
+  html[data-theme="light"] .navbar .page-path .path-item.active .path-text,
+  [data-theme="light"] .navbar .page-path .path-item.active .path-text {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-theme="light"] .navbar .page-path .path-item,
+  [data-theme="light"] .navbar .page-path .path-item,
+  html[data-theme="light"] .navbar .page-path .path-item .path-text,
+  [data-theme="light"] .navbar .page-path .path-item .path-text,
+  html[data-theme="light"] .navbar .page-path .path-item svg,
+  [data-theme="light"] .navbar .page-path .path-item svg {
+    color: rgba(255, 255, 255, 0.85) !important;
+  }
+
+  html[data-theme="light"] .navbar .page-path .path-item:hover,
+  [data-theme="light"] .navbar .page-path .path-item:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.15) !important;
+  }
+
+  html[data-theme="light"] .navbar .page-path .path-arrow,
+  [data-theme="light"] .navbar .page-path .path-arrow {
+    color: rgba(255, 255, 255, 0.5) !important;
+  }
+
+  html[data-theme="light"] .navbar .nav-divider,
+  [data-theme="light"] .navbar .nav-divider {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  /* Light Search Box - Translucent Glassmorphism on Blue Navbar */
+  html[data-theme="light"] .nav-search-wrapper,
+  [data-theme="light"] .nav-search-wrapper {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within,
+  [data-theme="light"] .nav-search-wrapper:focus-within {
+    background-color: #ffffff !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  html[data-theme="light"] .nav-search-icon,
+  [data-theme="light"] .nav-search-icon {
+    color: rgba(255, 255, 255, 0.85) !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within .nav-search-icon,
+  [data-theme="light"] .nav-search-wrapper:focus-within .nav-search-icon {
+    color: #2563eb !important;
+  }
+
+  html[data-theme="light"] .nav-search-input,
+  [data-theme="light"] .nav-search-input {
+    color: #ffffff !important;
+    background: transparent !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within .nav-search-input,
+  [data-theme="light"] .nav-search-wrapper:focus-within .nav-search-input {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .nav-search-input::placeholder,
+  [data-theme="light"] .nav-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.75) !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within .nav-search-input::placeholder,
+  [data-theme="light"] .nav-search-wrapper:focus-within .nav-search-input::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  html[data-theme="light"] .nav-search-shortcut,
+  [data-theme="light"] .nav-search-shortcut {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 6px !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within .nav-search-shortcut,
+  [data-theme="light"] .nav-search-wrapper:focus-within .nav-search-shortcut {
+    background-color: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .nav-search-shortcut kbd,
+  [data-theme="light"] .nav-search-shortcut kbd {
+    color: #ffffff !important;
+  }
+
+  html[data-theme="light"] .nav-search-wrapper:focus-within .nav-search-shortcut kbd,
+  [data-theme="light"] .nav-search-wrapper:focus-within .nav-search-shortcut kbd {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .nav-clear-search,
+  [data-theme="light"] .nav-clear-search {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="light"] .nav-clear-search:hover,
+  [data-theme="light"] .nav-clear-search:hover {
+    background-color: rgba(255, 255, 255, 0.4) !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="light"] .nav-search-dropdown,
+  [data-theme="light"] .nav-search-dropdown {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 35px -5px rgba(15, 23, 42, 0.18), 0 8px 12px -6px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  html[data-theme="light"] .nav-search-section-title,
+  [data-theme="light"] .nav-search-section-title {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .nav-search-item,
+  [data-theme="light"] .nav-search-item {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .nav-search-item:hover,
+  [data-theme="light"] .nav-search-item:hover {
+    background-color: #eff6ff !important;
+  }
+
+  html[data-theme="light"] .nav-search-item-title,
+  [data-theme="light"] .nav-search-item-title {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .nav-search-item-path,
+  [data-theme="light"] .nav-search-item-path {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .nav-search-item-icon,
+  [data-theme="light"] .nav-search-item-icon {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+  }
+
+  html[data-theme="light"] .nav-search-item:hover .nav-search-item-icon,
+  [data-theme="light"] .nav-search-item:hover .nav-search-item-icon {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+
+  /* Light Mobile Search Button & Row 2 */
+  html[data-theme="light"] .nav-mobile-search-btn,
+  [data-theme="light"] .nav-mobile-search-btn {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  html[data-theme="light"] .nav-mobile-search-btn:hover,
+  [data-theme="light"] .nav-mobile-search-btn:hover {
+    background: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  html[data-theme="light"] .navbar-row2,
+  [data-theme="light"] .navbar-row2 {
+    background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+  }
+
+  html[data-theme="light"] .navbar-brand-logo-img,
+  [data-theme="light"] .navbar-brand-logo-img {
+    height: 30px !important;
+    max-height: 32px !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  /* Light Navbar Trial Badge on Blue Navbar */
+  html[data-theme="light"] .navbar-trial-badge,
+  [data-theme="light"] .navbar-trial-badge {
+    background: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    backdrop-filter: blur(4px) !important;
+  }
+
+  html[data-theme="light"] .navbar-trial-text,
+  [data-theme="light"] .navbar-trial-text {
+    color: #ffffff !important;
+    white-space: nowrap !important;
+    display: inline-block !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="light"] .navbar-trial-dot,
+  [data-theme="light"] .navbar-trial-dot {
+    background-color: #60a5fa !important;
+    box-shadow: 0 0 8px rgba(96, 165, 250, 0.8) !important;
+  }
+
+  /* Theme Switcher in Blue Navbar */
+  html[data-theme="light"] .navbar .toggle:before,
+  [data-theme="light"] .navbar .toggle:before {
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  html[data-theme="light"] .navbar .toggle .button,
+  [data-theme="light"] .navbar .toggle .button {
+    background: #ffffff !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), inset 0 1px 2px rgba(255, 255, 255, 0.95), inset 0 -1.5px 3px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  }
+
+  html[data-theme="light"] .navbar .toggle .label,
+  [data-theme="light"] .navbar .toggle .label {
+    color: #2563eb !important;
+  }
+
+  /* Light User Profile Button on Blue Navbar */
+  html[data-theme="light"] .navbar .user-profile,
+  [data-theme="light"] .navbar .user-profile {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: all 0.2s ease !important;
+  }
+
+  html[data-theme="light"] .navbar .user-profile:hover,
+  [data-theme="light"] .navbar .user-profile:hover {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="light"] .navbar .user-avatar,
+  [data-theme="light"] .navbar .user-avatar {
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.38) !important;
+  }
+
+  html[data-theme="light"] .navbar .user-name,
+  [data-theme="light"] .navbar .user-name {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="light"] .navbar .user-role,
+  [data-theme="light"] .navbar .user-role {
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+
+  html[data-theme="light"] .navbar .dropdown-arrow,
+  [data-theme="light"] .navbar .dropdown-arrow {
+    color: #ffffff !important;
+  }
+
+  /* Light Floating User Profile Dropdown Card */
+  html[data-theme="light"] .user-dropdown,
+  [data-theme="light"] .user-dropdown {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+    padding: 6px !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-header,
+  [data-theme="light"] .user-dropdown-header {
+    border-bottom: 1px solid #e2e8f0 !important;
+    background-color: transparent !important;
+    padding: 12px 14px !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-avatar,
+  [data-theme="light"] .user-dropdown-avatar {
+    background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(217, 70, 239, 0.3) !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-name,
+  [data-theme="light"] .user-dropdown-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-email,
+  [data-theme="light"] .user-dropdown-email {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-item,
+  [data-theme="light"] .user-dropdown-item {
+    color: #0f172a !important;
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-item:hover,
+  [data-theme="light"] .user-dropdown-item:hover {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-item svg,
+  [data-theme="light"] .user-dropdown-item svg {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-item:hover svg,
+  [data-theme="light"] .user-dropdown-item:hover svg {
+    color: #d946ef !important;
+  }
+
+  html[data-theme="light"] .user-dropdown-divider,
+  [data-theme="light"] .user-dropdown-divider {
+    background-color: #e2e8f0 !important;
+    margin: 4px 6px !important;
+    height: 1px !important;
+  }
+
+  /* Logout Item in Light Mode */
+  html[data-theme="light"] .logout-item,
+  [data-theme="light"] .logout-item {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .logout-item:hover,
+  [data-theme="light"] .logout-item:hover {
+    background-color: #fef2f2 !important;
+    color: #0f172a !important;
   }
 `;
 
@@ -669,7 +1926,6 @@ export const PAGES = [
   { title: "Journal Entry Templates", path: "/journal-entry-templates", icon: "JET", keywords: ["journal entry template", "templates", "accounting", "jet"] },
   { title: "Purchase Receipts", path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt", "purchase receipts", "receipt list", "pre", "pr"] },
   { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
-  { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "purchase", "register", "report", "buying"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
@@ -681,9 +1937,10 @@ export const PAGES = [
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave", "block", "list", "lbl", "leaveblocklist"] },
   { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] },
   { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings", "email server", "email servers", "server", "servers"] },
+  { title: "Email Accounts", path: "/email-accounts", icon: "EA", keywords: ["email", "accounts", "inbox", "mail"] },
+  { title: "Email Account", path: "/email-accounts", icon: "EA", keywords: ["email", "account", "inbox", "mail"] },
   { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server", "email servers", "server", "servers"] },
   { title: "Sales Invoices", path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "sales invoices", "invoice", "invoices"] },
-  { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "sales", "register", "report", "selling"] },
   { title: "Delivery Notes", path: "/delivery-notes", icon: "DN", keywords: ["delivery note", "delivery notes", "note", "notes"] },
   { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal", "year", "fiscal year", "financial"] },
 
@@ -702,13 +1959,15 @@ export const PAGES = [
   { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimations", "quotes", "estimates"] },
   { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on", "based on", "estimation types"] },
   { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "reports", "report builder", "analytics"] },
+  { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "report", "purchase report"] },
+  { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "report", "sales report"] },
   { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings", "admin settings"] },
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization", "configuration"] },
   { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency", "exchange", "rate", "currency exchange", "exchange rates"] },
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules", "list", "system modules"] },
-  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
-  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
-  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
+  { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard", "custom dashboard"] },
+  { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart", "dashboard chart"] },
+  { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card", "number card", "kpi"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -769,6 +2028,8 @@ const getPages = () => [
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave block"] },
   { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson"] },
   { title: "System Settings", path: "/system-settings", icon: "SS", keywords: ["system", "settings"] },
+  { title: "Email Accounts", path: "/email-accounts", icon: "EA", keywords: ["email", "accounts", "inbox", "mail"] },
+  { title: "Email Account", path: "/email-accounts", icon: "EA", keywords: ["email", "account", "inbox", "mail"] },
   { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server"] },
   { title: pluralize(getDoctypeAlias('Sales Invoice')), path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "invoice"] },
   { title: "Sales Register", path: "/reports/view/Sales%20Register", icon: "SR", keywords: ["sales register", "report"] },
@@ -920,8 +2181,6 @@ const getPageTitle = (pathname) => {
   if (pathname === "/tax-categories") return "Tax Categories";
   if (pathname === "/tax-categories/new") return "Create Tax Category";
   if (pathname.includes("/tax-categories/") && pathname !== "/tax-categories" && pathname !== "/tax-categories/new") return "Tax Category Details";
-
-
   if (pathname === "/salesperson") return "Sales Person";
   if (pathname === "/salesperson/new") return "Create Sales Person";
 
@@ -948,7 +2207,6 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/estimations/") && pathname !== "/estimations" && pathname !== "/estimations/new") return "Estimation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
-  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return `${getDoctypeAlias('Opportunity')} Details`;
   if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return `${getDoctypeAlias('Item Attribute')} Details`;
   if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return `${getDoctypeAlias('Cost Center')} Details`;
   if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return `${getDoctypeAlias('Sales Order')} Details`;
@@ -983,7 +2241,6 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/project-types/") && pathname !== "/project-types" && pathname !== "/project-types/new") return "Project Type Details";
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
   if (pathname.includes("/reports/") && pathname !== "/reports" && pathname !== "/reports/new") return "Report Details";
-
 
   return "";
 };
@@ -1096,7 +2353,7 @@ const getParentBreadcrumb = (pageTitle) => {
 };
 
 export default function Navbar() {
-  const [theme, setTheme] = useState(() => localStorage.getItem("crm_theme") || "dark");
+  const [theme, setTheme] = useState(() => localStorage.getItem("crm_theme") || "light");
   const [searchTerm, setSearchTerm] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [searchHistory, setSearchHistory] = useState([]);
@@ -1107,6 +2364,13 @@ export default function Navbar() {
   const userRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const isLeadDetailsPage =
+    (location.pathname.startsWith('/lead/') && location.pathname !== '/lead/new' && location.pathname !== '/leadlist') ||
+    location.pathname.startsWith('/lead-details/');
+  const isOpportunityDetailsPage =
+    (location.pathname.startsWith('/opportunity/') && location.pathname !== '/opportunity/new' && location.pathname !== '/opportunity') ||
+    (location.pathname.startsWith('/opportunities/') && location.pathname !== '/opportunities/new' && location.pathname !== '/opportunities') ||
+    location.pathname.startsWith('/opportunity-details/');
   const [daysLeft, setDaysLeft] = useState(null)
   const [showWarning, setShowWarning] = useState(true);
 
@@ -1161,12 +2425,18 @@ export default function Navbar() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
         if (!token) return;
 
-        const decodedToken = JSON.parse(atob(token.split('.')[1]));
-        const currentUserEmail = decodedToken.sub;
+        let decodedToken;
+        try {
+          decodedToken = JSON.parse(atob(token.split('.')[1]));
+        } catch (e) {
+          console.error("Invalid token format:", e);
+          return;
+        }
 
+        const currentUserEmail = decodedToken.sub;
         let currentUser;
 
         if (currentUserEmail === "admin") {
@@ -1197,6 +2467,23 @@ export default function Navbar() {
           localStorage.removeItem('token');
           localStorage.removeItem('access_token');
           window.location.href = '/login';
+          return;
+        }
+
+        // Safe fallback for UI resilience if /users is temporarily unavailable or non-401
+        try {
+          const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+          if (token) {
+            const decodedToken = JSON.parse(atob(token.split('.')[1]));
+            setUser(prevUser => prevUser || {
+              first_name: decodedToken.sub === "admin" ? "Super" : "User",
+              role: decodedToken.role || "admin",
+              email: decodedToken.sub,
+              id: decodedToken.user_id
+            });
+          }
+        } catch (fallbackErr) {
+          console.error("Navbar user fallback error:", fallbackErr);
         }
       }
     };
@@ -1257,13 +2544,17 @@ export default function Navbar() {
   if (isAuthPage) return null;
 
   const allPages = [...getPages(), ...DynamicPages];
-  const filteredPages = allPages.filter(page => {
+  const filteredPages = allPages.filter((page, index, self) => {
     const term = searchTerm.toLowerCase();
-    return (
+    const matchesSearch = (
       page.title.toLowerCase().includes(term) ||
       page.path.toLowerCase().includes(term) ||
       page.keywords.some(k => k.toLowerCase().includes(term))
     );
+    if (!matchesSearch) return false;
+
+    // Deduplicate by path so we don't show the same route multiple times
+    return index === self.findIndex((p) => p.path === page.path);
   });
 
   const saveToHistory = (page) => {
@@ -1298,6 +2589,17 @@ export default function Navbar() {
     return "U";
   };
 
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
+  // Close mobile search on Escape or navigation
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setMobileSearchOpen(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
+
   const currentPageTitle = getPageTitle(location.pathname);
   const showPath = currentPageTitle !== "Login" && currentPageTitle !== "";
   const parentPath = getParentBreadcrumb(currentPageTitle);
@@ -1310,31 +2612,35 @@ export default function Navbar() {
 
           {/* Left: Logo + Path */}
           <div className="navbar-left">
-            <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
-              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
+            <Link to="/dashboard" className="navbar-logo">
+              <img src="/kylecrm.svg" alt="KyleCRM" className="navbar-brand-logo-img" />
               <span className="logo-text">KyleCRM</span>
-            </div>
+            </Link>
 
             {showPath && (
               <div className="page-path">
-                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
+                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#ffffff' : '#9ca3af', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500' }}>
+                  <svg className="path-home-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                     <polyline points="9 22 9 12 15 12 15 22"></polyline>
                   </svg>
-                  Dashboard
+                  <span className="path-text">Dashboard</span>
                 </Link>
 
                 {currentPageTitle !== "Dashboard" && (
                   <>
-                    <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                    <span className="path-arrow">/</span>
                     {parentPath && (
                       <>
-                        <Link to={parentPath.path} className="path-item" style={{ color: '#64748b', padding: '0 4px', fontWeight: '500', textDecoration: 'none' }}>{parentPath.title}</Link>
-                        <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                        <Link to={parentPath.path} className="path-item">
+                          <span className="path-text">{parentPath.title}</span>
+                        </Link>
+                        <span className="path-arrow">/</span>
                       </>
                     )}
-                    <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
+                    <Link to={location.pathname} className="path-item active">
+                      <span className="path-text">{currentPageTitle}</span>
+                    </Link>
                   </>
                 )}
               </div>
@@ -1345,41 +2651,45 @@ export default function Navbar() {
           <div className="navbar-right">
 
             {daysLeft !== null && (
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '4px 12px',
-                borderRadius: '16px',
-                fontSize: '11px',
-                fontWeight: '600',
-                whiteSpace: 'nowrap',
-                letterSpacing: '0.01em',
-                lineHeight: '1',
-                cursor: 'default',
-                background: '#dcfce7',
-                color: '#166534',
-                border: '1px solid #bbf7d0',
-              }}>
-                <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                  <span style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: '#16a34a',
-                    display: 'block',
-                    position: 'relative',
-                    zIndex: 1,
-                  }} />
+              <div
+                className="navbar-trial-badge"
+                title={daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+              >
+                <span className="navbar-trial-dot-container">
+                  <span className="navbar-trial-dot" />
                 </span>
-                {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+                <span className="navbar-trial-text">
+                  {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+                </span>
+                <span className="navbar-trial-compact-text">
+                  {daysLeft > 0 ? `${daysLeft}d` : 'Exp'}
+                </span>
               </div>
             )}
 
+            {/* Mobile Search Trigger Icon Button (≤ 767px) */}
+            <button
+              type="button"
+              className="nav-mobile-search-btn"
+              onClick={() => {
+                setMobileSearchOpen(prev => !prev);
+                setTimeout(() => {
+                  if (!mobileSearchOpen) {
+                    searchRef.current?.querySelector("input")?.focus();
+                  }
+                }, 100);
+              }}
+              title="Search"
+              aria-label="Search"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
 
-
-            {/* Search Bar */}
-            <div className="nav-search-container" ref={searchRef}>
+            {/* Desktop / Tablet Search Bar */}
+            <div className={`nav-search-container ${mobileSearchOpen ? 'mobile-expanded' : ''}`} ref={searchRef}>
               <div className="nav-search-wrapper">
                 <span className="nav-search-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1394,7 +2704,12 @@ export default function Navbar() {
                   value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
                   onFocus={() => setShowResults(true)}
-                  onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setShowResults(false);
+                      setMobileSearchOpen(false);
+                    }
+                  }}
                 />
                 {searchTerm ? (
                   <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
@@ -1412,7 +2727,7 @@ export default function Navbar() {
                     <div className="nav-search-section">
                       <div className="nav-search-section-title">Search Results</div>
                       {filteredPages.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                        <div key={page.path} className="nav-search-item" onClick={() => { handleNavigate(page); setMobileSearchOpen(false); }}>
                           <div className="nav-search-item-icon">{page.icon}</div>
                           <div className="nav-search-item-info">
                             <div className="nav-search-item-title">{page.title}</div>
@@ -1433,7 +2748,7 @@ export default function Navbar() {
                     <div className="nav-search-section">
                       <div className="nav-search-section-title">Recent Pages</div>
                       {searchHistory.map(page => (
-                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                        <div key={page.path} className="nav-search-item" onClick={() => { handleNavigate(page); setMobileSearchOpen(false); }}>
                           <div className="nav-search-item-icon">{page.icon}</div>
                           <div className="nav-search-item-info">
                             <div className="nav-search-item-title">{page.title}</div>
@@ -1485,24 +2800,28 @@ export default function Navbar() {
                   <div className="user-dropdown">
                     <div className="user-dropdown-header">
                       <div className="user-dropdown-avatar">{getUserInitials()}</div>
-                      <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
-                      <div className="user-dropdown-email">{user.email}</div>
+                      <div className="user-dropdown-info">
+                        <div className="user-dropdown-name">{user.first_name} {user.last_name || ""}</div>
+                        <div className="user-dropdown-email">{user.email}</div>
+                      </div>
                     </div>
-                    <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                      </svg>
-                      Account Settings
-                    </div>
-                    <div className="user-dropdown-divider" />
-                    <div className="user-dropdown-item logout-item" onClick={handleLogout}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                      </svg>
-                      Sign Out
+                    <div className="user-dropdown-menu">
+                      <div className="user-dropdown-item" onClick={() => { navigate(`/users/${user.id}`); setShowUserMenu(false); }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="3"></circle>
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        Account Settings
+                      </div>
+                      <div className="user-dropdown-divider" />
+                      <div className="user-dropdown-item logout-item" onClick={handleLogout}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                          <polyline points="16 17 21 12 16 7"></polyline>
+                          <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        Sign Out
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1511,10 +2830,42 @@ export default function Navbar() {
           </div>
 
         </div>
+
+        {/* Row 2: Breadcrumbs row for Tablet & Mobile (≤ 1023px) */}
+        {showPath && (
+          <div className="navbar-row2">
+            <div className="page-path-row2">
+              <Link to="/dashboard" className="path-item">
+                <svg className="path-home-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span className="path-text">Dashboard</span>
+              </Link>
+
+              {currentPageTitle !== "Dashboard" && (
+                <>
+                  <span className="path-arrow">/</span>
+                  {parentPath && (
+                    <>
+                      <Link to={parentPath.path} className="path-item">
+                        <span className="path-text">{parentPath.title}</span>
+                      </Link>
+                      <span className="path-arrow">/</span>
+                    </>
+                  )}
+                  <Link to={location.pathname} className="path-item active">
+                    <span className="path-text">{currentPageTitle}</span>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
-
-      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
+      {/* 🌟 3 ദിവസമോ അതിൽ താഴെയോ ആണെങ്കിൽ ഈ Warning Banner വരും 🌟 */}
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && !isLeadDetailsPage && !isOpportunityDetailsPage && (
         <div style={{
           backgroundColor: '#fffbeb',
           borderBottom: '1px solid #fde68a',
@@ -1575,3 +2926,5 @@ export default function Navbar() {
     </>
   );
 }
+
+

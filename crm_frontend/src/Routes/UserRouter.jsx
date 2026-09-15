@@ -205,6 +205,8 @@ import DetailsEmployee from '../components/employee/DetailsEmployee';
 import ListJournalEntry from '../components/JournalEntry/ListJournalEntry';
 import DetailsJournalEntry from '../components/JournalEntry/DetailsJournalEntry';
 import CreateJournalEntry from '../components/JournalEntry/CreateJournalEntry';
+import CreateEmail from '../components/email/createEmail';
+import ListEmail from '../components/email/listEmail';
 import CreateJournalEntryTemplate from '../components/JournalEntry/CreateJournalEntryTemplate';
 import DetailsJournalEntryTemplate from '../components/JournalEntry/DetailsJournalEntryTemplate';
 import ListJournalEntryTemplate from '../components/JournalEntry/ListJournalEntryTemplate';
@@ -444,6 +446,8 @@ function UserRouter() {
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/:id" element={<AccountDetail />} />
         <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/email-accounts" element={<ListEmail />} />
+        <Route path="/email-accounts/new" element={<CreateEmail />} />
         <Route path="/journal-entries" element={<ListJournalEntry />} />
         <Route path="/journal-entries/new" element={<CreateJournalEntry />} />
         <Route path="/journal-entries/:id" element={<DetailsJournalEntry />} />

@@ -17,6 +17,7 @@ import {
     FlaskConical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 
 const INITIAL_FORM = {
     uom_name: "",

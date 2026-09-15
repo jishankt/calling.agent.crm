@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -68,53 +68,60 @@ const css = `
   }
 
   .view-dropdown {
-    height: 36px;
+    height: 30px;
     background: #151b2b;
     border: 1px solid #263044;
     border-radius: 8px;
-    padding: 0 12px;
+    padding: 0 10px;
     font-size: 12px;
     font-weight: 600;
     color: #f8fafc;
     cursor: pointer;
     outline: none;
     transition: all 0.2s;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
   }
   .view-dropdown:hover { border-color: #3b4d6e; background: #1a2236; }
   .view-dropdown option { background: #131827; color: #ffffff; }
 
   .icon-btn {
-    height: 36px;
+    width: 30px;
+    height: 30px;
     background: #151b2b;
     border: 1px solid #263044;
     cursor: pointer;
     color: #94a3b8;
-    padding: 0 10px;
+    padding: 0;
     border-radius: 8px;
     transition: all 0.2s;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    flex-shrink: 0;
   }
   .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
-  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn svg { width: 14px; height: 14px; }
 
   .btn-primary-pill {
-    height: 38px;
+    height: 30px;
     background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%);
     color: white;
-    padding: 0 18px;
+    padding: 0 12px;
     border-radius: 9999px;
     border: none;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     box-shadow: 0 8px 16px -4px rgba(217, 70, 239, 0.4);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     white-space: nowrap;
+    box-sizing: border-box;
   }
   .btn-primary-pill:hover {
     transform: translateY(-1px);
@@ -182,8 +189,8 @@ const css = `
     position: relative;
     z-index: 1;
     border-radius: inherit;
-    padding: 0 18px !important;
-    height: 38px !important;
+    padding: 0 13px !important;
+    height: 30px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -226,11 +233,11 @@ const css = `
     font-family: "Inter", sans-serif;
     letter-spacing: -0.02em;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 12px !important;
     color: #ffffff;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px !important;
     white-space: nowrap !important;
     word-break: keep-all !important;
     flex-shrink: 0 !important;
@@ -666,9 +673,24 @@ const css = `
 
   @media (max-width: 768px) {
     .main-content { padding: 14px; gap: 12px; }
-    .page-action-bar { flex-direction: column; align-items: flex-start; gap: 12px; }
-    .action-group { flex-wrap: wrap; width: 100%; }
-    .page-title { font-size: 22px; }
+    .page-action-bar { 
+      flex-direction: row !important; 
+      align-items: center !important; 
+      justify-content: space-between !important; 
+      gap: 10px; 
+    }
+    .view-dropdown { 
+      display: none !important; 
+    }
+    .action-group { 
+      flex-wrap: nowrap !important; 
+      width: auto !important; 
+      justify-content: flex-end; 
+      align-items: center; 
+      gap: 6px;
+    }
+    .page-title { font-size: 20px; }
+    .page-subtitle { font-size: 12px; }
   }
 
   @media (max-width: 599px) {
@@ -678,41 +700,64 @@ const css = `
     }
 
     .page-action-bar {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
       gap: 8px;
       min-height: auto;
     }
 
     .page-title {
-      font-size: 18px;
+      font-size: 17px;
     }
 
     .page-subtitle {
       font-size: 11px;
     }
 
+    .view-dropdown {
+      display: none !important;
+    }
+
     .action-group {
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-wrap: nowrap !important;
+      width: auto !important;
+      justify-content: flex-end;
+      align-items: center;
     }
 
     .view-dropdown {
-      height: 32px;
+      height: 29px;
       padding: 0 8px;
       font-size: 11px;
     }
 
     .icon-btn {
-      height: 32px;
-      padding: 0 8px;
+      width: 29px;
+      height: 29px;
+      padding: 0;
+    }
+
+    .icon-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .btn-primary-pill {
+      height: 29px;
+      padding: 0 10px;
+      font-size: 11px;
     }
 
     .primary-btn-3d .button-inner {
-      height: 32px !important;
-      padding: 0 12px !important;
+      height: 29px !important;
+      padding: 0 10px !important;
     }
 
     .primary-btn-3d .button-inner span {
-      font-size: 11.5px;
+      font-size: 11px !important;
+      gap: 4px !important;
     }
 
     /* Filter Bar Mobile: ID on 1st row (100%), other 4 fields in 2 columns (2 per row) */
@@ -832,6 +877,41 @@ const css = `
     }
   }
 
+  @media (max-width: 380px) {
+    .view-dropdown {
+      height: 27px !important;
+      padding: 0 6px !important;
+      font-size: 10.5px !important;
+    }
+
+    .icon-btn {
+      width: 27px !important;
+      height: 27px !important;
+      padding: 0 !important;
+    }
+
+    .icon-btn svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+
+    .btn-primary-pill {
+      height: 27px !important;
+      padding: 0 8px !important;
+      font-size: 10.5px !important;
+    }
+
+    .primary-btn-3d .button-inner {
+      height: 27px !important;
+      padding: 0 8px !important;
+    }
+
+    .primary-btn-3d .button-inner span {
+      font-size: 10.5px !important;
+      gap: 3px !important;
+    }
+  }
+
   /* ─────────────────────────────────────────────────────────────
      KYLECRM SELF-CONTAINED LIGHT THEME OVERRIDES
      (Applies cleanly under [data-theme="light"] without external CSS)
@@ -842,6 +922,58 @@ const css = `
   [data-theme="light"] .main-content {
     background: #f8fafc !important;
     color: #0f172a !important;
+  }
+
+  /* Vibrant 3D Blue Theme for Add Lead button in Light Mode (matches Save Changes button in LeadScreen) */
+  html[data-theme="light"] .primary-btn-3d,
+  [data-theme="light"] .primary-btn-3d {
+    font-size: 0.8em !important;
+    background-color: rgba(37, 99, 235, 0.35) !important;
+    box-shadow:
+      -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.25),
+      0.02em 0.02em 0.04em 0 rgba(15, 23, 42, 0.15) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d::after,
+  [data-theme="light"] .primary-btn-3d::after {
+    opacity: 0.15 !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-outer,
+  [data-theme="light"] .primary-btn-3d .button-outer {
+    box-shadow:
+      0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.5),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.3),
+      0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.2) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+  [data-theme="light"] .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(30, 58, 138, 0.6),
+      0 0 0 0 rgba(30, 58, 138, 0.4),
+      0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner {
+    height: 28px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 1px 4px rgba(37, 99, 235, 0.3),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.2) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-inner span,
+  [data-theme="light"] .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 4px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35) !important;
+    font-weight: 700 !important;
   }
 
   html[data-theme="light"] .page-title,
@@ -1033,6 +1165,44 @@ const css = `
     border: none !important;
   }
 
+  .mobile-view-options {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-view-options {
+      display: block;
+    }
+  }
+
+  .more-menu-item:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  html[data-theme="light"] .more-menu-dropdown,
+  [data-theme="light"] .more-menu-dropdown {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15) !important;
+  }
+
+  html[data-theme="light"] .more-menu-item,
+  [data-theme="light"] .more-menu-item {
+    color: #334155 !important;
+  }
+
+  html[data-theme="light"] .more-menu-item:hover,
+  [data-theme="light"] .more-menu-item:hover {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .more-menu-item.active-view,
+  [data-theme="light"] .more-menu-item.active-view {
+    color: #2563eb !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+  }
+
   /* Kanban View Styles (Light & Dark) */
   .kanban-board {
     display: flex;
@@ -1186,6 +1356,34 @@ const css = `
   .kanban-card-content {
     flex: 1;
     min-width: 0;
+  }
+
+  .empty-state-container {
+    padding: 60px 20px;
+    text-align: center;
+    background: transparent;
+  }
+
+  .empty-state-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #ffffff;
+  }
+
+  .empty-state-subtitle {
+    font-size: 13px;
+    color: #94a3b8;
+  }
+
+  html[data-theme="light"] .empty-state-title,
+  [data-theme="light"] .empty-state-title {
+    color: #1e293b;
+  }
+
+  html[data-theme="light"] .empty-state-subtitle,
+  [data-theme="light"] .empty-state-subtitle {
+    color: #64748b;
   }
 `;
 
@@ -1390,7 +1588,7 @@ export default function LeadListScreen({ currentModule }) {
   const SearchIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>;
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
   const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>;
-  const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
+  const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
   const TrashIcon = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
@@ -1424,7 +1622,31 @@ export default function LeadListScreen({ currentModule }) {
                 <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options"><MoreIcon /></button>
                 {showMoreMenu && (
                   <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
-                    <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '12px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
+                    <div className="mobile-view-options">
+                      <div style={{ padding: '8px 14px 4px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>View Mode</div>
+                      {[
+                        { val: 'table', label: 'List View' },
+                        { val: 'card', label: 'Card View' },
+                        { val: 'kanban', label: 'Kanban View' },
+                        { val: 'report', label: 'Report View' }
+                      ].map(opt => (
+                        <button
+                          key={opt.val}
+                          className={`more-menu-item ${viewMode === opt.val ? 'active-view' : ''}`}
+                          onClick={() => { setViewMode(opt.val); setShowMoreMenu(false); }}
+                          style={{
+                            display: 'flex', alignItems: 'center', width: '100%', padding: '8px 16px',
+                            background: viewMode === opt.val ? 'rgba(217, 70, 239, 0.15)' : 'none',
+                            border: 'none', textAlign: 'left', fontSize: 12.5, cursor: 'pointer',
+                            color: viewMode === opt.val ? '#d946ef' : '#f8fafc', fontWeight: 600
+                          }}
+                        >
+                          {viewMode === opt.val ? '✓ ' : '   '}{opt.label}
+                        </button>
+                      ))}
+                      <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
+                    </div>
+                    <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
                   </div>
                 )}
               </div>
@@ -1432,7 +1654,7 @@ export default function LeadListScreen({ currentModule }) {
               <div style={{ display: 'flex', gap: '8px' }}>
                 {selectedLeads.length > 0 && (
                   <button className="btn-primary-pill" style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }} onClick={handleDeleteSelected}>
-                    Delete Selected ({selectedLeads.length})
+                    Delete ({selectedLeads.length})
                   </button>
                 )}
                 <button className="primary-btn-3d" onClick={() => navigate('/lead/new')}>
@@ -1540,8 +1762,8 @@ export default function LeadListScreen({ currentModule }) {
                           <div className="lead-name-cell">
                             <div className="lead-avatar">{lead.initials}</div>
                             <div className="lead-info-text">
-                              <span className="lead-name">{lead.name}</span>
-                              <span className="lead-company">{lead.company}</span>
+                              <span className="lead-name">{lead.organization_name || lead.name}</span>
+                              <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
                             </div>
                           </div>
                         </td>
@@ -1570,10 +1792,10 @@ export default function LeadListScreen({ currentModule }) {
                 </table>
 
                 {paginatedLeads.length === 0 && !loading && (
-                  <div style={{ padding: '60px 20px', textAlign: 'center', background: '#131827' }}>
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                    <h4 style={{ color: '#ffffff', fontSize: '16px', fontWeight: '700', marginBottom: '6px' }}>No leads found</h4>
-                    <p style={{ color: '#94a3b8', fontSize: '13px' }}>Try adjusting your filters or search criteria.</p>
+                  <div className="empty-state-container">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <h4 className="empty-state-title">No leads found</h4>
+                    <p className="empty-state-subtitle">Try adjusting your filters or search criteria.</p>
                   </div>
                 )}
               </div>

@@ -553,7 +553,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         name: opp.title,
         company: opp.company || opp.party || "Unknown",
         leadName: opp.lead_name || opp.party || "Unknown",
-        amount: `?${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
+        amount: `₹${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
         rawAmount: opp.deal_value || opp.opportunity_amount || 0,
         currency: opp.currency || "",
         stage: opp.stage || "Qualification",
