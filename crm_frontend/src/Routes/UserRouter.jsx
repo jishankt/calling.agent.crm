@@ -206,11 +206,18 @@ import ListJournalEntry from '../components/JournalEntry/ListJournalEntry';
 import DetailsJournalEntry from '../components/JournalEntry/DetailsJournalEntry';
 import CreateJournalEntry from '../components/JournalEntry/CreateJournalEntry';
 import CreateEmail from '../components/email/createEmail';
+import DetailEmailPage from '../components/email/DetailEmailPage';
 import ListEmail from '../components/email/listEmail';
+import CreateEmailDomain from '../components/email/CreateEmailDomain';
+import ListEmailDomain from '../components/email/ListEmailDomain';
+import DetailEmailDomain from '../components/email/DetailEmailDomain';
 import CreateJournalEntryTemplate from '../components/JournalEntry/CreateJournalEntryTemplate';
 import DetailsJournalEntryTemplate from '../components/JournalEntry/DetailsJournalEntryTemplate';
 import ListJournalEntryTemplate from '../components/JournalEntry/ListJournalEntryTemplate';
 
+import CreateDataImport from '../components/dataimport/Createdataimport';
+import ListDataImport from '../components/dataimport/Listdataimport';
+import DetailDataImport from '../components/dataimport/Detaildataimport';
 import LeadSettings from '../components/lead/LeadSettings'
 
 
@@ -305,11 +312,11 @@ function CrmLayout() {
   if (showSidebar) {
     return (
       <TrialBlocker>
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+        <div className="crm-layout-root" style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
           <Navbar />
-          <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+          <div className="crm-layout-body" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
             <Sidebar />
-            <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
+            <div className="crm-layout-content" style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
               <Outlet />
             </div>
           </div>
@@ -318,11 +325,21 @@ function CrmLayout() {
     );
   }
 
+  const isLeadDetail = path.startsWith('/lead/') && path !== '/lead/new';
+
   return (
     <TrialBlocker>
-      <Navbar />
-      <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb', height: 'calc(100vh - 64px)' }}>
-        <Outlet />
+      <div className="crm-layout-root" style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+        <Navbar />
+        <div className="crm-layout-content" style={{
+          flex: 1,
+          overflowX: 'hidden',
+          overflowY: isLeadDetail ? 'hidden' : 'auto',
+          backgroundColor: '#f9fafb',
+          height: 'calc(100vh - 64px)'
+        }}>
+          <Outlet />
+        </div>
       </div>
     </TrialBlocker>
   );
@@ -390,6 +407,9 @@ function UserRouter() {
         <Route path='/dashboard' element={<DashboardPage />} />
         <Route path='/docs' element={<UserDocumentation />} />
         <Route path='/calendar' element={<CalendarPage />} />
+        <Route path='/data-import' element={<ListDataImport />} />
+        <Route path='/data-import/new' element={<CreateDataImport />} />
+        <Route path='/data-import/:id' element={<DetailDataImport />} />
         <Route path='/leadlist' element={<LeadListPage />} />
         <Route path='/lead/new' element={<CreateLeadPage />} />
         <Route path='/lead/:id' element={<LeadScreen />} />
@@ -448,6 +468,10 @@ function UserRouter() {
         <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/email-accounts" element={<ListEmail />} />
         <Route path="/email-accounts/new" element={<CreateEmail />} />
+        <Route path="/email-accounts/:id" element={<DetailEmailPage />} />
+        <Route path="/email-domain" element={<ListEmailDomain />} />
+        <Route path="/email-domain/new" element={<CreateEmailDomain />} />
+        <Route path="/email-domain/:id" element={<DetailEmailDomain />} />
         <Route path="/journal-entries" element={<ListJournalEntry />} />
         <Route path="/journal-entries/new" element={<CreateJournalEntry />} />
         <Route path="/journal-entries/:id" element={<DetailsJournalEntry />} />

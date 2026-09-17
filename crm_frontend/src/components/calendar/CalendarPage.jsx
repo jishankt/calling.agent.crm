@@ -100,6 +100,8 @@ const styles = `
     color: #cbd5e1;
     stroke: currentColor;
     stroke-width: 2.2;
+    width: 16px;
+    height: 16px;
   }
 
   .icon-btn:hover {
@@ -174,7 +176,13 @@ const styles = `
     position: relative;
     z-index: 1;
     border-radius: inherit;
-    padding: 0.55em 1.2em;
+    padding: 0 13px !important;
+    height: 30px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
     background-image: linear-gradient(
       135deg,
       #1e293b,
@@ -220,11 +228,14 @@ const styles = `
     font-family: "Inter", sans-serif;
     letter-spacing: -0.02em;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 12px !important;
     color: #ffffff;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
     transition: transform 250ms ease;
     will-change: transform;
     text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
@@ -694,34 +705,76 @@ const styles = `
 
   @media (max-width: 768px) {
     .calendar-main {
-      padding: 16px 14px;
+      padding: 14px 12px;
       width: 100%;
       max-width: 100%;
       min-width: 0;
       box-sizing: border-box;
     }
     .calendar-header {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 12px;
-      margin-bottom: 16px;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: nowrap !important;
     }
     .header-left {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 10px;
+      width: auto;
+      flex-wrap: nowrap;
+      min-width: 0;
+      flex-shrink: 1;
     }
     .current-month {
-      font-size: 20px;
+      font-size: 16px;
       min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-btns {
+      padding: 2px 4px;
+      border-radius: 8px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      padding: 3px 7px;
+      font-size: 11px;
+      height: 25px;
+    }
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
     }
     .header-right {
       display: flex;
-      gap: 10px;
-      width: 100%;
+      gap: 6px;
+      width: auto;
+      justify-content: flex-end;
+      align-items: center;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+    .primary-btn-3d {
+      flex: 0 0 auto !important;
+      width: auto !important;
+    }
+    .primary-btn-3d .button-inner {
+      padding: 0 11px !important;
+      height: 30px !important;
+    }
+    .primary-btn-3d .button-inner span {
+      font-size: 11px !important;
+      gap: 3px !important;
+    }
+    .primary-btn-3d .button-inner span svg {
+      width: 12px !important;
+      height: 12px !important;
     }
     .days-header {
       grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
@@ -773,54 +826,75 @@ const styles = `
       box-sizing: border-box;
     }
     .calendar-header {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 10px;
-      margin-bottom: 12px;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: nowrap !important;
     }
     .header-left {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
+      justify-content: flex-start;
+      gap: 6px;
+      width: auto;
       flex-wrap: nowrap;
+      min-width: 0;
+      flex-shrink: 1;
     }
     .current-month {
-      font-size: 16px;
+      font-size: 14px !important;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      letter-spacing: -0.01em;
     }
     .nav-btns {
-      padding: 2px 4px;
-      border-radius: 8px;
-      gap: 2px;
+      padding: 1px 3px !important;
+      border-radius: 7px !important;
+      gap: 1px !important;
       flex-shrink: 0;
     }
     .icon-btn {
-      padding: 4px 8px;
-      font-size: 11.5px;
+      padding: 3px 6px !important;
+      font-size: 10.5px !important;
+      height: 24px !important;
+    }
+    .icon-btn svg {
+      width: 13px !important;
+      height: 13px !important;
     }
     .header-right {
       display: flex;
-      gap: 8px;
-      width: 100%;
+      gap: 5px;
+      width: auto;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: nowrap;
     }
     .primary-btn-3d {
-      flex: 1;
+      flex: 0 0 auto !important;
+      width: auto !important;
+      display: inline-block !important;
     }
     .primary-btn-3d .button-inner {
-      padding: 0.4em 0.7em;
+      padding: 0 9px !important;
+      height: 30px !important;
       display: flex;
       justify-content: center;
       align-items: center;
+      box-sizing: border-box !important;
     }
     .primary-btn-3d .button-inner span {
-      font-size: 11.5px;
-      gap: 4px;
+      font-size: 10.5px !important;
+      gap: 3px !important;
       justify-content: center;
+    }
+    .primary-btn-3d .button-inner span svg {
+      width: 11px !important;
+      height: 11px !important;
     }
 
     /* 7 Calendar Columns shrink proportionally with ZERO overflow */
@@ -1021,17 +1095,30 @@ const styles = `
 
     /* Header Action Buttons on Mobile */
     .header-right {
-      gap: 6px;
+      gap: 5px;
+      width: auto;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .primary-btn-3d {
+      flex: 0 0 auto !important;
+      width: auto !important;
     }
 
     .primary-btn-3d .button-inner {
-      padding: 0.35em 0.8em !important;
-      height: 32px !important;
+      padding: 0 9px !important;
+      height: 30px !important;
     }
 
     .primary-btn-3d .button-inner span {
-      font-size: 11px !important;
-      gap: 4px;
+      font-size: 10.5px !important;
+      gap: 3px !important;
+    }
+
+    .primary-btn-3d .button-inner span svg {
+      width: 11px !important;
+      height: 11px !important;
     }
 
     /* Modal Popup on Mobile */
@@ -1348,6 +1435,54 @@ const styles = `
     background: #f1f5f9 !important;
     color: #d946ef !important;
   }
+
+  /* Vibrant 3D Blue Theme for Sync and New Event buttons in Light Mode (matches LeadListScreen & LeadScreen) */
+  html[data-theme="light"] .primary-btn-3d,
+  [data-theme="light"] .primary-btn-3d {
+    background-color: rgba(37, 99, 235, 0.35) !important;
+    box-shadow:
+      -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.25),
+      0.02em 0.02em 0.04em 0 rgba(15, 23, 42, 0.15) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d::after,
+  [data-theme="light"] .primary-btn-3d::after {
+    opacity: 0.15 !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-outer,
+  [data-theme="light"] .primary-btn-3d .button-outer {
+    box-shadow:
+      0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.5),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.3),
+      0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.2) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+  [data-theme="light"] .primary-btn-3d:hover .button-outer {
+    box-shadow:
+      0 0 0 0 rgba(30, 58, 138, 0.6),
+      0 0 0 0 rgba(30, 58, 138, 0.4),
+      0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner {
+    height: 30px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 1px 4px rgba(37, 99, 235, 0.3),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.2) !important;
+  }
+
+  html[data-theme="light"] .primary-btn-3d .button-inner span,
+  [data-theme="light"] .primary-btn-3d .button-inner span {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35) !important;
+    font-weight: 700 !important;
+  }
 `;
 
 const CalendarPage = () => {
@@ -1578,26 +1713,26 @@ const CalendarPage = () => {
           <div className="header-left">
             <h2 className="current-month">{monthName} {yearNum}</h2>
             <div className="nav-btns">
-              <button className="icon-btn" onClick={prevMonth}><ChevronLeft size={20} /></button>
+              <button className="icon-btn" onClick={prevMonth}><ChevronLeft className="nav-chevron" /></button>
               <button className="icon-btn" onClick={() => {
                 setCurrentDate(new Date());
                 setSelectedDate(new Date());
               }}>Today</button>
-              <button className="icon-btn" onClick={nextMonth}><ChevronRight size={20} /></button>
+              <button className="icon-btn" onClick={nextMonth}><ChevronRight className="nav-chevron" /></button>
             </div>
           </div>
           <div className="header-right">
             <button className="primary-btn-3d" onClick={fetchEvents}>
               <div className="button-outer">
                 <div className="button-inner">
-                  <span><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Sync</span>
+                  <span><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Sync</span>
                 </div>
               </div>
             </button>
             <button className="primary-btn-3d" onClick={() => setIsCreateModalOpen(true)}>
               <div className="button-outer">
                 <div className="button-inner">
-                  <span><Plus size={16} /> New Event</span>
+                  <span><Plus size={14} /> New Event</span>
                 </div>
               </div>
             </button>

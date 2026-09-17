@@ -440,9 +440,19 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       readOnly={isReadOnly}
                       type="number"
                       style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
-                      value={item.rate}
+                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : item.rate}
                       onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
                       onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'rate', '') }}
+                      onBlur={(e) => {
+                        if (e.target.value) {
+                          const val = parseFloat(e.target.value);
+                          if (!isNaN(val)) {
+                            handleItemChange(index, 'rate', val.toFixed(2));
+                          }
+                        } else {
+                          handleItemChange(index, 'rate', 0);
+                        }
+                      }}
                     />
                   </div>
                 </td>
@@ -451,7 +461,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 <td>
                   <div className="ro-cell" style={{ justifyContent: "space-between" }}>
                     <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
-                    <span>{item.amount || '0.00'}</span>
+                    <span>{Number(item.amount || 0).toFixed(2)}</span>
                   </div>
                 </td>
 

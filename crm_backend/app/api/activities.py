@@ -59,21 +59,57 @@ def get_activities(
 
 
 
-@router.get("/api/leads/{lead_id}/tasks", response_model=list[schemas.LeadTaskResponse])
+@router.get("/api/leads/{lead_id}/tasks")
 def get_lead_tasks(
     lead_id: str, 
     db: Session = Depends(get_db)
 ):
-    # Simple query - no relationship needed
+    # Simple query - return explicit ISO formatted dates
     tasks = db.query(LeadTask).filter(
         LeadTask.lead_id == lead_id
     ).order_by(LeadTask.created_at.desc()).all()
     
-    return tasks
+    result = []
+    for task in tasks:
+        due_date_str = None
+        if task.due_date:
+            # If naive datetime stored from UTC, attach UTC or format with Z
+            if task.due_date.tzinfo is None:
+                due_date_str = task.due_date.replace(tzinfo=timezone.utc).isoformat()
+            else:
+                due_date_str = task.due_date.isoformat()
+
+        created_at_str = None
+        if task.created_at:
+            if task.created_at.tzinfo is None:
+                created_at_str = task.created_at.replace(tzinfo=timezone.utc).isoformat()
+            else:
+                created_at_str = task.created_at.isoformat()
+
+        updated_at_str = None
+        if task.updated_at:
+            if task.updated_at.tzinfo is None:
+                updated_at_str = task.updated_at.replace(tzinfo=timezone.utc).isoformat()
+            else:
+                updated_at_str = task.updated_at.isoformat()
+
+        result.append({
+            "id": task.id,
+            "lead_id": task.lead_id,
+            "title": task.title,
+            "description": task.description,
+            "due_date": due_date_str,
+            "assigned_to": task.assigned_to,
+            "status": task.status,
+            "attachments": task.attachments,
+            "created_at": created_at_str,
+            "updated_at": updated_at_str
+        })
+    return result
 
 
 
-@router.post("/api/leads/{lead_id}/tasks", response_model=schemas.LeadTaskResponse)
+@router.post("/api/leads/{lead_id}/tasks")
 def create_lead_task(
     lead_id: str,
     task_data: schemas.LeadTaskCreate,
@@ -228,7 +264,25 @@ def create_lead_task(
         email_thread = threading.Thread(target=send_email_background, daemon=True)
         email_thread.start()
 
-    return new_task
+    due_date_str = None
+    if new_task.due_date:
+        if new_task.due_date.tzinfo is None:
+            due_date_str = new_task.due_date.replace(tzinfo=timezone.utc).isoformat()
+        else:
+            due_date_str = new_task.due_date.isoformat()
+
+    return {
+        "id": new_task.id,
+        "lead_id": new_task.lead_id,
+        "title": new_task.title,
+        "description": new_task.description,
+        "due_date": due_date_str,
+        "assigned_to": new_task.assigned_to,
+        "status": new_task.status,
+        "attachments": new_task.attachments,
+        "created_at": new_task.created_at.isoformat() if new_task.created_at else None,
+        "updated_at": new_task.updated_at.isoformat() if new_task.updated_at else None
+    }
 
 
 
@@ -689,17 +743,14 @@ def delete_event(
 
 
 
-@router.get("/api/leads/{lead_id}/tasks", response_model=list[schemas.LeadTaskResponse])
-def get_lead_tasks(
-    lead_id: str, 
-    db: Session = Depends(get_db)
+@router.delete("/api/leads/{lead_id}/tasks/{task_id}")
+def delete_lead_task(
+    lead_id: str,
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    # Simple query - no relationship needed
-    tasks = db.query(LeadTask).filter(
-        LeadTask.lead_id == lead_id
-    ).order_by(LeadTask.created_at.desc()).all()
-    
-    return tasks
+    return delete_task(task_id=task_id, db=db, current_user=current_user)
 
 
 

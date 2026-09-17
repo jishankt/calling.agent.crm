@@ -30,7 +30,9 @@
 [data-theme="light"] #root,
 [data-theme="light"] .app-container,
 [data-theme="light"] .crm-page-container,
-[data-theme="light"] .main-content {
+[data-theme="light"] .main-content,
+[data-theme="light"] .crm-layout-root,
+[data-theme="light"] .crm-layout-content {
     background-color: #f8fafc !important;
     color: #0f172a !important;
 }
@@ -311,9 +313,8 @@
     border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 
+/* Light Navbar Brand Logo - inherit height according to responsive media queries */
 [data-theme="light"] .navbar-brand-logo-img {
-    height: 30px !important;
-    max-height: 32px !important;
     width: auto !important;
     object-fit: contain !important;
 }
@@ -323,18 +324,16 @@
     background: rgba(255, 255, 255, 0.18) !important;
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.35) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    width: auto !important;
     backdrop-filter: blur(4px) !important;
 }
 
 [data-theme="light"] .navbar-trial-text {
     color: #ffffff !important;
-    white-space: nowrap !important;
-    display: inline-block !important;
+    font-weight: 600 !important;
+}
+
+[data-theme="light"] .navbar-trial-compact-text {
+    color: #ffffff !important;
     font-weight: 600 !important;
 }
 
@@ -361,9 +360,7 @@
 /* Light User Profile Button on Blue Navbar */
 [data-theme="light"] .navbar .user-profile {
     background: transparent !important;
-    border: none !important;
-    border-radius: 50% !important;
-    padding: 0 !important;
+    border-color: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -371,9 +368,9 @@
 }
 
 [data-theme="light"] .navbar .user-profile:hover {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important;
 }
 
 [data-theme="light"] .navbar .user-avatar {
@@ -769,8 +766,8 @@ html[data-theme="light"] .primary-btn-3d .button-inner,
 [data-theme="light"] .primary-btn-3d .button-inner {
     background-image: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
     border: 1px solid #cbd5e1 !important;
-    height: 36px !important;
-    padding: 0 16px !important;
+    height: 30px !important;
+    padding: 0 13px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -786,7 +783,7 @@ html[data-theme="light"] .primary-btn-3d .button-inner span,
     color: #0f172a !important;
     text-shadow: none !important;
     white-space: nowrap !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     font-weight: 700 !important;
 }
 
@@ -796,7 +793,9 @@ html[data-theme="light"] .filter-bar,
     background: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
     border-radius: 12px !important;
-    padding: 8px 12px !important;
+    padding: 8px 14px !important;
+    min-height: 52px !important;
+    gap: 10px !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
 }
 
@@ -816,7 +815,7 @@ html[data-theme="light"] .search-input,
     background: #ffffff !important;
     border: 1px solid rgba(203, 213, 225, 0.9) !important;
     color: #0f172a !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     font-weight: 500 !important;
     padding: 0 12px !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -843,6 +842,45 @@ html[data-theme="light"] .search-input,
 [data-theme="light"] .search-input {
     padding-left: 36px !important;
     padding-right: 12px !important;
+}
+
+/* Clear Filters inside filter input container */
+.filter-input-container {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+html[data-theme="light"] .filter-input-container .filter-input,
+[data-theme="light"] .filter-input-container .filter-input {
+    padding-right: 90px !important;
+}
+
+html[data-theme="light"] .clear-filters-btn,
+[data-theme="light"] .clear-filters-btn {
+    position: absolute !important;
+    right: 10px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    background: transparent !important;
+    border: none !important;
+    color: #db2777 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    padding: 2px 6px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+    z-index: 10 !important;
+    border-radius: 4px !important;
+}
+
+html[data-theme="light"] .clear-filters-btn:hover,
+[data-theme="light"] .clear-filters-btn:hover {
+    color: #be185d !important;
+    background-color: rgba(219, 39, 119, 0.1) !important;
 }
 
 html[data-theme="light"] .filter-input::placeholder,
@@ -2448,10 +2486,16 @@ html[data-theme="light"] .status-disabled,
         display: contents !important;
     }
 
-    html[data-theme="light"] .filter-input.id,
-    [data-theme="light"] .filter-input.id {
+    html[data-theme="light"] .filter-input-container,
+    [data-theme="light"] .filter-input-container {
         grid-column: 1 / -1 !important;
         width: 100% !important;
+    }
+
+    html[data-theme="light"] .filter-input.id,
+    [data-theme="light"] .filter-input.id {
+        width: 100% !important;
+        padding-right: 86px !important;
     }
 
     html[data-theme="light"] .filter-input.name,
@@ -3105,8 +3149,9 @@ html[data-theme="light"] .status-disabled,
 
     html[data-theme="light"] .icon-btn,
     [data-theme="light"] .icon-btn {
-        height: 32px !important;
-        padding: 0 8px !important;
+        width: 29px !important;
+        height: 29px !important;
+        padding: 0 !important;
     }
 
     html[data-theme="light"] .filter-bar,
@@ -3126,10 +3171,16 @@ html[data-theme="light"] .status-disabled,
         display: contents !important;
     }
 
-    html[data-theme="light"] .filter-input.id,
-    [data-theme="light"] .filter-input.id {
+    html[data-theme="light"] .filter-input-container,
+    [data-theme="light"] .filter-input-container {
         grid-column: 1 / -1 !important;
         width: 100% !important;
+    }
+
+    html[data-theme="light"] .filter-input.id,
+    [data-theme="light"] .filter-input.id {
+        width: 100% !important;
+        padding-right: 86px !important;
     }
 
     html[data-theme="light"] .filter-input.name,
@@ -3218,14 +3269,55 @@ html[data-theme="light"] .status-disabled,
 
     html[data-theme="light"] .pagination,
     [data-theme="light"] .pagination {
-        padding: 8px 10px !important;
-        gap: 4px !important;
+        padding: 5px 8px !important;
+        gap: 3px !important;
         justify-content: center !important;
     }
 
     html[data-theme="light"] .page-btn,
     [data-theme="light"] .page-btn {
-        padding: 4px 8px !important;
+        padding: 2px 7px !important;
         font-size: 10.5px !important;
+        height: 26px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
+}
+
+/* ============================================================
+   LIGHT THEME SCROLLBAR OVERRIDE
+   Slate blue-gray, no glow — clean & elegant
+   Overrides the dark-mode purple gradient from index.css
+   ============================================================ */
+
+/* Document-level scrollbar (html element) */
+html[data-theme="light"]::-webkit-scrollbar-track,
+html[data-theme="light"] ::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+
+html[data-theme="light"]::-webkit-scrollbar-thumb,
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    transition: background 0.25s ease, opacity 0.25s ease !important;
+}
+
+html[data-theme="light"]::-webkit-scrollbar-thumb:hover,
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 184, 0.60) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="light"]::-webkit-scrollbar-corner,
+html[data-theme="light"] ::-webkit-scrollbar-corner {
+    background: transparent !important;
+}
+
+/* Firefox — light mode */
+html[data-theme="light"],
+html[data-theme="light"] * {
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent !important;
 }

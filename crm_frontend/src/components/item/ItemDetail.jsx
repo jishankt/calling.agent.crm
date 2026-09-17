@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1842,9 +1842,9 @@ export default function ItemDetail() {
     };
 
     const handleNavigateToCreateSupplier = () => {
-    saveModalState();
-    navigate('/create-supplier');
-};
+        saveModalState();
+        navigate('/create-supplier');
+    };
 
     const handleCheckboxChange = (field) => {
         setForm(prev => ({ ...prev, [field]: !prev[field] }));
@@ -3018,19 +3018,19 @@ export default function ItemDetail() {
                                     </div>
                                     <DataTable
                                         columns={[
-                                            { 
-                                                label: "UOM", 
-                                                field: "uom_id", 
-                                                type: "select", 
-                                                width: "30%", 
-                                                required: true, 
-                                                options: uoms, 
-                                                entityName: "UOM", 
+                                            {
+                                                label: "UOM",
+                                                field: "uom_id",
+                                                type: "select",
+                                                width: "30%",
+                                                required: true,
+                                                options: uoms,
+                                                entityName: "UOM",
                                                 getDisplayName: getUomName,
                                                 getValueFromDisplay: getUomId,
-                                                onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); }, 
-                                                canNavigate: true, 
-                                                onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } } 
+                                                onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
+                                                canNavigate: true,
+                                                onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } }
                                             },
                                             { label: "Conversion Factor", field: "conversion_factor", type: "number", width: "25%", required: true, placeholder: "1", step: "any" },
                                             { label: "Default Purchase", field: "is_default_purchase", type: "checkbox", width: "15%" },
@@ -3467,13 +3467,13 @@ export default function ItemDetail() {
                 {activeSubModal === 'new-account' && (
                     <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
                         <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
-                            <AccountModal isOpen={true} onClose={closeSubModal} onSuccess={async (newAccount) => { 
-                                const freshData = await refreshAccounts(); 
+                            <AccountModal isOpen={true} onClose={closeSubModal} onSuccess={async (newAccount) => {
+                                const freshData = await refreshAccounts();
                                 if (newAccount?.account_name && pendingAccountField) {
                                     handleChange(pendingAccountField, newAccount.account_name);
                                 }
                                 setPendingAccountField(null);
-                                closeSubModal(); 
+                                closeSubModal();
                             }} />
                         </div>
                     </div>

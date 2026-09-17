@@ -4383,17 +4383,82 @@ class EmailAccount(Base):
     password = Column(String)
     awaiting_password = Column(Boolean, default=False)
     use_different_email_id = Column(Boolean, default=False)
+    alternative_email_id = Column(String, nullable=True)
     use_ascii_encoding = Column(Boolean, default=False)
+    
+    # Incoming Settings
     enable_incoming = Column(Boolean, default=False)
+    default_incoming = Column(Boolean, default=False)
+    use_imap = Column(Boolean, default=True)
+    incoming_use_ssl = Column(Boolean, default=False)
+    use_starttls = Column(Boolean, default=False)
+    email_sync_option = Column(String, default="UNSEEN")
+    initial_sync_count = Column(String, default="250")
+    incoming_server = Column(String, nullable=True)
+    incoming_port = Column(String, nullable=True)
+    attachment_limit = Column(String, nullable=True)
+    imap_folder = Column(JSON, default=list)
+
     create_contacts_from_incoming = Column(Boolean, default=False)
     enable_automatic_linking = Column(Boolean, default=False)
     notify_if_unreplied = Column(Boolean, default=False)
+    
+    # Outgoing Settings
     enable_outgoing = Column(Boolean, default=False)
+    use_tls = Column(Boolean, default=False)
+    use_ssl = Column(Boolean, default=False)
+    outgoing_server = Column(String, nullable=True)
+    outgoing_port = Column(String, nullable=True)
+    default_outgoing = Column(Boolean, default=False)
+    always_use_sender_address = Column(Boolean, default=False)
+    always_use_sender_name = Column(Boolean, default=False)
+
     send_unsubscribe_message = Column(Boolean, default=False)
     track_email_status = Column(Boolean, default=False)
     disable_smtp_server_auth = Column(Boolean, default=False)
     always_bcc_address = Column(String)
+    
+    # Signatures & Replies
+    add_signature = Column(Boolean, default=False)
     signature = Column(Text)
+    enable_auto_reply = Column(Boolean, default=False)
     auto_reply = Column(Text)
     footer = Column(Text)
+
+
+class EmailDomain(Base):
+    __tablename__ = "email_domains"
+    id = Column(String, primary_key=True, index=True) # We will use domain_name as id to match frontend
+    domain_name = Column(String, unique=True, index=True)
+    incoming_server = Column(String)
+    incoming_port = Column(String)
+    use_imap = Column(Boolean, default=False)
+    attachment_limit = Column(String)
+    incoming_use_ssl = Column(Boolean, default=False)
+    use_starttls = Column(Boolean, default=False)
+    outgoing_server = Column(String)
+    outgoing_port = Column(String)
+    use_tls = Column(Boolean, default=False)
+    outgoing_use_ssl = Column(Boolean, default=False)
+    append_emails_to_sent_folder = Column(Boolean, default=False)
+
+
+class DataImportDB(Base):
+    __tablename__ = "data_imports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    document_type = Column(String)
+    import_type = Column(String)
+    dont_send_emails = Column(Boolean, default=True)
+    google_sheets_url = Column(String, nullable=True)
+    file_path = Column(String, nullable=True)
+    original_filename = Column(String, nullable=True)
+    status = Column(String, default="Pending")
+    time_taken = Column(String, nullable=True)
+    field_mapping = Column(JSON, nullable=True)
+    excel_headers = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=func.now())
+    company_id = Column(String, ForeignKey("companies.id"), nullable=True)
+
+
 

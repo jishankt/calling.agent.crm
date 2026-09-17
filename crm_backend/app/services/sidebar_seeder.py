@@ -5,43 +5,17 @@ from app.meta_models.doctype import DocType
 from app.meta_models.sidebar_config import SidebarConfig
 import uuid
 
-# Define the default sidebar order
-DEFAULT_SIDEBAR = {
-    "modules": [
-        {"name": "crm", "label": "CRM", "icon": "Briefcase"},
-        {"name": "sales", "label": "Sales", "icon": "TrendingUp"},
-        {"name": "purchase", "label": "Purchase", "icon": "ShoppingCart"},
-        {"name": "team", "label": "Team", "icon": "Users"},
-        {"name": "accounting", "label": "Accounting", "icon": "Grid"}
-    ],
-    "doctypes": {
-        "crm": [
-            {"name": "Lead", "label": "Lead"},
-            {"name": "Opportunity", "label": "Opportunity"}
-        ],
-        "sales": [
-            {"name": "Customer", "label": "Customer"},
-            {"name": "Customer Group", "label": "Customer Group"},
-            {"name": "Sales Order", "label": "Sales Order"},
-            {"name": "Delivery Note", "label": "Delivery Note"},
-            {"name": "Sales Invoice", "label": "Sales Invoice"},
-            {"name": "Quotation", "label": "Quotation"},
-            {"name": "Supplier Quotation", "label": "Supplier Quotation"}
-        ],
-        "purchase": [
-            {"name": "Supplier", "label": "Supplier"},
-            {"name": "Purchase Order", "label": "Purchase Order"},
-            {"name": "Purchase Receipt", "label": "Purchase Receipt"},
-            {"name": "Purchase Invoice", "label": "Purchase Invoice"}
-        ],
-        "team": [
-            {"name": "User", "label": "User"},
-            {"name": "Employee", "label": "Employee"},
-            {"name": "Sales Person", "label": "Sales Person"}
-        ],
-        "accounting": []
-    }
-}
+import json
+import os
+
+def load_default_sidebar():
+    """Load default sidebar configuration from JSON."""
+    base_dir = os.path.dirname(os.path.dirname(__file__))
+    file_path = os.path.join(base_dir, "localization", "sidebar", "default.json")
+    if os.path.exists(file_path):
+        with open(file_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"modules": [], "doctypes": {}}
 
 def seed_default_sidebar(company_id: str, db: Session):
     """
@@ -50,10 +24,12 @@ def seed_default_sidebar(company_id: str, db: Session):
     """
     db.execute(text("SET search_path TO public"))
     
+    DEFAULT_SIDEBAR = load_default_sidebar()
+    
     module_ids = []
     doctype_ids_by_module = {}
 
-    for mod_idx, mod_data in enumerate(DEFAULT_SIDEBAR["modules"]):
+    for mod_idx, mod_data in enumerate(DEFAULT_SIDEBAR.get("modules", [])):
         # Ensure module exists
         module = db.query(Module).filter(Module.name == mod_data["name"]).first()
         if not module:
@@ -72,7 +48,7 @@ def seed_default_sidebar(company_id: str, db: Session):
         doctype_ids_by_module[mod_id_str] = []
 
         # Ensure doctypes for this module exist
-        doctypes_data = DEFAULT_SIDEBAR["doctypes"].get(mod_data["name"], [])
+        doctypes_data = DEFAULT_SIDEBAR.get("doctypes", {}).get(mod_data["name"], [])
         for dt_idx, dt_data in enumerate(doctypes_data):
             doctype = db.query(DocType).filter(DocType.name == dt_data["name"]).first()
             if not doctype:
@@ -92,32 +68,33 @@ def seed_default_sidebar(company_id: str, db: Session):
                 
             doctype_ids_by_module[mod_id_str].append(str(doctype.id))
 
-    # Create or update SidebarConfig for the company
-    config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first()
-    if not config:
-        # New company - seed with defaults
-        config = SidebarConfig(
-            company_id=company_id,
-            module_order=module_ids,
-            doctype_order=doctype_ids_by_module
-        )
-        db.add(config)
-    else:
-        # Existing company - ONLY fill in missing keys, never overwrite existing customizations
-        if not config.module_order:
-            config.module_order = module_ids
-        if not config.doctype_order:
-            config.doctype_order = doctype_ids_by_module
+    if company_id:
+        # Create or update SidebarConfig for the company
+        config = db.query(SidebarConfig).filter(SidebarConfig.company_id == company_id).first()
+        if not config:
+            # New company - seed with defaults
+            config = SidebarConfig(
+                company_id=company_id,
+                module_order=module_ids,
+                doctype_order=doctype_ids_by_module
+            )
+            db.add(config)
         else:
-            # Add any NEW modules/doctypes that weren't in the config before, but don't touch existing order
-            existing_dt_order = dict(config.doctype_order)
-            updated = False
-            for mod_id_str, dt_ids in doctype_ids_by_module.items():
-                if mod_id_str not in existing_dt_order:
-                    existing_dt_order[mod_id_str] = dt_ids
-                    updated = True
-            if updated:
-                config.doctype_order = existing_dt_order
+            # Existing company - ONLY fill in missing keys, never overwrite existing customizations
+            if not config.module_order:
+                config.module_order = module_ids
+            if not config.doctype_order:
+                config.doctype_order = doctype_ids_by_module
+            else:
+                # Add any NEW modules/doctypes that weren't in the config before, but don't touch existing order
+                existing_dt_order = dict(config.doctype_order)
+                updated = False
+                for mod_id_str, dt_ids in doctype_ids_by_module.items():
+                    if mod_id_str not in existing_dt_order:
+                        existing_dt_order[mod_id_str] = dt_ids
+                        updated = True
+                if updated:
+                    config.doctype_order = existing_dt_order
 
     # We do not commit here, so the caller (company creation) can commit the whole transaction
     return True

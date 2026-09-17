@@ -1,0 +1,370 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { API_BASE_URL } from '../../config';
+
+const CreateEmailDomain = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    domain_name: '',
+    incoming_server: '',
+    incoming_port: '',
+    use_imap: false,
+    attachment_limit: '25',
+    incoming_use_ssl: false,
+    use_starttls: false,
+    outgoing_server: '',
+    outgoing_port: '',
+    use_tls: false,
+    outgoing_use_ssl: false,
+    append_emails_to_sent_folder: false,
+    sent_folder_name: 'Sent',
+  });
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  const handleSave = async () => {
+    try {
+      if (!formData.domain_name) {
+        alert("Domain name is required");
+        return;
+      }
+      await axios.post(`${API_BASE_URL}/email-domains/`, formData);
+      navigate('/email-domain');
+    } catch (error) {
+      console.error("Error saving domain:", error);
+      alert(error.response?.data?.detail || "Error saving domain");
+    }
+  };
+
+  return (
+    <div className="email-domain-container">
+      <style>{`
+        .email-domain-container {
+          padding: 24px;
+          background-color: #f3f4f6;
+          min-height: 100vh;
+        }
+
+        .header-actions {
+          display: flex;
+          justify-content: flex-end;
+          margin-bottom: 24px;
+        }
+
+        .save-btn {
+          background-color: #111827;
+          color: #ffffff;
+          padding: 8px 16px;
+          border-radius: 6px;
+          font-size: 14px;
+          font-weight: 500;
+          border: none;
+          cursor: pointer;
+          transition: background-color 0.2s;
+        }
+
+        .save-btn:hover {
+          background-color: #374151;
+        }
+
+        .form-card {
+          background-color: #ffffff;
+          border-radius: 8px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          padding: 32px;
+          max-width: 900px;
+          margin: 0 auto;
+        }
+
+        .form-section {
+          margin-bottom: 32px;
+        }
+
+        .form-section:last-child {
+          margin-bottom: 0;
+        }
+
+        .section-title {
+          font-size: 16px;
+          font-weight: 600;
+          color: #374151;
+          margin: 0 0 24px 0;
+        }
+
+        .form-row {
+          display: flex;
+          gap: 24px;
+          margin-bottom: 24px;
+        }
+
+        .form-group {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .form-group.full-width {
+          width: 100%;
+          flex: none;
+        }
+
+        .form-group label {
+          font-size: 13px;
+          font-weight: 500;
+          color: #6b7280;
+          margin-bottom: 8px;
+        }
+
+        .required {
+          color: #ef4444;
+        }
+
+        .form-group input[type="text"] {
+          padding: 10px 12px;
+          border: 1px solid #d1d5db;
+          border-radius: 6px;
+          font-size: 14px;
+          color: #111827;
+          outline: none;
+          transition: border-color 0.2s;
+        }
+
+        /* Specific style for domain name input to match screenshot */
+        .domain-input {
+          background-color: #e0f2fe;
+          border-color: #7dd3fc !important;
+        }
+
+        .form-group input[type="text"]:focus {
+          border-color: #3b82f6;
+          box-shadow: 0 0 0 1px #3b82f6;
+        }
+
+        .help-text {
+          font-size: 12px;
+          color: #6b7280;
+          margin-top: 6px;
+        }
+
+        .checkbox-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 16px;
+          cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+          border-radius: 4px;
+          border: 1px solid #d1d5db;
+          cursor: pointer;
+        }
+
+        .checkbox-group span {
+          font-size: 14px;
+          color: #374151;
+          font-weight: 500;
+        }
+
+        .divider {
+          height: 1px;
+          background-color: #e5e7eb;
+          margin: 32px 0;
+        }
+
+        .left-col {
+          flex: 1;
+        }
+
+        .right-col {
+          flex: 1;
+        }
+      `}</style>
+
+      <div className="header-actions">
+        <button className="save-btn" onClick={handleSave}>Save</button>
+      </div>
+
+      <div className="form-card">
+        <div className="form-section">
+          <div className="form-group full-width">
+            <label>Domain Name <span className="required">*</span></label>
+            <input
+              type="text"
+              name="domain_name"
+              className="domain-input"
+              value={formData.domain_name}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
+
+        <div className="divider"></div>
+
+        <div className="form-section">
+          <h3 className="section-title">Incoming Settings</h3>
+          <div className="form-row">
+            <div className="form-group left-col">
+              <label>Incoming Server <span className="required">*</span></label>
+              <input
+                type="text"
+                name="incoming_server"
+                value={formData.incoming_server}
+                onChange={handleChange}
+              />
+              <span className="help-text">e.g. pop.gmail.com / imap.gmail.com</span>
+            </div>
+            <div className="form-group right-col">
+              <label>Port</label>
+              <input
+                type="text"
+                name="incoming_port"
+                value={formData.incoming_port}
+                onChange={handleChange}
+              />
+              <span className="help-text">If non-standard port (e.g. POP3: 995/110, IMAP: 993/143)</span>
+            </div>
+          </div>
+
+          <div className="form-row" style={{ alignItems: 'flex-start', marginTop: '24px' }}>
+            <div className="left-col">
+              <label className="checkbox-group">
+                <input
+                  type="checkbox"
+                  name="use_imap"
+                  checked={formData.use_imap}
+                  onChange={handleChange}
+                />
+                <span>Use IMAP</span>
+              </label>
+
+              <label className="checkbox-group" style={{ marginTop: '24px' }}>
+                <input
+                  type="checkbox"
+                  name="incoming_use_ssl"
+                  checked={formData.incoming_use_ssl}
+                  onChange={handleChange}
+                />
+                <span>Use SSL</span>
+              </label>
+              
+              {formData.use_imap && (
+                <label className="checkbox-group" style={{ marginTop: '16px' }}>
+                  <input
+                    type="checkbox"
+                    name="use_starttls"
+                    checked={formData.use_starttls}
+                    onChange={handleChange}
+                  />
+                  <span>Use STARTTLS</span>
+                </label>
+              )}
+            </div>
+            
+            <div className="form-group right-col">
+              <label>Attachment Limit (MB)</label>
+              <input
+                type="text"
+                name="attachment_limit"
+                value={formData.attachment_limit}
+                onChange={handleChange}
+              />
+              <span className="help-text">Ignore attachments over this size</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="divider"></div>
+
+        <div className="form-section">
+          <h3 className="section-title">Outgoing Settings</h3>
+          <div className="form-row">
+            <div className="form-group left-col">
+              <label>Outgoing Server <span className="required">*</span></label>
+              <input
+                type="text"
+                name="outgoing_server"
+                value={formData.outgoing_server}
+                onChange={handleChange}
+              />
+              <span className="help-text">e.g. smtp.gmail.com</span>
+            </div>
+            <div className="form-group right-col">
+              <label>Port</label>
+              <input
+                type="text"
+                name="outgoing_port"
+                value={formData.outgoing_port}
+                onChange={handleChange}
+              />
+              <span className="help-text">If non-standard port (e.g. 587)</span>
+            </div>
+          </div>
+
+          <div className="form-row" style={{ marginTop: '24px' }}>
+            <div className="left-col">
+              <label className="checkbox-group">
+                <input
+                  type="checkbox"
+                  name="use_tls"
+                  checked={formData.use_tls}
+                  onChange={handleChange}
+                />
+                <span>Use TLS</span>
+              </label>
+              
+              <label className="checkbox-group" style={{ marginTop: '16px' }}>
+                <input
+                  type="checkbox"
+                  name="outgoing_use_ssl"
+                  checked={formData.outgoing_use_ssl}
+                  onChange={handleChange}
+                />
+                <span>Use SSL</span>
+              </label>
+            </div>
+            <div className="right-col">
+              {formData.use_imap && (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <label className="checkbox-group">
+                    <input
+                      type="checkbox"
+                      name="append_emails_to_sent_folder"
+                      checked={formData.append_emails_to_sent_folder}
+                      onChange={handleChange}
+                    />
+                    <span>Append Emails to Sent Folder</span>
+                  </label>
+                  
+                  {formData.append_emails_to_sent_folder && (
+                    <div className="form-group" style={{ marginTop: '16px' }}>
+                      <label>Sent Folder Name</label>
+                      <input
+                        type="text"
+                        name="sent_folder_name"
+                        value={formData.sent_folder_name}
+                        onChange={handleChange}
+                      />
+                      <span className="help-text">Some mailboxes require a different Sent Folder Name e.g. "INBOX.Sent"</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CreateEmailDomain;

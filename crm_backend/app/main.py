@@ -98,6 +98,7 @@ from app.api import delivery_trips
 from app.api import drivers
 from app.api import vehicles
 from app.api import supplier_quotation
+from app.api import email_domains
 
 from app.api import user_group
 # NEW
@@ -110,6 +111,7 @@ from app.api import doctype_schema
 from app.api import exchange_rate
 from app.api import custom_dashboard
 from app.api import email_account
+from app.api import data_import
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -376,12 +378,14 @@ from sqlalchemy.orm import Session
 # ==================== SALUTATION ENDPOINTS ====================
 from fastapi import APIRouter
 from sqlalchemy.orm import Session
-from app.api import uom, warehouse, warehouse_type, account, supplier, tax_template, sales_taxes_template
+from app.api import uom, warehouse, warehouse_type, account, supplier, tax_template, sales_taxes_template, email_domains
 
 
 # Create the router
 router = APIRouter()
 app.include_router(router, prefix="/api", tags=["salutations"])
+app.include_router(gcal.router, prefix="/api")
+app.include_router(email_domains.router, prefix="/api")
 app.include_router(item.router)
 app.include_router(quotations.router)
 app.include_router(uom.router)
@@ -476,6 +480,7 @@ app.include_router(doctype_schema.router)
 app.include_router(exchange_rate.router)
 app.include_router(custom_dashboard.router)
 app.include_router(email_account.router, prefix="/api")
+app.include_router(data_import.router)
 
 
 create_all_tables_in_all_schemas()
@@ -775,6 +780,16 @@ def seed_address_permissions(db: Session):
 # Call the function
 with Session(engine) as db:
     seed_address_permissions(db)
+    
+    # Automatically seed default modules and doctypes across all environments
+    from app.services.sidebar_seeder import seed_default_sidebar
+    try:
+        seed_default_sidebar(None, db)
+        db.commit()
+        print("[OK] Default modules and doctypes seeded successfully")
+    except Exception as e:
+        db.rollback()
+        print(f"[ERROR] Error seeding default modules: {e}")
 # ================================================================
 
 def seed_warehouse_type_permissions(db: Session):

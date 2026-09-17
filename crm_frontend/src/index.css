@@ -52,18 +52,37 @@
 
 body {
   margin: 0;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+html {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 #root {
-  width: 1126px;
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  margin: 0;
+  text-align: left;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+/* Base dark theme canvas to completely prevent any white bottom line / edges */
+html[data-theme="dark"],
+body[data-theme="dark"],
+[data-theme="dark"],
+[data-theme="dark"] body,
+[data-theme="dark"] #root,
+[data-theme="dark"] .crm-layout-root,
+[data-theme="dark"] .crm-layout-body,
+[data-theme="dark"] .crm-layout-content {
+  background-color: #0b0f19 !important;
+  background: #0b0f19 !important;
 }
 
 h1,
@@ -170,4 +189,63 @@ div[class$="-overlay"]>div[class$="-container"],
 div[class*="overlay"][style*="inset: 0"]>div[class*="container"] {
   height: 100% !important;
   max-height: calc(100vh - 72px) !important;
+}
+
+/* ============================================
+   GLOBAL ULTRA-THIN HAIRLINE SCROLLBAR
+   1–2px track, 2–3px thumb
+   Blue → Purple subtle glow
+   Applied globally — no per-page duplication
+   ============================================ */
+
+/* Webkit: Chrome, Edge, Android Chrome */
+::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg,
+      rgba(99, 102, 241, 0.40) 0%,
+      rgba(139, 92, 246, 0.42) 50%,
+      rgba(168, 85, 247, 0.38) 100%);
+  border-radius: 999px;
+  box-shadow: 0 0 2px rgba(139, 92, 246, 0.20);
+  min-height: 24px;
+  transition: background 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg,
+      rgba(129, 140, 248, 0.65) 0%,
+      rgba(167, 139, 250, 0.68) 50%,
+      rgba(192, 132, 252, 0.62) 100%);
+  box-shadow: 0 0 4px rgba(168, 85, 247, 0.35);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox — thinnest available option */
+html,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.40) transparent;
+}
+
+/* Mobile — hide track, keep thumb functional */
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 1px;
+    height: 1px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    box-shadow: none;
+  }
 }

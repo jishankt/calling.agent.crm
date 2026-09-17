@@ -4,7 +4,7 @@ import { API_BASE_URL } from "../config";
 import { ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { IconMap } from "../utils/IconMap";
 import { getDoctypeAlias } from "../utils/doctypeAliases";
-import { applyDefaultSidebarOrder } from "./sidebar/defaultSidebar";
+
 import { PAGES } from "./navbar/Navbar";
 
 const sidebarStyles = `
@@ -1003,9 +1003,8 @@ const Sidebar = ({ currentModule }) => {
         const res = await fetch(`${API_BASE_URL}/modules/sidebar`, { headers });
         if (res.ok) {
           const response = await res.json();
-          const isCustomized = response.is_customized || localStorage.getItem('sidebar_customized') === 'true';
           const rawData = Array.isArray(response) ? response : (response.data || []);
-          const finalData = isCustomized ? rawData : applyDefaultSidebarOrder(rawData);
+          const finalData = rawData;
           setSidebarData(finalData || []);
 
           // Expand all by default initially

@@ -634,75 +634,7 @@ async def create_todo(
         error_msg = "".join(traceback.format_exception(type(e), e, e.__traceback__))
         raise HTTPException(status_code=500, detail=error_msg)
 
-@router.get("/api/leads/{lead_id}/tasks", response_model=List[schemas.TaskResponse])
-async def get_lead_tasks(
-    lead_id: str,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    # Set the schema to the current company schema
-    current_schema = db.execute(text("SELECT current_schema()")).scalar()
-    db.execute(text(f"SET search_path TO {current_schema}, public"))
-    
-    # Verify lead exists
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    
-    # Get tasks for this lead
-    tasks = db.query(models.Task).filter(
-        models.Task.lead_id == lead_id
-    ).order_by(models.Task.created_at.desc()).all()
-    
-    print(f"✅ Found {len(tasks)} tasks for lead {lead_id} in schema {current_schema}")
-    
-    return tasks
 
-
-@router.delete("/api/leads/{lead_id}/tasks/{task_id}")
-async def delete_lead_task(
-    lead_id: str,
-    task_id: str,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    # Verify lead exists
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    
-    # Verify task exists and belongs to the lead
-    task = db.query(models.Task).filter(
-        models.Task.id == task_id,
-        models.Task.lead_id == lead_id
-    ).first()
-    
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-    
-    # Check permission
-    user_role = current_user.get("role")
-    user_email = current_user.get("email")
-    
-    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
-            raise HTTPException(status_code=403, detail="Not authorized to delete this task")
-    
-    # Delete the task
-    db.delete(task)
-    db.commit()
-    
-    # Log activity
-    log_activity(
-        db=db,
-        entity_type="Lead",
-        entity_id=lead_id,
-        action="TASK_DELETE",
-        description=f"deleted a task",
-        user_email=user_email
-    )
-    
-    return {"message": "Task deleted successfully"}
 
 @router.post("/api/leads/{lead_id}/tags", response_model=schemas.LeadTagResponse)
 async def add_lead_tag(

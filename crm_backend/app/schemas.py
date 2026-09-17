@@ -5549,6 +5549,30 @@ class EmailAccountBase(BaseModel):
     enable_automatic_linking: Optional[bool] = False
     notify_if_unreplied: Optional[bool] = False
     enable_outgoing: Optional[bool] = False
+    # Additional frontend fields
+    alternative_email_id: Optional[str] = None
+    default_incoming: Optional[bool] = False
+    use_imap: Optional[bool] = True
+    incoming_use_ssl: Optional[bool] = False
+    use_starttls: Optional[bool] = False
+    email_sync_option: Optional[str] = "UNSEEN"
+    initial_sync_count: Optional[str] = "250"
+    incoming_server: Optional[str] = None
+    incoming_port: Optional[str] = None
+    attachment_limit: Optional[str] = None
+    imap_folder: Optional[List[dict]] = []
+
+    use_tls: Optional[bool] = False
+    use_ssl: Optional[bool] = False
+    outgoing_server: Optional[str] = None
+    outgoing_port: Optional[str] = None
+    default_outgoing: Optional[bool] = False
+    always_use_sender_address: Optional[bool] = False
+    always_use_sender_name: Optional[bool] = False
+
+    add_signature: Optional[bool] = False
+    enable_auto_reply: Optional[bool] = False
+
     send_unsubscribe_message: Optional[bool] = False
     track_email_status: Optional[bool] = False
     disable_smtp_server_auth: Optional[bool] = False
@@ -5556,6 +5580,11 @@ class EmailAccountBase(BaseModel):
     signature: Optional[str] = None
     auto_reply: Optional[str] = None
     footer: Optional[str] = None
+
+class EmailSendRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str
 
 class EmailAccountCreate(EmailAccountBase):
     email_address: str
@@ -5565,5 +5594,67 @@ class EmailAccountUpdate(EmailAccountBase):
 
 class EmailAccountResponse(EmailAccountBase):
     id: int
+    class Config:
+        from_attributes = True
+
+class EmailDomainBase(BaseModel):
+    domain_name: str
+    incoming_server: Optional[str] = None
+    incoming_port: Optional[str] = None
+    use_imap: Optional[bool] = False
+    attachment_limit: Optional[str] = None
+    incoming_use_ssl: Optional[bool] = False
+    use_starttls: Optional[bool] = False
+    outgoing_server: Optional[str] = None
+    outgoing_port: Optional[str] = None
+    use_tls: Optional[bool] = False
+    outgoing_use_ssl: Optional[bool] = False
+    append_emails_to_sent_folder: Optional[bool] = False
+
+class EmailDomainCreate(EmailDomainBase):
+    pass
+
+class EmailDomainUpdate(EmailDomainBase):
+    pass
+
+class EmailDomainResponse(EmailDomainBase):
+    id: str
+
+    class Config:
+        from_attributes = True
+
+class DataImportBase(BaseModel):
+    document_type: str
+    import_type: str
+    dont_send_emails: bool = True
+    google_sheets_url: Optional[str] = None
+    file_path: Optional[str] = None
+    original_filename: Optional[str] = None
+    status: str = "Pending"
+    time_taken: Optional[str] = None
+    field_mapping: Optional[dict] = None
+    excel_headers: Optional[list] = None
+
+class DataImportCreate(DataImportBase):
+    pass
+
+class DataImportUpdate(BaseModel):
+    document_type: Optional[str] = None
+    import_type: Optional[str] = None
+    dont_send_emails: Optional[bool] = None
+    google_sheets_url: Optional[str] = None
+    file_path: Optional[str] = None
+    original_filename: Optional[str] = None
+    status: Optional[str] = None
+    time_taken: Optional[str] = None
+
+class ProcessDataImport(BaseModel):
+    field_mapping: dict
+
+class DataImportResponse(DataImportBase):
+    id: int
+    created_at: datetime
+    company_id: Optional[str] = None
+
     class Config:
         from_attributes = True

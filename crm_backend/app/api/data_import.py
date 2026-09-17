@@ -1,0 +1,292 @@
+import os
+import pandas as pd
+from typing import List
+from datetime import datetime
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+import re
+
+from app.database import get_db
+from app.auth import get_current_user
+from app.models import DataImportDB
+from app.schemas import DataImportCreate, DataImportUpdate, DataImportResponse, ProcessDataImport
+
+router = APIRouter(prefix="/api/data-imports", tags=["Data Imports"])
+
+UPLOAD_DIR = "data/imports"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+def _get_table_name_from_doctype(doctype_name: str) -> str:
+    if not doctype_name:
+        return ""
+    base = doctype_name.lower().replace(" ", "_")
+    if not base.endswith("s"):
+        if base.endswith("y"):
+            return base[:-1] + "ies"
+        return base + "s"
+    return base
+
+@router.post("", response_model=DataImportResponse)
+def create_data_import(data: DataImportCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_dict = data.model_dump(exclude={"field_mapping", "excel_headers"})
+    new_import = DataImportDB(**data_dict, company_id=company_id)
+    db.add(new_import)
+    db.commit()
+    db.refresh(new_import)
+    return new_import
+
+@router.get("", response_model=List[DataImportResponse])
+def get_data_imports(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    imports = db.query(DataImportDB).filter(DataImportDB.company_id == company_id).order_by(DataImportDB.created_at.desc()).all()
+    return imports
+
+@router.get("/{id}", response_model=DataImportResponse)
+def get_data_import(id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
+    if not data_import:
+        raise HTTPException(status_code=404, detail="Data Import not found")
+    return data_import
+
+@router.put("/{id}", response_model=DataImportResponse)
+def update_data_import(id: int, data: DataImportUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
+    if not data_import:
+        raise HTTPException(status_code=404, detail="Data Import not found")
+    
+    update_data = data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(data_import, key, value)
+        
+    db.commit()
+    db.refresh(data_import)
+    return data_import
+
+@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_data_import(id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
+    if not data_import:
+        raise HTTPException(status_code=404, detail="Data Import not found")
+        
+    db.delete(data_import)
+    db.commit()
+    return None
+
+@router.post("/{id}/upload")
+async def upload_import_file(id: int, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
+    if not data_import:
+        raise HTTPException(status_code=404, detail="Data Import not found")
+
+    original_name = file.filename
+    file_ext = os.path.splitext(file.filename)[1]
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    safe_filename = f"{id}_{timestamp}{file_ext}"
+    file_path = os.path.join(UPLOAD_DIR, safe_filename)
+
+    with open(file_path, "wb") as f:
+        content = await file.read()
+        f.write(content)
+
+    data_import.file_path = file_path
+    data_import.original_filename = original_name
+
+    try:
+        if file_ext.lower() in ['.xlsx', '.xls']:
+            df = pd.read_excel(file_path, nrows=0)
+        else:
+            df = pd.read_csv(file_path, nrows=0)
+
+        excel_headers = list(df.columns)
+
+        data_import.status = "Mapping Pending"
+        data_import.excel_headers = excel_headers
+        db.commit()
+        db.refresh(data_import)
+
+        return {
+            "data_import": DataImportResponse.model_validate(data_import).model_dump(),
+            "excel_headers": excel_headers
+        }
+    except Exception as e:
+        data_import.status = "Failed"
+        db.commit()
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/{id}/process", response_model=DataImportResponse)
+def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
+    if not data_import:
+        raise HTTPException(status_code=404, detail="Data Import not found")
+        
+    if not data_import.file_path:
+        raise HTTPException(status_code=400, detail="No file attached to this import")
+        
+    file_ext = os.path.splitext(data_import.file_path)[1]
+    start_time = datetime.now()
+    
+    data_import.field_mapping = payload.field_mapping
+    db.commit()
+    
+    try:
+        if file_ext.lower() in ['.xlsx', '.xls']:
+            df = pd.read_excel(data_import.file_path)
+        else:
+            df = pd.read_csv(data_import.file_path)
+            
+        df = df.dropna(how='all', axis=0).dropna(how='all', axis=1)
+        
+        target_table = _get_table_name_from_doctype(data_import.document_type)
+        records_processed = 0
+        records_skipped = 0
+        field_mapping = payload.field_mapping
+        
+        import sqlite3
+        from sqlalchemy import inspect
+        from app import models
+        
+        # Resolve model class for ORM insertions
+        model_class = None
+        for name, obj in models.__dict__.items():
+            if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+                clean_doctype = data_import.document_type.lower().replace(" ", "")
+                clean_model = name.lower()
+                if clean_model.endswith("db"):
+                    clean_model = clean_model[:-2]
+                if clean_model == clean_doctype or name.lower() == clean_doctype:
+                    model_class = obj
+                    break
+
+        engine = db.get_bind()
+        inspector = inspect(engine)
+        schema_name = getattr(db, "active_schema", "public")
+        try:
+            valid_columns = [col['name'] for col in inspector.get_columns(target_table, schema=schema_name)]
+        except Exception:
+            valid_columns = None # Fallback if inspection fails
+        
+        for _, row in df.iterrows():
+            row_dict = row.dropna().to_dict()
+            if not row_dict:
+                continue
+                
+            mapped_row = {}
+            for excel_col, target_field in field_mapping.items():
+                if excel_col in row_dict and target_field and target_field != "-- Ignore Column --":
+                    mapped_row[target_field] = row_dict[excel_col]
+            
+            if not mapped_row:
+                continue
+            
+            if valid_columns:
+                if 'company_id' not in mapped_row and 'company_id' in valid_columns:
+                    mapped_row['company_id'] = company_id
+                
+                if 'id' not in mapped_row and 'id' in valid_columns:
+                    # Auto-generate UUID for string ID columns if missing
+                    try:
+                        id_col = next((col for col in inspector.get_columns(target_table, schema=schema_name) if col['name'] == 'id'), None)
+                        if id_col and ('varchar' in str(id_col['type']).lower() or 'string' in str(id_col['type']).lower()):
+                            import uuid
+                            mapped_row['id'] = str(uuid.uuid4())
+                    except Exception:
+                        pass
+                
+                if target_table == 'customers' and 'customer_code' not in mapped_row and 'customer_code' in valid_columns:
+                    from app.api.customer import generate_customer_code
+                    mapped_row['customer_code'] = generate_customer_code(db)
+                
+                if 'current_date' not in mapped_row and 'current_date' in valid_columns:
+                    mapped_row['current_date'] = datetime.now().date()
+                
+                # Filter out columns that don't exist in the table
+                mapped_row = {k: v for k, v in mapped_row.items() if k in valid_columns}
+            else:
+                if 'company_id' not in mapped_row:
+                    mapped_row['company_id'] = company_id
+                
+            columns = ", ".join([f'"{k}"' for k in mapped_row.keys()])
+            placeholders = ", ".join([f":{k}" for k in mapped_row.keys()])
+            
+            if data_import.import_type.lower() == "insert new records" or "insert" in data_import.import_type.lower():
+                # --- Duplicate row check: skip if matching record already exists ---
+                skip_cols = {'id', 'company_id', 'customer_code', 'current_date'}
+                check_fields = {k: v for k, v in mapped_row.items() if k not in skip_cols and v is not None}
+                if check_fields and valid_columns:
+                    try:
+                        where_parts = " AND ".join([f'"{k}" = :{k}' for k in check_fields.keys()])
+                        check_params = dict(check_fields)
+                        if 'company_id' in valid_columns:
+                            where_parts += " AND company_id = :_cid"
+                            check_params['_cid'] = company_id
+                        existing_row = db.execute(
+                            text(f'SELECT 1 FROM "{target_table}" WHERE {where_parts} LIMIT 1'),
+                            check_params
+                        ).fetchone()
+                        if existing_row:
+                            records_skipped += 1
+                            continue  # already exists — skip this row silently
+                    except Exception:
+                        pass  # if check fails, proceed with insert
+
+                if model_class:
+                    new_record = model_class(**mapped_row)
+                    db.add(new_record)
+                    db.flush()
+                else:
+                    query = text(f'INSERT INTO "{target_table}" ({columns}) VALUES ({placeholders})')
+                    db.execute(query, mapped_row)
+            else:
+                identifier = None
+                id_val = None
+                if 'id' in mapped_row:
+                    identifier = 'id'
+                    id_val = mapped_row['id']
+                elif 'name' in mapped_row:
+                    identifier = 'name'
+                    id_val = mapped_row['name']
+                
+                if identifier:
+                    if model_class:
+                        filter_kwargs = {identifier: id_val}
+                        if hasattr(model_class, 'company_id') and 'company_id' in mapped_row:
+                            filter_kwargs['company_id'] = mapped_row['company_id']
+                        updates = {k: v for k, v in mapped_row.items() if k != identifier}
+                        db.query(model_class).filter_by(**filter_kwargs).update(updates)
+                        db.flush()
+                    else:
+                        updates = ", ".join([f'"{k}" = :{k}' for k in mapped_row.keys() if k != identifier])
+                        query = text(f'UPDATE "{target_table}" SET {updates} WHERE "{identifier}" = :match_id AND company_id = :company_id')
+                        mapped_row['match_id'] = id_val
+                        db.execute(query, mapped_row)
+                else:
+                    raise Exception("No ID or Name column found for Update mode.")
+                    
+            records_processed += 1
+            
+        elapsed = str(round((datetime.now() - start_time).total_seconds(), 2)) + "s"
+        if records_skipped > 0:
+            elapsed += f" ({records_skipped} row(s) skipped - duplicate)"
+            
+        data_import.status = "Success"
+        data_import.time_taken = elapsed
+        db.commit()
+        db.refresh(data_import)
+    except Exception as e:
+        db.rollback()
+        # Refetch after rollback
+        data_import = db.query(DataImportDB).filter(DataImportDB.id == id).first()
+        if data_import:
+            data_import.status = "Failed"
+            data_import.time_taken = str(e)
+            db.commit()
+            db.refresh(data_import)
+    
+    return data_import

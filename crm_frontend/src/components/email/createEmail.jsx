@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import JoditEditor from 'jodit-react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Settings } from 'lucide-react';
+import { ChevronDown, ChevronRight, Settings, Eye, EyeOff } from 'lucide-react';
+import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import SearchableSelect from '../common/SearchableSelect';
 
 const CreateEmail = () => {
   const navigate = useNavigate();
@@ -15,18 +18,38 @@ const CreateEmail = () => {
     password: '',
     awaiting_password: false,
     use_different_email_id: false,
+    alternative_email_id: '',
     use_ascii_encoding: false,
     enable_incoming: false,
+    default_incoming: false,
+    use_imap: true,
+    incoming_use_ssl: false,
+    use_starttls: false,
+    email_sync_option: 'UNSEEN',
+    initial_sync_count: '250',
+    imap_folder: [],
+    incoming_server: '',
+    incoming_port: '',
+    attachment_limit: '',
     create_contacts_from_incoming: true,
     enable_automatic_linking: false,
     notify_if_unreplied: false,
     enable_outgoing: false,
+    use_tls: false,
+    use_ssl: false,
+    outgoing_server: '',
+    outgoing_port: '',
+    default_outgoing: false,
+    always_use_sender_address: false,
+    always_use_sender_name: false,
     send_unsubscribe_message: true,
     track_email_status: true,
     disable_smtp_server_auth: false,
     always_bcc_address: '',
     signature: '',
+    add_signature: false,
     auto_reply: '',
+    enable_auto_reply: false,
     footer: ''
   });
 
@@ -37,12 +60,52 @@ const CreateEmail = () => {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showIncomingWarning, setShowIncomingWarning] = useState(false);
+  const [domains, setDomains] = useState([]);
+  const editor = useRef(null);
+
+  useEffect(() => {
+    const fetchDomains = async () => {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/email-domains/`);
+        const domainData = response.data || [];
+        setDomains(domainData.map(d => ({ value: d.id || d.domain_name, label: d.domain_name })));
+      } catch (error) {
+        console.error("Error fetching email domains:", error);
+      }
+    };
+    fetchDomains();
+  }, []);
+  const joditConfig = {
+    readonly: false,
+    placeholder: 'Enter footer HTML or text...',
+    toolbarAdaptive: false,
+    minHeight: 300,
+    buttons: ['paragraph', 'bold', 'italic', 'underline', 'strikethrough', 'font', 'brush', 'quote', 'source', 'align', 'link', 'image', 'ul', 'ol', 'indent', 'outdent', 'table']
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (name === 'enable_incoming' && checked) {
+      setShowIncomingWarning(true);
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  const handleIMAPFolderChange = (index, field, value) => {
+    const newFolders = [...formData.imap_folder];
+    newFolders[index][field] = value;
+    setFormData(prev => ({ ...prev, imap_folder: newFolders }));
+  };
+
+  const addIMAPFolderRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      imap_folder: [...prev.imap_folder, { folder_name: '', append_to: '' }]
     }));
   };
 
@@ -268,29 +331,42 @@ const CreateEmail = () => {
   margin: 32px 0;
 }
 
-/* Collapsible Sections */
+.collapsible-group {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
 .collapsible-section {
   margin-bottom: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.collapsible-section:last-child {
+  border-bottom: none;
 }
 
 .collapsible-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
+  gap: 8px;
   cursor: pointer;
-  padding: 12px 0;
+  padding: 16px 20px;
   user-select: none;
+  color: #374151;
+  background-color: #ffffff;
 }
 
-.collapsible-header h4 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: #111827;
+.collapsible-title {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .collapsible-content {
-  padding: 16px 0;
+  padding: 16px 20px;
+  background-color: #ffffff;
 }
 
 .collapsible-content textarea {
@@ -308,11 +384,49 @@ const CreateEmail = () => {
 .collapsible-content textarea:focus {
   border-color: #3b82f6;
 }
+.editor-container {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.attach-btn {
+  padding: 6px 16px;
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.attach-btn:hover {
+  background-color: #e5e7eb;
+}
+
+.mt-sm { margin-top: 4px; }
+.mt-md { margin-top: 12px; }
+.mt-lg { margin-top: 24px; }
+.mb-sm { margin-bottom: 4px; }
+.mb-md { margin-bottom: 12px; }
+.block { display: block; }
+.text-sm { font-size: 13px; }
+.text-gray-500 { color: #6b7280; }
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
       `}</style>
-      <div className="email-header">
-        <div className="breadcrumb">
-          <span>Email Account</span> &gt; <span className="current">New Email Account</span>
-        </div>
+      <div className="email-header" style={{ justifyContent: 'flex-end' }}>
         <div className="header-actions">
           <button className="save-btn" onClick={handleSave} disabled={isSaving}>
             {isSaving ? "Saving..." : "Save"}
@@ -321,7 +435,6 @@ const CreateEmail = () => {
       </div>
 
       <div className="email-form-card">
-        <div className="status-badge">Not Saved</div>
         <h2 className="form-title">New Email Account</h2>
 
         {/* ACCOUNT SECTION */}
@@ -335,15 +448,18 @@ const CreateEmail = () => {
                 name="email_address"
                 value={formData.email_address}
                 onChange={handleChange}
+                autoComplete="off"
               />
             </div>
-            <div className="form-group">
-              <label>Domain</label>
-              <input
-                type="text"
-                name="domain"
+            <div className="form-group" style={{ marginTop: '-4px' }}>
+              <SearchableSelect
+                label="Domain"
                 value={formData.domain}
-                onChange={handleChange}
+                options={domains}
+                onChange={(val) => setFormData(prev => ({ ...prev, domain: val }))}
+                onCreateNew={() => navigate('/email-domain/new')}
+                createNewText="+ Create a new Email Domain"
+                placeholder="Select Domain..."
               />
             </div>
           </div>
@@ -355,7 +471,8 @@ const CreateEmail = () => {
                 name="company"
                 value={formData.company}
                 onChange={handleChange}
-                placeholder="KEPLER TECH LLC"
+                placeholder="e.g. Acme Corp"
+                autoComplete="off"
               />
             </div>
             <div className="form-group">
@@ -363,8 +480,11 @@ const CreateEmail = () => {
               <select name="service" value={formData.service} onChange={handleChange}>
                 <option value=""></option>
                 <option value="GMail">GMail</option>
-                <option value="Outlook">Outlook</option>
-                <option value="Custom">Custom</option>
+                <option value="Sendgrid">Sendgrid</option>
+                <option value="SparkPost">SparkPost</option>
+                <option value="Yahoo Mail">Yahoo Mail</option>
+                <option value="Outlook.com">Outlook.com</option>
+                <option value="Yandex.Mail">Yandex.Mail</option>
               </select>
             </div>
           </div>
@@ -376,6 +496,7 @@ const CreateEmail = () => {
                 name="email_account_name"
                 value={formData.email_account_name}
                 onChange={handleChange}
+                autoComplete="new-password"
               />
               <span className="help-text">e.g. "Support", "Sales", "Jerry Yang"</span>
             </div>
@@ -395,8 +516,8 @@ const CreateEmail = () => {
                 <option value="OAuth">OAuth</option>
               </select>
             </div>
-            <div className="form-group checkbox-align">
-              <label className="checkbox-label">
+            <div className="form-group checkbox-align" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+              <label className="checkbox-label" style={{ marginBottom: formData.use_different_email_id ? '16px' : '0' }}>
                 <input
                   type="checkbox"
                   name="use_different_email_id"
@@ -405,19 +526,52 @@ const CreateEmail = () => {
                 />
                 Use different Email ID
               </label>
+              {formData.use_different_email_id && (
+                <div style={{ width: '100%' }}>
+                  <label className="section-label block mb-sm text-sm text-gray-500">Alternative Email ID</label>
+                  <input
+                    type="email"
+                    name="alternative_email_id"
+                    value={formData.alternative_email_id}
+                    onChange={handleChange}
+                    style={{ width: '100%' }}
+                  />
+                </div>
+              )}
             </div>
           </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Password</label>
-              <input
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-              />
+            <div className="form-row">
+              <div className="form-group" style={{ position: 'relative' }}>
+                <label>Password</label>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  style={{ paddingRight: '40px' }}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '38px',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#6b7280',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+              </div>
             </div>
-          </div>
           <div className="checkbox-stack">
             <label className="checkbox-label">
               <input
@@ -445,15 +599,150 @@ const CreateEmail = () => {
         {/* INCOMING SETTINGS */}
         <div className="form-section">
           <h3>Incoming (POP/IMAP) Settings</h3>
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              name="enable_incoming"
-              checked={formData.enable_incoming}
-              onChange={handleChange}
-            />
-            Enable Incoming
-          </label>
+          <div className="form-row flex-start">
+            <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="enable_incoming"
+                  checked={formData.enable_incoming}
+                  onChange={handleChange}
+                />
+                Enable Incoming
+              </label>
+              {formData.enable_incoming && (
+                <div className="mt-lg">
+                  <div className="mb-md">
+                    <label className="checkbox-label">
+                      <input type="checkbox" name="default_incoming" checked={formData.default_incoming} onChange={handleChange} />
+                      Default Incoming
+                    </label>
+                    <span className="help-text block mt-sm">e.g. replies@yourcompany.com. All replies will come to this inbox.</span>
+                  </div>
+                  <label className="checkbox-label mb-md block">
+                    <input type="checkbox" name="use_imap" checked={formData.use_imap} onChange={handleChange} />
+                    Use IMAP
+                  </label>
+                  <label className="checkbox-label mb-md block">
+                    <input type="checkbox" name="incoming_use_ssl" checked={formData.incoming_use_ssl} onChange={handleChange} />
+                    Use SSL
+                  </label>
+                  {formData.use_imap && !formData.incoming_use_ssl && (
+                    <label className="checkbox-label mb-lg block">
+                      <input type="checkbox" name="use_starttls" checked={formData.use_starttls} onChange={handleChange} />
+                      Use STARTTLS
+                    </label>
+                  )}
+                  <div className="form-group mb-md">
+                    <label>Incoming Server</label>
+                    <input type="text" name="incoming_server" value={formData.incoming_server} onChange={handleChange} style={{ width: '100%' }} />
+                    <span className="help-text block mt-sm">e.g. pop.gmail.com / imap.gmail.com</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Port</label>
+                    <input type="text" name="incoming_port" value={formData.incoming_port} onChange={handleChange} style={{ width: '100%' }} />
+                    <span className="help-text block mt-sm">If non-standard port (e.g. POP3: 995/110, IMAP: 993/143)</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="form-group" style={{ flex: 1 }}>
+              {formData.enable_incoming && (
+                <div className="mt-lg">
+                  <div className="form-group mb-md">
+                    <label>Attachment Limit (MB)</label>
+                    <input type="number" name="attachment_limit" value={formData.attachment_limit} onChange={handleChange} style={{ width: '100%' }} />
+                    <span className="help-text block mt-sm">Ignore attachments over this size</span>
+                  </div>
+                  
+                  {formData.use_imap && (
+                    <>
+                      <div className="form-group mb-md">
+                        <label>Email Sync Option</label>
+                        <select name="email_sync_option" value={formData.email_sync_option} onChange={handleChange} style={{ width: '100%' }}>
+                          <option value="ALL">ALL</option>
+                          <option value="UNSEEN">UNSEEN</option>
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label>Initial Sync Count</label>
+                        <select name="initial_sync_count" value={formData.initial_sync_count} onChange={handleChange} style={{ width: '100%' }}>
+                          <option value="100">100</option>
+                          <option value="250">250</option>
+                          <option value="500">500</option>
+                        </select>
+                        <span className="help-text block mt-sm">Total number of emails to sync in initial sync process</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {formData.enable_incoming && formData.use_imap && (
+            <div className="mt-xl" style={{ marginTop: '32px' }}>
+              <h4 style={{ fontSize: '16px', fontWeight: 600, color: '#374151', marginBottom: '16px' }}>IMAP Details</h4>
+              <p style={{ fontSize: '13px', color: '#6b7280', marginBottom: '8px' }}>IMAP Folder</p>
+              
+              <div style={{ border: '1px solid #d1d5db', borderRadius: '4px', overflow: 'hidden', marginBottom: '16px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                  <thead style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid #d1d5db' }}>
+                    <tr>
+                      <th style={{ padding: '8px 12px', width: '40px', borderRight: '1px solid #d1d5db' }}>
+                        <input type="checkbox" />
+                      </th>
+                      <th style={{ padding: '8px 12px', width: '40px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>No.</th>
+                      <th style={{ padding: '8px 12px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>Folder Name <span style={{ color: '#ef4444' }}>*</span></th>
+                      <th style={{ padding: '8px 12px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>Append To</th>
+                      <th style={{ padding: '8px 12px', width: '40px', textAlign: 'center' }}>
+                        <Settings size={14} style={{ color: '#9ca3af' }} />
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formData.imap_folder.map((folder, idx) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb', textAlign: 'center' }}>
+                          <input type="checkbox" />
+                        </td>
+                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb', color: '#6b7280' }}>
+                          {idx + 1}
+                        </td>
+                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb' }}>
+                          <input 
+                            type="text" 
+                            value={folder.folder_name} 
+                            onChange={(e) => handleIMAPFolderChange(idx, 'folder_name', e.target.value)}
+                            style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, color: '#111827' }} 
+                          />
+                        </td>
+                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb' }}>
+                          <input 
+                            type="text" 
+                            value={folder.append_to} 
+                            onChange={(e) => handleIMAPFolderChange(idx, 'append_to', e.target.value)}
+                            style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none' }} 
+                          />
+                        </td>
+                        <td style={{ padding: '8px 12px', textAlign: 'center' }}>
+                          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 0 }}>✎</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              
+              <button 
+                type="button" 
+                onClick={addIMAPFolderRow}
+                style={{ padding: '6px 12px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '13px', cursor: 'pointer', color: '#374151' }}
+              >
+                Add Row
+              </button>
+            </div>
+          )}
         </div>
 
         <hr className="divider" />
@@ -505,7 +794,7 @@ const CreateEmail = () => {
         <div className="form-section">
           <h3>Outgoing (SMTP) Settings</h3>
           <div className="form-row flex-start">
-            <div className="form-group">
+            <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
               <label className="checkbox-label">
                 <input
                   type="checkbox"
@@ -516,10 +805,53 @@ const CreateEmail = () => {
                 Enable Outgoing
               </label>
               <span className="help-text block">SMTP Settings for outgoing emails</span>
+              
+              {formData.enable_outgoing && (
+                <div className="mt-lg">
+                  <label className="checkbox-label mb-md block">
+                    <input type="checkbox" name="use_tls" checked={formData.use_tls} onChange={handleChange} />
+                    Use TLS
+                  </label>
+                  <label className="checkbox-label mb-lg block">
+                    <input type="checkbox" name="use_ssl" checked={formData.use_ssl} onChange={handleChange} />
+                    Use SSL
+                  </label>
+                  <div className="form-group mb-md">
+                    <label>Outgoing Server</label>
+                    <input type="text" name="outgoing_server" value={formData.outgoing_server} onChange={handleChange} style={{ width: '100%' }} />
+                    <span className="help-text block mt-sm">e.g. smtp.gmail.com</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Port</label>
+                    <input type="text" name="outgoing_port" value={formData.outgoing_port} onChange={handleChange} style={{ width: '100%' }} />
+                    <span className="help-text block mt-sm">If non standard port (e.g. 587). If on Google Cloud, try port 2525.</span>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="form-group">
+            <div className="form-group" style={{ flex: 1 }}>
               <div className="checkbox-stack mt-0">
-                <label className="checkbox-label">
+                {formData.enable_outgoing && (
+                  <>
+                    <div className="mb-md">
+                      <label className="checkbox-label">
+                        <input type="checkbox" name="default_outgoing" checked={formData.default_outgoing} onChange={handleChange} />
+                        Default Outgoing
+                      </label>
+                      <span className="help-text block mt-sm">Notifications and bulk mails will be sent from this outgoing server.</span>
+                    </div>
+                    <label className="checkbox-label mb-md block">
+                      <input type="checkbox" name="always_use_sender_address" checked={formData.always_use_sender_address} onChange={handleChange} />
+                      Always use this email address as sender address
+                    </label>
+                    <label className="checkbox-label mb-lg block">
+                      <input type="checkbox" name="always_use_sender_name" checked={formData.always_use_sender_name} onChange={handleChange} />
+                      Always use this name as sender name
+                    </label>
+                  </>
+                )}
+
+                <label className="checkbox-label mb-md block">
                   <input
                     type="checkbox"
                     name="send_unsubscribe_message"
@@ -528,20 +860,24 @@ const CreateEmail = () => {
                   />
                   Send unsubscribe message in email
                 </label>
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    name="track_email_status"
-                    checked={formData.track_email_status}
-                    onChange={handleChange}
-                  />
-                  Track Email Status
-                </label>
-                <span className="help-text block mb-md">
-                  Track if your email has been opened by the recipient.<br/>
-                  Note: If you're sending to multiple recipients, even if 1 recipient reads the email, it'll be considered "Opened"
-                </span>
-                <label className="checkbox-label">
+                
+                <div className="mb-md">
+                  <label className="checkbox-label block">
+                    <input
+                      type="checkbox"
+                      name="track_email_status"
+                      checked={formData.track_email_status}
+                      onChange={handleChange}
+                    />
+                    Track Email Status
+                  </label>
+                  <span className="help-text block mt-sm">
+                    Track if your email has been opened by the recipient.<br/>
+                    Note: If you're sending to multiple recipients, even if 1 recipient reads the email, it'll be considered "Opened"
+                  </span>
+                </div>
+
+                <label className="checkbox-label mb-md block">
                   <input
                     type="checkbox"
                     name="disable_smtp_server_auth"
@@ -558,6 +894,7 @@ const CreateEmail = () => {
                     name="always_bcc_address"
                     value={formData.always_bcc_address}
                     onChange={handleChange}
+                    style={{ width: '100%' }}
                   />
                   <span className="help-text block mt-sm">Use this, for example, if all sent emails should also be sent to an archive.</span>
                 </div>
@@ -569,61 +906,132 @@ const CreateEmail = () => {
         <hr className="divider" />
 
         {/* COLLAPSIBLE SECTIONS */}
-        <div className="collapsible-section">
-          <div className="collapsible-header" onClick={() => toggleSection('signature')}>
-            <h4>Signature</h4>
-            {expandedSections.signature ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-          </div>
-          {expandedSections.signature && (
-            <div className="collapsible-content">
-              <textarea
-                name="signature"
-                value={formData.signature}
-                onChange={handleChange}
-                placeholder="Enter signature HTML or text..."
-              />
+        <div className="collapsible-group">
+          <div className="collapsible-section">
+            <div className="collapsible-header" onClick={() => toggleSection('signature')}>
+              <span className="collapsible-title">Signature</span>
+              {expandedSections.signature ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
             </div>
-          )}
-        </div>
-
-        <hr className="divider" />
-
-        <div className="collapsible-section">
-          <div className="collapsible-header" onClick={() => toggleSection('auto_reply')}>
-            <h4>Auto Reply</h4>
-            {expandedSections.auto_reply ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+            {expandedSections.signature && (
+              <div className="collapsible-content">
+                <label className="checkbox-label mb-md block">
+                  <input
+                    type="checkbox"
+                    name="add_signature"
+                    checked={formData.add_signature}
+                    onChange={handleChange}
+                  />
+                  Add Signature
+                </label>
+                {formData.add_signature && (
+                  <div className="mb-md">
+                    <label className="section-label block mb-sm text-sm text-gray-500">Signature</label>
+                    <div className="editor-container">
+                      <JoditEditor
+                        ref={editor}
+                        value={formData.signature}
+                        config={{ ...joditConfig, placeholder: '' }}
+                        tabIndex={1}
+                        onBlur={newContent => setFormData(prev => ({ ...prev, signature: newContent }))}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          {expandedSections.auto_reply && (
-            <div className="collapsible-content">
-              <textarea
-                name="auto_reply"
-                value={formData.auto_reply}
-                onChange={handleChange}
-                placeholder="Enter auto reply message..."
-              />
+
+          <div className="collapsible-section">
+            <div className="collapsible-header" onClick={() => toggleSection('auto_reply')}>
+              <span className="collapsible-title">Auto Reply</span>
+              {expandedSections.auto_reply ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
             </div>
-          )}
-        </div>
-
-        <hr className="divider" />
-
-        <div className="collapsible-section">
-          <div className="collapsible-header" onClick={() => toggleSection('footer')}>
-            <h4>Footer</h4>
-            {expandedSections.footer ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+            {expandedSections.auto_reply && (
+              <div className="collapsible-content">
+                <label className="checkbox-label mb-md block">
+                  <input
+                    type="checkbox"
+                    name="enable_auto_reply"
+                    checked={formData.enable_auto_reply}
+                    onChange={handleChange}
+                  />
+                  Enable Auto Reply
+                </label>
+                {formData.enable_auto_reply && (
+                  <div className="mb-md">
+                    <label className="section-label block mb-sm text-sm text-gray-500">Auto Reply Message</label>
+                    <div className="editor-container">
+                      <JoditEditor
+                        ref={editor}
+                        value={formData.auto_reply}
+                        config={{ ...joditConfig, placeholder: '' }}
+                        tabIndex={1}
+                        onBlur={newContent => setFormData(prev => ({ ...prev, auto_reply: newContent }))}
+                      />
+                    </div>
+                    <span className="help-text block mt-sm">ProTip: Add Reference: {'{{ reference_doctype }} {{ reference_name }}'} to send document reference</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          {expandedSections.footer && (
-            <div className="collapsible-content">
-              <textarea
-                name="footer"
-                value={formData.footer}
-                onChange={handleChange}
-                placeholder="Enter footer HTML or text..."
-              />
+
+          <div className="collapsible-section">
+            <div className="collapsible-header" onClick={() => toggleSection('footer')}>
+              <span className="collapsible-title">Footer</span>
+              {expandedSections.footer ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
             </div>
-          )}
+            {expandedSections.footer && (
+              <div className="collapsible-content">
+                <div className="mb-md">
+                  <label className="section-label block mb-sm text-sm text-gray-500">Footer Content</label>
+                  <div className="editor-container">
+                    <JoditEditor
+                      ref={editor}
+                      value={formData.footer}
+                      config={joditConfig}
+                      tabIndex={1}
+                      onBlur={newContent => setFormData(prev => ({ ...prev, footer: newContent }))}
+                    />
+                  </div>
+                </div>
+                <div className="mt-lg">
+                  <label className="section-label block mb-sm text-sm text-gray-500">Brand Logo</label>
+                  <button className="attach-btn">Attach</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {showIncomingWarning && (
+        <div className="modal-overlay">
+          <div className="modal-content confirm-modal" style={{ maxWidth: '500px', background: '#fff', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid #e5e7eb' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Confirm</h3>
+              <button onClick={() => { setShowIncomingWarning(false); setFormData(prev => ({ ...prev, enable_incoming: false })); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px', color: '#6b7280' }}>&times;</button>
+            </div>
+            <div style={{ padding: '24px', color: '#4b5563', fontSize: '14px', lineHeight: '1.5' }}>
+              Enabling auto reply on an incoming email account will send automated replies to all the synchronized emails. Do you wish to continue?
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '16px 24px', borderTop: '1px solid #e5e7eb', background: '#f9fafb' }}>
+              <button
+                onClick={() => { setShowIncomingWarning(false); setFormData(prev => ({ ...prev, enable_incoming: false })); }}
+                style={{ padding: '6px 16px', border: '1px solid #d1d5db', background: '#fff', borderRadius: '4px', cursor: 'pointer', color: '#374151' }}
+              >
+                No
+              </button>
+              <button
+                onClick={() => setShowIncomingWarning(false)}
+                style={{ padding: '6px 16px', border: 'none', background: '#0f172a', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

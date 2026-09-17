@@ -212,8 +212,12 @@ const ListEmail = () => {
                   </tr>
                 ) : (
                   emails.map((email) => (
-                    <tr key={email.id}>
-                      <td className="checkbox-cell"><input type="checkbox" /></td>
+                    <tr 
+                      key={email.id} 
+                      onClick={() => navigate(`/email-accounts/${email.id}`)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}><input type="checkbox" /></td>
                       <td style={{ fontWeight: 500 }}>{email.email_account_name || 'New Account'}</td>
                       <td>
                         <span className={`status-badge ${email.enable_outgoing ? 'primary' : ''}`}>

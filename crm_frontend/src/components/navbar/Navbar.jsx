@@ -1704,10 +1704,9 @@ const navbarCss = `
     border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
   }
 
+  /* Light Navbar Brand Logo - inherit height according to responsive media queries */
   html[data-theme="light"] .navbar-brand-logo-img,
   [data-theme="light"] .navbar-brand-logo-img {
-    height: 30px !important;
-    max-height: 32px !important;
     width: auto !important;
     object-fit: contain !important;
   }
@@ -1718,19 +1717,18 @@ const navbarCss = `
     background: rgba(255, 255, 255, 0.18) !important;
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.35) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    width: auto !important;
     backdrop-filter: blur(4px) !important;
   }
 
   html[data-theme="light"] .navbar-trial-text,
   [data-theme="light"] .navbar-trial-text {
     color: #ffffff !important;
-    white-space: nowrap !important;
-    display: inline-block !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="light"] .navbar-trial-compact-text,
+  [data-theme="light"] .navbar-trial-compact-text {
+    color: #ffffff !important;
     font-weight: 600 !important;
   }
 
@@ -1762,9 +1760,7 @@ const navbarCss = `
   html[data-theme="light"] .navbar .user-profile,
   [data-theme="light"] .navbar .user-profile {
     background: transparent !important;
-    border: none !important;
-    border-radius: 50% !important;
-    padding: 0 !important;
+    border-color: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1773,9 +1769,9 @@ const navbarCss = `
 
   html[data-theme="light"] .navbar .user-profile:hover,
   [data-theme="light"] .navbar .user-profile:hover {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important;
   }
 
   html[data-theme="light"] .navbar .user-avatar,
@@ -2544,17 +2540,13 @@ export default function Navbar() {
   if (isAuthPage) return null;
 
   const allPages = [...getPages(), ...DynamicPages];
-  const filteredPages = allPages.filter((page, index, self) => {
+  const filteredPages = allPages.filter((page) => {
     const term = searchTerm.toLowerCase();
-    const matchesSearch = (
+    return (
       page.title.toLowerCase().includes(term) ||
       page.path.toLowerCase().includes(term) ||
       page.keywords.some(k => k.toLowerCase().includes(term))
     );
-    if (!matchesSearch) return false;
-
-    // Deduplicate by path so we don't show the same route multiple times
-    return index === self.findIndex((p) => p.path === page.path);
   });
 
   const saveToHistory = (page) => {

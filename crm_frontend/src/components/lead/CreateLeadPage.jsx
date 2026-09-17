@@ -2457,7 +2457,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         console.error("Error decoding token:", e);
       }
     }
-    
+
     return {
       ...baseForm,
       company: companyName,

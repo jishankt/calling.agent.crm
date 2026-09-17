@@ -1,0 +1,36 @@
+{
+    "modules": [
+        {"name": "crm", "label": "CRM", "icon": "Briefcase"},
+        {"name": "sales", "label": "Sales", "icon": "TrendingUp"},
+        {"name": "purchase", "label": "Purchase", "icon": "ShoppingCart"},
+        {"name": "team", "label": "Team", "icon": "Users"},
+        {"name": "accounting", "label": "Accounting", "icon": "Grid"}
+    ],
+    "doctypes": {
+        "crm": [
+            {"name": "Lead", "label": "Lead"},
+            {"name": "Opportunity", "label": "Opportunity"}
+        ],
+        "sales": [
+            {"name": "Customer", "label": "Customer"},
+            {"name": "Customer Group", "label": "Customer Group"},
+            {"name": "Sales Order", "label": "Sales Order"},
+            {"name": "Delivery Note", "label": "Delivery Note"},
+            {"name": "Sales Invoice", "label": "Sales Invoice"},
+            {"name": "Quotation", "label": "Quotation"},
+            {"name": "Supplier Quotation", "label": "Supplier Quotation"}
+        ],
+        "purchase": [
+            {"name": "Supplier", "label": "Supplier"},
+            {"name": "Purchase Order", "label": "Purchase Order"},
+            {"name": "Purchase Receipt", "label": "Purchase Receipt"},
+            {"name": "Purchase Invoice", "label": "Purchase Invoice"}
+        ],
+        "team": [
+            {"name": "User", "label": "User"},
+            {"name": "Employee", "label": "Employee"},
+            {"name": "Sales Person", "label": "Sales Person"}
+        ],
+        "accounting": []
+    }
+}

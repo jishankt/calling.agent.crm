@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -9,7 +9,8 @@ const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
   .app-container {
     display: flex;
-    height: calc(100vh - 72px);
+    height: 100%;
+    min-height: 100%;
     background: #0b0e17;
     color: #f8fafc;
     overflow: hidden;
@@ -320,6 +321,44 @@ const css = `
   .filter-input.id { width: 90px; flex-shrink: 1; min-width: 70px; }
   .filter-input.name { width: 160px; flex-shrink: 1; min-width: 110px; }
   .filter-input.org { width: 170px; flex-shrink: 1; min-width: 120px; }
+
+  .filter-input-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+  }
+
+  .filter-input-container .filter-input.id {
+    width: 100%;
+    padding-right: 90px;
+  }
+
+  .clear-filters-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #f472b6;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 6px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    z-index: 2;
+    border-radius: 4px;
+    transition: color 0.2s, background-color 0.2s;
+  }
+
+  .clear-filters-btn:hover {
+    color: #ec4899;
+    background-color: rgba(244, 114, 182, 0.1);
+  }
 
   .status-select, .sort-select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
@@ -644,8 +683,11 @@ const css = `
     .filter-group-right {
       display: contents !important;
     }
-    .filter-input.id {
+    .filter-input-container {
       grid-column: 1 / -1 !important;
+      width: 100% !important;
+    }
+    .filter-input.id {
       width: 100% !important;
     }
     .filter-input.name,
@@ -672,7 +714,7 @@ const css = `
 
 
   @media (max-width: 768px) {
-    .main-content { padding: 14px; gap: 12px; }
+    .main-content { padding: 12px 10px; gap: 8px; }
     .page-action-bar { 
       flex-direction: row !important; 
       align-items: center !important; 
@@ -691,11 +733,28 @@ const css = `
     }
     .page-title { font-size: 20px; }
     .page-subtitle { font-size: 12px; }
+
+    /* Compact Pagination for Small / Mobile Screens */
+    .pagination {
+      padding: 6px 10px;
+      gap: 4px;
+      justify-content: center;
+      border-top: 1px solid #1e2638;
+    }
+
+    .page-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
   }
 
   @media (max-width: 599px) {
     .main-content {
-      padding: 10px 8px;
+      padding: 10px 8px 0 8px;
       gap: 10px;
     }
 
@@ -775,8 +834,11 @@ const css = `
       display: contents !important;
     }
 
-    .filter-input.id {
+    .filter-input-container {
       grid-column: 1 / -1 !important;
+      width: 100% !important;
+    }
+    .filter-input.id {
       width: 100% !important;
     }
 
@@ -805,7 +867,7 @@ const css = `
 
     /* Table Mobile Compact */
     .table-card {
-      border-radius: 10px;
+      border-radius: 10px 10px 0 0;
     }
 
     .data-table {
@@ -866,14 +928,18 @@ const css = `
 
     /* Pagination Mobile Compact */
     .pagination {
-      padding: 8px 10px;
-      gap: 4px;
+      padding: 5px 8px;
+      gap: 3px;
       justify-content: center;
     }
 
     .page-btn {
-      padding: 4px 8px;
+      padding: 2px 7px;
       font-size: 10.5px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 
@@ -1441,7 +1507,69 @@ export default function LeadListScreen({ currentModule }) {
   const [isFilterActive, setIsFilterActive] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
-  const itemsPerPage = 10;
+  const tableScrollContainerRef = useRef(null);
+  const theadRef = useRef(null);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  const updateItemsPerPage = useCallback(() => {
+    // Only apply this rule to small and medium screens (Mobile & Tablet, <= 1024px)
+    // Larger screens (desktop/laptop) remain as before (default 10 items)
+    if (typeof window !== 'undefined' && window.innerWidth > 1024) {
+      setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+      return;
+    }
+
+    const container = tableScrollContainerRef.current;
+    if (!container) return;
+
+    const containerHeight = container.clientHeight;
+    if (!containerHeight) return;
+
+    // Measure the sticky header height if available, or fallback to default 44px
+    const theadHeight = theadRef.current ? theadRef.current.offsetHeight : 44;
+
+    // Detect actual rendered row height if rows are present, or fallback to CSS height of 56px
+    let rowHeight = 56;
+    const firstRow = container.querySelector('tbody tr');
+    if (firstRow && firstRow.offsetHeight > 0) {
+      rowHeight = firstRow.offsetHeight;
+    }
+
+    // availableHeight = containerHeight - theadHeight
+    const availableHeight = containerHeight - theadHeight;
+    if (availableHeight > 0) {
+      const calculated = Math.floor(availableHeight / rowHeight);
+      const rows = Math.max(1, calculated);
+      setItemsPerPage(prev => (prev !== rows ? rows : prev));
+    }
+  }, []);
+
+  useEffect(() => {
+    updateItemsPerPage();
+
+    const container = tableScrollContainerRef.current;
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => {
+        updateItemsPerPage();
+      });
+      observer.observe(container);
+    }
+
+    const handleResize = () => {
+      updateItemsPerPage();
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, [updateItemsPerPage]);
+
   const navigate = useNavigate();
 
   // --- API Functions ---
@@ -1534,6 +1662,16 @@ export default function LeadListScreen({ currentModule }) {
 
   useEffect(() => { fetchLeads(); }, []);
 
+  // Recalculate row capacity once leads load or table is rendered
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => {
+        updateItemsPerPage();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [loading, updateItemsPerPage]);
+
   const handleLeadClick = (lead) => {
     navigate(`/lead/${lead.id}${lead.company_schema ? `?schema=${lead.company_schema}` : ''}`);
   };
@@ -1559,8 +1697,9 @@ export default function LeadListScreen({ currentModule }) {
     return 0;
   });
 
-  const totalPages = Math.ceil(sortedLeads.length / itemsPerPage);
-  const paginatedLeads = sortedLeads.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(sortedLeads.length / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedLeads = sortedLeads.slice((safeCurrentPage - 1) * itemsPerPage, safeCurrentPage * itemsPerPage);
 
   const getStatusClass = (status) => {
     const map = {
@@ -1671,12 +1810,23 @@ export default function LeadListScreen({ currentModule }) {
           {/* Filter Bar */}
           <div className="filter-bar">
             <div className="filter-group-left">
-              <input
-                className="filter-input id"
-                placeholder="ID"
-                value={filters.id}
-                onChange={(e) => { setFilters({ ...filters, id: e.target.value }); setIsFilterActive(true); }}
-              />
+              <div className="filter-input-container">
+                <input
+                  className="filter-input id"
+                  placeholder="ID"
+                  value={filters.id}
+                  onChange={(e) => { setFilters({ ...filters, id: e.target.value }); setIsFilterActive(true); }}
+                />
+                {(filters.id || filters.name || filters.organization || statusFilter !== 'all') && (
+                  <button
+                    type="button"
+                    className="clear-filters-btn"
+                    onClick={() => { setFilters({ id: '', name: '', organization: '' }); setStatusFilter('all'); setIsFilterActive(false); }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
               <input
                 className="filter-input name"
                 placeholder="Name"
@@ -1702,15 +1852,6 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="Lost Quotation">Lost Quotation</option>
                 <option value="Do Not Contact">Do Not Contact</option>
               </select>
-
-              {(filters.id || filters.name || filters.organization || statusFilter !== 'all') && (
-                <button
-                  onClick={() => { setFilters({ id: '', name: '', organization: '' }); setStatusFilter('all'); setIsFilterActive(false); }}
-                  style={{ background: 'transparent', border: 'none', color: '#f472b6', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: '0 8px' }}
-                >
-                  Clear Filters
-                </button>
-              )}
             </div>
 
             <div className="filter-group-right">
@@ -1727,9 +1868,9 @@ export default function LeadListScreen({ currentModule }) {
           {/* Table Area */}
           <div className="table-wrapper">
             <div className="table-card">
-              <div className="table-scroll-container">
+              <div className="table-scroll-container" ref={tableScrollContainerRef}>
                 <table className="data-table">
-                  <thead>
+                  <thead ref={theadRef}>
                     <tr>
                       <th>
                         <input
@@ -1802,12 +1943,35 @@ export default function LeadListScreen({ currentModule }) {
 
               {totalPages > 1 && (
                 <div className="pagination" style={{ gridColumn: '1 / -1' }}>
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</button>
-                  {[...Array(Math.min(totalPages, 5))].map((_, i) => (
-                    <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
-                  ))}
-                  {totalPages > 5 && <span style={{ padding: '6px 8px', color: '#64748b' }}>...</span>}
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</button>
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter(page => {
+                      if (totalPages <= 5) return true;
+                      if (page === 1 || page === totalPages) return true;
+                      return Math.abs(page - safeCurrentPage) <= 1;
+                    })
+                    .reduce((acc, page, idx, arr) => {
+                      if (idx > 0 && page - arr[idx - 1] > 1) {
+                        acc.push(`ellipsis-${page}`);
+                      }
+                      acc.push(page);
+                      return acc;
+                    }, [])
+                    .map(item => {
+                      if (typeof item === 'string') {
+                        return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                      }
+                      return (
+                        <button
+                          key={item}
+                          className={`page-btn ${safeCurrentPage === item ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(item)}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages}>Next</button>
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -17,7 +17,8 @@ import {
     ArrowRight,
     UploadCloud, Grid,
     LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check,
-    Folder, Award, Ban, Star, Copy, Circle, Edit3, Building, Sparkles, File, FileSpreadsheet
+    Folder, Award, Ban, Star, Copy, Circle, Edit3, Building, Sparkles, File, FileSpreadsheet,
+    AlertTriangle, CheckCircle2, TrendingUp, Radio, MoreHorizontal, ExternalLink, Eye, EyeOff, Repeat, CalendarPlus
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -650,21 +651,21 @@ input:checked + .slider:before { transform: translateX(14px); }
     padding: 10px 18px;
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    background: white;
+    background: var(--lp-btn-secondary-bg, white);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     color: var(--text-main);
     transition: all 0.2s;
   }
-  .tb-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+  .tb-btn:hover { border-color: var(--primary-color); color: var(--primary-color); background: var(--lp-btn-secondary-hover, #f8fafc); }
 
   .tb-btn-icon {
     width: 34px;
     height: 34px;
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    background: white;
+    background: var(--lp-btn-secondary-bg, white);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -672,7 +673,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     color: var(--text-muted);
     transition: all 0.2s;
   }
-  .tb-btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); }
+  .tb-btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); background: var(--lp-btn-secondary-hover, #f8fafc); }
 
   .save-btn {
     padding: 8px 16px;
@@ -1706,6 +1707,576 @@ input:checked + .slider:before { transform: translateX(14px); }
       font-size: 11.5px;
     }
   }
+
+  /* ── Responsive Activities & Events (Mobile & Tablet) ── */
+  .act-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .act-summary-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 8px !important;
+    padding: 6px 10px !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    min-height: 48px;
+  }
+
+  .act-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--lp-border-subtle);
+  }
+
+  .act-header-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .act-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    height: 28px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+
+  .act-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+  }
+
+  .act-card-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .act-timeline-date-body {
+    margin-left: 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Medium / Tablet screens (<= 900px) */
+  @media (max-width: 900px) {
+    .act-summary-grid {
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+    .act-header-row {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .act-header-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      width: auto;
+    }
+    .act-action-btn {
+      height: 26px !important;
+      padding: 3px 8px !important;
+      font-size: 11px !important;
+      border-radius: 6px !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+    }
+    .act-action-btn svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+    .act-action-btn img {
+      width: 11px !important;
+      height: 11px !important;
+    }
+  }
+
+  /* Small / Mobile screens (<= 767px) */
+  @media (max-width: 767px) {
+    .act-section-wrap {
+      padding: 10px 8px !important;
+      gap: 12px !important;
+    }
+    .act-summary-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .act-summary-card {
+      padding: 6px 8px !important;
+      min-height: 40px !important;
+    }
+    .act-summary-val {
+      font-size: 14px !important;
+    }
+    .act-header-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .act-header-row h3 {
+      font-size: 14px !important;
+      margin-bottom: 2px !important;
+    }
+    .act-header-row p {
+      font-size: 11px !important;
+    }
+    .act-header-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      width: 100%;
+    }
+    .act-action-btn {
+      flex: 1 1 calc(33.333% - 4px);
+      min-width: 0;
+      justify-content: center;
+      padding: 2px 6px !important;
+      height: 24px !important;
+      font-size: 10.5px !important;
+      border-radius: 4px !important;
+    }
+    .act-action-btn svg {
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .act-action-btn img {
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .act-filter-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      flex-wrap: nowrap;
+      padding-bottom: 2px;
+      width: 100%;
+      gap: 4px !important;
+    }
+    .act-filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .act-filter-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      height: 22px !important;
+      padding: 2px 8px !important;
+      font-size: 10.5px !important;
+    }
+    .act-card-item {
+      gap: 8px;
+      padding: 8px !important;
+    }
+    .act-timeline-date-body {
+      margin-left: 12px !important;
+    }
+  }
+
+  /* Extra Small Mobile (<= 480px) */
+  @media (max-width: 480px) {
+    .act-summary-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .act-summary-card:last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+    .act-header-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      width: 100%;
+    }
+    .act-action-btn {
+      flex: 1 1 calc(50% - 4px);
+      height: 24px !important;
+      padding: 2px 5px !important;
+      font-size: 10px !important;
+    }
+  }
+
+  /* ── Past Activities 'Show More' & Popup Modal (Mobile, Tablet, Desktop) ── */
+  .past-show-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 14px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--lp-border);
+    background: var(--lp-bg-card);
+    color: var(--lp-accent-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    transition: all 0.15s ease;
+  }
+  .past-show-more-btn:hover {
+    background: var(--lp-bg-input);
+    border-color: var(--lp-accent-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+
+  .past-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 16px;
+    animation: pastModalFadeIn 0.2s ease;
+  }
+  @keyframes pastModalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .past-modal-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 820px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.25);
+    overflow: hidden;
+    animation: pastModalSlideUp 0.25s ease;
+  }
+  @keyframes pastModalSlideUp {
+    from { transform: translateY(16px) scale(0.98); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .past-modal-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--lp-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--lp-bg-card);
+  }
+
+  .past-modal-search {
+    flex: 1;
+    min-width: 200px;
+    max-width: 320px;
+    position: relative;
+  }
+
+  .past-modal-body {
+    padding: 22px 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  @media (max-width: 767px) {
+    .past-modal-overlay {
+      padding: 8px !important;
+    }
+    .past-modal-card {
+      max-height: 94vh !important;
+      border-radius: 12px !important;
+    }
+    .past-modal-header {
+      padding: 10px 12px !important;
+      gap: 8px !important;
+    }
+    .past-modal-header-info {
+      gap: 8px !important;
+    }
+    .past-modal-header-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 7px !important;
+    }
+    .past-modal-header-icon svg {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .past-modal-title {
+      font-size: 13.5px !important;
+    }
+    .past-modal-count-badge {
+      font-size: 10px !important;
+      padding: 1px 6px !important;
+    }
+    .past-modal-subtitle {
+      font-size: 10.5px !important;
+      line-height: 1.2 !important;
+      margin-top: 1px !important;
+    }
+    .past-modal-search {
+      max-width: 100% !important;
+      width: 100% !important;
+      order: 3 !important;
+    }
+    .past-modal-search input {
+      font-size: 11.5px !important;
+      padding: 5px 10px 5px 28px !important;
+      height: 30px !important;
+    }
+    .past-modal-search svg {
+      width: 12px !important;
+      height: 12px !important;
+      left: 8px !important;
+    }
+    .past-modal-close-btn {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 6px !important;
+    }
+    .past-modal-close-btn svg {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .past-modal-body {
+      padding: 12px 10px !important;
+    }
+    .past-modal-date-row {
+      margin-bottom: 10px !important;
+      gap: 8px !important;
+    }
+    .past-modal-date-dot {
+      width: 18px !important;
+      height: 18px !important;
+    }
+    .past-modal-date-dot > div {
+      width: 4px !important;
+      height: 4px !important;
+    }
+    .past-modal-date-text {
+      font-size: 10.5px !important;
+    }
+    .past-modal-date-body {
+      margin-left: 24px !important;
+      gap: 8px !important;
+    }
+    .past-modal-footer {
+      padding: 8px 12px !important;
+      gap: 8px !important;
+    }
+    .past-modal-footer-count {
+      font-size: 11px !important;
+    }
+    .past-modal-footer-btn {
+      padding: 5px 14px !important;
+      font-size: 11.5px !important;
+      height: 28px !important;
+    }
+
+    /* Compact Mobile Activity Card Styles (Only on Mobile screens <= 767px) */
+    .act-card-item {
+      padding: 7px 10px !important;
+      gap: 8px !important;
+      border-radius: 7px !important;
+    }
+    .act-card-item > div:first-child {
+      width: 24px !important;
+      height: 24px !important;
+      border-radius: 6px !important;
+    }
+    .act-card-item > div:first-child svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+    .act-card-item .act-type-badge,
+    .act-card-item span[style*="border-radius: 4px"] {
+      font-size: 9.5px !important;
+      padding: 1px 5px !important;
+    }
+    .act-card-item .act-card-title,
+    .act-card-item div[style*="font-size: 12.5px"],
+    .act-card-item div[style*="font-size:12.5px"] {
+      font-size: 11.5px !important;
+      line-height: 1.25 !important;
+    }
+    .act-card-item .act-card-desc,
+    .act-card-item div[style*="font-size: 11.5px"],
+    .act-card-item div[style*="font-size:11.5px"] {
+      font-size: 10.5px !important;
+      line-height: 1.3 !important;
+    }
+    .act-card-item .act-card-meta,
+    .act-card-item div[style*="font-size: 11px"],
+    .act-card-item div[style*="font-size:11px"] {
+      font-size: 10px !important;
+      gap: 4px !important;
+    }
+    .act-card-item .act-card-meta svg,
+    .act-card-item div[style*="font-size: 11px"] svg,
+    .act-card-item div[style*="font-size:11px"] svg {
+      width: 10px !important;
+      height: 10px !important;
+    }
+    .act-card-item button svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+
+    /* Mobile Inline Past Section & Show More Button */
+    .past-section-header {
+      padding: 10px 12px !important;
+    }
+    .past-section-header-left {
+      gap: 7px !important;
+    }
+    .past-section-icon {
+      width: 24px !important;
+      height: 24px !important;
+      border-radius: 6px !important;
+    }
+    .past-section-icon svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+    .past-section-title {
+      font-size: 13px !important;
+    }
+    .past-section-badge {
+      font-size: 9.5px !important;
+      padding: 1px 6px !important;
+    }
+    .past-show-more-btn {
+      padding: 5px 12px !important;
+      font-size: 11px !important;
+    }
+    .past-show-more-btn svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+  }
+
+  /* ── CUSTOMIZE SIDEBAR FIELDS MODAL THEME STYLES ── */
+  .sf-modal-card {
+    background: var(--lp-bg-card) !important;
+    border: 1px solid var(--lp-border) !important;
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-header {
+    border-bottom: 1px solid var(--lp-border-subtle) !important;
+    background: var(--lp-bg-card) !important;
+  }
+  .sf-modal-title {
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-subtitle {
+    color: var(--lp-text-secondary) !important;
+  }
+  .sf-modal-close-btn {
+    color: var(--lp-text-secondary) !important;
+    background: transparent !important;
+  }
+  .sf-modal-close-btn:hover {
+    background: var(--lp-bg-card-hover) !important;
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-section-title {
+    color: var(--lp-accent-primary) !important;
+    border-bottom: 1px solid var(--lp-border-subtle) !important;
+  }
+  .sf-modal-field-item {
+    background: var(--lp-bg-card) !important;
+    border: 1px solid var(--lp-border) !important;
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-field-item:hover {
+    background: var(--lp-bg-card-hover) !important;
+    border-color: var(--lp-border-input) !important;
+  }
+  .sf-modal-field-label {
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-field-input {
+    background: var(--lp-bg-input) !important;
+    color: var(--lp-text-primary) !important;
+    border: 1.5px solid var(--lp-accent-primary) !important;
+  }
+  .sf-modal-custom-badge {
+    color: var(--lp-accent-soft-text) !important;
+    background: var(--lp-accent-soft) !important;
+  }
+  .sf-modal-icon-btn {
+    color: var(--lp-text-secondary) !important;
+  }
+  .sf-modal-icon-btn:hover {
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-add-box {
+    background: var(--lp-bg-card-secondary) !important;
+    border: 1px solid var(--lp-border) !important;
+  }
+  .sf-modal-input,
+  .sf-modal-select {
+    background: var(--lp-bg-input) !important;
+    border: 1.5px solid var(--lp-border-input) !important;
+    color: var(--lp-text-primary) !important;
+  }
+  .sf-modal-add-trigger {
+    border: 1.5px dashed var(--lp-border-input) !important;
+    color: var(--lp-text-secondary) !important;
+    background: transparent !important;
+  }
+  .sf-modal-add-trigger:hover {
+    border-color: var(--lp-accent-primary) !important;
+    color: var(--lp-accent-primary) !important;
+    background: var(--lp-accent-soft) !important;
+  }
+  .sf-modal-footer {
+    border-top: 1px solid var(--lp-border-subtle) !important;
+    background: var(--lp-bg-card) !important;
+  }
+  .sf-modal-cancel-btn {
+    background: var(--lp-btn-secondary-bg) !important;
+    border: 1px solid var(--lp-btn-secondary-border) !important;
+    color: var(--lp-btn-secondary-text) !important;
+  }
+  .sf-modal-cancel-btn:hover {
+    background: var(--lp-btn-secondary-hover) !important;
+  }
+  .sf-modal-save-btn {
+    background: var(--lp-accent-primary) !important;
+    color: #ffffff !important;
+  }
+  .sf-modal-save-btn:hover {
+    background: var(--lp-accent-hover) !important;
+  }
+
 
   /* Proportional Uiverse Go Back Button */
   .uiverse-back-btn {
@@ -4035,8 +4606,8 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
-  /* ── MOBILE SCROLL FIX & CLEANUP FOR SMALL SCREENS (≤767px) ── */
-  @media (max-width: 767px) {
+  /* ── MOBILE & TABLET UNIFIED SCROLL FIX (≤1023px) ── */
+  @media (max-width: 1023px) {
     /* Ensure the entire lead page scrolls smoothly without getting trapped */
     .lead-page {
       height: 100% !important;
@@ -4046,17 +4617,17 @@ input:checked + .slider:before { transform: translateX(14px); }
       -webkit-overflow-scrolling: touch !important;
     }
 
-    /* Outer workspace provides plenty of bottom scroll buffer */
+    /* Workspace expands freely to allow one single natural page scrollbar */
     .clp-workspace {
       flex: 1 0 auto !important;
       height: auto !important;
       min-height: 0 !important;
       overflow-y: visible !important;
       overflow-x: hidden !important;
-      padding-bottom: 120px !important;
+      padding-bottom: 80px !important;
     }
 
-    /* Live summary accordion and sidebar expand freely so user can scroll past it */
+    /* Live summary accordion and sidebar expand freely so user can scroll past it seamlessly */
     .clp-live-summary-sidebar {
       position: static !important;
       height: auto !important;
@@ -4114,6 +4685,93 @@ input:checked + .slider:before { transform: translateX(14px); }
       overscroll-behavior: contain !important;
       -webkit-overflow-scrolling: touch !important;
     }
+  }
+
+  /* ── ACTION MODALS (TASK & EVENT) DARK / LIGHT THEME STYLES ── */
+  .lam-modal-card {
+    background: var(--lp-bg-card, #ffffff) !important;
+    color: var(--lp-text-primary, #111827) !important;
+    border: 1px solid var(--lp-border, #e2e8f0) !important;
+    box-shadow: var(--lp-card-shadow, 0 25px 50px rgba(0,0,0,0.25)) !important;
+  }
+  .lam-modal-header {
+    background: var(--lp-bg-card, #ffffff) !important;
+    border-bottom: 1px solid var(--lp-border, #f1f3f5) !important;
+  }
+  .lam-modal-title {
+    color: var(--lp-text-primary, #111827) !important;
+  }
+  .lam-modal-close-btn {
+    color: var(--lp-text-secondary, #6b7280) !important;
+  }
+  .lam-modal-close-btn:hover {
+    background: var(--lp-bg-input-hover, #f3f4f6) !important;
+  }
+  .lam-label {
+    color: var(--lp-text-secondary, #6b7280) !important;
+  }
+  .lam-input {
+    background: var(--lp-bg-input, #ffffff) !important;
+    color: var(--lp-text-primary, #111827) !important;
+    border: 1.5px solid var(--lp-border, #e2e6ea) !important;
+  }
+  .lam-input:focus {
+    border-color: var(--lp-accent-primary, #099268) !important;
+  }
+  .lam-dropdown-box {
+    background: var(--lp-bg-card, #ffffff) !important;
+    border: 1.5px solid var(--lp-border, #dee2e6) !important;
+    box-shadow: var(--lp-card-shadow, 0 8px 20px rgba(0,0,0,0.12)) !important;
+  }
+  .lam-dropdown-item {
+    border-bottom: 1px solid var(--lp-border, #f1f3f5) !important;
+    color: var(--lp-text-primary, #111827) !important;
+  }
+  .lam-dropdown-item:hover {
+    background: var(--lp-bg-card-hover, #f8f9fa) !important;
+  }
+  .lam-dropdown-item-meta {
+    color: var(--lp-text-secondary, #868e96) !important;
+  }
+  .lam-divider {
+    background: var(--lp-border, #f1f3f5) !important;
+  }
+  .lam-editor-wrap {
+    border: 1.5px solid var(--lp-border, #e2e6ea) !important;
+  }
+  .lam-editor-toolbar {
+    background: var(--lp-bg-card-secondary, #f9fafb) !important;
+    border-bottom: 1px solid var(--lp-border, #e2e6ea) !important;
+  }
+  .lam-editor-btn {
+    color: var(--lp-text-secondary, #374151) !important;
+  }
+  .lam-editor-btn:hover {
+    background: var(--lp-bg-input-hover, #e9ecef) !important;
+    color: var(--lp-text-primary, #111827) !important;
+  }
+  .lam-editor-sep {
+    background: var(--lp-border, #e2e6ea) !important;
+  }
+  .lam-editor-body {
+    background: var(--lp-bg-input, #ffffff) !important;
+    color: var(--lp-text-primary, #111827) !important;
+  }
+  .lam-attachment-tag {
+    background: var(--lp-bg-card-secondary, #f3f4f6) !important;
+    color: var(--lp-text-primary, #374151) !important;
+    border: 1px solid var(--lp-border, transparent) !important;
+  }
+  .lam-modal-footer {
+    background: var(--lp-bg-card, #ffffff) !important;
+    border-top: 1px solid var(--lp-border, #f1f3f5) !important;
+  }
+  .lam-submit-btn {
+    background: var(--lp-accent-primary, #111827) !important;
+    color: #ffffff !important;
+  }
+  .lam-submit-btn:hover {
+    filter: brightness(1.1) !important;
   }
 `;
 
@@ -4829,8 +5487,8 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
             >
                 <div
                     onClick={e => e.stopPropagation()}
+                    className="lam-modal-card"
                     style={{
-                        background: "#ffffff",
                         position: "relative",
                         zIndex: 1,
                         borderRadius: "20px",
@@ -4842,26 +5500,23 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                     }}
                 >
                     {/* Header */}
-                    <div style={{
+                    <div className="lam-modal-header" style={{
                         display: "flex", alignItems: "center", justifyContent: "space-between",
                         padding: "24px 32px 20px",
-                        borderBottom: "1px solid #f1f3f5",
                         position: "sticky",
                         top: 0,
-                        background: "white",
                         zIndex: 10,
                     }}>
-                        <span style={{ fontSize: "22px", fontWeight: 600, color: "#111827" }}>New Task</span>
+                        <span className="lam-modal-title" style={{ fontSize: "22px", fontWeight: 600 }}>New Task</span>
                         <button
                             onClick={onClose}
+                            className="lam-modal-close-btn"
                             style={{
                                 background: "none", border: "none", cursor: "pointer",
-                                color: "#6b7280", fontSize: "24px", lineHeight: 1,
+                                fontSize: "24px", lineHeight: 1,
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 width: "36px", height: "36px", borderRadius: "8px",
                             }}
-                            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-                            onMouseLeave={e => e.currentTarget.style.background = "none"}
                         ><X size={20} /></button>
                     </div>
 
@@ -4870,7 +5525,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 
                         {/* Title */}
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                            <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                 Title <span style={{ color: "#e53e3e" }}>*</span>
                             </label>
                             <input
@@ -4878,14 +5533,12 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                 value={taskTitle}
                                 onChange={e => setTaskTitle(e.target.value)}
                                 placeholder="Enter task title..."
+                                className="lam-input"
                                 style={{
                                     width: "100%", height: "44px", padding: "0 16px",
-                                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                                    borderRadius: "10px",
                                     fontSize: "14px", fontFamily: "inherit", outline: "none",
-                                    color: "#111827", background: "white",
                                 }}
-                                onFocus={e => e.target.style.borderColor = "#099268"}
-                                onBlur={e => e.target.style.borderColor = "#e2e6ea"}
                                 autoFocus
                             />
                         </div>
@@ -4894,7 +5547,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "24px", marginBottom: "24px" }}>
                             {/* Date - Changed to datetime-local */}
                             <div>
-                                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                     Date & Time
                                 </label>
                                 <input
@@ -4907,22 +5560,18 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                     onClick={(e) => {
                                         e.target.showPicker(); // Opens the picker on click anywhere
                                     }}
+                                    className="lam-input"
                                     style={{
                                         width: "100%",
                                         height: "44px",
                                         padding: "0 16px",
-                                        border: "1.5px solid #e2e6ea",
                                         borderRadius: "10px",
                                         fontSize: "14px",
                                         fontFamily: "inherit",
                                         outline: "none",
-                                        color: "#111827",
-                                        background: "white",
-                                        // Hide the calendar icon
                                         WebkitAppearance: "none",
                                         MozAppearance: "none",
                                         appearance: "none",
-                                        // Add custom arrow/icon if needed
                                         backgroundImage: "none",
                                     }}
                                 />
@@ -4930,7 +5579,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                             </div>
                             {/* Assigned To - Searchable Dropdown */}
                             <div style={{ position: "relative" }}>
-                                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                     Assigned To
                                 </label>
                                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -4942,29 +5591,29 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                             onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
                                             onFocus={() => setIsUserDropdownOpen(true)}
                                             placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                                            className="lam-input"
                                             style={{
                                                 width: "100%", height: "44px", padding: "0 16px",
-                                                border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                                                borderRadius: "10px",
                                                 fontSize: "14px", fontFamily: "inherit", outline: "none",
-                                                color: "#111827", background: "white",
                                             }}
                                             disabled={usersLoading}
                                         />
                                         {isUserDropdownOpen && !usersLoading && (
-                                            <div ref={dropdownRef} style={{
+                                            <div ref={dropdownRef} className="lam-dropdown-box" style={{
                                                 position: "absolute", top: "100%", left: 0, right: 0,
-                                                background: "white", border: "1.5px solid #dee2e6",
                                                 borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                                                overflowY: "auto", zIndex: 100, boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
+                                                overflowY: "auto", zIndex: 100
                                             }}>
                                                 <input
                                                     type="text"
                                                     placeholder="Search users..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
+                                                    className="lam-input"
                                                     style={{
                                                         margin: "8px", width: "calc(100% - 16px)", height: "38px",
-                                                        padding: "0 12px", border: "1.5px solid #e2e6ea",
+                                                        padding: "0 12px",
                                                         borderRadius: "8px", fontSize: "13px", outline: "none"
                                                     }}
                                                     onClick={(e) => e.stopPropagation()}
@@ -4974,33 +5623,32 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                                         <div
                                                             key={user.id}
                                                             onClick={() => handleSelectUser(user)}
+                                                            className="lam-dropdown-item"
                                                             style={{
                                                                 padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                                                                borderBottom: "1px solid #f1f3f5", transition: "background 0.15s"
+                                                                transition: "background 0.15s"
                                                             }}
-                                                            onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                                                            onMouseLeave={e => e.currentTarget.style.background = "white"}
                                                         >
                                                             <div style={{ fontWeight: 500 }}>{user.email}</div>
-                                                            <div style={{ fontSize: "12px", color: "#868e96" }}>
+                                                            <div className="lam-dropdown-item-meta" style={{ fontSize: "12px" }}>
                                                                 {user.first_name} {user.last_name || ''}  {user.role || user.employee_type || 'User'}
                                                             </div>
                                                         </div>
                                                     ))
                                                 ) : (
-                                                    <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
+                                                    <div className="lam-dropdown-item-meta" style={{ padding: "12px 16px", fontSize: "14px" }}>
                                                         No users found matching "{searchTerm}"
                                                     </div>
                                                 )}
-                                                <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+                                                <div className="lam-divider" style={{ height: "1px", margin: "8px 0" }} />
                                                 <div
                                                     onClick={handleOpenCreateUser}
                                                     style={{
                                                         padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                                                        color: "#099268", fontWeight: 600, transition: "background 0.15s"
+                                                        color: "var(--lp-accent-primary, #099268)", fontWeight: 600, transition: "background 0.15s"
                                                     }}
-                                                    onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                                                    onMouseLeave={e => e.currentTarget.style.background = "white"}
+                                                    onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
+                                                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                                                 >
                                                     + Create New User
                                                 </div>
@@ -5027,8 +5675,8 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                             }}
                                             style={{
                                                 height: "44px", width: "44px", padding: "0",
-                                                border: "1.5px solid #dee2e6", borderRadius: "10px",
-                                                background: "#fff", cursor: "pointer",
+                                                border: "1.5px solid var(--lp-border, #dee2e6)", borderRadius: "10px",
+                                                background: "var(--lp-bg-input, #fff)", color: "var(--lp-text-primary, #111827)", cursor: "pointer",
                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                 transition: "all 0.2s", flexShrink: 0,
                                             }}
@@ -5046,28 +5694,29 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                         </div>
 
                         {/* Divider */}
-                        <div style={{ height: "1px", background: "#f1f3f5", margin: "24px 0" }} />
+                        <div className="lam-divider" style={{ height: "1px", margin: "24px 0" }} />
 
                         {/* Rich Text Editor */}
                         <div style={{ marginBottom: "24px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                            <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                 Description
                             </label>
-                            <div style={{
-                                border: "1.5px solid #e2e6ea", borderRadius: "12px", overflow: "hidden",
+                            <div className="lam-editor-wrap" style={{
+                                borderRadius: "12px", overflow: "hidden",
                             }}>
                                 {/* Toolbar row */}
-                                <div style={{
+                                <div className="lam-editor-toolbar" style={{
                                     display: "flex", alignItems: "center", gap: "4px",
-                                    padding: "10px 14px", borderBottom: "1px solid #e2e6ea",
-                                    background: "#f9fafb", flexWrap: "wrap",
+                                    padding: "10px 14px",
+                                    flexWrap: "wrap",
                                 }}>
                                     <select
                                         onChange={e => { exec("formatBlock"); document.execCommand("formatBlock", false, e.target.value); }}
+                                        className="lam-input"
                                         style={{
-                                            height: "32px", padding: "0 10px", border: "1px solid #e2e6ea",
+                                            height: "32px", padding: "0 10px",
                                             borderRadius: "6px", fontSize: "12px", fontFamily: "inherit",
-                                            background: "white", cursor: "pointer", marginRight: "4px",
+                                            cursor: "pointer", marginRight: "4px",
                                         }}
                                     >
                                         <option value="p">Normal</option>
@@ -5076,39 +5725,37 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                         <option value="h3">Heading 3</option>
                                     </select>
 
-                                    <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                                    <div className="lam-editor-sep" style={{ width: "1px", height: "24px", margin: "0 6px" }} />
 
                                     {toolbarActions.map(({ label, cmd, style: btnStyle }) => (
                                         <button
                                             key={cmd}
                                             onMouseDown={e => { e.preventDefault(); exec(cmd); }}
                                             title={cmd}
+                                            className="lam-editor-btn"
                                             style={{
                                                 background: "none", border: "none", borderRadius: "6px",
                                                 padding: "6px 10px", cursor: "pointer", fontSize: "13px",
-                                                color: "#374151", height: "32px", minWidth: "32px",
+                                                height: "32px", minWidth: "32px",
                                                 display: "flex", alignItems: "center", justifyContent: "center",
                                                 ...btnStyle,
                                             }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "none"}
                                         >
                                             {label}
                                         </button>
                                     ))}
 
-                                    <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                                    <div className="lam-editor-sep" style={{ width: "1px", height: "24px", margin: "0 6px" }} />
 
                                     <button
                                         onMouseDown={e => { e.preventDefault(); exec("insertUnorderedList"); }}
                                         title="Bullet List"
+                                        className="lam-editor-btn"
                                         style={{
                                             background: "none", border: "none", borderRadius: "6px",
                                             padding: "6px 9px", cursor: "pointer", height: "32px",
-                                            display: "flex", alignItems: "center", color: "#374151",
+                                            display: "flex", alignItems: "center",
                                         }}
-                                        onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                        onMouseLeave={e => e.currentTarget.style.background = "none"}
                                     >
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                             <line x1="9" y1="6" x2="20" y2="6" /><line x1="9" y1="12" x2="20" y2="12" /><line x1="9" y1="18" x2="20" y2="18" />
@@ -5118,13 +5765,12 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                     <button
                                         onMouseDown={e => { e.preventDefault(); exec("insertOrderedList"); }}
                                         title="Numbered List"
+                                        className="lam-editor-btn"
                                         style={{
                                             background: "none", border: "none", borderRadius: "6px",
                                             padding: "6px 9px", cursor: "pointer", height: "32px",
-                                            display: "flex", alignItems: "center", color: "#374151",
+                                            display: "flex", alignItems: "center",
                                         }}
-                                        onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                        onMouseLeave={e => e.currentTarget.style.background = "none"}
                                     >
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                             <line x1="10" y1="6" x2="21" y2="6" /><line x1="10" y1="12" x2="21" y2="12" /><line x1="10" y1="18" x2="21" y2="18" />
@@ -5132,7 +5778,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                         </svg>
                                     </button>
 
-                                    <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                                    <div className="lam-editor-sep" style={{ width: "1px", height: "24px", margin: "0 6px" }} />
 
                                     {[
                                         { title: "Align Left", cmd: "justifyLeft", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="15" y2="12" /><line x1="3" y1="18" x2="18" y2="18" /></svg> },
@@ -5143,30 +5789,28 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                             key={cmd}
                                             onMouseDown={e => { e.preventDefault(); exec(cmd); }}
                                             title={title}
+                                            className="lam-editor-btn"
                                             style={{
                                                 background: "none", border: "none", borderRadius: "6px",
                                                 padding: "6px 9px", cursor: "pointer", height: "32px",
-                                                display: "flex", alignItems: "center", color: "#374151",
+                                                display: "flex", alignItems: "center",
                                             }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "none"}
                                         >
                                             {icon}
                                         </button>
                                     ))}
 
-                                    <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                                    <div className="lam-editor-sep" style={{ width: "1px", height: "24px", margin: "0 6px" }} />
 
                                     <button
                                         onMouseDown={e => { e.preventDefault(); exec("formatBlock"); document.execCommand("formatBlock", false, "blockquote"); }}
                                         title="Blockquote"
+                                        className="lam-editor-btn"
                                         style={{
                                             background: "none", border: "none", borderRadius: "6px",
                                             padding: "6px 10px", cursor: "pointer", height: "32px",
-                                            display: "flex", alignItems: "center", color: "#374151", fontSize: "14px",
+                                            display: "flex", alignItems: "center", fontSize: "14px",
                                         }}
-                                        onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                        onMouseLeave={e => e.currentTarget.style.background = "none"}
                                     >
                                         "
                                     </button>
@@ -5174,14 +5818,13 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                     <button
                                         onMouseDown={e => { e.preventDefault(); exec("formatBlock"); document.execCommand("formatBlock", false, "pre"); }}
                                         title="Code"
+                                        className="lam-editor-btn"
                                         style={{
                                             background: "none", border: "none", borderRadius: "6px",
                                             padding: "6px 10px", cursor: "pointer", height: "32px",
-                                            display: "flex", alignItems: "center", color: "#374151", fontSize: "12px",
+                                            display: "flex", alignItems: "center", fontSize: "12px",
                                             fontFamily: "monospace",
                                         }}
-                                        onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
-                                        onMouseLeave={e => e.currentTarget.style.background = "none"}
                                     >
                                         {"</>"}
                                     </button>
@@ -5193,12 +5836,12 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                     contentEditable
                                     suppressContentEditableWarning
                                     onInput={e => setDescription(e.currentTarget.innerHTML)}
+                                    className="lam-editor-body"
                                     style={{
                                         minHeight: "220px",
                                         padding: "16px 18px",
                                         fontSize: "14px",
                                         fontFamily: "Inter, sans-serif",
-                                        color: "#111827",
                                         outline: "none",
                                         lineHeight: "1.6",
                                     }}
@@ -5208,17 +5851,17 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 
                         {/* Attachments */}
                         <div style={{ marginTop: "24px" }}>
-                            <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Select Attachments</span>
-                                {attachments.length > 0 && <span style={{ color: '#099268' }}>{attachments.length} selected</span>}
+                            <div style={{ fontSize: "13px", fontWeight: 600, marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
+                                <span className="lam-label">Select Attachments</span>
+                                {attachments.length > 0 && <span style={{ color: 'var(--lp-accent-primary, #099268)' }}>{attachments.length} selected</span>}
                             </div>
                             {attachments.length > 0 && (
                                 <div style={{ marginBottom: "12px" }}>
                                     {attachments.map((name, i) => (
-                                        <div key={i} style={{
+                                        <div key={i} className="lam-attachment-tag" style={{
                                             display: "inline-flex", alignItems: "center", gap: "8px",
-                                            background: "#f3f4f6", borderRadius: "8px",
-                                            padding: "6px 12px", fontSize: "13px", color: "#374151",
+                                            borderRadius: "8px",
+                                            padding: "6px 12px", fontSize: "13px",
                                             marginRight: "10px", marginBottom: "8px",
                                         }}>
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -5227,7 +5870,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                             {name}
                                             <button
                                                 onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
-                                                style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", fontSize: "16px", lineHeight: 1, padding: "0 4px" }}
+                                                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--lp-text-secondary, #9ca3af)", fontSize: "16px", lineHeight: 1, padding: "0 4px" }}
                                             ><X size={18} /></button>
                                         </div>
                                     ))}
@@ -5245,7 +5888,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                                 style={{
                                     display: "flex", alignItems: "center", gap: "8px",
                                     background: "none", border: "none", cursor: "pointer",
-                                    color: "#099268", fontSize: "14px", fontFamily: "inherit",
+                                    color: "var(--lp-accent-primary, #099268)", fontSize: "14px", fontFamily: "inherit",
                                     fontWeight: 500, padding: 0,
                                 }}
                             >
@@ -5258,26 +5901,22 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                     </div>
 
                     {/* Footer */}
-                    <div style={{
+                    <div className="lam-modal-footer" style={{
                         display: "flex", justifyContent: "flex-end",
                         padding: "20px 32px 28px",
-                        borderTop: "1px solid #f1f3f5",
                         position: "sticky",
                         bottom: 0,
-                        background: "white",
                     }}>
                         <button
                             onClick={handleSubmit}
+                            className="lam-submit-btn"
                             style={{
                                 padding: "12px 36px",
-                                background: "#111827", color: "white",
                                 border: "none", borderRadius: "10px",
                                 fontSize: "15px", fontWeight: 600,
                                 cursor: "pointer", fontFamily: "inherit",
-                                transition: "background 0.12s",
+                                transition: "all 0.15s ease",
                             }}
-                            onMouseEnter={e => e.currentTarget.style.background = "#1f2937"}
-                            onMouseLeave={e => e.currentTarget.style.background = "#111827"}
                         >
                             Create Task
                         </button>
@@ -5445,8 +6084,8 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
             >
                 <div
                     onClick={e => e.stopPropagation()}
+                    className="lam-modal-card"
                     style={{
-                        background: "#ffffff",
                         position: "relative",
                         zIndex: 1,
                         borderRadius: "20px",
@@ -5458,26 +6097,23 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                     }}
                 >
                     {/* Header */}
-                    <div style={{
+                    <div className="lam-modal-header" style={{
                         display: "flex", alignItems: "center", justifyContent: "space-between",
                         padding: "24px 32px 20px",
-                        borderBottom: "1px solid #f1f3f5",
                         position: "sticky",
                         top: 0,
-                        background: "white",
                         zIndex: 10,
                     }}>
-                        <span style={{ fontSize: "22px", fontWeight: 600, color: "#111827" }}>New Event</span>
+                        <span className="lam-modal-title" style={{ fontSize: "22px", fontWeight: 600 }}>New Event</span>
                         <button
                             onClick={onClose}
+                            className="lam-modal-close-btn"
                             style={{
                                 background: "none", border: "none", cursor: "pointer",
-                                color: "#6b7280", fontSize: "24px", lineHeight: 1,
+                                fontSize: "24px", lineHeight: 1,
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 width: "36px", height: "36px", borderRadius: "8px",
                             }}
-                            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-                            onMouseLeave={e => e.currentTarget.style.background = "none"}
                         ><X size={20} /></button>
                     </div>
 
@@ -5485,23 +6121,21 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                     <div style={{ padding: "28px 32px" }}>
                         {/* Category Dropdown */}
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                            <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                 Category
                             </label>
                             <select
                                 value={eventCategory}
                                 onChange={e => setEventCategory(e.target.value)}
+                                className="lam-input"
                                 style={{
                                     width: "100%",
                                     height: "44px",
                                     padding: "0 16px",
-                                    border: "1.5px solid #e2e6ea",
                                     borderRadius: "10px",
                                     fontSize: "14px",
                                     fontFamily: "inherit",
                                     outline: "none",
-                                    color: "#111827",
-                                    background: "white",
                                     cursor: "pointer"
                                 }}
                             >
@@ -5517,7 +6151,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                 gap: "8px",
                                 marginTop: "12px",
                                 fontSize: "14px",
-                                color: "#374151",
+                                color: "var(--lp-text-primary, #374151)",
                                 cursor: "pointer"
                             }}>
                                 <input
@@ -5527,7 +6161,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                     style={{
                                         width: "16px",
                                         height: "16px",
-                                        accentColor: "#099268",
+                                        accentColor: "var(--lp-accent-primary, #099268)",
                                         cursor: "pointer"
                                     }}
                                 />
@@ -5538,7 +6172,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         {/* Summary and Date Row */}
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "24px", marginBottom: "24px" }}>
                             <div>
-                                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                     Subject <span style={{ color: "#e53e3e" }}>*</span>
                                 </label>
                                 <input
@@ -5546,17 +6180,17 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                     value={summary}
                                     onChange={e => setSummary(e.target.value)}
                                     placeholder="Enter event subject..."
+                                    className="lam-input"
                                     style={{
                                         width: "100%", height: "44px", padding: "0 16px",
-                                        border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                                        borderRadius: "10px",
                                         fontSize: "14px", fontFamily: "inherit", outline: "none",
-                                        color: "#111827", background: "white",
                                     }}
                                     autoFocus
                                 />
                             </div>
                             <div>
-                                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                     Date <span style={{ color: "#e53e3e" }}>*</span>
                                 </label>
                                 <input
@@ -5569,22 +6203,18 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                     onClick={(e) => {
                                         e.target.showPicker(); // Opens the picker on click anywhere
                                     }}
+                                    className="lam-input"
                                     style={{
                                         width: "100%",
                                         height: "44px",
                                         padding: "0 16px",
-                                        border: "1.5px solid #e2e6ea",
                                         borderRadius: "10px",
                                         fontSize: "14px",
                                         fontFamily: "inherit",
                                         outline: "none",
-                                        color: "#111827",
-                                        background: "white",
-                                        // Hide the calendar icon
                                         WebkitAppearance: "none",
                                         MozAppearance: "none",
                                         appearance: "none",
-                                        // Add custom arrow/icon if needed
                                         backgroundImage: "none",
                                     }}
                                 />
@@ -5594,7 +6224,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
 
                         {/* Assigned To */}
                         <div style={{ marginBottom: "24px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                            <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                 Assigned To
                             </label>
                             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -5606,29 +6236,29 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                         onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
                                         onFocus={() => setIsUserDropdownOpen(true)}
                                         placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                                        className="lam-input"
                                         style={{
                                             width: "100%", height: "44px", padding: "0 16px",
-                                            border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                                            borderRadius: "10px",
                                             fontSize: "14px", fontFamily: "inherit", outline: "none",
-                                            color: "#111827", background: "white",
                                         }}
                                         disabled={usersLoading}
                                     />
                                     {isUserDropdownOpen && !usersLoading && (
-                                        <div ref={dropdownRef} style={{
+                                        <div ref={dropdownRef} className="lam-dropdown-box" style={{
                                             position: "absolute", top: "100%", left: 0, right: 0,
-                                            background: "white", border: "1.5px solid #dee2e6",
                                             borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                                            overflowY: "auto", zIndex: 100, boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
+                                            overflowY: "auto", zIndex: 100
                                         }}>
                                             <input
                                                 type="text"
                                                 placeholder="Search users..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
+                                                className="lam-input"
                                                 style={{
                                                     margin: "8px", width: "calc(100% - 16px)", height: "38px",
-                                                    padding: "0 12px", border: "1.5px solid #e2e6ea",
+                                                    padding: "0 12px",
                                                     borderRadius: "8px", fontSize: "13px", outline: "none"
                                                 }}
                                                 onClick={(e) => e.stopPropagation()}
@@ -5638,33 +6268,32 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                                     <div
                                                         key={user.id}
                                                         onClick={() => handleSelectUser(user)}
+                                                        className="lam-dropdown-item"
                                                         style={{
                                                             padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                                                            borderBottom: "1px solid #f1f3f5"
+                                                            transition: "background 0.15s"
                                                         }}
-                                                        onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                                                        onMouseLeave={e => e.currentTarget.style.background = "white"}
                                                     >
                                                         <div style={{ fontWeight: 500 }}>{user.email}</div>
-                                                        <div style={{ fontSize: "12px", color: "#868e96" }}>
+                                                        <div className="lam-dropdown-item-meta" style={{ fontSize: "12px" }}>
                                                             {user.first_name} {user.last_name || ''}  {user.role || user.employee_type || 'User'}
                                                         </div>
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
+                                                <div className="lam-dropdown-item-meta" style={{ padding: "12px 16px", fontSize: "14px" }}>
                                                     No users found matching "{searchTerm}"
                                                 </div>
                                             )}
-                                            <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+                                            <div className="lam-divider" style={{ height: "1px", margin: "8px 0" }} />
                                             <div
                                                 onClick={handleOpenCreateUser}
                                                 style={{
                                                     padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                                                    color: "#099268", fontWeight: 600
+                                                    color: "var(--lp-accent-primary, #099268)", fontWeight: 600, transition: "background 0.15s"
                                                 }}
-                                                onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                                                onMouseLeave={e => e.currentTarget.style.background = "white"}
+                                                onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
+                                                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                                             >
                                                 + Create New User
                                             </div>
@@ -5692,8 +6321,8 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                         }}
                                         style={{
                                             height: "44px", width: "44px", padding: "0",
-                                            border: "1.5px solid #dee2e6", borderRadius: "10px",
-                                            background: "#fff", cursor: "pointer",
+                                            border: "1.5px solid var(--lp-border, #dee2e6)", borderRadius: "10px",
+                                            background: "var(--lp-bg-input, #fff)", color: "var(--lp-text-primary, #111827)", cursor: "pointer",
                                             display: "flex", alignItems: "center", justifyContent: "center",
                                             flexShrink: 0,
                                         }}
@@ -5710,24 +6339,25 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         </div>
 
                         {/* Divider */}
-                        <div style={{ height: "1px", background: "#f1f3f5", margin: "24px 0" }} />
+                        <div className="lam-divider" style={{ height: "1px", margin: "24px 0" }} />
 
                         {/* Rich Text Editor */}
                         <div style={{ marginBottom: "24px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                            <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
                                 Description
                             </label>
-                            <div style={{ border: "1.5px solid #e2e6ea", borderRadius: "12px", overflow: "hidden" }}>
-                                <div style={{
+                            <div className="lam-editor-wrap" style={{ borderRadius: "12px", overflow: "hidden" }}>
+                                <div className="lam-editor-toolbar" style={{
                                     display: "flex", alignItems: "center", gap: "4px",
-                                    padding: "10px 14px", borderBottom: "1px solid #e2e6ea",
-                                    background: "#f9fafb", flexWrap: "wrap",
+                                    padding: "10px 14px",
+                                    flexWrap: "wrap",
                                 }}>
                                     <select
                                         onChange={e => { exec("formatBlock"); document.execCommand("formatBlock", false, e.target.value); }}
+                                        className="lam-input"
                                         style={{
-                                            height: "32px", padding: "0 10px", border: "1px solid #e2e6ea",
-                                            borderRadius: "6px", fontSize: "12px", background: "white", cursor: "pointer"
+                                            height: "32px", padding: "0 10px",
+                                            borderRadius: "6px", fontSize: "12px", cursor: "pointer"
                                         }}
                                     >
                                         <option value="p">Normal</option>
@@ -5735,11 +6365,12 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                         <option value="h2">Heading 2</option>
                                         <option value="h3">Heading 3</option>
                                     </select>
-                                    <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                                    <div className="lam-editor-sep" style={{ width: "1px", height: "24px", margin: "0 6px" }} />
                                     {toolbarActions.map(({ label, cmd }) => (
                                         <button
                                             key={cmd}
                                             onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                                            className="lam-editor-btn"
                                             style={{
                                                 background: "none", border: "none", borderRadius: "6px",
                                                 padding: "6px 10px", cursor: "pointer", fontSize: "13px",
@@ -5755,12 +6386,12 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                                     contentEditable
                                     suppressContentEditableWarning
                                     onInput={e => setDescription(e.currentTarget.innerHTML)}
+                                    className="lam-editor-body"
                                     style={{
                                         minHeight: "220px",
                                         padding: "16px 18px",
                                         fontSize: "14px",
                                         fontFamily: "Inter, sans-serif",
-                                        color: "#111827",
                                         outline: "none",
                                         lineHeight: "1.6",
                                     }}
@@ -5770,23 +6401,23 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
 
                         {/* Attachments */}
                         <div style={{ marginTop: "24px" }}>
-                            <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Select Attachments</span>
-                                {attachments.length > 0 && <span style={{ color: '#099268' }}>{attachments.length} selected</span>}
+                            <div style={{ fontSize: "13px", fontWeight: 600, marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
+                                <span className="lam-label">Select Attachments</span>
+                                {attachments.length > 0 && <span style={{ color: 'var(--lp-accent-primary, #099268)' }}>{attachments.length} selected</span>}
                             </div>
                             {attachments.length > 0 && (
                                 <div style={{ marginBottom: "12px" }}>
                                     {attachments.map((name, i) => (
-                                        <div key={i} style={{
+                                        <div key={i} className="lam-attachment-tag" style={{
                                             display: "inline-flex", alignItems: "center", gap: "8px",
-                                            background: "#f3f4f6", borderRadius: "8px",
+                                            borderRadius: "8px",
                                             padding: "6px 12px", fontSize: "13px", marginRight: "10px", marginBottom: "8px"
                                         }}>
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                                             </svg>
                                             {name}
-                                            <button style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", display: "flex", alignItems: "center" }} onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}><X size={14} /></button>
+                                            <button style={{ background: "none", border: "none", cursor: "pointer", color: "var(--lp-text-secondary, #9ca3af)", display: "flex", alignItems: "center" }} onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}><X size={14} /></button>
                                         </div>
                                     ))}
                                 </div>
@@ -5795,7 +6426,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                             <button onClick={() => fileInputRef.current?.click()} style={{
                                 display: "flex", alignItems: "center", gap: "8px",
                                 background: "none", border: "none", cursor: "pointer",
-                                color: "#099268", fontSize: "14px", fontWeight: 500
+                                color: "var(--lp-accent-primary, #099268)", fontSize: "14px", fontWeight: 500
                             }}>
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -5806,19 +6437,19 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                     </div>
 
                     {/* Footer */}
-                    <div style={{
+                    <div className="lam-modal-footer" style={{
                         display: "flex", justifyContent: "flex-end",
                         padding: "20px 32px 28px",
-                        borderTop: "1px solid #f1f3f5",
-                        position: "sticky", bottom: 0, background: "white"
+                        position: "sticky", bottom: 0,
                     }}>
                         <button
                             onClick={handleSubmit}
+                            className="lam-submit-btn"
                             style={{
                                 padding: "12px 36px",
-                                background: "#111827", color: "white",
                                 border: "none", borderRadius: "10px",
-                                fontSize: "15px", fontWeight: 600, cursor: "pointer"
+                                fontSize: "15px", fontWeight: 600, cursor: "pointer",
+                                transition: "all 0.15s ease",
                             }}
                         >
                             Create Event
@@ -7249,33 +7880,31 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
         >
             <div
                 onClick={e => e.stopPropagation()}
+                className="sf-modal-card"
                 style={{
-                    background: 'white', borderRadius: '20px', width: '640px', maxWidth: '95%',
+                    borderRadius: '20px', width: '640px', maxWidth: '95%',
                     maxHeight: '88vh', overflow: 'hidden', display: 'flex', flexDirection: 'column',
                     boxShadow: '0 25px 50px rgba(0,0,0,0.25)'
                 }}
             >
                 {/* Header */}
-                <div style={{
+                <div className="sf-modal-header" style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '22px 28px 18px', borderBottom: '1px solid #f1f3f5'
+                    padding: '22px 28px 18px'
                 }}>
                     <div>
-                        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+                        <h3 className="sf-modal-title" style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>
                             Customize Sidebar Fields
                         </h3>
-                        <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
+                        <p className="sf-modal-subtitle" style={{ margin: '4px 0 0', fontSize: '13px' }}>
                             Drag fields to reorder, rename, add, or remove them
                         </p>
                     </div>
-                    <button onClick={onClose} style={{
-                        background: 'none', border: 'none', cursor: 'pointer', color: '#64748b',
+                    <button onClick={onClose} className="sf-modal-close-btn" style={{
+                        border: 'none', cursor: 'pointer',
                         fontSize: '22px', lineHeight: 1, width: '34px', height: '34px', borderRadius: '8px',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center'
-                    }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#f3f4f6'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                    ><X size={18} /></button>
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s ease'
+                    }}><X size={18} /></button>
                 </div>
 
                 {/* body */}
@@ -7287,10 +7916,9 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                             onDrop={() => { if (section.fields.length === 0) handleDropOnSectionEnd(sectionIdx); }}
                             style={{ marginBottom: '22px' }}
                         >
-                            <div style={{
-                                fontSize: '12px', fontWeight: 700, color: '#099268', textTransform: 'uppercase',
-                                letterSpacing: '0.5px', marginBottom: '10px', paddingBottom: '6px',
-                                borderBottom: '1px solid #e2e8f0'
+                            <div className="sf-modal-section-title" style={{
+                                fontSize: '12px', fontWeight: 700, textTransform: 'uppercase',
+                                letterSpacing: '0.5px', marginBottom: '10px', paddingBottom: '6px'
                             }}>
                                 {section.label}
                             </div>
@@ -7314,15 +7942,15 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                                             onDragOver={(e) => e.preventDefault()}
                                             onDrop={(e) => { e.stopPropagation(); handleDropOnField(sectionIdx, fieldIdx); }}
                                             onDragEnd={() => setDraggedItem(null)}
+                                            className="sf-modal-field-item"
                                             style={{
                                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                                padding: '10px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                                                background: isDragging ? '#f0fdf4' : 'white', cursor: 'grab',
-                                                opacity: isDragging ? 0.4 : 1, transition: 'background 0.15s'
+                                                padding: '10px 12px', borderRadius: '8px',
+                                                cursor: 'grab', opacity: isDragging ? 0.4 : 1, transition: 'background 0.15s, border-color 0.15s'
                                             }}
                                         >
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-                                                <span style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}><GripVertical size={14} color="#cbd5e1" /></span>
+                                                <span style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}><GripVertical size={14} color="var(--lp-text-muted)" /></span>
                                                 {isEditingThis ? (
                                                     <input
                                                         type="text"
@@ -7331,19 +7959,20 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                                                         onBlur={commitLabelEdit}
                                                         onKeyDown={(e) => { if (e.key === 'Enter') commitLabelEdit(); }}
                                                         autoFocus
+                                                        className="sf-modal-field-input"
                                                         style={{
                                                             height: '30px', fontSize: '13px', padding: '0 8px', flex: 1,
-                                                            border: '1.5px solid #099268', borderRadius: '6px', outline: 'none'
+                                                            borderRadius: '6px', outline: 'none'
                                                         }}
                                                     />
                                                 ) : (
-                                                    <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                    <span className="sf-modal-field-label" style={{ fontSize: '14px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                                         {field.label}
                                                     </span>
                                                 )}
                                                 {field.is_custom && (
-                                                    <span style={{
-                                                        fontSize: '10px', fontWeight: 700, color: '#099268', background: '#ebfbee',
+                                                    <span className="sf-modal-custom-badge" style={{
+                                                        fontSize: '10px', fontWeight: 700,
                                                         padding: '2px 6px', borderRadius: '6px', flexShrink: 0
                                                     }}>
                                                         Custom
@@ -7353,11 +7982,13 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                                             <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
                                                 {!isEditingThis && (
                                                     <button type="button" onClick={() => startEditLabel(sectionIdx, fieldIdx, field.label)}
-                                                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: '#64748b' }}
+                                                        className="sf-modal-icon-btn"
+                                                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
                                                         title="Rename"><Pencil size={14} /></button>
                                                 )}
                                                 <button type="button" onClick={() => handleDeleteField(sectionIdx, fieldIdx, field)}
-                                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: '#64748b' }}
+                                                    className="sf-modal-icon-btn"
+                                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
                                                     title="Remove from sidebar"><Trash2 size={14} /></button>
                                             </div>
                                         </div>
@@ -7367,12 +7998,12 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
 
                             {/* Add field row */}
                             {addingToSection === section.key ? (
-                                <div style={{ marginTop: '10px', background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                                <div className="sf-modal-add-box" style={{ marginTop: '10px', padding: '14px', borderRadius: '10px' }}>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '10px', marginBottom: '10px' }}>
                                         <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
-                                            placeholder="Field label" style={{ height: '36px', fontSize: '13px', padding: '0 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none' }} />
+                                            placeholder="Field label" className="sf-modal-input" style={{ height: '36px', fontSize: '13px', padding: '0 10px', borderRadius: '8px', outline: 'none' }} />
                                         <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
-                                            style={{ height: '36px', fontSize: '13px', padding: '0 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none' }}>
+                                            className="sf-modal-select" style={{ height: '36px', fontSize: '13px', padding: '0 10px', borderRadius: '8px', outline: 'none' }}>
                                             <option value="Data">Data (Text)</option>
                                             <option value="Select">Select (Dropdown)</option>
                                             <option value="Check">Check (Checkbox)</option>
@@ -7380,27 +8011,29 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                                     </div>
                                     {newFieldType === "Select" && (
                                         <input type="text" value={newFieldOptions} onChange={(e) => setNewFieldOptions(e.target.value)}
-                                            placeholder="Option 1, Option 2" style={{ height: '36px', fontSize: '13px', padding: '0 10px', width: '100%', marginBottom: '10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none', boxSizing: 'border-box' }} />
+                                            placeholder="Option 1, Option 2" className="sf-modal-input" style={{ height: '36px', fontSize: '13px', padding: '0 10px', width: '100%', marginBottom: '10px', borderRadius: '8px', outline: 'none', boxSizing: 'border-box' }} />
                                     )}
                                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                                         <button type="button" onClick={() => setAddingToSection(null)}
-                                            style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer', background: 'white', border: '1px solid #e2e8f0' }}>
+                                            className="sf-modal-cancel-btn"
+                                            style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer' }}>
                                             Cancel
                                         </button>
                                         <button type="button" onClick={() => handleAddField(sectionIdx)}
-                                            style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer', background: '#099268', color: 'white', border: 'none', fontWeight: 600 }}>
+                                            className="sf-modal-save-btn"
+                                            style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer', border: 'none', fontWeight: 600 }}>
                                             Add
                                         </button>
                                     </div>
                                 </div>
                             ) : (
                                 <button type="button" onClick={() => setAddingToSection(section.key)}
+                                    className="sf-modal-add-trigger"
                                     style={{
-                                        marginTop: '10px', width: '100%', border: '1.5px dashed #cbd5e1', background: 'transparent',
-                                        color: '#64748b', padding: '8px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer'
+                                        marginTop: '10px', width: '100%',
+                                        padding: '8px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+                                        transition: 'all 0.15s ease'
                                     }}
-                                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#099268'; e.currentTarget.style.color = '#099268'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#cbd5e1'; e.currentTarget.style.color = '#64748b'; }}
                                 >
                                     + Add Field to {section.label}
                                 </button>
@@ -7410,20 +8043,20 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                 </div>
 
                 {/* Footer */}
-                <div style={{
+                <div className="sf-modal-footer" style={{
                     display: 'flex', justifyContent: 'flex-end', gap: '12px',
-                    padding: '16px 28px 22px', borderTop: '1px solid #f1f3f5'
+                    padding: '16px 28px 22px'
                 }}>
-                    <button onClick={onClose} style={{
-                        padding: '9px 22px', borderRadius: '8px', border: '1px solid #e2e8f0',
-                        background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
+                    <button onClick={onClose} className="sf-modal-cancel-btn" style={{
+                        padding: '9px 22px', borderRadius: '8px',
+                        cursor: 'pointer', fontSize: '14px', fontWeight: 500
                     }}>
                         Cancel
                     </button>
-                    <button onClick={handleSaveAll} disabled={saving} style={{
+                    <button onClick={handleSaveAll} disabled={saving} className="sf-modal-save-btn" style={{
                         padding: '9px 22px', borderRadius: '8px', border: 'none',
-                        background: saving ? '#94a3b8' : '#0f172a', color: 'white',
-                        cursor: saving ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600
+                        cursor: saving ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600,
+                        opacity: saving ? 0.6 : 1
                     }}>
                         {saving ? 'Saving...' : 'Save Changes'}
                     </button>
@@ -7654,10 +8287,18 @@ export default function LeadScreen() {
     // ── CREATE LEAD DESIGN SYSTEM STEPPER & LIVE SUMMARY STATES ──
     const [activeStep, setActiveStep] = useState("main_info");
     const [openSummarySection, setOpenSummarySection] = useState("overview");
-    const [isConnectionsExpanded, setIsConnectionsExpanded] = useState(true);
+    const [isConnectionsExpanded, setIsConnectionsExpanded] = useState(false);
     const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
     const [isNotesTagsExpanded, setIsNotesTagsExpanded] = useState(false);
     const [customerCount, setCustomerCount] = useState(0);
+    const [activityFilter, setActivityFilter] = useState('all'); // 'all', 'live_upcoming', 'past', 'tasks', 'events', 'emails'
+    const [isLiveUpcomingExpanded, setIsLiveUpcomingExpanded] = useState(false);
+    const [isPastExpanded, setIsPastExpanded] = useState(false);
+    const [showAllPastModal, setShowAllPastModal] = useState(false);
+    const [pastModalSearchQuery, setPastModalSearchQuery] = useState('');
+    const [showAllLiveModal, setShowAllLiveModal] = useState(false);
+    const [liveModalSearchQuery, setLiveModalSearchQuery] = useState('');
+    const [showAiSummaryModal, setShowAiSummaryModal] = useState(false);
     const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
     const [userSearchQuery, setUserSearchQuery] = useState("");
     const [isAddingTagInline, setIsAddingTagInline] = useState(false);
@@ -9875,7 +10516,7 @@ export default function LeadScreen() {
                             if (mainInfoSection) {
                                 const requestTypeIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'requestType');
                                 let currIndex = requestTypeIndex !== -1 ? requestTypeIndex + 1 : mainInfoSection.fields.length;
-                                
+
                                 if (!mainInfoSection.fields.some(f => f.fieldname === 'date')) {
                                     mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'date', label: 'Date', fieldtype: 'Date' });
                                 }
@@ -12741,320 +13382,6 @@ export default function LeadScreen() {
                                     })()
                                 )}
 
-                                {/* ── COLLAPSIBLE ACTIVITIES ACCORDION ── */}
-                                <div className={`clp-section-card ${!isActivitiesExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
-                                    <div
-                                        className="clp-section-header"
-                                        onClick={() => setIsActivitiesExpanded(prev => !prev)}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-                                        <div className="clp-section-header-left">
-                                            <div className="clp-section-number-badge">
-                                                <Clock size={13} />
-                                            </div>
-                                            <div className="clp-section-title-wrap">
-                                                <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
-                                                    Activities & Events
-                                                </h2>
-                                                <p className="clp-section-desc">
-                                                    Tasks ({tasks.filter(t => t.status !== 'Completed').length}), Calendar events ({events.length}), and Audit log ({activities.length})
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            {isActivitiesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                                        </div>
-                                    </div>
-
-                                    {isActivitiesExpanded && (
-                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewTaskModal(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px' }}>+ New Task</button>
-                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewEventModal(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px', background: '#3b82f6' }}>+ New Event</button>
-                                                <button onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }} className="save-btn" style={{ padding: '6px 14px', fontSize: '12px', background: '#8b5cf6' }}>+ New Email</button>
-                                            </div>
-
-                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '16px' }}>
-                                                {/* Tasks Card */}
-                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
-                                                    <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 14px 0' }}>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</h4>
-                                                    {tasks.filter(t => t.status !== 'Completed').length === 0 ? (
-                                                        <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0, textAlign: 'center', padding: '20px 0' }}>No open tasks scheduled.</p>
-                                                    ) : (
-                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                                            {tasks.filter(t => t.status !== 'Completed').map(task => (
-                                                                <div key={task.id} style={{ padding: '10px 12px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-input)', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                                    <div>
-                                                                        <div style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--lp-text-primary)' }}>{task.title}</div>
-                                                                        <span style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>Due: {task.due_date ? new Date(task.due_date).toLocaleDateString() : 'No date'}</span>
-                                                                    </div>
-                                                                    <button onClick={() => deleteTask(task.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={14} /></button>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                {/* Calendar Schedule Card */}
-                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-                                                        <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>Schedule</h4>
-                                                        {(gcalStatus?.connected || gcalStatus?.is_connected || gcalStatus?.email) ? (
-                                                            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>✓ Connected</span>
-                                                        ) : (
-                                                            <button onClick={() => googleLogin()} style={{ background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '4px 10px', fontSize: '11px', cursor: 'pointer', fontWeight: 600, color: 'var(--lp-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="13" /> Sync GCal
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                    {events.length === 0 ? (
-                                                        <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0, textAlign: 'center', padding: '20px 0' }}>No upcoming events.</p>
-                                                    ) : (
-                                                        events.map((ev, i) => {
-                                                            const hLink = ev.hangoutLink || ev.hangout_link || ev.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0];
-                                                            return (
-                                                                <div key={ev.id || i} style={{ padding: '12px', border: '1px solid var(--lp-border)', borderRadius: '10px', marginBottom: '8px', background: 'var(--lp-bg-input)' }}>
-                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                                                                        <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', textTransform: 'uppercase' }}>{ev.category || 'EVENT'}</span>
-                                                                        <button onClick={(e) => { e.stopPropagation(); deleteEvent(ev); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={13} /></button>
-                                                                    </div>
-                                                                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>{ev.summary || ev.title || 'Meeting'}</div>
-                                                                    <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: hLink ? '8px' : '0' }}>
-                                                                        {new Date(ev.date || ev.start_time || new Date()).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                                                    </div>
-                                                                    {hLink && (
-                                                                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--lp-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                                                                                    <rect width="24" height="24" rx="4" fill="#00832d" fillOpacity="0.1" />
-                                                                                    <path d="M15 8.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2.5l5 3.5V5l-5 3.5z" fill="#00832d" />
-                                                                                </svg>
-                                                                                <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#00832d' }}>Google Meet</span>
-                                                                            </div>
-                                                                            <a
-                                                                                href={hLink}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                style={{
-                                                                                    display: 'inline-flex',
-                                                                                    alignItems: 'center',
-                                                                                    gap: '5px',
-                                                                                    padding: '4px 10px',
-                                                                                    background: '#00832d',
-                                                                                    color: '#ffffff',
-                                                                                    borderRadius: '6px',
-                                                                                    fontSize: '11px',
-                                                                                    fontWeight: 600,
-                                                                                    textDecoration: 'none',
-                                                                                    transition: 'background 0.2s',
-                                                                                }}
-                                                                                onMouseEnter={e => e.currentTarget.style.background = '#006c24'}
-                                                                                onMouseLeave={e => e.currentTarget.style.background = '#00832d'}
-                                                                            >
-                                                                                <Video size={12} />
-                                                                                <span>Join Meet</span>
-                                                                            </a>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* ── TEAM ON THIS LEAD & PRIMARY CONTACT SECTION ── */}
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-                                                {/* Team on this lead card */}
-                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-                                                        <div>
-                                                            <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>Team on this lead</h4>
-                                                            <p style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: 0 }}>Assign colleagues for follow-up.</p>
-                                                        </div>
-                                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', marginRight: '6px' }} onClick={() => setShowShareModal(true)}>
-                                                                <Share2 size={15} color="var(--lp-text-secondary)" />
-                                                                <span style={{ fontSize: '12.5px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
-                                                            </div>
-                                                            <button
-                                                                onClick={() => setShowAssignColleagueModal(true)}
-                                                                style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                                                                <Plus size={14} /> Assign colleague
-                                                            </button>
-                                                        </div>
-                                                    </div>
-
-                                                    <div style={{ border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-input)', overflow: 'visible' }}>
-                                                        {(() => {
-                                                            const teamList = [];
-                                                            if (form?.leadOwner) {
-                                                                teamList.push({ email: form.leadOwner, role: 'Owner' });
-                                                            }
-                                                            if (Array.isArray(form?.custom_fields?.team)) {
-                                                                form.custom_fields.team.forEach(t => {
-                                                                    if (t.email !== form.leadOwner) teamList.push(t);
-                                                                });
-                                                            }
-
-                                                            if (teamList.length === 0) {
-                                                                return (
-                                                                    <div style={{ padding: '14px', color: 'var(--lp-text-secondary)', fontSize: '12.5px', textAlign: 'center' }}>
-                                                                        No colleagues assigned.
-                                                                    </div>
-                                                                );
-                                                            }
-
-                                                            return teamList.map((tm, idx) => {
-                                                                const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
-                                                                const isOwner = tm.role === 'Owner';
-                                                                return (
-                                                                    <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
-                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                                                                            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
-                                                                                {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
-                                                                            </div>
-                                                                            <div>
-                                                                                <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-                                                                                <div style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
-                                                                            <button
-                                                                                onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
-                                                                                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '20px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
-                                                                                {tm.role} <ChevronDown size={13} />
-                                                                            </button>
-
-                                                                            {showTeamRoleDropdown === tm.email && (
-                                                                                <div style={{
-                                                                                    position: 'absolute', top: '100%', right: '0px', width: '150px', zIndex: 50,
-                                                                                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
-                                                                                    marginTop: '6px', boxShadow: 'var(--lp-card-shadow)',
-                                                                                    padding: '6px 0'
-                                                                                }}>
-                                                                                    <div style={{ padding: '6px 12px', fontSize: '10.5px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
-                                                                                    {['Editor', 'Viewer'].map(roleOption => (
-                                                                                        <div
-                                                                                            key={roleOption}
-                                                                                            onClick={() => {
-                                                                                                if (!isOwner) {
-                                                                                                    const newTeam = [...(form.custom_fields?.team || [])];
-                                                                                                    const memberIndex = newTeam.findIndex(t => t.email === tm.email);
-                                                                                                    if (memberIndex > -1) {
-                                                                                                        newTeam[memberIndex].role = roleOption;
-                                                                                                        handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
-                                                                                                    }
-                                                                                                } else {
-                                                                                                    alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
-                                                                                                }
-                                                                                                setShowTeamRoleDropdown(null);
-                                                                                            }}
-                                                                                            style={{ padding: '6px 12px', fontSize: '12.5px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
-                                                                                        >
-                                                                                            {roleOption}
-                                                                                        </div>
-                                                                                    ))}
-                                                                                    {!isOwner && (
-                                                                                        <>
-                                                                                            <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
-                                                                                            <div
-                                                                                                onClick={() => {
-                                                                                                    const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
-                                                                                                    handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
-                                                                                                    setShowTeamRoleDropdown(null);
-                                                                                                }}
-                                                                                                style={{ padding: '6px 12px', fontSize: '12.5px', color: '#ef4444', cursor: 'pointer' }}
-                                                                                            >
-                                                                                                Remove access
-                                                                                            </div>
-                                                                                        </>
-                                                                                    )}
-                                                                                </div>
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                );
-                                                            });
-                                                        })()}
-                                                    </div>
-                                                </div>
-
-                                                {/* Primary customer contact card */}
-                                                <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '18px' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-                                                        <div>
-                                                            <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>Primary contact</h4>
-                                                            <p style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: 0 }}>The main contact person for this lead.</p>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => { setActiveStep('contact_info'); }}
-                                                            style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                                                            <Plus size={14} /> Add contact
-                                                        </button>
-                                                    </div>
-
-                                                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                                                        {form?.firstName ? (
-                                                            <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '260px', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '12px 14px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                                                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
-                                                                        {form.firstName?.[0]}{form.lastName?.[0]}
-                                                                    </div>
-                                                                    <div>
-                                                                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{form.firstName} {form.lastName}</div>
-                                                                        {form.jobTitle && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: '2px' }}>{form.jobTitle}</div>}
-                                                                        {form.email && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{form.email}</div>}
-                                                                    </div>
-                                                                </div>
-                                                                <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
-                                                                    {form.email && <Mail size={15} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
-                                                                    {form.mobileNo && <Phone size={15} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
-                                                                </div>
-                                                            </div>
-                                                        ) : (
-                                                            <div style={{ width: '100%', padding: '14px', color: 'var(--lp-text-secondary)', fontSize: '12.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-input)' }}>
-                                                                No contact details provided yet.
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Audit Log Timeline */}
-                                            <div style={{ background: 'var(--lp-bg-card)', borderRadius: '12px', border: '1px solid var(--lp-border)', overflow: 'hidden' }}>
-                                                <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--lp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Activity History & Audit Log</span>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--lp-text-secondary)' }}>
-                                                        Show all
-                                                        <div onClick={() => setShowAllActivity(prev => !prev)} style={{ width: '30px', height: '16px', borderRadius: '8px', cursor: 'pointer', background: showAllActivity ? 'var(--lp-accent-primary)' : 'var(--lp-border)', position: 'relative' }}>
-                                                            <div style={{ position: 'absolute', top: '2px', left: showAllActivity ? '16px' : '2px', width: '12px', height: '12px', borderRadius: '50%', background: 'white', transition: 'left 0.2s' }} />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div style={{ padding: '12px 16px' }}>
-                                                    {activitiesLoading ? (
-                                                        <div style={{ color: 'var(--lp-text-muted)', fontSize: '12px' }}>Loading history...</div>
-                                                    ) : activities.length > 0 ? (
-                                                        (showAllActivity ? activities : activities.slice(0, 6)).map((act, i) => (
-                                                            <div key={act.id || i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '8px 0', borderBottom: '1px solid var(--lp-border-subtle)' }}>
-                                                                <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--lp-accent-primary)', marginTop: '5px', flexShrink: 0 }} />
-                                                                <div style={{ fontSize: '12.5px', color: 'var(--lp-text-primary)', flex: 1 }}>
-                                                                    <span style={{ fontWeight: 600 }}>{act.user_email === currentUserEmail ? 'You' : act.user_email}</span>{' '}
-                                                                    <span style={{ color: 'var(--lp-text-secondary)' }}>{act.description || act.action || 'updated lead'}</span>
-                                                                    <span style={{ color: 'var(--lp-text-muted)', marginLeft: '8px', fontSize: '10.5px' }}>· {timeAgo(act.created_at)}</span>
-                                                                </div>
-                                                            </div>
-                                                        ))
-                                                    ) : (
-                                                        <div style={{ color: 'var(--lp-text-muted)', fontSize: '12px', textAlign: 'center' }}>No activity history recorded yet.</div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
                                 {/* ── COLLAPSIBLE CONNECTIONS ACCORDION ── */}
                                 <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
                                     <div
@@ -13369,8 +13696,36 @@ export default function LeadScreen() {
                                                             style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '10px 14px', minHeight: '100px', fontSize: '13px', lineHeight: '1.5', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box' }}
                                                         />
                                                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '10px' }}>
-                                                            <button className="tb-btn" style={{ padding: '6px 14px', fontSize: '12px' }} onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>Cancel</button>
-                                                            <button className="save-btn" style={{ padding: '6px 18px', fontSize: '12px', background: 'var(--lp-accent-primary)' }} onClick={handleSaveNote}>
+                                                            <button
+                                                                className="tb-btn"
+                                                                style={{
+                                                                    padding: '6px 14px',
+                                                                    fontSize: '12px',
+                                                                    background: 'var(--lp-btn-secondary-bg, #1B2634)',
+                                                                    color: 'var(--lp-text-primary, #F1F5F9)',
+                                                                    border: '1px solid var(--lp-border, #293646)',
+                                                                    borderRadius: '8px',
+                                                                    fontWeight: 600,
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                                onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                            <button
+                                                                className="save-btn"
+                                                                style={{
+                                                                    padding: '6px 18px',
+                                                                    fontSize: '12px',
+                                                                    background: 'var(--lp-accent-primary, #00A878)',
+                                                                    color: '#ffffff',
+                                                                    border: 'none',
+                                                                    borderRadius: '8px',
+                                                                    fontWeight: 600,
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                                onClick={handleSaveNote}
+                                                            >
                                                                 {editingNoteId ? "Update Note" : "Save Note"}
                                                             </button>
                                                         </div>
@@ -13400,7 +13755,6 @@ export default function LeadScreen() {
                                                                         <div style={{ color: 'var(--lp-text-secondary)', fontSize: '13px', lineHeight: '1.5' }} dangerouslySetInnerHTML={{ __html: note.content }} />
                                                                     </div>
                                                                     <div style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-                                                                        <button onClick={() => { setIsAddingNote(true); setEditingNoteId(note.id); setNoteInput(note.content); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}><Edit3 size={13} /></button>
                                                                         <button onClick={() => deleteNote(note.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}><Trash2 size={13} /></button>
                                                                     </div>
                                                                 </div>
@@ -13411,6 +13765,1700 @@ export default function LeadScreen() {
                                             </div>
                                         </div>
                                     )}
+                                </div>
+
+                                {/* ── COLLAPSIBLE ACTIVITIES ACCORDION (REDESIGNED TO REFERENCES) ── */}
+                                <div className={`clp-section-card ${!isActivitiesExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => setIsActivitiesExpanded(prev => !prev)}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">
+                                                <Clock size={13} />
+                                            </div>
+                                            <div className="clp-section-title-wrap">
+                                                <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                                                    Activities & Events
+                                                </h2>
+                                                <p className="clp-section-desc">
+                                                    Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            {isActivitiesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                                        </div>
+                                    </div>
+
+                                    {isActivitiesExpanded && (() => {
+                                        const now = new Date();
+
+                                        // Compute metrics
+                                        const liveNowEvents = events.filter(ev => {
+                                            const start = new Date(ev.date || ev.start_time || ev.created_at);
+                                            const end = ev.end_time ? new Date(ev.end_time) : new Date(start.getTime() + 60 * 60 * 1000);
+                                            return start <= now && now <= end;
+                                        });
+                                        const liveNowCount = liveNowEvents.length;
+
+                                        // Helper to safely parse task/event date
+                                        const parseItemDate = (dateVal) => {
+                                            if (!dateVal) return null;
+                                            const d = new Date(dateVal);
+                                            return isNaN(d.getTime()) ? null : d;
+                                        };
+
+                                        // Helper to get task due date string
+                                        const getTaskDueDateStr = (t) => t.due_date || t.due || null;
+
+                                        // Upcoming tasks: active tasks whose due date is in the future or not set
+                                        const upcomingTasks = tasks.filter(t => {
+                                            if (t.status === 'Completed') return false;
+                                            const dStr = getTaskDueDateStr(t);
+                                            if (!dStr) return true; // Keep undated tasks in upcoming
+                                            const d = parseItemDate(dStr);
+                                            return d ? d >= now : true;
+                                        });
+
+                                        const upcomingEvents = events.filter(ev => {
+                                            const d = parseItemDate(ev.date || ev.start_time || ev.created_at);
+                                            return d && d > now;
+                                        });
+                                        const upcomingCount = upcomingTasks.length + upcomingEvents.length;
+
+                                        // Overdue tasks: non-completed tasks whose due date is strictly in the past
+                                        const overdueTasks = tasks.filter(t => {
+                                            if (t.status === 'Completed') return false;
+                                            const dStr = getTaskDueDateStr(t);
+                                            if (!dStr) return false;
+                                            const d = parseItemDate(dStr);
+                                            return d && d < now;
+                                        });
+                                        const overdueCount = overdueTasks.length;
+
+                                        const completedTasks = tasks.filter(t => t.status === 'Completed');
+                                        const completedEvents = events.filter(ev => {
+                                            const end = ev.end_time ? parseItemDate(ev.end_time) : (parseItemDate(ev.date || ev.start_time || ev.created_at) ? new Date(parseItemDate(ev.date || ev.start_time || ev.created_at).getTime() + 60 * 60 * 1000) : null);
+                                            return end && end < now;
+                                        });
+                                        const completedCount = completedTasks.length + completedEvents.length;
+
+                                        const totalActivities = tasks.length + events.length;
+                                        const completionPercentage = totalActivities > 0 ? Math.round((completedCount / totalActivities) * 100) : 0;
+
+                                        // Helper to format date
+                                        const formatActivityDateTime = (dateStr) => {
+                                            if (!dateStr) return 'No date set';
+                                            const d = parseItemDate(dateStr);
+                                            if (!d) return 'No date set';
+                                            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                                        };
+
+                                        const getRelativeTimeText = (dateStr) => {
+                                            if (!dateStr) return '';
+                                            const d = parseItemDate(dateStr);
+                                            if (!d) return '';
+                                            const diffMs = d.getTime() - now.getTime();
+                                            const diffHours = Math.round(diffMs / (1000 * 60 * 60));
+                                            const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+                                            if (diffMs > 0) {
+                                                if (Math.abs(diffHours) < 24) return `in ${Math.max(1, diffHours)} ${diffHours === 1 ? 'hour' : 'hours'}`;
+                                                return `in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
+                                            } else {
+                                                if (Math.abs(diffHours) < 24) return `${Math.max(1, Math.abs(diffHours))}h ago`;
+                                                return `${Math.abs(diffDays)}d ago`;
+                                            }
+                                        };
+
+                                        // Live and Upcoming unified list
+                                        const liveUpcomingItems = [
+                                            ...liveNowEvents.map(ev => ({ ...ev, itemType: 'event', isLive: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                                            ...upcomingEvents.map(ev => ({ ...ev, itemType: 'event', isLive: false, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                                            ...upcomingTasks.map(t => {
+                                                const dStr = getTaskDueDateStr(t);
+                                                return {
+                                                    ...t,
+                                                    itemType: 'task',
+                                                    isLive: false,
+                                                    itemDate: parseItemDate(dStr) || new Date(9999, 11, 31)
+                                                };
+                                            })
+                                        ].sort((a, b) => a.itemDate - b.itemDate);
+
+                                        // Past unified list
+                                        const pastItems = [
+                                            ...overdueTasks.map(t => {
+                                                const dStr = getTaskDueDateStr(t);
+                                                return {
+                                                    ...t,
+                                                    itemType: 'task',
+                                                    isOverdue: true,
+                                                    itemDate: parseItemDate(dStr || t.created_at) || now
+                                                };
+                                            }),
+                                            ...completedTasks.map(t => {
+                                                const dStr = getTaskDueDateStr(t);
+                                                return {
+                                                    ...t,
+                                                    itemType: 'task',
+                                                    isCompleted: true,
+                                                    itemDate: parseItemDate(t.completed_at || t.updated_at || dStr || t.created_at) || now
+                                                };
+                                            }),
+                                            ...completedEvents.map(ev => ({ ...ev, itemType: 'event', isCompleted: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                                            ...activities.map(act => ({ ...act, itemType: 'audit', itemDate: parseItemDate(act.created_at) || now }))
+                                        ].sort((a, b) => b.itemDate - a.itemDate);
+
+                                        // Filter logic
+                                        const shouldShowItem = (item) => {
+                                            if (activityFilter === 'all') return true;
+                                            if (activityFilter === 'live_upcoming') return false; // Handled at section level
+                                            if (activityFilter === 'past') return false; // Handled at section level
+                                            if (activityFilter === 'tasks') return item.itemType === 'task';
+                                            if (activityFilter === 'events') return item.itemType === 'event';
+                                            if (activityFilter === 'emails') return item.itemType === 'email' || item.category === 'EMAIL' || item.type === 'email' || item.title?.toLowerCase().includes('email');
+                                            return true;
+                                        };
+
+                                        // Helper to group items by date
+                                        const groupItemsByDate = (itemsList) => {
+                                            const grouped = {};
+                                            itemsList.forEach(item => {
+                                                const itemD = item.itemDate;
+                                                const isToday = itemD.toDateString() === now.toDateString();
+                                                const yesterday = new Date(now);
+                                                yesterday.setDate(now.getDate() - 1);
+                                                const isYesterday = itemD.toDateString() === yesterday.toDateString();
+
+                                                let label = '';
+                                                if (isToday) label = 'TODAY';
+                                                else if (isYesterday) label = 'YESTERDAY';
+                                                else label = itemD.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+
+                                                if (!grouped[label]) {
+                                                    grouped[label] = [];
+                                                }
+                                                grouped[label].push(item);
+                                            });
+                                            return grouped;
+                                        };
+
+                                        const filteredLiveUpcomingItems = liveUpcomingItems.filter(shouldShowItem);
+                                        const inlineLiveUpcomingItems = filteredLiveUpcomingItems.slice(0, 5);
+                                        const modalLiveUpcomingItems = filteredLiveUpcomingItems.filter(item => {
+                                            if (!liveModalSearchQuery.trim()) return true;
+                                            const q = liveModalSearchQuery.toLowerCase();
+                                            const title = (item.title || item.summary || item.description || '').toLowerCase();
+                                            const type = (item.itemType || item.category || '').toLowerCase();
+                                            return title.includes(q) || type.includes(q);
+                                        });
+
+                                        // Shared Live & Upcoming Card Renderer
+                                        const renderLiveUpcomingCardItem = (item, idx) => {
+                                            const isTask = item.itemType === 'task';
+                                            const meetLink = !isTask ? (item.hangoutLink || item.hangout_link || item.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0]) : null;
+                                            const taskDueDate = isTask ? (item.due_date || item.due) : null;
+                                            const dateFormatted = formatActivityDateTime(isTask ? taskDueDate : (item.date || item.start_time));
+                                            const relTime = getRelativeTimeText(isTask ? taskDueDate : (item.date || item.start_time));
+
+                                            // Icon & palette by type
+                                            let iconEl = <CalendarIcon size={14} />;
+                                            let iconBg = 'rgba(99, 102, 241, 0.1)';
+                                            let iconColor = '#6366f1';
+                                            let typeLabel = isTask ? 'Task' : (item.category || 'Meeting');
+
+                                            if (item.isLive) {
+                                                typeLabel = 'Live Meeting';
+                                                iconEl = <Radio size={14} />;
+                                                iconBg = 'rgba(244, 63, 94, 0.12)';
+                                                iconColor = '#f43f5e';
+                                            } else if (isTask) {
+                                                iconEl = <Clock size={14} />;
+                                                iconBg = 'rgba(245, 158, 11, 0.12)';
+                                                iconColor = '#f59e0b';
+                                            } else if (meetLink) {
+                                                iconEl = <Video size={14} />;
+                                                iconBg = 'rgba(99, 102, 241, 0.12)';
+                                                iconColor = '#6366f1';
+                                            }
+
+                                            return (
+                                                <div
+                                                    key={item.id || idx}
+                                                    className="act-card-item"
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'flex-start',
+                                                        gap: '10px',
+                                                        padding: '8px 12px',
+                                                        borderRadius: '8px',
+                                                        border: item.isLive ? '1.5px solid rgba(244, 63, 94, 0.4)' : '1px solid var(--lp-border)',
+                                                        background: item.isLive ? 'rgba(244, 63, 94, 0.02)' : 'var(--lp-bg-input)',
+                                                        transition: 'all 0.15s ease'
+                                                    }}
+                                                >
+                                                    {/* Icon container */}
+                                                    <div style={{
+                                                        width: '28px',
+                                                        height: '28px',
+                                                        borderRadius: '7px',
+                                                        background: iconBg,
+                                                        color: iconColor,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        flexShrink: 0,
+                                                        marginTop: '1px'
+                                                    }}>
+                                                        {iconEl}
+                                                    </div>
+
+                                                    {/* Body */}
+                                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                                        {/* Badges line */}
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '3px' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                                                                <span style={{
+                                                                    fontSize: '10px',
+                                                                    fontWeight: 700,
+                                                                    textTransform: 'uppercase',
+                                                                    padding: '1px 6px',
+                                                                    borderRadius: '4px',
+                                                                    background: iconBg,
+                                                                    color: iconColor
+                                                                }}>
+                                                                    {typeLabel}
+                                                                </span>
+                                                                <span style={{
+                                                                    fontSize: '10px',
+                                                                    fontWeight: 600,
+                                                                    padding: '1px 6px',
+                                                                    borderRadius: '4px',
+                                                                    background: 'rgba(59, 130, 246, 0.1)',
+                                                                    color: '#3b82f6'
+                                                                }}>
+                                                                    {item.status || (isTask ? 'Open' : 'Scheduled')}
+                                                                </span>
+                                                                {item.priority && (
+                                                                    <span style={{
+                                                                        fontSize: '10px',
+                                                                        fontWeight: 600,
+                                                                        padding: '1px 6px',
+                                                                        borderRadius: '4px',
+                                                                        background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                                                                        color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                                                    }}>
+                                                                        {item.priority}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Action button */}
+                                                            <button
+                                                                onClick={() => {
+                                                                    if (isTask) deleteTask(item.id);
+                                                                    else deleteEvent(item);
+                                                                }}
+                                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '1px' }}
+                                                                title="Delete"
+                                                            >
+                                                                <Trash2 size={12} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
+                                                            </button>
+                                                        </div>
+
+                                                        {/* Title */}
+                                                        <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', marginBottom: '2px', lineHeight: 1.3 }}>
+                                                            {item.title || item.summary || 'Scheduled Activity'}
+                                                        </div>
+
+                                                        {/* Description */}
+                                                        {item.description && (
+                                                            <div style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', marginBottom: '3px', lineHeight: 1.3 }}>
+                                                                {item.description}
+                                                            </div>
+                                                        )}
+
+                                                        {/* Date & relative badge */}
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--lp-text-secondary)', flexWrap: 'wrap' }}>
+                                                            <span>{dateFormatted}</span>
+                                                            {relTime && (
+                                                                <span style={{
+                                                                    fontSize: '10px',
+                                                                    fontWeight: 600,
+                                                                    color: item.isLive ? '#f43f5e' : 'var(--lp-accent-primary)',
+                                                                    background: item.isLive ? 'rgba(244, 63, 94, 0.1)' : 'rgba(99, 102, 241, 0.08)',
+                                                                    padding: '1px 5px',
+                                                                    borderRadius: '4px'
+                                                                }}>
+                                                                    {item.isLive ? 'Live now' : `· ${relTime}`}
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Footer: Google Meet Link & Attendees */}
+                                                        {meetLink && (
+                                                            <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid var(--lp-border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                                                                <a
+                                                                    href={meetLink}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    style={{
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '5px',
+                                                                        padding: '3px 9px',
+                                                                        background: '#00832d',
+                                                                        color: '#ffffff',
+                                                                        borderRadius: '5px',
+                                                                        fontSize: '11px',
+                                                                        fontWeight: 600,
+                                                                        textDecoration: 'none'
+                                                                    }}
+                                                                >
+                                                                    <Video size={12} />
+                                                                    <span>Join Google Meet</span>
+                                                                </a>
+
+                                                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                    <Users size={11} />
+                                                                    <span>{Array.isArray(item.attendees) ? `${item.attendees.length} attendees` : '1 attendee'}</span>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        };
+
+                                        const filteredPastItems = pastItems.filter(shouldShowItem);
+                                        // Inline section shows at most 5 items
+                                        const inlinePastItems = filteredPastItems.slice(0, 5);
+                                        const inlinePastGroupedByDate = groupItemsByDate(inlinePastItems);
+
+                                        // Grouped map for modal (with search filtering)
+                                        const modalPastItems = filteredPastItems.filter(item => {
+                                            if (!pastModalSearchQuery.trim()) return true;
+                                            const q = pastModalSearchQuery.toLowerCase();
+                                            const title = (item.title || item.summary || item.description || item.action || '').toLowerCase();
+                                            const user = (item.user_email || '').toLowerCase();
+                                            const type = (item.itemType || item.category || '').toLowerCase();
+                                            return title.includes(q) || user.includes(q) || type.includes(q);
+                                        });
+                                        const modalPastGroupedByDate = groupItemsByDate(modalPastItems);
+
+                                        // Shared Past Activity Card Renderer
+                                        const renderPastActivityItem = (item, iIdx) => {
+                                            const isAudit = item.itemType === 'audit';
+                                            const isTask = item.itemType === 'task';
+                                            const isOverdue = item.isOverdue;
+                                            const isCompleted = item.isCompleted || (!isOverdue && !isAudit);
+
+                                            let typeName = isAudit ? 'Audit Log' : (isTask ? 'Task' : (item.category || 'Event'));
+                                            if (!isAudit && !isTask && item.category?.toLowerCase() === 'meeting') typeName = 'Meeting';
+                                            if (!isAudit && (item.category?.toLowerCase() === 'follow-up' || item.title?.toLowerCase().includes('follow-up') || item.title?.toLowerCase().includes('follow up'))) typeName = 'Follow-up';
+
+                                            let itemIcon = <CalendarIcon size={16} />;
+                                            let iconBg = 'rgba(139, 92, 246, 0.12)';
+                                            let iconColor = '#8b5cf6';
+                                            let badgeBg = 'rgba(139, 92, 246, 0.12)';
+                                            let badgeColor = '#8b5cf6';
+
+                                            if (typeName === 'Follow-up') {
+                                                itemIcon = <Repeat size={16} />;
+                                                iconBg = 'rgba(236, 72, 153, 0.12)';
+                                                iconColor = '#ec4899';
+                                                badgeBg = 'rgba(236, 72, 153, 0.12)';
+                                                badgeColor = '#ec4899';
+                                            } else if (typeName === 'Meeting') {
+                                                itemIcon = <Users size={16} />;
+                                                iconBg = 'rgba(99, 102, 241, 0.12)';
+                                                iconColor = '#6366f1';
+                                                badgeBg = 'rgba(99, 102, 241, 0.12)';
+                                                badgeColor = '#6366f1';
+                                            } else if (isTask) {
+                                                itemIcon = <Clock size={16} />;
+                                                iconBg = 'rgba(245, 158, 11, 0.12)';
+                                                iconColor = '#f59e0b';
+                                                badgeBg = 'rgba(245, 158, 11, 0.12)';
+                                                badgeColor = '#f59e0b';
+                                            } else if (isAudit) {
+                                                itemIcon = <History size={16} />;
+                                                iconBg = 'rgba(100, 116, 139, 0.12)';
+                                                iconColor = '#64748b';
+                                                badgeBg = 'rgba(100, 116, 139, 0.12)';
+                                                badgeColor = '#64748b';
+                                            }
+
+                                            const dateObj = new Date(item.itemDate);
+                                            const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                                            const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                                            const fullDateTime = `${formattedDate} · ${formattedTime}`;
+                                            const relTime = timeAgo(dateObj);
+
+                                            const attendeeCount = Array.isArray(item.attendees) ? item.attendees.length : (item.attendee_count || (typeName === 'Meeting' ? 2 : 0));
+
+                                            return (
+                                                <div
+                                                    key={item.id || iIdx}
+                                                    className="act-card-item"
+                                                    style={{
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        background: 'var(--lp-bg-card)',
+                                                        padding: '8px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'flex-start',
+                                                        gap: '10px',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}
+                                                >
+                                                    <div style={{
+                                                        width: '28px',
+                                                        height: '28px',
+                                                        borderRadius: '7px',
+                                                        background: iconBg,
+                                                        color: iconColor,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        flexShrink: 0,
+                                                        marginTop: '1px'
+                                                    }}>
+                                                        {itemIcon}
+                                                    </div>
+
+                                                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                                                                <span style={{
+                                                                    fontSize: '10px',
+                                                                    fontWeight: 700,
+                                                                    padding: '1px 6px',
+                                                                    borderRadius: '4px',
+                                                                    background: badgeBg,
+                                                                    color: badgeColor
+                                                                }}>
+                                                                    {typeName}
+                                                                </span>
+
+                                                                {isOverdue ? (
+                                                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>
+                                                                        Overdue
+                                                                    </span>
+                                                                ) : isCompleted ? (
+                                                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                                                                        Completed
+                                                                    </span>
+                                                                ) : null}
+
+                                                                {item.priority && (
+                                                                    <span style={{
+                                                                        fontSize: '10px',
+                                                                        fontWeight: 700,
+                                                                        padding: '1px 6px',
+                                                                        borderRadius: '4px',
+                                                                        background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                                                                        color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                                                    }}>
+                                                                        {item.priority}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                                {!isAudit && (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (isTask) deleteTask(item.id);
+                                                                            else deleteEvent(item);
+                                                                        }}
+                                                                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}
+                                                                        title="Delete"
+                                                                    >
+                                                                        <Trash2 size={13} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
+                                                                    </button>
+                                                                )}
+                                                                <button style={{ background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px' }}>
+                                                                    <MoreHorizontal size={15} />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="act-card-title" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.3 }}>
+                                                            {isAudit ? (
+                                                                <>
+                                                                    <span style={{ fontWeight: 700 }}>{item.user_email === currentUserEmail ? 'You' : item.user_email}</span>{' '}
+                                                                    <span style={{ fontWeight: 400, color: 'var(--lp-text-secondary)' }}>{item.description || item.action || 'updated lead'}</span>
+                                                                </>
+                                                            ) : (
+                                                                item.title || item.summary || 'Completed Activity'
+                                                            )}
+                                                        </div>
+
+                                                        {!isAudit && item.description && (
+                                                            <div className="act-card-desc" style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.35 }}>
+                                                                {item.description}
+                                                            </div>
+                                                        )}
+
+                                                        <div className="act-card-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--lp-text-secondary)', marginTop: '1px', flexWrap: 'wrap' }}>
+                                                            <Clock size={11} color="var(--lp-text-muted)" />
+                                                            <span style={{ fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fullDateTime}</span>
+                                                            <span>·</span>
+                                                            <span style={{ color: 'var(--lp-text-muted)' }}>{relTime}</span>
+                                                            {item.duration && (
+                                                                <>
+                                                                    <span>·</span>
+                                                                    <span style={{ color: 'var(--lp-text-muted)' }}>{item.duration}</span>
+                                                                </>
+                                                            )}
+                                                        </div>
+
+                                                        {(item.location || attendeeCount > 0) && (
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '2px', flexWrap: 'wrap' }}>
+                                                                {item.location && (
+                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>
+                                                                        <MapPin size={11} color="var(--lp-text-muted)" />
+                                                                        <span>{item.location}</span>
+                                                                    </div>
+                                                                )}
+                                                                {attendeeCount > 0 && (
+                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                                                                            <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#6366f1', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)' }}>M</div>
+                                                                            <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#8b5cf6', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)', marginLeft: '-5px' }}>P</div>
+                                                                        </div>
+                                                                        <span style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>{attendeeCount} attendees</span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+
+                                                        {(item.outcome || (item.notes && item.notes.length > 0)) && (
+                                                            <div style={{
+                                                                marginTop: '4px',
+                                                                padding: '6px 10px',
+                                                                background: 'rgba(16, 185, 129, 0.07)',
+                                                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                                                borderRadius: '6px',
+                                                                fontSize: '11.5px',
+                                                                color: '#065f46',
+                                                                lineHeight: 1.35
+                                                            }}>
+                                                                <strong>Outcome:</strong> {item.outcome || (Array.isArray(item.notes) ? item.notes[0]?.note : item.notes)}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        };
+
+                                        return (
+                                            <div className="clp-section-body act-section-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '24px', padding: '20px' }}>
+
+                                                {/* ── 1. TOP SUMMARY CARDS (REFERENCE 1) ── */}
+                                                <div className="act-summary-grid">
+                                                    {/* Card 1: Live now */}
+                                                    <div className="act-summary-card" style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '6px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Live now</div>
+                                                            <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{liveNowCount}</div>
+                                                        </div>
+                                                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(244, 63, 94, 0.1)', color: '#f43f5e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            <Radio size={14} />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Card 2: Upcoming */}
+                                                    <div className="act-summary-card" style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '6px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Upcoming</div>
+                                                            <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{upcomingCount}</div>
+                                                        </div>
+                                                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            <CalendarIcon size={14} />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Card 3: Overdue */}
+                                                    <div className="act-summary-card" style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '6px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Overdue</div>
+                                                            <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{overdueCount}</div>
+                                                        </div>
+                                                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            <AlertTriangle size={14} />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Card 4: Completed */}
+                                                    <div className="act-summary-card" style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '6px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completed</div>
+                                                            <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completedCount}</div>
+                                                        </div>
+                                                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            <CheckCircle2 size={14} />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Card 5: Completion percentage */}
+                                                    <div className="act-summary-card" style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '8px',
+                                                        padding: '6px 12px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        <div>
+                                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completion</div>
+                                                            <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completionPercentage}%</div>
+                                                        </div>
+                                                        <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.1)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            <TrendingUp size={14} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* ── 2. ACTIVITIES & EVENTS HEADER ACTIONS (REFERENCE 1) ── */}
+                                                <div className="act-header-row">
+                                                    <div>
+                                                        <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>
+                                                            Activities & Events
+                                                        </h3>
+                                                        <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0 }}>
+                                                            Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
+                                                        </p>
+                                                    </div>
+
+                                                    <div className="act-header-btns">
+                                                        {/* AI Summary Button */}
+                                                        <button
+                                                            onClick={() => setShowAiSummaryModal(true)}
+                                                            className="act-action-btn"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '5px',
+                                                                padding: '4px 10px',
+                                                                height: '28px',
+                                                                borderRadius: '6px',
+                                                                border: 'none',
+                                                                background: '#5d55fa',
+                                                                color: '#ffffff',
+                                                                fontSize: '11.5px',
+                                                                fontWeight: 600,
+                                                                cursor: 'pointer',
+                                                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                                                transition: 'all 0.15s ease'
+                                                            }}
+                                                            onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                                            onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                                                        >
+                                                            <Sparkles size={12} />
+                                                            AI Summary
+                                                        </button>
+
+                                                        {/* Google Calendar Status / Sync */}
+                                                        {(gcalStatus?.connected || gcalStatus?.is_connected || gcalStatus?.email || gcalStatus?.gcal_email) ? (
+                                                            <div
+                                                                className="act-action-btn"
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '5px',
+                                                                    padding: '4px 9px',
+                                                                    height: '28px',
+                                                                    borderRadius: '6px',
+                                                                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                                                                    background: 'rgba(16, 185, 129, 0.08)',
+                                                                    fontSize: '11px',
+                                                                    fontWeight: 600,
+                                                                    color: '#059669'
+                                                                }}
+                                                                title={gcalStatus?.gcal_email || gcalStatus?.email || 'Google Calendar connected'}
+                                                            >
+                                                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" />
+                                                                <span>✓ Connected</span>
+                                                            </div>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => googleLogin()}
+                                                                className="act-action-btn"
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '5px',
+                                                                    padding: '4px 9px',
+                                                                    height: '28px',
+                                                                    borderRadius: '6px',
+                                                                    border: '1px solid var(--lp-border)',
+                                                                    background: 'var(--lp-btn-secondary-bg)',
+                                                                    fontSize: '11px',
+                                                                    fontWeight: 600,
+                                                                    color: 'var(--lp-text-primary)',
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                            >
+                                                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" /> Sync GCal
+                                                            </button>
+                                                        )}
+
+                                                        {/* + Task */}
+                                                        <button
+                                                            onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewTaskModal(true); }}
+                                                            className="act-action-btn"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '4px',
+                                                                padding: '4px 10px',
+                                                                height: '28px',
+                                                                borderRadius: '6px',
+                                                                border: 'none',
+                                                                background: '#5d55fa',
+                                                                color: '#ffffff',
+                                                                fontSize: '11.5px',
+                                                                fontWeight: 600,
+                                                                cursor: 'pointer',
+                                                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                                                transition: 'all 0.15s ease'
+                                                            }}
+                                                            onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                                            onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                                                        >
+                                                            <Plus size={13} /> Task
+                                                        </button>
+
+                                                        {/* Event */}
+                                                        <button
+                                                            onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewEventModal(true); }}
+                                                            className="act-action-btn"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '4px',
+                                                                padding: '4px 10px',
+                                                                height: '28px',
+                                                                borderRadius: '6px',
+                                                                border: 'none',
+                                                                background: '#5d55fa',
+                                                                color: '#ffffff',
+                                                                fontSize: '11.5px',
+                                                                fontWeight: 600,
+                                                                cursor: 'pointer',
+                                                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                                                transition: 'all 0.15s ease'
+                                                            }}
+                                                            onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                                            onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                                                        >
+                                                            <CalendarPlus size={13} /> Event
+                                                        </button>
+
+                                                        {/* Email */}
+                                                        <button
+                                                            onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }}
+                                                            className="act-action-btn"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '4px',
+                                                                padding: '4px 10px',
+                                                                height: '28px',
+                                                                borderRadius: '6px',
+                                                                border: 'none',
+                                                                background: '#5d55fa',
+                                                                color: '#ffffff',
+                                                                fontSize: '11.5px',
+                                                                fontWeight: 600,
+                                                                cursor: 'pointer',
+                                                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                                                transition: 'all 0.15s ease'
+                                                            }}
+                                                            onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                                            onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                                                        >
+                                                            <Mail size={13} /> Email
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* ── 3. FILTER TABS (REFERENCE 1) ── */}
+                                                <div className="act-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', padding: '2px 0' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', fontWeight: 600, marginRight: '2px', flexShrink: 0 }}>
+                                                        <Filter size={12} />
+                                                        <span>Filter:</span>
+                                                    </div>
+
+                                                    {[
+                                                        { id: 'all', label: 'All' },
+                                                        { id: 'live_upcoming', label: 'Live & Upcoming' },
+                                                        { id: 'past', label: 'Past' },
+                                                        { id: 'tasks', label: 'Tasks' },
+                                                        { id: 'events', label: 'Events' },
+                                                        { id: 'emails', label: 'Emails' }
+                                                    ].map(tab => {
+                                                        const active = activityFilter === tab.id;
+                                                        return (
+                                                            <button
+                                                                key={tab.id}
+                                                                onClick={() => setActivityFilter(tab.id)}
+                                                                className="act-filter-btn"
+                                                                style={{
+                                                                    padding: '3px 10px',
+                                                                    height: '24px',
+                                                                    borderRadius: '12px',
+                                                                    fontSize: '11px',
+                                                                    fontWeight: active ? 600 : 500,
+                                                                    border: active ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
+                                                                    background: active ? 'var(--lp-accent-primary)' : 'var(--lp-bg-input)',
+                                                                    color: active ? '#ffffff' : 'var(--lp-text-secondary)',
+                                                                    cursor: 'pointer',
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    lineHeight: 1,
+                                                                    transition: 'all 0.15s ease'
+                                                                }}
+                                                            >
+                                                                {tab.label}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {/* ── 4. LIVE & UPCOMING SECTION (REFERENCE 2) ── */}
+                                                {(activityFilter === 'all' || activityFilter === 'live_upcoming' || activityFilter === 'tasks' || activityFilter === 'events' || activityFilter === 'emails') && (
+                                                    <div style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '12px',
+                                                        overflow: 'hidden',
+                                                        boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        {/* Section Header with badge & Hide/Reveal button */}
+                                                        <div
+                                                            style={{
+                                                                padding: '14px 18px',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'space-between',
+                                                                borderBottom: isLiveUpcomingExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
+                                                                background: 'var(--lp-bg-card)'
+                                                            }}
+                                                        >
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                                <div style={{
+                                                                    width: '28px',
+                                                                    height: '28px',
+                                                                    borderRadius: '8px',
+                                                                    background: 'rgba(244, 63, 94, 0.1)',
+                                                                    color: '#f43f5e',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center'
+                                                                }}>
+                                                                    <Radio size={16} />
+                                                                </div>
+                                                                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
+                                                                    Live & Upcoming
+                                                                </span>
+                                                                <span style={{
+                                                                    fontSize: '11px',
+                                                                    fontWeight: 600,
+                                                                    padding: '2px 8px',
+                                                                    borderRadius: '12px',
+                                                                    background: 'var(--lp-bg-input)',
+                                                                    color: 'var(--lp-text-secondary)',
+                                                                    border: '1px solid var(--lp-border)'
+                                                                }}>
+                                                                    {liveUpcomingItems.filter(shouldShowItem).length} {liveUpcomingItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
+                                                                </span>
+                                                            </div>
+
+                                                            <button
+                                                                onClick={() => setIsLiveUpcomingExpanded(prev => !prev)}
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '5px',
+                                                                    background: 'transparent',
+                                                                    border: 'none',
+                                                                    color: 'var(--lp-text-secondary)',
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 500,
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                            >
+                                                                {isLiveUpcomingExpanded ? (
+                                                                    <>
+                                                                        <EyeOff size={13} />
+                                                                        <span>Hide</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <Eye size={13} />
+                                                                        <span>Reveal</span>
+                                                                    </>
+                                                                )}
+                                                            </button>
+                                                        </div>
+
+                                                        {/* Expanded cards */}
+                                                        {isLiveUpcomingExpanded && (
+                                                            <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                                                {filteredLiveUpcomingItems.length === 0 ? (
+                                                                    <div style={{ textAlign: 'center', padding: '18px 0', color: 'var(--lp-text-muted)', fontSize: '12.5px' }}>
+                                                                        No live or upcoming activities scheduled.
+                                                                    </div>
+                                                                ) : (
+                                                                    <>
+                                                                        {inlineLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))}
+
+                                                                        {/* Show More Button if more than 5 items */}
+                                                                        {filteredLiveUpcomingItems.length > 5 && (
+                                                                            <div style={{
+                                                                                display: 'flex',
+                                                                                flexDirection: 'column',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                gap: '6px',
+                                                                                paddingTop: '10px',
+                                                                                borderTop: '1px dashed var(--lp-border)',
+                                                                                marginTop: '4px'
+                                                                            }}>
+                                                                                <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)' }}>
+                                                                                    Showing 5 of {filteredLiveUpcomingItems.length} live & upcoming activities
+                                                                                </div>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => setShowAllLiveModal(true)}
+                                                                                    className="past-show-more-btn"
+                                                                                >
+                                                                                    <Radio size={14} />
+                                                                                    <span>View All Live & Upcoming ({filteredLiveUpcomingItems.length})</span>
+                                                                                </button>
+                                                                            </div>
+                                                                        )}
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {/* ── 5. PAST TIMELINE SECTION (REFERENCE 3) ── */}
+                                                {(activityFilter === 'all' || activityFilter === 'past' || activityFilter === 'tasks' || activityFilter === 'events') && (
+                                                    <div style={{
+                                                        background: 'var(--lp-bg-card)',
+                                                        border: '1px solid var(--lp-border)',
+                                                        borderRadius: '12px',
+                                                        overflow: 'hidden',
+                                                        boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+                                                    }}>
+                                                        {/* Header with badge & Hide/Reveal */}
+                                                        <div
+                                                            className="past-section-header"
+                                                            style={{
+                                                                padding: '14px 18px',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'space-between',
+                                                                borderBottom: isPastExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
+                                                                background: 'var(--lp-bg-card)'
+                                                            }}
+                                                        >
+                                                            <div className="past-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                                <div className="past-section-icon" style={{
+                                                                    width: '28px',
+                                                                    height: '28px',
+                                                                    borderRadius: '8px',
+                                                                    background: 'rgba(100, 116, 139, 0.12)',
+                                                                    color: 'var(--lp-text-secondary)',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center'
+                                                                }}>
+                                                                    <History size={16} />
+                                                                </div>
+                                                                <span className="past-section-title" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
+                                                                    Past
+                                                                </span>
+                                                                <span className="past-section-badge" style={{
+                                                                    fontSize: '11px',
+                                                                    fontWeight: 600,
+                                                                    padding: '2px 8px',
+                                                                    borderRadius: '12px',
+                                                                    background: 'var(--lp-bg-input)',
+                                                                    color: 'var(--lp-text-secondary)',
+                                                                    border: '1px solid var(--lp-border)'
+                                                                }}>
+                                                                    {pastItems.filter(shouldShowItem).length} {pastItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
+                                                                </span>
+                                                            </div>
+
+                                                            <button
+                                                                onClick={() => setIsPastExpanded(prev => !prev)}
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '5px',
+                                                                    background: 'transparent',
+                                                                    border: 'none',
+                                                                    color: 'var(--lp-text-secondary)',
+                                                                    fontSize: '12px',
+                                                                    fontWeight: 500,
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                            >
+                                                                {isPastExpanded ? (
+                                                                    <>
+                                                                        <EyeOff size={13} />
+                                                                        <span>Hide</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <Eye size={13} />
+                                                                        <span>Reveal</span>
+                                                                    </>
+                                                                )}
+                                                            </button>
+                                                        </div>
+
+                                                        {/* Expanded Date-Grouped Timeline */}
+                                                        {isPastExpanded && (
+                                                            <div style={{ padding: '12px 14px', position: 'relative' }}>
+                                                                {Object.keys(inlinePastGroupedByDate).length === 0 ? (
+                                                                    <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--lp-text-muted)', fontSize: '13px' }}>
+                                                                        No past activities or history recorded yet.
+                                                                    </div>
+                                                                ) : (
+                                                                    <div style={{ position: 'relative' }}>
+                                                                        {/* Vertical timeline line */}
+                                                                        <div style={{
+                                                                            position: 'absolute',
+                                                                            top: '8px',
+                                                                            bottom: '8px',
+                                                                            left: '11px',
+                                                                            width: '2px',
+                                                                            background: 'var(--lp-border-subtle)',
+                                                                            zIndex: 1
+                                                                        }} />
+
+                                                                        {Object.entries(inlinePastGroupedByDate).map(([dateLabel, groupItems], gIdx) => {
+                                                                            return (
+                                                                                <div key={dateLabel + gIdx} style={{ marginBottom: '16px', position: 'relative', zIndex: 2 }}>
+                                                                                    {/* Group Header Date pill */}
+                                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                                                                                        <div style={{
+                                                                                            width: '20px',
+                                                                                            height: '20px',
+                                                                                            borderRadius: '50%',
+                                                                                            background: 'var(--lp-bg-card)',
+                                                                                            border: '2px solid var(--lp-accent-primary)',
+                                                                                            display: 'flex',
+                                                                                            alignItems: 'center',
+                                                                                            justifyContent: 'center',
+                                                                                            flexShrink: 0
+                                                                                        }}>
+                                                                                            <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
+                                                                                        </div>
+                                                                                        <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.4px' }}>
+                                                                                            {dateLabel} · <span style={{ fontWeight: 500, color: 'var(--lp-text-muted)' }}>{groupItems.length} {groupItems.length === 1 ? 'item' : 'items'}</span>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    {/* Group Items list */}
+                                                                                    <div className="act-timeline-date-body" style={{ marginLeft: '28px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                                                                        {groupItems.map((item, iIdx) => renderPastActivityItem(item, iIdx))}
+                                                                                    </div>
+                                                                                </div>
+                                                                            );
+                                                                        })}
+
+                                                                        {/* Show More Button if more than 5 items */}
+                                                                        {filteredPastItems.length > 5 && (
+                                                                            <div style={{
+                                                                                display: 'flex',
+                                                                                flexDirection: 'column',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                gap: '8px',
+                                                                                paddingTop: '12px',
+                                                                                borderTop: '1px dashed var(--lp-border)',
+                                                                                marginTop: '8px'
+                                                                            }}>
+                                                                                <div style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                                                                    Showing 5 of {filteredPastItems.length} past activities
+                                                                                </div>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => setShowAllPastModal(true)}
+                                                                                    className="past-show-more-btn"
+                                                                                >
+                                                                                    <History size={15} />
+                                                                                    <span>View All Past Activities ({filteredPastItems.length})</span>
+                                                                                </button>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {/* ── 6. TEAM ON THIS LEAD & PRIMARY CONTACT (PRESERVED) ── */}
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '6px' }}>
+                                                    {/* Team on this lead card */}
+                                                    <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                                                            <div>
+                                                                <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Team on this lead</h4>
+                                                                <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>Assign colleagues for follow-up.</p>
+                                                            </div>
+                                                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer', marginRight: '4px' }} onClick={() => setShowShareModal(true)}>
+                                                                    <Share2 size={13} color="var(--lp-text-secondary)" />
+                                                                    <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
+                                                                </div>
+                                                                <button
+                                                                    onClick={() => setShowAssignColleagueModal(true)}
+                                                                    style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '11.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                                                    <Plus size={13} /> Assign colleague
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div style={{ border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)', overflow: 'visible' }}>
+                                                            {(() => {
+                                                                const teamList = [];
+                                                                if (form?.leadOwner) {
+                                                                    teamList.push({ email: form.leadOwner, role: 'Owner' });
+                                                                }
+                                                                if (Array.isArray(form?.custom_fields?.team)) {
+                                                                    form.custom_fields.team.forEach(t => {
+                                                                        if (t.email !== form.leadOwner) teamList.push(t);
+                                                                    });
+                                                                }
+
+                                                                if (teamList.length === 0) {
+                                                                    return (
+                                                                        <div style={{ padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center' }}>
+                                                                            No colleagues assigned.
+                                                                        </div>
+                                                                    );
+                                                                }
+
+                                                                return teamList.map((tm, idx) => {
+                                                                    const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
+                                                                    const isOwner = tm.role === 'Owner';
+                                                                    return (
+                                                                        <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
+                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                                                <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
+                                                                                    {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
+                                                                                </div>
+                                                                                <div>
+                                                                                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                                                                                    <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
+                                                                                <button
+                                                                                    onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
+                                                                                    style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '24px', padding: '0 8px', borderRadius: '14px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
+                                                                                    {tm.role} <ChevronDown size={11} />
+                                                                                </button>
+
+                                                                                {showTeamRoleDropdown === tm.email && (
+                                                                                    <div style={{
+                                                                                        position: 'absolute', top: '100%', right: '0px', width: '140px', zIndex: 50,
+                                                                                        background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
+                                                                                        marginTop: '4px', boxShadow: 'var(--lp-card-shadow)',
+                                                                                        padding: '4px 0'
+                                                                                    }}>
+                                                                                        <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
+                                                                                        {['Editor', 'Viewer'].map(roleOption => (
+                                                                                            <div
+                                                                                                key={roleOption}
+                                                                                                onClick={() => {
+                                                                                                    if (!isOwner) {
+                                                                                                        const newTeam = [...(form.custom_fields?.team || [])];
+                                                                                                        const memberIndex = newTeam.findIndex(t => t.email === tm.email);
+                                                                                                        if (memberIndex > -1) {
+                                                                                                            newTeam[memberIndex].role = roleOption;
+                                                                                                            handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                                                                        }
+                                                                                                    } else {
+                                                                                                        alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
+                                                                                                    }
+                                                                                                    setShowTeamRoleDropdown(null);
+                                                                                                }}
+                                                                                                style={{ padding: '5px 10px', fontSize: '11.5px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
+                                                                                            >
+                                                                                                {roleOption}
+                                                                                            </div>
+                                                                                        ))}
+                                                                                        {!isOwner && (
+                                                                                            <>
+                                                                                                <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                                                                                                <div
+                                                                                                    onClick={() => {
+                                                                                                        const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
+                                                                                                        handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                                                                        setShowTeamRoleDropdown(null);
+                                                                                                    }}
+                                                                                                    style={{ padding: '5px 10px', fontSize: '11.5px', color: '#ef4444', cursor: 'pointer' }}
+                                                                                                >
+                                                                                                    Remove access
+                                                                                                </div>
+                                                                                            </>
+                                                                                        )}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    );
+                                                                });
+                                                            })()}
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Primary customer contact card */}
+                                                    <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                                                            <div>
+                                                                <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Primary contact</h4>
+                                                                <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>The main contact person for this lead.</p>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => { setActiveStep('contact_info'); }}
+                                                                style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                                                <Plus size={13} /> Add contact
+                                                            </button>
+                                                        </div>
+
+                                                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                                            {form?.firstName ? (
+                                                                <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '240px', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '6px 12px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                                        <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
+                                                                            {form.firstName?.[0]}{form.lastName?.[0]}
+                                                                        </div>
+                                                                        <div>
+                                                                            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{form.firstName} {form.lastName}</div>
+                                                                            {form.jobTitle && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{form.jobTitle}</div>}
+                                                                            {form.email && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{form.email}</div>}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
+                                                                        {form.email && <Mail size={13} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
+                                                                        {form.mobileNo && <Phone size={13} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <div style={{ width: '100%', padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)' }}>
+                                                                    No contact details provided yet.
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* ── ALL PAST ACTIVITIES MODAL (CLEAN, NEAT & FULLY RESPONSIVE) ── */}
+                                                {showAllPastModal && (
+                                                    <div className="past-modal-overlay" onClick={() => setShowAllPastModal(false)}>
+                                                        <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
+                                                            {/* Header */}
+                                                            <div className="past-modal-header">
+                                                                <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                                    <div className="past-modal-header-icon" style={{
+                                                                        width: '36px',
+                                                                        height: '36px',
+                                                                        borderRadius: '10px',
+                                                                        background: 'rgba(100, 116, 139, 0.12)',
+                                                                        color: 'var(--lp-text-secondary)',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        flexShrink: 0
+                                                                    }}>
+                                                                        <History size={18} />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                                            <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
+                                                                                All Past Activities
+                                                                            </h3>
+                                                                            <span className="past-modal-count-badge" style={{
+                                                                                fontSize: '11px',
+                                                                                fontWeight: 600,
+                                                                                padding: '2px 8px',
+                                                                                borderRadius: '12px',
+                                                                                background: 'var(--lp-bg-input)',
+                                                                                color: 'var(--lp-text-secondary)',
+                                                                                border: '1px solid var(--lp-border)'
+                                                                            }}>
+                                                                                {filteredPastItems.length} items
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
+                                                                            Complete historical timeline of tasks, events, and audit actions for this lead.
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Search bar inside header */}
+                                                                <div className="past-modal-search">
+                                                                    <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder="Search past activities..."
+                                                                        value={pastModalSearchQuery}
+                                                                        onChange={(e) => setPastModalSearchQuery(e.target.value)}
+                                                                        style={{
+                                                                            width: '100%',
+                                                                            padding: '7px 12px 7px 32px',
+                                                                            fontSize: '12.5px',
+                                                                            background: 'var(--lp-bg-input)',
+                                                                            border: '1px solid var(--lp-border)',
+                                                                            borderRadius: '8px',
+                                                                            color: 'var(--lp-text-primary)',
+                                                                            outline: 'none',
+                                                                            transition: 'border-color 0.2s ease'
+                                                                        }}
+                                                                        onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
+                                                                        onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
+                                                                    />
+                                                                    {pastModalSearchQuery && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setPastModalSearchQuery('')}
+                                                                            style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+                                                                        >
+                                                                            <X size={13} />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+
+                                                                {/* Close Button */}
+                                                                <button
+                                                                    type="button"
+                                                                    className="past-modal-close-btn"
+                                                                    onClick={() => setShowAllPastModal(false)}
+                                                                    style={{
+                                                                        width: '32px',
+                                                                        height: '32px',
+                                                                        borderRadius: '8px',
+                                                                        border: '1px solid var(--lp-border)',
+                                                                        background: 'var(--lp-bg-input)',
+                                                                        color: 'var(--lp-text-secondary)',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        cursor: 'pointer',
+                                                                        transition: 'all 0.15s ease'
+                                                                    }}
+                                                                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
+                                                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
+                                                                >
+                                                                    <X size={16} />
+                                                                </button>
+                                                            </div>
+
+                                                            {/* Modal Body: Scrollable Timeline */}
+                                                            <div className="past-modal-body">
+                                                                {Object.keys(modalPastGroupedByDate).length === 0 ? (
+                                                                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
+                                                                        <History size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
+                                                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                                                            No matching past activities found
+                                                                        </div>
+                                                                        <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                                                                            {pastModalSearchQuery ? 'Try clearing your search term.' : 'No past activity history recorded yet.'}
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    <div style={{ position: 'relative' }}>
+                                                                        {/* Vertical timeline line */}
+                                                                        <div style={{
+                                                                            position: 'absolute',
+                                                                            top: '8px',
+                                                                            bottom: '8px',
+                                                                            left: '11px',
+                                                                            width: '2px',
+                                                                            background: 'var(--lp-border-subtle)',
+                                                                            zIndex: 1
+                                                                        }} />
+
+                                                                        {Object.entries(modalPastGroupedByDate).map(([dateLabel, groupItems], gIdx) => (
+                                                                            <div key={dateLabel + gIdx} style={{ marginBottom: '24px', position: 'relative', zIndex: 2 }}>
+                                                                                {/* Date pill */}
+                                                                                <div className="past-modal-date-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                                                                                    <div className="past-modal-date-dot" style={{
+                                                                                        width: '24px',
+                                                                                        height: '24px',
+                                                                                        borderRadius: '50%',
+                                                                                        background: 'var(--lp-bg-card)',
+                                                                                        border: '2px solid var(--lp-accent-primary)',
+                                                                                        display: 'flex',
+                                                                                        alignItems: 'center',
+                                                                                        justifyContent: 'center',
+                                                                                        flexShrink: 0
+                                                                                    }}>
+                                                                                        <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
+                                                                                    </div>
+                                                                                    <div className="past-modal-date-text" style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.5px' }}>
+                                                                                        {dateLabel} · <span style={{ fontWeight: 500, color: 'var(--lp-text-muted)' }}>{groupItems.length} {groupItems.length === 1 ? 'item' : 'items'}</span>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {/* Group items */}
+                                                                                <div className="act-timeline-date-body past-modal-date-body" style={{ marginLeft: '34px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                                                                    {groupItems.map((item, iIdx) => renderPastActivityItem(item, iIdx))}
+                                                                                </div>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Footer */}
+                                                            <div className="past-modal-footer" style={{
+                                                                padding: '12px 24px',
+                                                                borderTop: '1px solid var(--lp-border-subtle)',
+                                                                background: 'var(--lp-bg-input)',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'space-between',
+                                                                flexWrap: 'wrap',
+                                                                gap: '10px'
+                                                            }}>
+                                                                <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                                                    Showing {modalPastItems.length} of {filteredPastItems.length} past items
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="past-modal-footer-btn"
+                                                                    onClick={() => setShowAllPastModal(false)}
+                                                                    style={{
+                                                                        padding: '7px 18px',
+                                                                        borderRadius: '8px',
+                                                                        border: '1px solid var(--lp-border)',
+                                                                        background: 'var(--lp-bg-card)',
+                                                                        color: 'var(--lp-text-primary)',
+                                                                        fontSize: '12.5px',
+                                                                        fontWeight: 600,
+                                                                        cursor: 'pointer'
+                                                                    }}
+                                                                >
+                                                                    Close
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* ── ALL LIVE & UPCOMING ACTIVITIES MODAL ── */}
+                                                {showAllLiveModal && (
+                                                    <div className="past-modal-overlay" onClick={() => setShowAllLiveModal(false)}>
+                                                        <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
+                                                            {/* Header */}
+                                                            <div className="past-modal-header">
+                                                                <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                                    <div className="past-modal-header-icon" style={{
+                                                                        width: '36px',
+                                                                        height: '36px',
+                                                                        borderRadius: '10px',
+                                                                        background: 'rgba(244, 63, 94, 0.12)',
+                                                                        color: '#f43f5e',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        flexShrink: 0
+                                                                    }}>
+                                                                        <Radio size={18} />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                                            <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
+                                                                                All Live & Upcoming Activities
+                                                                            </h3>
+                                                                            <span className="past-modal-count-badge" style={{
+                                                                                fontSize: '11px',
+                                                                                fontWeight: 600,
+                                                                                padding: '2px 8px',
+                                                                                borderRadius: '12px',
+                                                                                background: 'var(--lp-bg-input)',
+                                                                                color: 'var(--lp-text-secondary)',
+                                                                                border: '1px solid var(--lp-border)'
+                                                                            }}>
+                                                                                {filteredLiveUpcomingItems.length} items
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
+                                                                            All active live sessions and scheduled upcoming tasks & events for this lead.
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Search bar inside header */}
+                                                                <div className="past-modal-search">
+                                                                    <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
+                                                                    <input
+                                                                        type="text"
+                                                                        placeholder="Search live & upcoming..."
+                                                                        value={liveModalSearchQuery}
+                                                                        onChange={(e) => setLiveModalSearchQuery(e.target.value)}
+                                                                        style={{
+                                                                            width: '100%',
+                                                                            padding: '7px 12px 7px 32px',
+                                                                            fontSize: '12.5px',
+                                                                            background: 'var(--lp-bg-input)',
+                                                                            border: '1px solid var(--lp-border)',
+                                                                            borderRadius: '8px',
+                                                                            color: 'var(--lp-text-primary)',
+                                                                            outline: 'none',
+                                                                            transition: 'border-color 0.2s ease'
+                                                                        }}
+                                                                        onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
+                                                                        onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
+                                                                    />
+                                                                    {liveModalSearchQuery && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setLiveModalSearchQuery('')}
+                                                                            style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+                                                                        >
+                                                                            <X size={13} />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+
+                                                                {/* Close Button */}
+                                                                <button
+                                                                    type="button"
+                                                                    className="past-modal-close-btn"
+                                                                    onClick={() => setShowAllLiveModal(false)}
+                                                                    style={{
+                                                                        width: '32px',
+                                                                        height: '32px',
+                                                                        borderRadius: '8px',
+                                                                        border: '1px solid var(--lp-border)',
+                                                                        background: 'var(--lp-bg-input)',
+                                                                        color: 'var(--lp-text-secondary)',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        cursor: 'pointer',
+                                                                        transition: 'all 0.15s ease'
+                                                                    }}
+                                                                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
+                                                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
+                                                                >
+                                                                    <X size={16} />
+                                                                </button>
+                                                            </div>
+
+                                                            {/* Modal Body: Scrollable Cards */}
+                                                            <div className="past-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px 20px' }}>
+                                                                {modalLiveUpcomingItems.length === 0 ? (
+                                                                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
+                                                                        <Radio size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
+                                                                        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                                                            No matching live or upcoming activities found
+                                                                        </div>
+                                                                        <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                                                                            {liveModalSearchQuery ? 'Try clearing your search term.' : 'No live or upcoming activities scheduled.'}
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    modalLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))
+                                                                )}
+                                                            </div>
+
+                                                            {/* Footer */}
+                                                            <div className="past-modal-footer" style={{
+                                                                padding: '12px 24px',
+                                                                borderTop: '1px solid var(--lp-border-subtle)',
+                                                                background: 'var(--lp-bg-input)',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'space-between',
+                                                                flexWrap: 'wrap',
+                                                                gap: '10px'
+                                                            }}>
+                                                                <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                                                    Showing {modalLiveUpcomingItems.length} of {filteredLiveUpcomingItems.length} live & upcoming items
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="past-modal-footer-btn"
+                                                                    onClick={() => setShowAllLiveModal(false)}
+                                                                    style={{
+                                                                        padding: '7px 18px',
+                                                                        borderRadius: '8px',
+                                                                        border: '1px solid var(--lp-border)',
+                                                                        background: 'var(--lp-bg-card)',
+                                                                        color: 'var(--lp-text-primary)',
+                                                                        fontSize: '12.5px',
+                                                                        fontWeight: 600,
+                                                                        cursor: 'pointer'
+                                                                    }}
+                                                                >
+                                                                    Close
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
                             </div>
@@ -14987,6 +17035,141 @@ export default function LeadScreen() {
                 style={{ display: 'none' }}
                 onChange={handleFileUpload}
             />
+
+            {/* ── AI SUMMARY MODAL (ACTIVITIES & EVENTS) ── */}
+            {showAiSummaryModal && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(15, 23, 42, 0.6)',
+                    backdropFilter: 'blur(4px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10000,
+                    padding: '20px'
+                }}>
+                    <div style={{
+                        background: 'var(--lp-bg-card)',
+                        border: '1px solid var(--lp-border)',
+                        borderRadius: '16px',
+                        width: '100%',
+                        maxWidth: '560px',
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
+                        overflow: 'hidden',
+                        animation: 'scaleIn 0.2s ease-out'
+                    }}>
+                        <div style={{
+                            padding: '18px 22px',
+                            borderBottom: '1px solid var(--lp-border-subtle)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(59, 130, 246, 0.05) 100%)'
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '8px',
+                                    background: 'rgba(139, 92, 246, 0.15)',
+                                    color: '#8b5cf6',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}>
+                                    <Sparkles size={18} />
+                                </div>
+                                <div>
+                                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Activities & Events AI Summary</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>Automated synthesis of lead interactions and progress</div>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setShowAiSummaryModal(false)}
+                                style={{ background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '4px' }}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                            <div style={{
+                                padding: '14px',
+                                borderRadius: '10px',
+                                background: 'var(--lp-bg-input)',
+                                border: '1px solid var(--lp-border)',
+                                fontSize: '13px',
+                                lineHeight: '1.6',
+                                color: 'var(--lp-text-primary)'
+                            }}>
+                                <strong>Lead Status & Engagement:</strong>
+                                <p style={{ margin: '6px 0 0 0', color: 'var(--lp-text-secondary)' }}>
+                                    {tasks.length > 0 || events.length > 0 || activities.length > 0 ? (
+                                        `Currently tracking ${tasks.length} tasks (${tasks.filter(t => t.status === 'Completed').length} completed) and ${events.length} calendar events. The lead has logged ${activities.length} activity interactions with recent updates showing active pipeline follow-up.`
+                                    ) : (
+                                        "No tasks or events recorded yet for this lead. Schedule a meeting or create a follow-up task to start building engagement momentum."
+                                    )}
+                                </p>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div style={{ padding: '12px', borderRadius: '8px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Next Milestone</div>
+                                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', marginTop: '4px' }}>
+                                        {tasks.find(t => t.status !== 'Completed')?.title || events[0]?.summary || "Schedule follow-up"}
+                                    </div>
+                                </div>
+                                <div style={{ padding: '12px', borderRadius: '8px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Suggested Action</div>
+                                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#8b5cf6', marginTop: '4px' }}>
+                                        Send email update or check-in
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{ padding: '14px 22px', borderTop: '1px solid var(--lp-border-subtle)', background: 'var(--lp-bg-input)', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                            <button
+                                onClick={() => setShowAiSummaryModal(false)}
+                                style={{
+                                    padding: '7px 16px',
+                                    borderRadius: '8px',
+                                    border: '1px solid var(--lp-border)',
+                                    background: 'var(--lp-bg-card)',
+                                    color: 'var(--lp-text-primary)',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                Close
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setShowAiSummaryModal(false);
+                                    setShowEmailDrawer(true);
+                                }}
+                                style={{
+                                    padding: '7px 16px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    background: 'var(--lp-accent-primary)',
+                                    color: '#ffffff',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                Compose Email
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 }
