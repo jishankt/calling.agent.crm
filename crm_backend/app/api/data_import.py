@@ -185,91 +185,96 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
             if not mapped_row:
                 continue
             
-            if valid_columns:
-                if 'company_id' not in mapped_row and 'company_id' in valid_columns:
-                    mapped_row['company_id'] = company_id
+            try:
+                with db.begin_nested():
+                    if valid_columns:
+                        if 'company_id' not in mapped_row and 'company_id' in valid_columns:
+                            mapped_row['company_id'] = company_id
                 
-                if 'id' not in mapped_row and 'id' in valid_columns:
-                    # Auto-generate UUID for string ID columns if missing
-                    try:
-                        id_col = next((col for col in inspector.get_columns(target_table, schema=schema_name) if col['name'] == 'id'), None)
-                        if id_col and ('varchar' in str(id_col['type']).lower() or 'string' in str(id_col['type']).lower()):
-                            import uuid
-                            mapped_row['id'] = str(uuid.uuid4())
-                    except Exception:
-                        pass
+                        if 'id' not in mapped_row and 'id' in valid_columns:
+                            # Auto-generate UUID for string ID columns if missing
+                            try:
+                                id_col = next((col for col in inspector.get_columns(target_table, schema=schema_name) if col['name'] == 'id'), None)
+                                if id_col and ('varchar' in str(id_col['type']).lower() or 'string' in str(id_col['type']).lower()):
+                                    import uuid
+                                    mapped_row['id'] = str(uuid.uuid4())
+                            except Exception:
+                                pass
                 
-                if target_table == 'customers' and 'customer_code' not in mapped_row and 'customer_code' in valid_columns:
-                    from app.api.customer import generate_customer_code
-                    mapped_row['customer_code'] = generate_customer_code(db)
+                        if target_table == 'customers' and 'customer_code' not in mapped_row and 'customer_code' in valid_columns:
+                            from app.api.customer import generate_customer_code
+                            mapped_row['customer_code'] = generate_customer_code(db)
                 
-                if 'current_date' not in mapped_row and 'current_date' in valid_columns:
-                    mapped_row['current_date'] = datetime.now().date()
+                        if 'current_date' not in mapped_row and 'current_date' in valid_columns:
+                            mapped_row['current_date'] = datetime.now().date()
                 
-                # Filter out columns that don't exist in the table
-                mapped_row = {k: v for k, v in mapped_row.items() if k in valid_columns}
-            else:
-                if 'company_id' not in mapped_row:
-                    mapped_row['company_id'] = company_id
-                
-            columns = ", ".join([f'"{k}"' for k in mapped_row.keys()])
-            placeholders = ", ".join([f":{k}" for k in mapped_row.keys()])
-            
-            if data_import.import_type.lower() == "insert new records" or "insert" in data_import.import_type.lower():
-                # --- Duplicate row check: skip if matching record already exists ---
-                skip_cols = {'id', 'company_id', 'customer_code', 'current_date'}
-                check_fields = {k: v for k, v in mapped_row.items() if k not in skip_cols and v is not None}
-                if check_fields and valid_columns:
-                    try:
-                        where_parts = " AND ".join([f'"{k}" = :{k}' for k in check_fields.keys()])
-                        check_params = dict(check_fields)
-                        if 'company_id' in valid_columns:
-                            where_parts += " AND company_id = :_cid"
-                            check_params['_cid'] = company_id
-                        existing_row = db.execute(
-                            text(f'SELECT 1 FROM "{target_table}" WHERE {where_parts} LIMIT 1'),
-                            check_params
-                        ).fetchone()
-                        if existing_row:
-                            records_skipped += 1
-                            continue  # already exists — skip this row silently
-                    except Exception:
-                        pass  # if check fails, proceed with insert
-
-                if model_class:
-                    new_record = model_class(**mapped_row)
-                    db.add(new_record)
-                    db.flush()
-                else:
-                    query = text(f'INSERT INTO "{target_table}" ({columns}) VALUES ({placeholders})')
-                    db.execute(query, mapped_row)
-            else:
-                identifier = None
-                id_val = None
-                if 'id' in mapped_row:
-                    identifier = 'id'
-                    id_val = mapped_row['id']
-                elif 'name' in mapped_row:
-                    identifier = 'name'
-                    id_val = mapped_row['name']
-                
-                if identifier:
-                    if model_class:
-                        filter_kwargs = {identifier: id_val}
-                        if hasattr(model_class, 'company_id') and 'company_id' in mapped_row:
-                            filter_kwargs['company_id'] = mapped_row['company_id']
-                        updates = {k: v for k, v in mapped_row.items() if k != identifier}
-                        db.query(model_class).filter_by(**filter_kwargs).update(updates)
-                        db.flush()
+                        # Filter out columns that don't exist in the table
+                        mapped_row = {k: v for k, v in mapped_row.items() if k in valid_columns}
                     else:
-                        updates = ", ".join([f'"{k}" = :{k}' for k in mapped_row.keys() if k != identifier])
-                        query = text(f'UPDATE "{target_table}" SET {updates} WHERE "{identifier}" = :match_id AND company_id = :company_id')
-                        mapped_row['match_id'] = id_val
-                        db.execute(query, mapped_row)
-                else:
-                    raise Exception("No ID or Name column found for Update mode.")
+                        if 'company_id' not in mapped_row:
+                            mapped_row['company_id'] = company_id
+                
+                    columns = ", ".join([f'"{k}"' for k in mapped_row.keys()])
+                    placeholders = ", ".join([f":{k}" for k in mapped_row.keys()])
+            
+                    if data_import.import_type.lower() == "insert new records" or "insert" in data_import.import_type.lower():
+                        # --- Duplicate row check: skip if matching record already exists ---
+                        skip_cols = {'id', 'company_id', 'customer_code', 'current_date'}
+                        check_fields = {k: v for k, v in mapped_row.items() if k not in skip_cols and v is not None}
+                        if check_fields and valid_columns:
+                            try:
+                                where_parts = " AND ".join([f'"{k}" = :{k}' for k in check_fields.keys()])
+                                check_params = dict(check_fields)
+                                if 'company_id' in valid_columns:
+                                    where_parts += " AND company_id = :_cid"
+                                    check_params['_cid'] = company_id
+                                existing_row = db.execute(
+                                    text(f'SELECT 1 FROM "{target_table}" WHERE {where_parts} LIMIT 1'),
+                                    check_params
+                                ).fetchone()
+                                if existing_row:
+                                    records_skipped += 1
+                                    continue  # already exists — skip this row silently
+                            except Exception:
+                                pass  # if check fails, proceed with insert
+
+                        if model_class:
+                            new_record = model_class(**mapped_row)
+                            db.add(new_record)
+                            db.flush()
+                        else:
+                            query = text(f'INSERT INTO "{target_table}" ({columns}) VALUES ({placeholders})')
+                            db.execute(query, mapped_row)
+                    else:
+                        identifier = None
+                        id_val = None
+                        if 'id' in mapped_row:
+                            identifier = 'id'
+                            id_val = mapped_row['id']
+                        elif 'name' in mapped_row:
+                            identifier = 'name'
+                            id_val = mapped_row['name']
+                
+                        if identifier:
+                            if model_class:
+                                filter_kwargs = {identifier: id_val}
+                                if hasattr(model_class, 'company_id') and 'company_id' in mapped_row:
+                                    filter_kwargs['company_id'] = mapped_row['company_id']
+                                updates = {k: v for k, v in mapped_row.items() if k != identifier}
+                                db.query(model_class).filter_by(**filter_kwargs).update(updates)
+                                db.flush()
+                            else:
+                                updates = ", ".join([f'"{k}" = :{k}' for k in mapped_row.keys() if k != identifier])
+                                query = text(f'UPDATE "{target_table}" SET {updates} WHERE "{identifier}" = :match_id AND company_id = :company_id')
+                                mapped_row['match_id'] = id_val
+                                db.execute(query, mapped_row)
+                        else:
+                            raise Exception("No ID or Name column found for Update mode.")
                     
-            records_processed += 1
+                    records_processed += 1
+            except Exception as e:
+                print(f"Row failed: {e}")
+                records_skipped += 1
             
         elapsed = str(round((datetime.now() - start_time).total_seconds(), 2)) + "s"
         if records_skipped > 0:

@@ -124,6 +124,33 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
         )
         db.add(db_order)
         db.flush() 
+        
+        if order.quotation_id:
+            from app.models import Quotation, Lead, Opportunity
+            quotation = db.query(Quotation).filter(Quotation.id == order.quotation_id).first()
+            if quotation:
+                quotation.status = "Ordered"
+                db.add(quotation)
+                
+                # Update Lead status to Ordered if the quotation was created for a Lead
+                if quotation.quotation_to == "Lead" and quotation.customer:
+                    lead = db.query(Lead).filter(Lead.id == quotation.customer).first()
+                    if lead:
+                        lead.status = "Ordered"
+                        db.add(lead)
+                        
+                # Update Opportunity (and its underlying Lead) if it was from an Opportunity
+                if quotation.opportunity:
+                    opp = db.query(Opportunity).filter(Opportunity.id == quotation.opportunity).first()
+                    if opp:
+                        opp.status = "Ordered"
+                        db.add(opp)
+                        if getattr(opp, 'lead_id', None):
+                            lead = db.query(Lead).filter(Lead.id == opp.lead_id).first()
+                            if lead:
+                                lead.status = "Ordered"
+                                db.add(lead)
+                
         for item in order.items:
             item_tax = getattr(item, 'tax', 0.0)
             item_discount = getattr(item, 'discount', 0.0)

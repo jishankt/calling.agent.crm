@@ -162,7 +162,16 @@ const DetailDataImport = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setFormData(res.data);
-      const statusMsg = res.data.status === 'Failed' ? `\nError: ${res.data.time_taken}` : '';
+      
+      let statusMsg = '';
+      if (res.data.status === 'Failed') {
+        statusMsg = `\nError: ${res.data.time_taken}`;
+      } else if (res.data.time_taken && res.data.time_taken.includes('skipped - duplicate')) {
+        statusMsg = `\nNotice: Data already existing. ${res.data.time_taken}`;
+      } else if (res.data.time_taken) {
+        statusMsg = `\nTime Taken: ${res.data.time_taken}`;
+      }
+      
       alert(`Import Processed! Status: ${res.data.status}${statusMsg}`);
     } catch (error) {
       console.error("Error processing import:", error);

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   CreditCard,
@@ -18,6 +18,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 
 export default function ModeOfPaymentDetail({ isModal = false, onClose, onSuccess }) {
   const params = useParams();
@@ -35,6 +36,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
     account_mappings: []  // CHANGED: from 'accounts' to 'account_mappings'
   });
   const [companies, setCompanies] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -81,6 +83,20 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
     }
   };
 
+  const fetchAccounts = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/accounts?is_group=true&limit=1000`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAccounts(data);
+      }
+    } catch (error) {
+      console.error("Error fetching accounts:", error);
+    }
+  };
+
   useEffect(() => {
     const checkPermissions = async () => {
       const token = localStorage.getItem('access_token');
@@ -102,6 +118,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
     };
     checkPermissions();
     fetchCompanies();
+    fetchAccounts();
   }, []);
 
   useEffect(() => {
@@ -465,7 +482,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           border-radius: 16px;
           border: 1px solid #e2e8f0;
           margin-bottom: 24px;
-          overflow: hidden;
+          overflow: visible;
           box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
@@ -479,6 +496,8 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           display: flex;
           align-items: center;
           gap: 10px;
+          border-top-left-radius: 16px;
+          border-top-right-radius: 16px;
         }
 
         .card-body {
@@ -552,7 +571,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         }
 
         .accounts-table-container {
-          overflow-x: auto;
+          overflow: visible;
           margin-top: 16px;
         }
 
@@ -874,13 +893,15 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
                         </td>
                         <td>
                           {isEditing ? (
-                            <input
-                              type="text"
-                              className="account-input"
-                              value={mapping.account_name}
-                              onChange={(e) => handleAccountChange(index, 'account_name', e.target.value)}
-                              placeholder="Enter account name"
-                            />
+                            <div style={{ minWidth: '200px' }}>
+                              <SearchableSelect
+                                options={accounts.filter(a => !mapping.company_id || a.company === mapping.company_id).map(a => a.account_name)}
+                                value={mapping.account_name}
+                                onChange={(val) => handleAccountChange(index, 'account_name', val)}
+                                placeholder="Select group account"
+                                canNavigate={false}
+                              />
+                            </div>
                           ) : (
                             <span className="item-value">{mapping.account_name || '—'}</span>
                           )}

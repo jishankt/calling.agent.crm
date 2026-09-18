@@ -25,7 +25,10 @@ const TrialBlocker = ({ children }) => {
           
           if (decoded.trial_starts_at) {
               const trialStartsAt = new Date(decoded.trial_starts_at);
-              if (today < trialStartsAt) {
+              trialStartsAt.setHours(0, 0, 0, 0);
+              const todayDate = new Date();
+              todayDate.setHours(0, 0, 0, 0);
+              if (todayDate < trialStartsAt) {
                   setIsFuture(true);
                   setFutureStartDate(trialStartsAt.toLocaleDateString());
                   return; // Don't check for expiration if it hasn't even started

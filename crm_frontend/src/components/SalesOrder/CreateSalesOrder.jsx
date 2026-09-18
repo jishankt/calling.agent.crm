@@ -1014,6 +1014,7 @@ const CreateSalesOrder = () => {
     // 1. Add the new fields to the payload
     const payload = {
       ...formData,
+      quotation_id: prefillQuotationId,
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
       customer_address: finalCustomerAddress,
       shipping_address_name: finalShippingAddress,
@@ -1173,6 +1174,7 @@ const CreateSalesOrder = () => {
 
       const payload = {
         ...formData,
+        quotation_id: prefillQuotationId,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
@@ -1221,6 +1223,7 @@ const CreateSalesOrder = () => {
 
       const payload = {
         ...formData,
+        quotation_id: prefillQuotationId,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items,
         sales_taxes,
@@ -1606,12 +1609,12 @@ const CreateSalesOrder = () => {
 
                         <div className="so-fg">
                           <label className="so-label">Current Date</label>
-                          <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
+                          <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} disabled={isReadOnly} />
                         </div>
 
                         <div className="so-fg">
                           <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                          <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
+                          <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
                         </div>
 
                         <div className="so-fg">

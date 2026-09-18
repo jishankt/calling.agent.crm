@@ -17,11 +17,13 @@ def load_default_sidebar():
             return json.load(f)
     return {"modules": [], "doctypes": {}}
 
-def seed_default_sidebar(company_id: str, db: Session):
+def seed_default_sidebar(company_id, db: Session):
     """
     Ensure default modules and doctypes exist, then create a SidebarConfig
     for the given company with the default ordering.
+    Accepts company_id as UUID or str.
     """
+    company_id = str(company_id) if company_id else None  # Normalize to string
     db.execute(text("SET search_path TO public"))
     
     DEFAULT_SIDEBAR = load_default_sidebar()
@@ -78,7 +80,6 @@ def seed_default_sidebar(company_id: str, db: Session):
                 module_order=module_ids,
                 doctype_order=doctype_ids_by_module
             )
-            db.add(config)
         else:
             # Existing company - ONLY fill in missing keys, never overwrite existing customizations
             if not config.module_order:
@@ -87,12 +88,21 @@ def seed_default_sidebar(company_id: str, db: Session):
                 config.doctype_order = doctype_ids_by_module
             else:
                 # Add any NEW modules/doctypes that weren't in the config before, but don't touch existing order
-                existing_dt_order = dict(config.doctype_order)
+                existing_dt_order = dict(config.doctype_order) if config.doctype_order else {}
                 updated = False
                 for mod_id_str, dt_ids in doctype_ids_by_module.items():
                     if mod_id_str not in existing_dt_order:
                         existing_dt_order[mod_id_str] = dt_ids
                         updated = True
+                    else:
+                        # Module exists, but might be missing new doctypes
+                        current_list = existing_dt_order[mod_id_str]
+                        for dt_id in dt_ids:
+                            if dt_id not in current_list:
+                                current_list.append(dt_id)
+                                updated = True
+                        existing_dt_order[mod_id_str] = current_list
+
                 if updated:
                     config.doctype_order = existing_dt_order
 

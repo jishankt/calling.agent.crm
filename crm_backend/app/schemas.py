@@ -3218,6 +3218,7 @@ class SalesOrderCreate(BaseModel):
     mode_of_payment: Optional[str] = None
     tax_category: Optional[str] = None
     sales_taxes_template: Optional[str] = None
+    quotation_id: Optional[int] = None
     
     # Totals
     total_quantity: Optional[float] = 0.0

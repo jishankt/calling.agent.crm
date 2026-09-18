@@ -86,7 +86,7 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         
         if trial_starts_at_str:
             trial_starts_at = datetime.fromisoformat(trial_starts_at_str)
-            if datetime.now(timezone.utc) < trial_starts_at:
+            if datetime.now(timezone.utc).date() < trial_starts_at.date():
                 if not any(path.startswith(allowed) for allowed in allowed_paths):
                     raise HTTPException(
                         status_code=403,

@@ -10,3 +10,4 @@ class SidebarConfig(Base):
     company_id = Column(String, nullable=False, index=True, unique=True) # One config per company
     module_order = Column(JSON, nullable=True) # List of module UUID strings
     doctype_order = Column(JSON, nullable=True) # Dict: { "module_uuid_string": ["doctype_uuid_string", ...] }
+    hidden_doctypes = Column(JSON, default=list) # List of doctype UUID strings explicitly hidden by tenant

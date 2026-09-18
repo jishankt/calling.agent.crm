@@ -11,6 +11,7 @@ import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import ItemModal from '../item/ItemModal';
 import ItemTableModal from '../item/ItemTableModal';
 import ItemTable from '../item/ItemTable';
+import { numberToWords } from '../../utils/numberToWords';
 import UOMModal from '../uom/UOMModal';
 import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
 // import PrintTemplateSelector from '../PrintTemplateSelector';
@@ -141,6 +142,9 @@ const QuotationDetail = () => {
   const [showAdvancedPriceListSearch, setShowAdvancedPriceListSearch] = useState(false);
   const [modalPriceListSearchTerm, setModalPriceListSearchTerm] = useState('');
   const [showLeadAlert, setShowLeadAlert] = useState(false);
+  const [customerExistsForLead, setCustomerExistsForLead] = useState(false);
+
+
 
   // --- Tax Category States ---
   const [taxCategoryList, setTaxCategoryList] = useState([]);
@@ -209,7 +213,43 @@ const QuotationDetail = () => {
     tags: '',
   });
 
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+
+  useEffect(() => {
+    if (header.quotation_to === 'Lead' && header.customer && partyList.length > 0) {
+      const checkExistingCustomer = async () => {
+        try {
+          const token = localStorage.getItem('access_token');
+          const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+          const customers = response.data.data || response.data || [];
+          const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+          
+          if (leadObj) {
+            const existingCustomer = customers.find(c => {
+              const cName = String(c.customer_name || '').trim().toLowerCase();
+              const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
+              const cEmail = String(c.email_id || '').trim().toLowerCase();
+              const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
+              const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+              const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+
+              return (
+                (lName && cName === lName) ||
+                (lEmail && cEmail === lEmail) ||
+                (lPhone && cPhone === lPhone)
+              );
+            });
+            setCustomerExistsForLead(!!existingCustomer);
+          }
+        } catch (err) {
+          console.error("Error proactively checking for existing customer:", err);
+        }
+      };
+      checkExistingCustomer();
+    } else {
+      setCustomerExistsForLead(false);
+    }
+  }, [header.quotation_to, header.customer, partyList]);
 
   // Modal states for marking as Lost
   const [showLostModal, setShowLostModal] = useState(false);
@@ -974,7 +1014,7 @@ const QuotationDetail = () => {
       total_taxes: totalTaxes,
       grand_total: grandTotal,
       base_amount: grandTotal * (Number(header.exchange_rate) || 1),
-      in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
+      in_words: `${header.currency || companyCurrency} ${numberToWords(grandTotal)} Only`,
     });
 
     if (taxes.length > 0) {
@@ -1305,7 +1345,8 @@ const QuotationDetail = () => {
               <div>
                 <div className="quotation-title">
                   {getDoctypeAlias('Quotation')} Details: {header.series}
-                  {header.docstatus === 1 && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#e0f2fe', color: '#0284c7', fontSize: 12 }}>Submitted</span>}
+                  {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#e0f2fe', color: '#0284c7', fontSize: 12 }}>Submitted</span>}
+                  {header.docstatus === 1 && header.status === 'Ordered' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#dcfce7', color: '#16a34a', fontSize: 12 }}>Ordered</span>}
                   {header.docstatus === 2 && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#fee2e2', color: '#dc2626', fontSize: 12 }}>Cancelled</span>}
                   {header.status === 'Lost' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#f3f4f6', color: '#4b5563', fontSize: 12 }}>Lost</span>}
                   {header.amended_from && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#fef3c7', color: '#d97706', fontSize: 12 }}>Amended</span>}
@@ -1313,7 +1354,7 @@ const QuotationDetail = () => {
                 </div>
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                {header.docstatus === 1 && header.status !== 'Lost' && (
+                {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && (
                   <div style={{ position: 'relative' }}>
                     <button
                       type="button"
@@ -1440,6 +1481,7 @@ const QuotationDetail = () => {
                       >
                         Sales Order
                       </div>
+                      {(!header.quotation_to || header.quotation_to !== 'Lead' || !customerExistsForLead) && (
                       <div
                         style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                         onMouseDown={async () => {
@@ -1505,6 +1547,7 @@ const QuotationDetail = () => {
                       >
                         Customer
                       </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1905,7 +1948,7 @@ const QuotationDetail = () => {
                             <label>Grand Total ({header.currency || companyCurrency})</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
+                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.grand_total.toFixed(2)} />
                             </div>
                           </div>
                           <div className="form-group">

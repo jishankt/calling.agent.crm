@@ -508,7 +508,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
             type="text"
             readOnly
             className="so-input"
-            style={{ background: "#f8fafc" }}
+            style={{ background: "#f8fafc", textAlign: 'right' }}
             value={Number(totals.total_quantity || 0).toFixed(2)}
           />
         </div>
@@ -519,7 +519,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
             <input
               type="text"
               readOnly
-              style={{ border: 'none', background: 'transparent', outline: 'none', flex: 1, color: '#1e293b', fontSize: 13 }}
+              style={{ border: 'none', background: 'transparent', outline: 'none', flex: 1, color: '#1e293b', fontSize: 13, textAlign: 'right' }}
               value={totals.subtotal.toFixed(2)}
             />
           </div>

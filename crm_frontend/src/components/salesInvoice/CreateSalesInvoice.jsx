@@ -237,7 +237,7 @@ const CreateSalesInvoice = () => {
     const [customers, setCustomers] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [priceLists, setPriceLists] = useState([]);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [costCenters, setCostCenters] = useState([]);
     const [projects, setProjects] = useState([]);

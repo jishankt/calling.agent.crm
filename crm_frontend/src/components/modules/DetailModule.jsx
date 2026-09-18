@@ -56,8 +56,8 @@ const DetailModule = () => {
           setRegisteredDoctypes(regData || []);
           setExistingModules(allMods || []);
 
-          // Find doctypes that already belong to this module and are active
-          const currentDoctypes = (regData || []).filter(dt => dt.module_id === id && dt.is_active).map(dt => dt.name);
+          // Use the module's doctypes (tenant-mapped via doctype_order) as the pre-selected list
+          const currentDoctypes = (mod.doctypes || []).map(dt => dt.name);
           setInitialSelectedDoctypes(currentDoctypes);
           setSelectedDoctypes(currentDoctypes);
         } else {
@@ -116,48 +116,19 @@ const DetailModule = () => {
         throw new Error(errorMessage || "Failed to update module");
       }
 
-      // 2. Update newly selected Doctypes to belong to this module
-      const newlySelected = selectedDoctypes.filter(dtName => !initialSelectedDoctypes.includes(dtName));
+      // 2. Update Doctypes assignment for this tenant
+      const tenantDoctypeRes = await fetch(`${API_BASE_URL}/modules/${id}/tenant-doctypes`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          selected_doctypes: selectedDoctypes
+        })
+      });
 
-      for (const dtName of newlySelected) {
-        const existing = registeredDoctypes.find(r => r.name === dtName);
-        if (existing) {
-          // Update existing
-          await fetch(`${API_BASE_URL}/doctypes/${existing.id}`, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ module_id: id, is_active: true })
-          });
-        } else {
-          // Register new system doctype
-          await fetch(`${API_BASE_URL}/doctypes/`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              name: dtName,
-              label: dtName,
-              module_id: id,
-              is_system: true,
-              is_active: true
-            })
-          });
-        }
+      if (!tenantDoctypeRes.ok) {
+        const errorData = await tenantDoctypeRes.json().catch(() => ({}));
+        console.warn("Failed to update tenant doctype visibility:", errorData);
       }
-
-      // 3. Unassign removed Doctypes from this module
-      const removedDoctypes = initialSelectedDoctypes.filter(dtName => !selectedDoctypes.includes(dtName));
-
-      for (const dtName of removedDoctypes) {
-        const existing = registeredDoctypes.find(r => r.name === dtName);
-        if (existing) {
-          await fetch(`${API_BASE_URL}/doctypes/${existing.id}`, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ is_active: false })
-          });
-        }
-      }
-
       alert("Module updated successfully!");
       navigate('/modules');
     } catch (err) {
@@ -347,11 +318,11 @@ const DetailModule = () => {
                       const IconComponent = IconMap[iconName];
                       const isSelected = formData.icon === iconName || (!formData.icon && iconName === 'Grid');
                       return (
-                        <div 
+                        <div
                           key={iconName}
-                          onClick={() => setFormData({...formData, icon: iconName})}
+                          onClick={() => setFormData({ ...formData, icon: iconName })}
                           style={{
-                            padding: '10px', 
+                            padding: '10px',
                             border: isSelected ? '2px solid #099268' : '1px solid #cbd5e1',
                             borderRadius: '8px',
                             cursor: 'pointer',

@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft } from "lucide-react";
@@ -495,6 +495,15 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         const dataArray = Array.isArray(data) ? data : data.data || [];
         setCompaniesData(dataArray);
         setCompanies(dataArray.map((c) => c.company_name));
+        
+        if (!isEditing && dataArray.length === 1) {
+          setFormData(prev => {
+            if (!prev.company_id) {
+              return { ...prev, company_id: dataArray[0].id };
+            }
+            return prev;
+          });
+        }
       }
     } catch (e) { console.error("Failed to fetch companies:", e); }
   };

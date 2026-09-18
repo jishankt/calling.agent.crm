@@ -28,7 +28,7 @@ const CreatePurchaseInvoice = () => {
     // Collapsible states
     const [isSupplierInvoiceOpen, setIsSupplierInvoiceOpen] = useState(true);
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
     const [isItemsOpen, setIsItemsOpen] = useState(true);
     const [isTaxesOpen, setIsTaxesOpen] = useState(true);
     const [isTotalsOpen, setIsTotalsOpen] = useState(true);

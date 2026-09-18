@@ -964,3 +964,40 @@ def seed_reports_all_schemas():
 
 seed_reports_all_schemas()
 
+
+# ─── STARTUP: Seed default sidebar for ALL existing companies ─────────────────
+# This ensures that when deployed to a new/different database, every existing
+# company automatically gets their default module groupings so tenant customization works.
+def seed_sidebars_for_all_companies():
+    from app.services.sidebar_seeder import seed_default_sidebar
+    from app.database import SessionLocal
+    from app.models import Company
+    
+    db = SessionLocal()
+    try:
+        db.execute(text("SET search_path TO public"))
+        
+        # Always seed system generic modules and doctypes first!
+        try:
+            seed_default_sidebar(None, db)
+            db.commit()
+            print("[OK] System default modules seeded.")
+        except Exception as e:
+            db.rollback()
+            print(f"[ERROR] Failed to seed system default modules: {e}")
+
+        companies = db.query(Company).all()
+        for company in companies:
+            try:
+                seed_default_sidebar(str(company.id), db)
+                db.commit()
+                print(f"[OK] Sidebar seeded for company: {company.company_name}")
+            except Exception as e:
+                db.rollback()
+                print(f"[ERROR] Failed to seed sidebar for company {company.company_name}: {e}")
+    except Exception as e:
+        print(f"[ERROR] seed_sidebars_for_all_companies: {e}")
+    finally:
+        db.close()
+
+seed_sidebars_for_all_companies()

@@ -44,3 +44,6 @@ class ModuleReorder(BaseModel):
 
 class DoctypeReorder(BaseModel):
     doctype_ids: list[str]
+
+class TenantDoctypeUpdate(BaseModel):
+    selected_doctypes: List[str]

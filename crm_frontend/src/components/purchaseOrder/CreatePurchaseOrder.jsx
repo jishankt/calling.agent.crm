@@ -22,7 +22,7 @@ const CreatePurchase = () => {
   const companyCurrency = useCompanyCurrency();
   const [activeTab, setActiveTab] = useState("Details");
   const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
 
   const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
   const [isAutoRepeatOpen, setIsAutoRepeatOpen] = useState(false);

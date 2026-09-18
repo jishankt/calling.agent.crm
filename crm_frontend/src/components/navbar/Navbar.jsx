@@ -2,7 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
-import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias as getRawAlias, pluralize } from "../../utils/doctypeAliases";
+
+const getDoctypeAlias = (name) => {
+  const alias = getRawAlias(name) || name;
+  return alias.charAt(0).toUpperCase() + alias.slice(1);
+};
 
 const navbarCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -2048,6 +2053,7 @@ const getPages = () => [
   { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "analytics"] },
   { title: "Admin Settings", path: "app/admin/settings", icon: "AS", keywords: ["admin", "settings"] },
   { title: "Doctypes", path: "/doctypes", icon: "DT", keywords: ["doctype", "doctypes", "customization"] },
+  { title: "Data Import", path: "/data-import", icon: "DI", keywords: ["data", "import", "data import"] },
   { title: "Currency Exchange", path: "/exchange-rates", icon: "CE", keywords: ["currency exchange"] },
   { title: "Modules", path: "/modules", icon: "M", keywords: ["module", "modules"] },
   { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
@@ -2158,6 +2164,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/reports") return "Reports";
   if (pathname === "/reports/new") return "Create Report";
   if (pathname === "/modules") return "Modules";
+  if (pathname === "/data-import") return "Data Import";
+  if (pathname === "/data-import/new") return "Create Data Import";
+  if (pathname.includes("/data-import/") && pathname !== "/data-import" && pathname !== "/data-import/new") return "Data Import Details";
   if (pathname === "/custom-dashboards") return "Custom Dashboards";
   if (pathname === "/custom-dashboards/new") return "Create Custom Dashboard";
   if (pathname.includes("/custom-dashboards/") && pathname !== "/custom-dashboards" && pathname !== "/custom-dashboards/new") return "Custom Dashboard Details";
@@ -2247,8 +2256,8 @@ const getParentBreadcrumb = (pageTitle) => {
   const map = {
     [`${a('Lead')} Details`]: { title: a('Lead') + "s", path: "/leadlist" },
     ["Create " + a('Lead')]: { title: a('Lead') + "s", path: "/leadlist" },
-    [`${a('Opportunity')} Details`]: { title: a('Opportunity') + "s", path: "/opportunity" },
-    ["Create " + a('Opportunity')]: { title: a('Opportunity') + "s", path: "/opportunity" },
+    [`${a('Opportunity')} Details`]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
+    ["Create " + a('Opportunity')]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
     [`${a('User')} Details`]: { title: "Users", path: "/users" },
     [`${a('Company')} Details`]: { title: "Companies", path: "/companies" },
     "Salutation Details": { title: "Salutations", path: "/salutations" },
@@ -2344,6 +2353,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Dashboard Chart": { title: "Dashboard Charts", path: "/dashboard-charts" },
     "Number Card Details": { title: "Number Cards", path: "/number-cards" },
     "Create Number Card": { title: "Number Cards", path: "/number-cards" },
+    "Data Import Details": { title: "Data Import", path: "/data-import" },
+    "Create Data Import": { title: "Data Import", path: "/data-import" },
   };
   return map[pageTitle] || null;
 };

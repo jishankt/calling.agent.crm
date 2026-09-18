@@ -632,5 +632,12 @@ def reopen_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
     quotation.status = "Submitted"
     quotation.lost_reasons = None
     quotation.competitors = None
+    
+    # Sync status back to Lead if applicable
+    if quotation.quotation_to == "Lead" and quotation.customer:
+        lead = db.query(models.Lead).filter(models.Lead.id == quotation.customer).first()
+        if lead:
+            lead.status = "Quotation"
+            
     db.commit()
     return {"message": "Quotation reopened successfully", "quotation_id": quotation.id, "status": "Submitted"}

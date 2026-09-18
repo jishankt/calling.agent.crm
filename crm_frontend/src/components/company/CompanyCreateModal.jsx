@@ -278,17 +278,19 @@ function SearchableSelect({
               </div>
               
               <div style={{ borderTop: "1px solid #e2e8f0", marginTop: "4px" }}>
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#099268", fontWeight: 600, cursor: "pointer", padding: "10px 16px" }}
-                  onClick={() => {
-                    onCreateNew?.();
-                    setIsOpen(false);
-                  }}
-                >
-                  <Plus size={14} style={{ display: "inline", marginRight: "8px" }} />
-                  Create New {entityName}
-                </div>
+                {onCreateNew && (
+                  <div
+                    className="dropdown-item"
+                    style={{ color: "#099268", fontWeight: 600, cursor: "pointer", padding: "10px 16px" }}
+                    onClick={() => {
+                      onCreateNew();
+                      setIsOpen(false);
+                    }}
+                  >
+                    <Plus size={14} style={{ display: "inline", marginRight: "8px" }} />
+                    Create New {entityName}
+                  </div>
+                )}
                 <div
                   className="dropdown-item"
                   style={{ color: "#6b7280", fontWeight: 500, cursor: "pointer", padding: "10px 16px", borderTop: "1px solid #e2e8f0" }}
@@ -1044,12 +1046,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                         loading={loading}
                         label="Default Currency"
                         required={true}
-                        onCreateNew={() => {
-                          // Save current form state before opening modal
-                          saveModalState();
-                          setPendingField('currency');
-                          setShowCreateCurrencyModal(true);
-                        }}
                         onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
                         canNavigate={true}
                         onNavigateToDetail={() => {

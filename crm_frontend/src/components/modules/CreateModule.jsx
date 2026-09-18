@@ -90,27 +90,18 @@ const CreateModule = () => {
       const newModule = await moduleRes.json();
 
       // 2. Update or Create selected Doctypes to belong to this new module
-      for (const dtName of selectedDoctypes) {
-        const existing = registeredDoctypes.find(r => r.name === dtName);
-        if (existing) {
-          // Update existing
-          await fetch(`${API_BASE_URL}/doctypes/${existing.id}`, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ module_id: newModule.id })
-          });
-        } else {
-          // Register new
-          await fetch(`${API_BASE_URL}/doctypes/`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              name: dtName,
-              label: dtName,
-              module_id: newModule.id,
-              is_system: true
-            })
-          });
+      if (selectedDoctypes.length > 0) {
+        const tenantDoctypeRes = await fetch(`${API_BASE_URL}/modules/${newModule.id}/tenant-doctypes`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            selected_doctypes: selectedDoctypes
+          })
+        });
+        
+        if (!tenantDoctypeRes.ok) {
+          const errorData = await tenantDoctypeRes.json().catch(() => ({}));
+          console.warn("Failed to set initial tenant doctype visibility:", errorData);
         }
       }
 

@@ -28,7 +28,7 @@ const DetailsPurchaseReceipt = () => {
 
     const [activeTab, setActiveTab] = useState("Details");
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
     const [isMoreInfoOpen, setIsMoreInfoOpen] = useState(false);
 

@@ -1991,7 +1991,7 @@ const INITIAL_FORM = {
   source: "",
   date: null,
   nextFollowUp: null,
-  estimatedValue: 0,
+  estimatedValue: "",
   currency: "",
   requestType: "",
   leadCategory: "",
@@ -3223,7 +3223,19 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           <div className="clp-form-group" key="estimatedValue">
             <label className="clp-label">{label}</label>
             <div className="clp-input-prefix-wrapper">
-              <span className="clp-input-prefix"><DollarSign size={14} /></span>
+              <span className="clp-input-prefix" style={{ fontSize: '14px', fontWeight: '500' }}>
+                {(() => {
+                  const curr = formData.currency || "USD";
+                  try {
+                    const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: curr });
+                    const parts = formatter.formatToParts(0);
+                    const currencyPart = parts.find(p => p.type === 'currency');
+                    return currencyPart ? currencyPart.value : curr;
+                  } catch (e) {
+                    return curr;
+                  }
+                })()}
+              </span>
               <input
                 type="number"
                 className="clp-input clp-input-with-prefix"

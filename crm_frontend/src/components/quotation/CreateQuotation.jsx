@@ -9,6 +9,7 @@ import AddressModal from "../addressList/AddressModal";
 import ItemTable from "../item/ItemTable";
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
+import { numberToWords } from '../../utils/numberToWords';
 
 import CustomizeFormModal from '../CustomizeFormModal';
 import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
@@ -296,7 +297,7 @@ const CreateQuotation = () => {
     referral_sales_partner: '',
   });
 
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
 
   // ---------- Items, Taxes, Terms, More Info ----------
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
@@ -1407,7 +1408,7 @@ const CreateQuotation = () => {
       total_taxes: totalTaxes,
       grand_total: grandTotal,
       base_amount: grandTotal * (Number(header.exchange_rate) || 1),
-      in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
+      in_words: `${header.currency || companyCurrency} ${numberToWords(grandTotal)} Only`,
     });
 
     if (taxes.length > 0) {
@@ -2352,7 +2353,7 @@ const CreateQuotation = () => {
                             <label>Total Taxes and Charges ({header.currency || companyCurrency})</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly value={totals.total_taxes.toFixed(2)} />
+                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.total_taxes.toFixed(2)} />
                             </div>
                           </div>
                         </div>
@@ -2372,7 +2373,7 @@ const CreateQuotation = () => {
                             <label>Grand Total ({header.currency || companyCurrency})</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
+                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.grand_total.toFixed(2)} />
                             </div>
                           </div>
                           <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

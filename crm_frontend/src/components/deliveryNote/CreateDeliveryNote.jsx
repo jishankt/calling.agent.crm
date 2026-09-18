@@ -606,7 +606,7 @@ const CreateDeliveryNote = () => {
 
     // Collapsible States
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
     const [isDiscountOpen, setIsDiscountOpen] = useState(true);
 
     // Calculation Effect
