@@ -1799,7 +1799,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
-    const activeSubModal = searchParams.get('modal');
+    const [activeSubModal, setActiveSubModal] = useState(null);
     const activeAdvSearch = searchParams.get('adv_search');
     const initializedRef = useRef(false);
     const isPage = isOpen === undefined;
@@ -2178,13 +2178,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         setFormData(prev => ({ ...prev, item_attributes: updated }));
     };
 
-    const saveModalState = () => {
+    const saveModalState = (pendingField = null) => {
         sessionStorage.setItem('itemModalFormData', JSON.stringify(formData));
         sessionStorage.setItem('itemModalOpen', 'true');
         sessionStorage.setItem('navigatingFromItemModal', 'true');
         sessionStorage.setItem('itemModalActiveTab', activeTab);
         sessionStorage.setItem('itemModalReturnPath', window.location.pathname + window.location.search);
         sessionStorage.setItem('itemReturnUrl', window.location.pathname + window.location.search); // Used by SupplierPage
+        if (pendingField) {
+            sessionStorage.setItem('itemModalPendingUomField', pendingField);
+        }
     };
 
     const handleMainClose = () => {
@@ -2215,13 +2218,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const openSubModal = (modalName) => {
-        document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-
+        document.dispatchEvent(new Event('close-all-searchable-selects', { bubbles: true }));
         setTimeout(() => {
-            const newParams = new URLSearchParams(searchParams);
-            newParams.set('modal', modalName);
-            setSearchParams(newParams);
-        }, 50);
+            setActiveSubModal(modalName);
+        }, 30);
     };
 
     const openAdvSearch = (entityName) => {
@@ -2231,6 +2231,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const closeSubModal = () => {
+        setActiveSubModal(null);
         setPendingUomField(null);
         setPendingWarehouseField(null);
         setPendingCompanyField(null);
@@ -2240,11 +2241,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         setEditingPriceListIndex(null);
         setEditingVariantAttributeIndex(null);
         setEditingCustomerItemIndex(null);
-
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete('modal');
-        newParams.delete('adv_search');
-        setSearchParams(newParams, { replace: true });
     };
 
     const handleChange = (field, value) => {
@@ -2786,11 +2782,54 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             if (navigatingBack && saved) {
                 try {
                     const parsedData = JSON.parse(saved);
+
+                    // Restore newly created Cost Center
                     const lastCC = sessionStorage.getItem('lastCreatedCostCenter');
                     if (lastCC) {
                         parsedData.cost_center = lastCC;
                         sessionStorage.removeItem('lastCreatedCostCenter');
                     }
+
+                    // Restore newly created Item Group
+                    const lastIG = sessionStorage.getItem('newlyCreatedItemGroup');
+                    if (lastIG) {
+                        try {
+                            const ig = JSON.parse(lastIG);
+                            if (ig?.id) parsedData.item_group_id = ig.id;
+                        } catch (_) {}
+                        sessionStorage.removeItem('newlyCreatedItemGroup');
+                    }
+
+                    // Restore newly created Tax Category
+                    const lastTC = sessionStorage.getItem('newlyCreatedTaxCategory');
+                    if (lastTC) {
+                        parsedData.tax_category = lastTC;
+                        sessionStorage.removeItem('newlyCreatedTaxCategory');
+                    }
+
+                    // Restore newly created UOM
+                    const lastUOM = sessionStorage.getItem('newlyCreatedUOM');
+                    if (lastUOM) {
+                        try {
+                            const uom = JSON.parse(lastUOM);
+                            if (uom?.id) {
+                                const pendingField = sessionStorage.getItem('itemModalPendingUomField');
+                                if (pendingField === 'stock_uom') {
+                                    parsedData.stock_uom_id = uom.id;
+                                    parsedData.stock_uom = uom.uom_name;
+                                } else if (pendingField === 'purchase_uom') {
+                                    parsedData.purchase_uom_id = uom.id;
+                                    parsedData.purchase_uom = uom.uom_name;
+                                } else if (pendingField === 'sales_uom') {
+                                    parsedData.sales_uom_id = uom.id;
+                                    parsedData.sales_uom = uom.uom_name;
+                                }
+                            }
+                        } catch (_) {}
+                        sessionStorage.removeItem('newlyCreatedUOM');
+                        sessionStorage.removeItem('itemModalPendingUomField');
+                    }
+
                     setFormData(parsedData);
                     if (savedTab) setActiveTab(savedTab);
                     sessionStorage.removeItem('navigatingFromItemModal');
@@ -3495,7 +3534,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("item_group_id", getGroupId(val))}
                                                         placeholder="Select item group..."
                                                         entityName="Item Group"
-                                                        onCreateNew={() => openSubModal('new-item-group')}
+                                                        onCreateNew={() => { saveModalState(); navigate('/items/groups/new'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={handleNavigateToItemGroup}
                                                         required={true}
@@ -3794,7 +3833,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
                                                         placeholder="Select stock UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
+                                                        onCreateNew={() => { saveModalState('stock_uom'); navigate('/uom/new'); }}
                                                         onAdvancedSearch={() => { setPendingUomField('stock_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.stock_uom_id)}
@@ -4198,7 +4237,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("purchase_uom_id", getUomId(val))}
                                                         placeholder="Select purchase UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }}
+                                                        onCreateNew={() => { saveModalState('purchase_uom'); navigate('/uom/new'); }}
                                                         onAdvancedSearch={() => { setPendingUomField('purchase_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.purchase_uom_id)}
@@ -4360,7 +4399,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("sales_uom_id", getUomId(val))}
                                                         placeholder="Select sales UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }}
+                                                        onCreateNew={() => { saveModalState('sales_uom'); navigate('/uom/new'); }}
                                                         onAdvancedSearch={() => { setPendingUomField('sales_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.sales_uom_id)}
@@ -4567,7 +4606,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))}
                                                     placeholder="Select tax category..."
                                                     entityName="Tax Category"
-                                                    onCreateNew={() => { setPendingTaxCategoryField('tax_category'); openSubModal('new-tax-category'); }}
+                                                    onCreateNew={() => { setPendingTaxCategoryField('tax_category'); saveModalState(); navigate('/create-tax-category'); }}
                                                     onAdvancedSearch={() => { setPendingTaxCategoryField('tax_category'); openAdvSearch('tax_category'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToTaxCategory(formData.tax_category)}

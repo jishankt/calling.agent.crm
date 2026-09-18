@@ -253,7 +253,7 @@ function SearchableSelect({
                   autoFocus
                 />
               </div>
-              
+
               <div style={{ maxHeight: "200px", overflowY: "auto" }}>
                 {filteredOptions.length > 0 ? (
                   filteredOptions.slice(0, 20).map((opt) => (
@@ -276,7 +276,7 @@ function SearchableSelect({
                   </div>
                 )}
               </div>
-              
+
               <div style={{ borderTop: "1px solid #e2e8f0", marginTop: "4px" }}>
                 {onCreateNew && (
                   <div
@@ -306,7 +306,7 @@ function SearchableSelect({
             </div>
           )}
         </div>
-        
+
         {canNavigate && onNavigateToDetail && value && (
           <button
             type="button"
@@ -344,20 +344,20 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [coaNote, setCoaNote] = useState(null);
-  
+
   // Advanced search state
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
   const [advSearchOptions, setAdvSearchOptions] = useState([]);
   const [advSearchField, setAdvSearchField] = useState("");
-  
+
   // Modal states for create new
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
   const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
-  
+
   // Track which field triggered the modal
   const [pendingField, setPendingField] = useState(null);
-  
+
   // Data arrays from backend
   const [companiesRaw, setCompaniesRaw] = useState([]);
   const [countriesRaw, setCountriesRaw] = useState([]);
@@ -374,7 +374,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     if (isOpen) {
       const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
       const savedFormData = sessionStorage.getItem('companyModalFormData');
-      
+
       if (navigatingBack && savedFormData) {
         try {
           const parsedData = JSON.parse(savedFormData);
@@ -1008,7 +1008,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                           placeholder="e.g., ACME"
                         />
                       </div>
-                      
+
                       <SearchableSelect
                         options={countriesRaw.map(c => c.country_name)}
                         value={formData.country}
@@ -1083,20 +1083,20 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                     <div className="company-grid">
                       <div className="company-group">
                         <label className="company-label">Default Letter Head</label>
-                        <input 
-                          className="company-input" 
-                          type="text" 
-                          value={formData.default_letter_head} 
+                        <input
+                          className="company-input"
+                          type="text"
+                          value={formData.default_letter_head}
                           onChange={e => handleChange("default_letter_head", e.target.value)}
                           placeholder="Standard letterhead"
                         />
                       </div>
                       <div className="company-group">
                         <label className="company-label">Holiday List</label>
-                        <input 
-                          className="company-input" 
-                          type="text" 
-                          value={formData.default_holiday_list} 
+                        <input
+                          className="company-input"
+                          type="text"
+                          value={formData.default_holiday_list}
                           onChange={e => handleChange("default_holiday_list", e.target.value)}
                           placeholder="Default holiday calendar"
                         />
@@ -1148,7 +1148,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                                     navigate(`/company/${child.id}`);
                                   }}>
                                     {child.company_name}
-                                  </span> 
+                                  </span>
                                   <span style={{ color: '#94a3b8', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
                                 </li>
                               ))}
@@ -1242,9 +1242,9 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
                       <div className="company-group company-group-full">
                         <label className="company-checkbox">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.allow_lead_distribution || false} 
+                          <input
+                            type="checkbox"
+                            checked={formData.allow_lead_distribution || false}
                             onChange={e => {
                               const checked = e.target.checked;
                               handleChange("allow_lead_distribution", checked);
@@ -1257,7 +1257,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                                   window.alert(`Would you like to enable lead distribution as ${type}`);
                                 }, 10);
                               }
-                            }} 
+                            }}
                           />
                           <span>Allow lead distribution</span>
                         </label>
@@ -1271,17 +1271,17 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
           {/* Footer */}
           <div className="company-footer">
-            <button 
-              type="button" 
-              className="company-btn company-btn-secondary" 
+            <button
+              type="button"
+              className="company-btn company-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="company-btn company-btn-primary" 
-              onClick={handleSubmit} 
+            <button
+              type="button"
+              className="company-btn company-btn-primary"
+              onClick={handleSubmit}
               disabled={loading}
             >
               {loading ? (

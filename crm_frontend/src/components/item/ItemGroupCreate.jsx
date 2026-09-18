@@ -458,7 +458,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       });
 
       if (JSON.stringify(syncedDefaults) !== JSON.stringify(formData.defaults) ||
-          JSON.stringify(syncedTaxes) !== JSON.stringify(formData.taxes)) {
+        JSON.stringify(syncedTaxes) !== JSON.stringify(formData.taxes)) {
         setFormData(prev => ({
           ...prev,
           defaults: syncedDefaults,

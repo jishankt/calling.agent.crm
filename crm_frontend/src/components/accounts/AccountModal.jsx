@@ -654,13 +654,13 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 sessionStorage.removeItem("accountModalFormData");
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 setSuccess(isEditing ? "Account updated successfully!" : "Account created successfully!");
-                setTimeout(() => { 
+                setTimeout(() => {
                     if (!isMounted.current) return;
-                    if (onSuccess) onSuccess(newAccount); 
+                    if (onSuccess) onSuccess(newAccount);
                     if (location.state && location.state.returnUrl) {
                         navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccount: newAccount.account_name || newAccount.name } });
                     } else if (onClose) {
-                        handleModalClose(); 
+                        handleModalClose();
                     }
                 }, 1500);
             } else {

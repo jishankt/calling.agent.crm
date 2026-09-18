@@ -1,96 +1,96 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-    X,
-    Tag,
-    CheckCircle2,
-    Plus
+  X,
+  Tag,
+  CheckCircle2,
+  Plus
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
 const INITIAL_FORM = {
-    title: "",
-    description: "",
-    is_active: true
+  title: "",
+  description: "",
+  is_active: true
 };
 
-export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initialData, isEditing }) {
-    const [formData, setFormData] = useState(INITIAL_FORM);
-    const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
-    const location = useLocation();
+export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, initialData, isEditing }) {
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
-    useEffect(() => {
-        if (isOpen) {
-            if (initialData) {
-                setFormData({
-                    title: initialData.title || "",
-                    description: initialData.description || "",
-                    is_active: initialData.is_active !== false
-                });
-            } else {
-                setFormData(INITIAL_FORM);
-            }
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData) {
+        setFormData({
+          title: initialData.title || "",
+          description: initialData.description || "",
+          is_active: initialData.is_active !== false
+        });
+      } else {
+        setFormData(INITIAL_FORM);
+      }
+    }
+  }, [isOpen, initialData]);
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const payload = { ...formData };
+
+    try {
+      const url = isEditing
+        ? `${API_BASE_URL}/tax-categories/${initialData.id}`
+        : `${API_BASE_URL}/tax-categories`;
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        const createdData = await response.json();
+        if (onSubmit) onSubmit(createdData);
+        if (!isEditing) setFormData(INITIAL_FORM);
+
+        if (location.state?.returnUrl || location.state?.returnTo) {
+          const returnTo = location.state.returnUrl || location.state.returnTo;
+          navigate(returnTo, { state: { ...location.state, newTaxCategoryValue: createdData.title } });
+        } else if (onClose) {
+          onClose();
+        } else {
+          navigate(-1);
         }
-    }, [isOpen, initialData]);
+      } else {
+        const err = await response.json();
+        alert(err.detail || "Error saving tax category");
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
-    };
+  if (!isOpen) return null;
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-
-        const payload = { ...formData };
-
-        try {
-            const url = isEditing
-                ? `${API_BASE_URL}/tax-categories/${initialData.id}`
-                : `${API_BASE_URL}/tax-categories`;
-            const method = isEditing ? 'PUT' : 'POST';
-
-            const response = await fetch(url, {
-                method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(payload),
-            });
-
-            if (response.ok) {
-                const createdData = await response.json();
-                if (onSubmit) onSubmit(createdData);
-                if (!isEditing) setFormData(INITIAL_FORM);
-                
-                if (location.state?.returnUrl || location.state?.returnTo) {
-                    const returnTo = location.state.returnUrl || location.state.returnTo;
-                    navigate(returnTo, { state: { ...location.state, newTaxCategoryValue: createdData.title } });
-                } else if (onClose) {
-                    onClose();
-                } else {
-                    navigate(-1);
-                }
-            } else {
-                const err = await response.json();
-                alert(err.detail || "Error saving tax category");
-            }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    if (!isOpen) return null;
-
-    return (
-        <>
-            <style>{`
+  return (
+    <>
+      <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
         .tc-overlay {
@@ -401,97 +401,97 @@ export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initi
         }
       `}</style>
 
-            <div className="tc-overlay">
-                <div className="tc-modal">
-                    {/* Header */}
-                    <div className="tc-header">
-                        <div className="tc-header-left">
-                            <div className="tc-header-icon">
-                                <Tag size={18} />
-                            </div>
-                            <h2 className="tc-title">
-                                {isEditing ? "Edit Tax Category" : "New Tax Category"}
-                                <span className="tc-subtitle">— {isEditing ? "Modify tax category" : "Create tax category"}</span>
-                            </h2>
-                        </div>
-                        <button className="tc-close" onClick={onClose}>—</button>
-                    </div>
-
-                    {/* body */}
-                    <div className="tc-body">
-                        <div className="tc-section">
-                            <div className="tc-section-header">
-                                <div className="tc-section-number">1</div>
-                                <div className="tc-section-title"> {getDoctypeAlias('Tax Category')} Details </div>
-                            </div>
-                            <div className="tc-section-body">
-                                <div className="tc-field">
-                                    <label className="tc-label tc-label-required">Title</label>
-                                    <input
-                                        type="text"
-                                        className="tc-input"
-                                        required
-                                        value={formData.title}
-                                        onChange={e => handleChange("title", e.target.value)}
-                                        placeholder="e.g., GST 18%"
-                                    />
-                                </div>
-                                <div className="tc-field">
-                                    <label className="tc-label">Description</label>
-                                    <textarea
-                                        className="tc-textarea"
-                                        rows="3"
-                                        value={formData.description || ''}
-                                        onChange={e => handleChange("description", e.target.value)}
-                                        placeholder="Brief description of this tax category"
-                                    />
-                                </div>
-                                <div className="tc-field">
-                                    <label className="tc-checkbox">
-                                        <input
-                                            type="checkbox"
-                                            checked={formData.is_active}
-                                            onChange={e => handleChange("is_active", e.target.checked)}
-                                        />
-                                        <span>Active</span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="tc-footer">
-                        <button
-                            type="button"
-                            className="tc-btn tc-btn-secondary"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className="tc-btn tc-btn-primary"
-                            onClick={handleSubmit}
-                            disabled={loading || !formData.title}
-                        >
-                            {loading ? (
-                                <>
-                                    <div className="tc-spinner"></div>
-                                    Saving...
-                                </>
-                            ) : (
-                                <>
-                                    <Tag size={16} />
-                                    {isEditing ? "Update Tax Category" : "Create Tax Category"}
-                                </>
-                            )}
-                        </button>
-                    </div>
-                </div>
+      <div className="tc-overlay">
+        <div className="tc-modal">
+          {/* Header */}
+          <div className="tc-header">
+            <div className="tc-header-left">
+              <div className="tc-header-icon">
+                <Tag size={18} />
+              </div>
+              <h2 className="tc-title">
+                {isEditing ? "Edit Tax Category" : "New Tax Category"}
+                <span className="tc-subtitle">— {isEditing ? "Modify tax category" : "Create tax category"}</span>
+              </h2>
             </div>
-        </>
-    );
+            <button className="tc-close" onClick={onClose}>—</button>
+          </div>
+
+          {/* body */}
+          <div className="tc-body">
+            <div className="tc-section">
+              <div className="tc-section-header">
+                <div className="tc-section-number">1</div>
+                <div className="tc-section-title"> {getDoctypeAlias('Tax Category')} Details </div>
+              </div>
+              <div className="tc-section-body">
+                <div className="tc-field">
+                  <label className="tc-label tc-label-required">Title</label>
+                  <input
+                    type="text"
+                    className="tc-input"
+                    required
+                    value={formData.title}
+                    onChange={e => handleChange("title", e.target.value)}
+                    placeholder="e.g., GST 18%"
+                  />
+                </div>
+                <div className="tc-field">
+                  <label className="tc-label">Description</label>
+                  <textarea
+                    className="tc-textarea"
+                    rows="3"
+                    value={formData.description || ''}
+                    onChange={e => handleChange("description", e.target.value)}
+                    placeholder="Brief description of this tax category"
+                  />
+                </div>
+                <div className="tc-field">
+                  <label className="tc-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_active}
+                      onChange={e => handleChange("is_active", e.target.checked)}
+                    />
+                    <span>Active</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="tc-footer">
+            <button
+              type="button"
+              className="tc-btn tc-btn-secondary"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="tc-btn tc-btn-primary"
+              onClick={handleSubmit}
+              disabled={loading || !formData.title}
+            >
+              {loading ? (
+                <>
+                  <div className="tc-spinner"></div>
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Tag size={16} />
+                  {isEditing ? "Update Tax Category" : "Create Tax Category"}
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }
 
 

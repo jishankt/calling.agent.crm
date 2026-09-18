@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -4871,7 +4871,7 @@ const formatDateTime = (dateString) => {
 };
 
 const SECTIONS = ['Details', 'Activities', 'Notes'];
-const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
+const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Ordered", "Do Not Contact"];
 const DISPOSITION_OPTIONS = ["Do Not Contact", "Contacted", "Virtual", "Unqualified", "Junk"];
 const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];

@@ -107,6 +107,7 @@ import SalesStageModal from '../components/salesStage/SalesStageModal'
 
 
 import ItemModal from '../components/item/ItemModal'
+import ItemGroupCreate from '../components/item/ItemGroupCreate'
 import CustomerModal from '../components/customer/CustomerModal'
 import ItemAttributeList from '../components/item/ItemAttributeList'
 import ItemAttributeDetail from '../components/item/ItemAttributeDetail'
@@ -275,7 +276,7 @@ import DashboardViewer from '../components/dashboard/DashboardViewer';
 function CrmLayout() {
   const location = useLocation();
   const path = location.pathname;
-  
+
   // Call useDoctypes so it fetches and sets aliases on startup
   useDoctypes();
 
@@ -383,6 +384,20 @@ function TaxCategoryRouteWrapper() {
   return <TaxCategoryModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
 }
 
+function ItemGroupCreateRouteWrapper() {
+  const navigate = useNavigate();
+  const handleSuccess = (newGroup) => {
+    if (newGroup?.name) {
+      sessionStorage.setItem('newlyCreatedItemGroup', JSON.stringify(newGroup));
+    }
+    window.history.back();
+  };
+  const handleClose = () => {
+    window.history.back();
+  };
+  return <ItemGroupCreate isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
+}
+
 function UserRouter() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -484,6 +499,7 @@ function UserRouter() {
         <Route path='/contact-list' element={<ContactList />} />
         <Route path='/create-contact' element={<CreateContact />} />
         <Route path="/items/groups" element={<ItemGroupList />} />
+        <Route path="/items/groups/new" element={<ItemGroupCreateRouteWrapper />} />
         <Route path="/items/groups/:id" element={<ItemGroupDetail />} />
         <Route path="/items" element={<ItemList />} />
         <Route path="/items/:item_code" element={<ItemDetail />} />
@@ -690,16 +706,16 @@ function UserRouter() {
         <Route path="/modules" element={<ListModules />} />
         <Route path="/modules/:id" element={<DetailModule />} />
         <Route path="/create-module" element={<CreateModule />} />
-        
+
         <Route path="/custom-dashboards" element={<CustomDashboardList />} />
         <Route path="/custom-dashboards/new" element={<CustomDashboard />} />
         <Route path="/custom-dashboards/:id" element={<CustomDashboardDetail />} />
         <Route path="/custom-dashboards/:id/view" element={<DashboardViewer />} />
-        
+
         <Route path="/dashboard-charts" element={<DashboardChartList />} />
         <Route path="/dashboard-charts/new" element={<DashboardChart />} />
         <Route path="/dashboard-charts/:id" element={<DashboardChartDetail />} />
-        
+
         <Route path="/number-cards" element={<NumbercardList />} />
         <Route path="/number-cards/new" element={<NumberCard />} />
         <Route path="/number-cards/:id" element={<NumbercardDetail />} />

@@ -574,6 +574,7 @@ const css = `
   .status-lost { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
   .status-interested { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
   .status-converted { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .status-ordered { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
   .status-do-not-contact { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
 
   .lead-id-code {
@@ -1467,7 +1468,7 @@ const mapLead = (raw) => {
   const dealVal = raw.deal_value ?? raw.dealValue ?? raw.estimated_value ?? raw.estimatedValue;
   const dealValue = dealVal != null ? `₹${Number(dealVal).toLocaleString('en-IN')}` : 'N/A';
 
-  const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact'];
+  const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact', 'Ordered'];
   const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
 
   const company = raw.company || raw.organization_name || raw.organizationName || 'N/A';
@@ -1706,7 +1707,8 @@ export default function LeadListScreen({ currentModule }) {
       'Lead': 'status-lead', 'Open': 'status-open', 'Replied': 'status-replied',
       'Opportunity': 'status-opportunity', 'Quotation': 'status-quotation',
       'Lost Quotation': 'status-lost', 'Interested': 'status-interested',
-      'Converted': 'status-converted', 'Do Not Contact': 'status-do-not-contact'
+      'Converted': 'status-converted', 'Do Not Contact': 'status-do-not-contact',
+      'Ordered': 'status-ordered'
     };
     return map[status] || 'status-lead';
   };
@@ -1720,6 +1722,7 @@ export default function LeadListScreen({ currentModule }) {
     'Lost Quotation': filteredLeads.filter(l => l.status === 'Lost Quotation'),
     'Interested': filteredLeads.filter(l => l.status === 'Interested'),
     'Converted': filteredLeads.filter(l => l.status === 'Converted'),
+    'Ordered': filteredLeads.filter(l => l.status === 'Ordered'),
     'Do Not Contact': filteredLeads.filter(l => l.status === 'Do Not Contact')
   };
 
@@ -1850,6 +1853,7 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="Quotation">Quotation</option>
                 <option value="Converted">Converted</option>
                 <option value="Lost Quotation">Lost Quotation</option>
+                <option value="Ordered">Ordered</option>
                 <option value="Do Not Contact">Do Not Contact</option>
               </select>
             </div>

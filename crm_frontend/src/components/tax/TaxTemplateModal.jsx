@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, Tag, AlertCircle, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
