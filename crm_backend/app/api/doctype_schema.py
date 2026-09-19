@@ -107,15 +107,41 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
             
         options = None
         
+        # Define label early so it can be modified
+        label = _format_label(column.name)
+        
         # 3. Detect Foreign Keys and map them to searchable dropdowns (Link)
         if column.foreign_keys:
             fieldtype = "Link"
+            if label.endswith(" Id"):
+                label = label[:-3]
             fk = list(column.foreign_keys)[0]
             options = fk.column.table.name  # Gives the target table (e.g. 'companies')
 
+        # Configuration map to restrict dropdowns to ONLY specific frontend fields for any DocType
+        UI_FIELDS_MAP = {
+            "ItemMaster": {
+                "item_code", "item_name", "alternate_name", "description", "image",
+                "brand", "model_number", "barcode", "hsn_sac_code", "sku", "tags",
+                "qr_code", "status", "item_group_id", "stock_uom_id", "is_stock_item",
+                "is_service_item", "is_sales_item", "is_purchase_item", "is_fixed_asset",
+                "is_asset_item", "is_manufactured_item", "is_subcontracted_item",
+                "disabled", "maintain_stock", "variant_of", "has_variants",
+                "end_of_life"
+            }
+        }
+
+        if model_class.__name__ in UI_FIELDS_MAP:
+            if column.name not in UI_FIELDS_MAP[model_class.__name__]:
+                continue
+
+        # Exclude internal backend-only fields globally
+        if column.name in ['id', 'created_at', 'updated_at', 'company_id']:
+            continue
+
         fields.append({
             "fieldname": column.name,
-            "label": _format_label(column.name),
+            "label": label,
             "fieldtype": fieldtype,
             "is_custom": False,
             "options": options,

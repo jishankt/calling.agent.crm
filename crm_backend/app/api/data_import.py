@@ -145,7 +145,9 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
         
         target_table = _get_table_name_from_doctype(data_import.document_type)
         records_processed = 0
-        records_skipped = 0
+        records_skipped_duplicate = 0
+        records_failed = 0
+        first_error_msg = None
         field_mapping = payload.field_mapping
         
         import sqlite3
@@ -164,6 +166,9 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                     model_class = obj
                     break
 
+        if model_class and hasattr(model_class, '__tablename__'):
+            target_table = model_class.__tablename__
+
         engine = db.get_bind()
         inspector = inspect(engine)
         schema_name = getattr(db, "active_schema", "public")
@@ -171,9 +176,39 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
             valid_columns = [col['name'] for col in inspector.get_columns(target_table, schema=schema_name)]
         except Exception:
             valid_columns = None # Fallback if inspection fails
+            
+        # Identify Foreign Keys for dynamic resolution
+        fk_metadata = {}
+        if model_class:
+            from sqlalchemy.inspection import inspect as sa_inspect
+            from sqlalchemy import Table, MetaData
+            metadata = MetaData()
+            mapper = sa_inspect(model_class)
+            for col in mapper.columns:
+                if col.foreign_keys:
+                    fk = list(col.foreign_keys)[0]
+                    fk_table = fk.column.table.name
+                    try:
+                        t = Table(fk_table, metadata, autoload_with=engine, schema=schema_name)
+                        name_col = None
+                        possible_names = ['name', 'title', fk_table[:-1] + '_name', fk_table + '_name', 'item_group_name', 'customer_group_name']
+                        for pc in possible_names:
+                            if pc in t.c:
+                                name_col = pc
+                                break
+                        if name_col is None:
+                            for c in t.c:
+                                if str(c.type).startswith('VARCHAR') and c.name != 'id':
+                                    name_col = c.name
+                                    break
+                        if name_col:
+                            fk_metadata[col.name] = {'table': fk_table, 'name_col': name_col, 'has_company': 'company_id' in t.c}
+                    except Exception:
+                        pass
         
         for _, row in df.iterrows():
-            row_dict = row.dropna().to_dict()
+            # Convert numpy types to native Python types to avoid SQLAlchemy adaptation errors
+            row_dict = {k: (v.item() if hasattr(v, 'item') else v) for k, v in row.dropna().to_dict().items()}
             if not row_dict:
                 continue
                 
@@ -184,6 +219,33 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
             
             if not mapped_row:
                 continue
+
+            # Resolve Foreign Keys
+            for col_name, value in list(mapped_row.items()):
+                if value and col_name in fk_metadata:
+                    fk_info = fk_metadata[col_name]
+                    import uuid
+                    try:
+                        uuid.UUID(str(value))
+                        is_uuid = True
+                    except ValueError:
+                        is_uuid = False
+                        
+                    if not is_uuid:
+                        try:
+                            from sqlalchemy import text
+                            query = f'SELECT id FROM "{fk_info["table"]}" WHERE "{fk_info["name_col"]}" = :val'
+                            params = {'val': value}
+                            if fk_info['has_company']:
+                                query += ' AND company_id = :cid'
+                                params['cid'] = company_id
+                            query += ' LIMIT 1'
+                            
+                            resolved_id = db.execute(text(query), params).scalar()
+                            if resolved_id:
+                                mapped_row[col_name] = resolved_id
+                        except Exception:
+                            pass
             
             try:
                 with db.begin_nested():
@@ -212,7 +274,10 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                         mapped_row = {k: v for k, v in mapped_row.items() if k in valid_columns}
                     else:
                         if 'company_id' not in mapped_row:
-                            mapped_row['company_id'] = company_id
+                            if model_class and hasattr(model_class, 'company_id'):
+                                mapped_row['company_id'] = company_id
+                            elif not model_class:
+                                mapped_row['company_id'] = company_id
                 
                     columns = ", ".join([f'"{k}"' for k in mapped_row.keys()])
                     placeholders = ", ".join([f":{k}" for k in mapped_row.keys()])
@@ -222,21 +287,44 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                         skip_cols = {'id', 'company_id', 'customer_code', 'current_date'}
                         check_fields = {k: v for k, v in mapped_row.items() if k not in skip_cols and v is not None}
                         if check_fields and valid_columns:
+                            # Coerce types based on database schema to avoid Postgres type errors
                             try:
-                                where_parts = " AND ".join([f'"{k}" = :{k}' for k in check_fields.keys()])
-                                check_params = dict(check_fields)
-                                if 'company_id' in valid_columns:
-                                    where_parts += " AND company_id = :_cid"
-                                    check_params['_cid'] = company_id
-                                existing_row = db.execute(
-                                    text(f'SELECT 1 FROM "{target_table}" WHERE {where_parts} LIMIT 1'),
-                                    check_params
-                                ).fetchone()
-                                if existing_row:
-                                    records_skipped += 1
-                                    continue  # already exists — skip this row silently
+                                col_types = {col['name']: col['type'] for col in inspector.get_columns(target_table, schema=schema_name)}
+                                for k, v in list(check_fields.items()):
+                                    if k in col_types and str(col_types[k]).lower() == 'boolean':
+                                        if v in (0, '0', 'false', 'False', False):
+                                            check_fields[k] = False
+                                        elif v in (1, '1', 'true', 'True', True):
+                                            check_fields[k] = True
                             except Exception:
+                                pass
+                                
+                            existing_row = None
+                            try:
+                                with db.begin_nested():
+                                    if model_class:
+                                        filter_kwargs = dict(check_fields)
+                                        if hasattr(model_class, 'company_id') and 'company_id' in valid_columns:
+                                            filter_kwargs['company_id'] = company_id
+                                        existing_row = db.query(model_class).filter_by(**filter_kwargs).first()
+                                    else:
+                                        where_parts = " AND ".join([f'"{k}" = :{k}' for k in check_fields.keys()])
+                                        check_params = dict(check_fields)
+                                        if 'company_id' in valid_columns:
+                                            where_parts += " AND company_id = :_cid"
+                                            check_params['_cid'] = company_id
+                                        existing_row = db.execute(
+                                            text(f'SELECT 1 FROM "{target_table}" WHERE {where_parts} LIMIT 1'),
+                                            check_params
+                                        ).fetchone()
+                            except Exception as dup_check_err:
+                                with open(r"C:\Users\sradh\.gemini\antigravity-ide\brain\202434e2-23a1-4a05-9c0f-02ad73d456e9\scratch\dup_error.txt", "a") as f:
+                                    f.write(f"Error for {target_table}: {dup_check_err}\n")
                                 pass  # if check fails, proceed with insert
+                                
+                            if existing_row:
+                                records_skipped_duplicate += 1
+                                continue  # already exists — skip this row silently
 
                         if model_class:
                             new_record = model_class(**mapped_row)
@@ -274,11 +362,21 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                     records_processed += 1
             except Exception as e:
                 print(f"Row failed: {e}")
-                records_skipped += 1
+                if first_error_msg is None:
+                    first_error_msg = str(e)
+                records_failed += 1
             
         elapsed = str(round((datetime.now() - start_time).total_seconds(), 2)) + "s"
-        if records_skipped > 0:
-            elapsed += f" ({records_skipped} row(s) skipped - duplicate)"
+        messages = []
+        if records_skipped_duplicate > 0:
+            messages.append(f"{records_skipped_duplicate} row(s) skipped - duplicate")
+        if records_failed > 0:
+            messages.append(f"{records_failed} row(s) failed")
+            
+        if messages:
+            elapsed += f" ({', '.join(messages)})"
+            if first_error_msg:
+                elapsed += f" [Error: {first_error_msg}]"
             
         data_import.status = "Success"
         data_import.time_taken = elapsed

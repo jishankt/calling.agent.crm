@@ -1123,7 +1123,7 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("exchange_rate", e.target.value)}
                                 />
                                 <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                  1 = {form.currency || '[?]'} {companyCurrency || ''}
+                                  1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
                                 </div>
                               </div>
                               

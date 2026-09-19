@@ -1707,7 +1707,7 @@ const CreateSalesOrder = () => {
                                 readOnly={isReadOnly}
                               />
                               <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                1 = {formData.currency || '[?]'} {companyCurrency || ''}
+                                1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
                               </div>
                             </div>
 

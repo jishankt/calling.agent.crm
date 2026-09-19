@@ -1792,7 +1792,7 @@ const QuotationDetail = () => {
                                     step="any"
                                   />
                                   <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                    1 = {header.currency || '[?]'} {companyCurrency || ''}
+                                    1 {header.currency || '[?]'} = {header.exchange_rate || 0} {companyCurrency || ''}
                                   </div>
                                 </div>
 
