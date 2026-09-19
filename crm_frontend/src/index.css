@@ -17,7 +17,7 @@
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
-  color-scheme: light dark;
+  /* color-scheme removed */
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -30,25 +30,7 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
+/* system prefers-color-scheme override removed so KyleCRM data-theme controls styling */
 
 body {
   margin: 0;
@@ -143,6 +125,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none !important;
+  -webkit-appearance: none !important;
+}
+
 /* Sidebar Tabs */
 .sidebar-tab-list {
   display: flex;
@@ -192,60 +179,89 @@ div[class*="overlay"][style*="inset: 0"]>div[class*="container"] {
 }
 
 /* ============================================
-   GLOBAL ULTRA-THIN HAIRLINE SCROLLBAR
-   1–2px track, 2–3px thumb
-   Blue → Purple subtle glow
-   Applied globally — no per-page duplication
+   GLOBAL ULTRA-SLIM SCROLLBAR (4px)
+   Dark Theme: Blue-Purple Gradient Glow
+   Light Theme: Clean Slate Gray
+   Chrome / Edge / Firefox Synchronized
    ============================================ */
 
-/* Webkit: Chrome, Edge, Android Chrome */
+/* 1. Firefox W3C Standard */
+html,
+body,
+* {
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(139, 92, 246, 0.55) transparent !important;
+}
+
+/* 2. WebKit: Chrome, Edge, Brave, Opera, Safari */
 ::-webkit-scrollbar {
-  width: 2px;
-  height: 2px;
+  width: 4px !important;
+  height: 4px !important;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: transparent !important;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg,
-      rgba(99, 102, 241, 0.40) 0%,
-      rgba(139, 92, 246, 0.42) 50%,
-      rgba(168, 85, 247, 0.38) 100%);
-  border-radius: 999px;
-  box-shadow: 0 0 2px rgba(139, 92, 246, 0.20);
-  min-height: 24px;
-  transition: background 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+  background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 4px rgba(139, 92, 246, 0.35) !important;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg,
-      rgba(129, 140, 248, 0.65) 0%,
-      rgba(167, 139, 250, 0.68) 50%,
-      rgba(192, 132, 252, 0.62) 100%);
-  box-shadow: 0 0 4px rgba(168, 85, 247, 0.35);
+  background: linear-gradient(180deg, #818cf8 0%, #a78bfa 50%, #c084fc 100%) !important;
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.6) !important;
 }
 
 ::-webkit-scrollbar-corner {
-  background: transparent;
+  background: transparent !important;
 }
 
-/* Firefox — thinnest available option */
-html,
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(139, 92, 246, 0.40) transparent;
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-/* Mobile — hide track, keep thumb functional */
-@media (max-width: 768px) {
-  ::-webkit-scrollbar {
-    width: 1px;
-    height: 1px;
-  }
+/* Specific elements that scroll */
+div::-webkit-scrollbar,
+main::-webkit-scrollbar,
+section::-webkit-scrollbar,
+table::-webkit-scrollbar,
+aside::-webkit-scrollbar,
+.table-scroll-container::-webkit-scrollbar {
+  width: 4px !important;
+  height: 4px !important;
+}
 
-  ::-webkit-scrollbar-thumb {
-    box-shadow: none;
-  }
+div::-webkit-scrollbar-track,
+main::-webkit-scrollbar-track,
+section::-webkit-scrollbar-track,
+table::-webkit-scrollbar-track,
+aside::-webkit-scrollbar-track,
+.table-scroll-container::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+div::-webkit-scrollbar-thumb,
+main::-webkit-scrollbar-thumb,
+section::-webkit-scrollbar-thumb,
+table::-webkit-scrollbar-thumb,
+aside::-webkit-scrollbar-thumb,
+.table-scroll-container::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 4px rgba(139, 92, 246, 0.35) !important;
+}
+
+div::-webkit-scrollbar-button,
+main::-webkit-scrollbar-button,
+section::-webkit-scrollbar-button,
+table::-webkit-scrollbar-button,
+aside::-webkit-scrollbar-button,
+.table-scroll-container::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }

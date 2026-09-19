@@ -1,428 +1,1423 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { API_BASE_URL } from "../../config";
-import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import CustomizeFormModal from "../CustomizeFormModal";
-import ItemModal from "../item/ItemModal";
-import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X } from "lucide-react";
-import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
-import SalesStageModal from "../salesStage/SalesStageModal"
-import AddressModal from "../addressList/AddressModal";
-import GlobalAddressSection from "../common/GlobalAddressSection";
-import CreateUserModal from "../user/CreateUserModal";
-import ItemTable from "../item/ItemTable";
-import AddToDoModal from "../lead/AddToDoModal";
-import ShareModal from "../lead/ShareModal";
-import RecordSidebar from "../common/RecordSidebar";
+﻿import { getDoctypeAlias } from '../../utils/doctypeAliases';
+import { API_BASE_URL } from '../../config';
+import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import CustomizeFormModal from '../CustomizeFormModal';
+import ItemModal from '../item/ItemModal';
+import OpportunityTypeModal from '../opportunity/OpportunityTypeModal';
+import SalesStageModal from '../salesStage/SalesStageModal';
+import AddressModal from '../addressList/AddressModal';
+import GlobalAddressSection from '../common/GlobalAddressSection';
+import CreateUserModal from '../user/CreateUserModal';
+import ItemTable from '../item/ItemTable';
+import AddToDoModal from '../lead/AddToDoModal';
+import ShareModal from '../lead/ShareModal';
+import RecordSidebar from '../common/RecordSidebar';
+import {
+  Calendar as CalendarIcon,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Building,
+  MapPin,
+  Phone,
+  Mail,
+  FileText,
+  Sparkles,
+  Plus,
+  Edit3,
+  Trash2,
+  Info,
+  User,
+  Globe,
+  Tag,
+  DollarSign,
+  Layers,
+  Shield,
+  Hash,
+  ExternalLink,
+  Save,
+  Clock,
+  Briefcase,
+  X
+} from 'lucide-react';
 
-const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* ─────────────────────────────────────────────────────────────
+   PREMIUM ENTERPRISE DESIGN TOKENS (Lead Module Reference)
+───────────────────────────────────────────────────────────── */
+const pageCss = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ── OVERLAY & MODAL CONTAINER ── */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 14, 30, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    backdrop-filter: blur(8px);
-    animation: fadeIn 0.3s ease-out;
-  }
+  /* ── ROOT SCOPE DESIGN TOKENS ── */
+  .clp-page {
+    /* Default: Light Theme (Modern Blue SaaS Aesthetic) */
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #FFFFFF;
+    --clp-card-hover: #FFFFFF;
+    --clp-card-subtle: #F8FAFC;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-border-focus: #2563EB;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-primary-tint-hover: #DBEAFE;
+    --clp-primary-glow: rgba(37, 99, 235, 0.25);
+    --clp-accent-blue: #3B82F6;
+    --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --clp-card-elevated-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --clp-stepper-bg: #FFFFFF;
+    --clp-stepper-border: #E2E8F0;
+    --clp-stepper-item-bg: #F8FAFC;
+    --clp-stepper-item-active-bg: #EFF6FF;
+    --clp-stepper-item-complete-bg: #EFF6FF;
+    --clp-btn-ghost-bg: #F1F5F9;
+    --clp-btn-ghost-text: #334155;
+    --clp-btn-ghost-hover: #E2E8F0;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-    input[type="date"]::-webkit-calendar-picker-indicator {
-    display: none;
-    -webkit-appearance: none;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  /* ── REMOVE NUMBER INPUT ARROWS ── */
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  input[type="number"] {
-    -moz-appearance: textfield; /* For Firefox */
-  }
-
-  .modal-container {
-    background: #f4f5fa;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--clp-bg);
+    color: var(--clp-text-primary);
+    font-family: var(--clp-font-family);
     overflow: hidden;
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    line-height: 1.5; /* 👈 Added */
-    position: relative;
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to   { opacity: 1; transform: translateY(0); }
+  /* ── DARK THEME OVERRIDES (Preserves emerald green strictly) ── */
+  html[data-theme="dark"] .clp-page,
+  [data-theme="dark"] .clp-page {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #0D151F;
+    --clp-input-border: #2A3B4E;
+    --clp-input-hover: #3E546E;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.22);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #008F66;
+    --clp-primary-tint: rgba(0, 168, 120, 0.12);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.20);
+    --clp-primary-glow: rgba(0, 168, 120, 0.30);
+    --clp-accent-blue: #00A878;
+    --clp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+    --clp-stepper-bg: #0D141D;
+    --clp-stepper-border: #263445;
+    --clp-stepper-item-bg: #111A24;
+    --clp-stepper-item-active-bg: rgba(0, 168, 120, 0.14);
+    --clp-stepper-item-complete-bg: rgba(0, 168, 120, 0.10);
+    --clp-btn-ghost-bg: #182330;
+    --clp-btn-ghost-text: #CBD5E1;
+    --clp-btn-ghost-hover: #223042;
   }
-    @keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
-  /* ── HEADER ── */
-  .modal-header {
-    height: 58px;
-    padding: 0 40px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+  /* ── STICKY PAGE TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--clp-header-bg);
+    border-bottom: 1px solid var(--clp-border);
+    padding: 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    transition: height 0.2s ease, padding 0.2s ease;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1024px) {
+    .clp-header { padding: 0 20px; }
+  }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-header { padding: 0 16px; gap: 12px; }
+  }
+  @media (max-width: 767px) {
+    .clp-header {
+      height: auto;
+      min-height: 52px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-header { padding: 8px 12px; gap: 8px; }
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  @media (max-width: 767px) {
+    .clp-header-left { gap: 10px; width: 100%; justify-content: space-between; }
+  }
+  @media (max-width: 429px) {
+    .clp-header-left { gap: 8px; }
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px var(--clp-primary-glow);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--clp-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
     z-index: 10;
   }
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--clp-primary);
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
 
-  .close-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+  .clp-breadcrumb-row {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--clp-text-muted);
+  }
+  .clp-breadcrumb-link {
+    color: var(--clp-text-muted);
+    text-decoration: none;
     cursor: pointer;
-    color: #64748b;
+    transition: color 0.15s ease;
+  }
+  .clp-breadcrumb-link:hover {
+    color: var(--clp-primary);
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 429px) {
+    .clp-title-row { gap: 6px; }
+    .clp-status-pill { font-size: 10px; padding: 1px 7px; }
+  }
+
+  .clp-title {
+    font-family: var(--clp-font-family);
     font-size: 16px;
     font-weight: 700;
-    transition: all 0.2s ease;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.02em;
+    margin: 0;
+    white-space: nowrap;
   }
 
-  .close-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    transform: scale(1.05);
-    border-color: #cbd5e1;
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-secondary);
+    border: 1px solid var(--clp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #F59E0B;
   }
 
-
-
-  /* ── TABS NAVIGATION ── */
-
-  /* ── LEFT PANEL & TABS NAVIGATION ── */
-  .left-panel {
-    width: 250px;
-    background: #ffffff;
-    border-right: 1px solid #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    overflow-y: auto;
-  }
-
-  .sidebar-tabs {
-    display: flex;
-    flex-direction: column;
-    padding: 24px 16px;
-    gap: 8px;
-  }
-
-
-  /* ── AVATAR & META ITEMS (NEW) ── */
-  .avatar-box { padding: 32px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-bottom: 1px solid #e2e8f0; }
-  .avatar-circle { width: 120px; height: 120px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; color: #64748b; box-shadow: 0 4px 12px rgba(0,0,0,0.08); flex-direction: column; gap: 8px; }
-  .meta-items { flex: 1; display: flex; flex-direction: column; padding-bottom: 20px;}
-  .meta-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; cursor: pointer; transition: all 0.2s; color: #1e293b; font-size: 14px; font-weight: 500; }
-  .meta-row:hover { background: #f8fafc; }
-  .meta-row-left { display: flex; align-items: center; gap: 12px; }
-  .meta-add { background: #f1f5f9; border: none; cursor: pointer; color: #64748b; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.2s; }
-  .meta-add:hover { background: #099268; color: white; }
-  .meta-divider { height: 1px; background: #e2e8f0; margin: 8px 24px; }
-  .meta-footer { padding: 20px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; margin-top: auto; }
-  .follow-btn { width: 100%; padding: 10px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 700; color: #1e293b; cursor: pointer; transition: all 0.2s; }
-  .follow-btn:hover { border-color: #099268; color: #099268; }
-
-  
-  .sidebar-tab-button {
-    background: transparent;
-    border: none;
-    padding: 12px 16px;
-    font-size: 14px;
-    font-weight: 500; /* 👈 Changed from 600 */
-    color: #64748b;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    text-align: left;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-  }
-  
-  .sidebar-tab-button:hover {
-    background: #f8fafc;
-    color: #0f172a;
-  }
-  
-  .sidebar-tab-button.active {
-    background: #ecfdf5;
-    color: #099268;
-  }
-
-
-
-  /* ── body ── */
-  .modal-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 32px 40px 24px;
-    scroll-behavior: smooth;
-    background: #f4f5fa;
-  }
-
-  .modal-body::-webkit-scrollbar { width: 6px; }
-  .modal-body::-webkit-scrollbar-track { background: transparent; }
-  .modal-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-  .modal-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-  /* ── TWO COLUMN LAYOUT ── */
-  .two-column-dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    width: 100%;
-  }
-  .dashboard-column {
-    display: contents; 
-  }
-
-  /* ── SECTION CARD ── */
-  .form-section-card {
-    background: #ffffff;
-    border: 1px solid #e9ecf2;
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .form-section-card:hover {
-    box-shadow: 0 12px 30px rgba(15, 14, 30, 0.04);
-  }
-
-  .section-title-wrapper {
+  .clp-header-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  @media (max-width: 767px) {
+    .clp-header-actions { width: 100%; justify-content: flex-end; gap: 8px; }
+  }
+  @media (max-width: 429px) {
+    .clp-header-actions { justify-content: space-between; gap: 8px; }
+    .clp-header-actions .clp-btn-ghost { flex: 1 1 auto; }
+    .clp-header-actions .primary-btn-3d { flex: 1 1 auto; text-align: center; }
   }
 
-  .section-icon {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #099268;
+  .clp-btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+    outline: none;
+    white-space: nowrap;
+    font-family: inherit;
+    user-select: none;
+    box-sizing: border-box;
+  }
+  @media (max-width: 429px) {
+    .clp-btn { min-height: 40px; height: 40px; }
+    .clp-save-btn-compact .button-inner { height: 40px !important; }
+  }
+
+  .clp-btn-ghost {
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-btn-ghost-text);
+    border: 1px solid var(--clp-border);
+  }
+  .clp-btn-ghost:hover:not(:disabled) {
+    background: var(--clp-btn-ghost-hover);
+    color: var(--clp-text-primary);
+    border-color: var(--clp-input-hover);
+  }
+  .clp-btn-ghost:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .clp-btn-primary {
+    background: var(--clp-primary);
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    box-shadow: 0 2px 6px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:hover:not(:disabled) {
+    background: var(--clp-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:active:not(:disabled) { transform: translateY(0); }
+  .clp-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 34px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
     color: #ffffff;
-    font-family: 'Sora', sans-serif;
-    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+  .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+  .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+  /* Compact header Save button variant */
+  .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 13px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  /* Vibrant 3D Blue Theme ONLY in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.45) !important;
+    box-shadow:
+      -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35),
+      0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4),
+      0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 14px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 2px 8px rgba(37, 99, 235, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 6px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 700 !important;
+  }
+
+  /* ── MAIN SCROLLABLE WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 20px 24px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .clp-main-content-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+  }
+
+  /* ── LIVE SUMMARY SIDEBAR STYLES ── */
+  .clp-live-summary-sidebar {
+    position: sticky;
+    top: 16px;
+    margin-top: 0;
+    height: fit-content;
+    max-height: calc(100vh - 110px);
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1100px) {
+    .clp-live-summary-sidebar {
+      margin-top: 0;
+      max-height: none;
+      height: auto;
+    }
+  }
+
+  .clp-summary-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    flex-shrink: 0;
+  }
+  .clp-summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+  .clp-summary-sparkle-icon { color: #2563eb; }
+  [data-theme="dark"] .clp-summary-sparkle-icon,
+  html[data-theme="dark"] .clp-summary-sparkle-icon { color: #00A878; }
+
+  .clp-summary-doctype-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    letter-spacing: 0.01em;
+  }
+  [data-theme="dark"] .clp-summary-doctype-badge,
+  html[data-theme="dark"] .clp-summary-doctype-badge {
+    background: rgba(0, 168, 120, 0.12);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  .clp-summary-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100vh - 225px);
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .clp-summary-section-box {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+  }
+  .clp-summary-section-box.is-active-step {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-summary-section-box.is-active-step,
+  html[data-theme="dark"] .clp-summary-section-box.is-active-step {
+    border-color: #00A878;
+    box-shadow: 0 0 0 1px rgba(0, 168, 120, 0.2);
+  }
+
+  .clp-summary-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--clp-card-subtle);
+    transition: background 0.15s ease;
+  }
+  .clp-summary-section-header:hover { background: var(--clp-card-hover); }
+
+  .clp-summary-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-count-badge {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-count-badge.has-filled { background: #dbeafe; color: #1d4ed8; }
+  [data-theme="dark"] .clp-summary-count-badge,
+  html[data-theme="dark"] .clp-summary-count-badge { background: #1e293b; color: #94a3b8; }
+  [data-theme="dark"] .clp-summary-count-badge.has-filled,
+  html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34d399;
+  }
+
+  .clp-summary-section-body {
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-bg);
+  }
+
+  .clp-summary-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+  .clp-summary-field-label {
+    color: var(--clp-text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .clp-summary-field-val {
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+  .clp-summary-field-val.empty-val {
+    color: var(--clp-text-muted);
+    font-weight: 400;
+  }
+
+  /* ── RESPONSIVE HORIZONTAL STEPPER ── */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: visible;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar { gap: 8px; }
+    .clp-step-item { padding: 7px 10px; }
+  }
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar { display: none; }
+    .clp-step-item { flex: 0 0 auto; min-width: 135px; }
+  }
+  @media (max-width: 767px) {
+    .clp-stepper-bar { gap: 8px; padding-bottom: 6px; }
+    .clp-step-item { flex: 0 0 auto; min-width: 130px; padding: 8px 12px; min-height: 40px; }
+  }
+  @media (max-width: 429px) {
+    .clp-step-item { min-width: 125px; padding: 8px 10px; min-height: 44px; }
+  }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item { background: var(--clp-card-bg); }
+
+  .clp-step-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+  }
+  .clp-step-item.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg);
+    border-color: #00A878;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
+  }
+  .clp-step-item.completed { background: #ffffff; border-color: #e2e8f0; }
+  .clp-step-item.completed.active { background: #eff6ff; border-color: #93c5fd; }
+  [data-theme="dark"] .clp-step-item.completed,
+  html[data-theme="dark"] .clp-step-item.completed { background: var(--clp-card-bg); border-color: #263445; }
+
+  .clp-step-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2);
+    transition: all 0.2s ease;
+  }
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge { background: #1e293b; color: #94a3b8; }
+  .clp-step-item.active .clp-step-badge { background: #2563eb; color: #FFFFFF; }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878; color: #FFFFFF; }
+  .clp-step-item.completed .clp-step-badge { background: #2563eb; color: #FFFFFF; }
+  [data-theme="dark"] .clp-step-item.completed .clp-step-badge { background: #00A878; color: #FFFFFF; }
+
+  .clp-step-info { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .clp-step-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34d399; }
+  .clp-step-desc { display: none; }
+
+  /* ── SECTION CARD CONTAINER ── */
+  .clp-section-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+  .clp-section-card.is-collapsed { overflow: hidden; border-radius: 10px; }
+  .clp-section-card:hover { border-color: var(--clp-input-hover); }
+
+  .clp-section-header {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-section-header { padding: 10px 16px; } }
+  @media (max-width: 1023px) and (min-width: 768px) { .clp-section-header { padding: 10px 16px; } }
+  @media (max-width: 767px) { .clp-section-header { padding: 10px 14px; } }
+  @media (max-width: 429px) {
+    .clp-section-header { padding: 8px 12px; }
+    .clp-section-title { font-size: 12.5px; }
+    .clp-section-desc { font-size: 11px; }
   }
 
-  .section-title {
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    font-size: 18px; /* 👈 Changed from 15px */
-    font-weight: 600; /* 👈 Changed from 700 */
-    color: #0f172a;
-    letter-spacing: -0.3px;
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+    border-radius: 9px !important;
+  }
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge { border: 1px solid rgba(0, 168, 120, 0.25); }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    word-break: break-word;
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--clp-text-secondary);
+    margin: 0;
+    word-break: break-word;
+  }
+  .clp-section-toggle-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--clp-border);
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .clp-section-toggle-btn:hover {
+    color: var(--clp-text-primary);
+    background: var(--clp-btn-ghost-hover);
   }
 
-  /* ── FORM GRID ── */
-  .four-col-grid {
+  .clp-section-body {
+    padding: 20px 22px 22px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-section-body { padding: 18px 18px 20px; } }
+  @media (max-width: 1023px) and (min-width: 768px) { .clp-section-body { padding: 16px 18px 18px; } }
+  @media (max-width: 767px) { .clp-section-body { padding: 16px; } }
+  @media (max-width: 429px) { .clp-section-body { padding: 12px; } }
+
+  .clp-section-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: transparent;
+    box-sizing: border-box;
+    gap: 12px;
+    width: 100%;
+  }
+  @media (max-width: 429px) {
+    .clp-section-footer { flex-wrap: wrap; gap: 10px; }
+    .clp-section-footer .clp-btn { flex: 1 1 120px; min-height: 44px; font-size: 13px; }
+  }
+
+  /* ── RESPONSIVE 3-COLUMN FIELD GRID ── */
+  .clp-grid-3 {
     display: grid;
-    grid-template-columns: 1fr 1fr; 
-    gap: 24px 32px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1279px) {
+    .clp-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  }
+  @media (max-width: 767px) {
+    .clp-grid-3 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
 
-  .full-width {
-    grid-column: span 2;
+  /* ── FORM GROUPS & CONTROLS ── */
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .clp-form-group.col-span-2 { grid-column: span 2; }
+  .clp-form-group.col-span-3 { grid-column: span 3; }
+  @media (max-width: 1279px) { .clp-form-group.col-span-3 { grid-column: span 2; } }
+  @media (max-width: 767px) {
+    .clp-form-group.col-span-2, .clp-form-group.col-span-3 { grid-column: span 1; }
   }
 
-  /* ── FORM GROUP & LABELS ── */
-  .form-group {
+  .clp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    margin-bottom: 0;
+  }
+  .clp-required-star { color: #EF4444; font-weight: 700; margin-left: 1px; }
+
+  .clp-input,
+  .clp-select,
+  .searchable-input {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-input:hover, .clp-select:hover, .searchable-input:hover { border-color: var(--clp-input-hover); }
+  .clp-input:focus, .clp-select:focus, .searchable-input:focus {
+    border-color: var(--clp-primary);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring);
+  }
+  .clp-input::placeholder, .searchable-input::placeholder { color: var(--clp-text-muted); }
+
+  /* ── REVIEW & SAVE SUMMARY CARDS ── */
+  .clp-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 767px) {
+    .clp-review-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  }
+  .clp-review-card {
+    background: var(--clp-card-subtle);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-
-  .form-group label {
-    font-family: 'Inter', sans-serif; /* 👈 Added */
-    font-size: 14px; /* 👈 Changed from 11px */
-    font-weight: 500; /* 👈 Changed from 700 */
-    color: #334155; /* 👈 Slightly darker for better readability */
+  .clp-review-card-header {
     display: flex;
     align-items: center;
-    gap: 4px;
-    /* text-transform ഉം letter-spacing ഉം ഡിലീറ്റ് ചെയ്തു */
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border);
+    padding-bottom: 6px;
   }
-
-  .required-star {
-    color: #ef4444;
-    font-size: 14px;
+  .clp-review-card-title {
+    font-size: 12.5px;
     font-weight: 700;
+    color: var(--clp-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .clp-review-edit-btn {
+    background: none;
+    border: none;
+    color: var(--clp-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .clp-review-edit-btn:hover { background: var(--clp-primary-tint); }
+
+  .clp-review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .clp-review-label { color: var(--clp-text-muted); }
+  .clp-review-value {
+    color: var(--clp-text-primary);
+    font-weight: 600;
+    max-width: 60%;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  /* ── INPUTS, SELECTS, TEXTarea ── */
-  .form-group input,
-  .form-group select,
-  .form-group textarea {
-    height: 44px;
-    padding: 0 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif; /* 👈 Changed */
-    font-weight: 400; /* 👈 Added */
-    font-variant-numeric: tabular-nums; /* 👈 Added for neat columns */
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
-    outline: none;
+  /* ── DROPDOWNS & PORTALS ── */
+  .searchable-wrapper {
+    position: relative;
     width: 100%;
+    z-index: 20;
+  }
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 7px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    transition: background 0.12s ease;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
   }
 
-  .form-group textarea {
-    height: auto;
-    padding: 12px 16px;
-    resize: vertical;
-    min-height: 100px;
-    line-height: 1.6;
+  /* Submodal overlay */
+  .sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .form-group input:focus,
-  .form-group select:focus,
-  .form-group textarea:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
-    background: #ffffff;
+  /* ── COUNTRY CODE SELECTOR ── */
+  .country-code-trigger {
+    width: 80px;
+    height: 38px;
+    border: 1px solid var(--clp-input-border);
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .country-code-trigger:hover {
+    background: var(--clp-card-hover, var(--clp-card-subtle));
   }
 
-  /* Currency row specific */
-  .currency-row { display: flex; gap: 12px; }
-  .currency-row select { width: 95px; flex-shrink: 0; background-color: #f8fafc; }
-  .currency-row input { flex: 1; }
-
-  /* Expected revenue display */
-  .revenue-display {
-    height: 44px; padding: 0 16px; border: 1px solid #a7f3d0; border-radius: 8px;
-    font-size: 15px; font-family: 'Sora', sans-serif; font-weight: 700;
-    color: #047857; background: #ecfdf5; display: flex; align-items: center; letter-spacing: -0.3px;
+  .country-code-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 140px;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(0,0,0,0.2));
   }
 
-  /* Probability slider row */
-  .prob-row { display: flex; align-items: center; gap: 14px; width: 100%; }
-  .prob-row input[type="number"] { width: 72px; flex-shrink: 0; text-align: center; font-weight: 600; }
-  .prob-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; }
-  .prob-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #099268, #10b981); transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-
-  /* Stage pills */
-  .stage-pills { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
-  .stage-pill {
-    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
-    cursor: pointer; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569;
-    transition: all 0.2s ease; font-family: 'DM Sans', sans-serif; user-select: none; outline: none;
+  .country-code-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    outline: none;
   }
-  .stage-pill:hover { border-color: #94a3b8; background: #f1f5f9; }
-  .stage-pill.active-Prospecting   { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
-  .stage-pill.active-Qualification { background: #faf5ff; border-color: #a855f7; color: #6b21a8; }
-  .stage-pill.active-Proposal      { background: #fffbeb; border-color: #f59e0b; color: #b45309; }
-  .stage-pill.active-Negotiation   { background: #fff7ed; border-color: #f97316; color: #c2410c; }
-  .stage-pill.active-Closed\\ Won  { background: #ecfdf5; border-color: #10b981; color: #047857; }
-  .stage-pill.active-Closed\\ Lost { background: #fef2f2; border-color: #ef4444; color: #b91c1c; }
 
-  /* Loss reason banner */
-  .loss-banner { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 12px; padding: 16px; margin-top: 8px; }
-  .loss-banner-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .loss-badge { font-size: 10px; font-weight: 700; font-family: 'Sora', sans-serif; background: #fee2e2; color: #dc2626; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .loss-label { font-size: 11px; font-weight: 700; color: #dc2626; text-transform: uppercase; letter-spacing: 0.5px; }
-
-  /* Priority pills */
-  .priority-pills { display: flex; gap: 12px; width: 100%; }
-  .pri-pill {
-    flex: 1; height: 44px; display: flex; align-items: center; justify-content: center;
-    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
-    border: 1px solid #cbd5e1; background: #ffffff; color: #475569;
-    transition: all 0.2s ease; font-family: 'DM Sans', sans-serif; user-select: none; outline: none;
+  .country-code-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle);
   }
-  .pri-pill:hover { border-color: #94a3b8; background: #f8fafc; }
-  .pri-pill.pri-High   { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; font-weight: 700; }
-  .pri-pill.pri-Medium { background: #fefce8; border-color: #fde047; color: #854d0e; font-weight: 700; }
-  .pri-pill.pri-Low    { background: #ecfdf5; border-color: #a7f3d0; color: #047857; font-weight: 700; }
-
-  /* Footer */
-  .modal-footer {
-    height: 76px; padding: 0 40px; border-top: 1px solid #e2e8f0; background: #ffffff;
-    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10;
-  }
-  .modal-footer-hint { font-size: 13px; color: #64748b; font-weight: 500; }
-  .modal-footer-hint span { color: #ef4444; font-weight: 700; }
-  .modal-footer-actions { display: flex; gap: 12px; }
-
-  /* Buttons */
-  .btn {
-    height: 44px; padding: 0 24px; border-radius: 8px; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: 'Inter', sans-serif; /* 👈 Changed */
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    border: none; display: flex; align-items: center; gap: 8px; outline: none;
-  }
-  .btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-  .btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
-  .btn-primary { background: #099268; color: #ffffff; font-family: 'Sora', sans-serif; box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2); }
-  .btn-primary { background: #099268; color: #ffffff; font-family: 'Inter', sans-serif; /* 👈 Changed */ box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2); }
-
-  /* Responsive */
-  @media (max-width: 1024px) {
-    .two-column-dashboard { grid-template-columns: 1fr; gap: 16px; }
-    .modal-body { padding: 24px; }
-    .form-section-card { padding: 20px; }
-  }
-  @media (max-width: 640px) {
-    .four-col-grid { grid-template-columns: 1fr; }
-    .stage-pills { gap: 6px; }
-    .stage-pill { font-size: 12px; padding: 5px 12px; }
-    .modal-footer { padding: 0 20px; }
+  .country-code-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
   }
 `;
 
-const STAGES = ["Prospecting", "Qualification", "Proposal", "Negotiation", "Closed Won", "Closed Lost"];
-const CLOSED_LOST = "Closed Lost";
+/* ── SUB-COMPONENT: SEARCHABLE COUNTRY CODE SELECTOR ── */
+function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredOptions = (options || []).filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '38px', flexShrink: 0 }}>
+      <div className="country-code-trigger" onClick={() => setIsOpen(!isOpen)}>
+        {value || '+971'}
+      </div>
+      {isOpen && (
+        <div className="country-code-menu">
+          <input
+            type="text"
+            placeholder="Search code..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="country-code-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((code) => (
+              <div
+                key={code}
+                className="country-code-item"
+                onClick={() => {
+                  onChange(code);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                {code}
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px', fontSize: '11px', color: 'var(--clp-text-muted)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── SUB-COMPONENT: SEARCHABLE SELECT DROPDOWN ── */
+function SearchableDropdown({
+  options = [],
+  value,
+  onChange,
+  placeholder,
+  entityName,
+  onCreateNew,
+  onAdvancedSearch,
+  loading = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+  const [dropdownStyle, setDropdownStyle] = useState({});
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        const portalEl = document.getElementById('searchable-portal');
+        if (portalEl && portalEl.contains(event.target)) return;
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && dropdownRef.current) {
+      const rect = dropdownRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        position: 'fixed',
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 999999,
+        background: 'var(--clp-header-bg, #FFFFFF)',
+        border: '1px solid var(--clp-border, #E2E8F0)',
+        borderRadius: '7px',
+        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+        maxHeight: '250px',
+        overflowY: 'auto',
+        padding: '4px 0'
+      });
+    }
+  }, [isOpen]);
+
+  const filteredOptions = (options || []).filter(opt => {
+    if (!opt) return false;
+    return opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase());
+  });
+
+  const displayValue = searchTerm !== '' ? searchTerm : (value || '');
+
+  return (
+    <div className="searchable-wrapper" ref={dropdownRef}>
+      <input
+        type="text"
+        className="searchable-input"
+        value={displayValue}
+        onClick={() => {
+          if (!loading) {
+            setSearchTerm('');
+            setIsOpen(true);
+          }
+        }}
+        onChange={(e) => {
+          setSearchTerm(e.target.value);
+          onChange(e.target.value);
+          setIsOpen(true);
+        }}
+        placeholder={loading ? `Loading ${entityName}...` : placeholder}
+        disabled={loading}
+      />
+      {isOpen && !loading && createPortal(
+        <div id="searchable-portal" className="dropdown-list" style={dropdownStyle}>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((opt, index) => (
+              <div
+                key={index}
+                className="dropdown-item"
+                style={{
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  fontSize: '12.5px',
+                  fontWeight: 500,
+                  color: 'var(--clp-text-primary, #1E293B)',
+                  borderBottom: '1px solid var(--clp-border-subtle, #F1F5F9)'
+                }}
+                onClick={() => {
+                  onChange(opt);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                {opt}
+              </div>
+            ))
+          ) : (
+            <div className="dropdown-item" style={{ padding: '8px 12px', color: 'var(--clp-text-muted, #64748B)', fontStyle: 'italic', fontSize: '12.5px' }}>
+              No results found
+            </div>
+          )}
+          {onCreateNew && (
+            <div
+              className="dropdown-item"
+              style={{ padding: '8px 12px', color: 'var(--clp-primary, #2563EB)', fontWeight: 700, cursor: 'pointer', fontSize: '12.5px', borderTop: '1px solid var(--clp-border)' }}
+              onClick={() => {
+                onCreateNew();
+                setIsOpen(false);
+              }}
+            >
+              + Create New {entityName}
+            </div>
+          )}
+          {onAdvancedSearch && (
+            <div
+              className="dropdown-item"
+              style={{ padding: '8px 12px', color: 'var(--clp-text-secondary)', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}
+              onClick={() => {
+                onAdvancedSearch();
+                setIsOpen(false);
+              }}
+            >
+              Advanced Search
+            </div>
+          )}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+const DEFAULT_COUNTRY_CODES = [
+  "+971", "+91", "+1", "+44", "+966", "+974", "+968", "+965", "+973",
+  "+61", "+1", "+65", "+60", "+49", "+33", "+39", "+34", "+31",
+  "+64", "+27", "+94", "+92", "+880", "+977", "+960"
+];
 
 const defaultFormState = {
   series: 'CRM-OPP-.YYYY.-',
@@ -445,7 +1440,7 @@ const defaultFormState = {
   pipeline: 'Sales',
   opportunityType: '',
   leadSource: '',
-  opportunityOwner: localStorage.getItem("user_email") || '',
+  opportunityOwner: localStorage.getItem('user_email') || '',
   assignedTo: '',
   priority: 'Medium',
   noOfEmployees: '',
@@ -467,307 +1462,126 @@ const defaultFormState = {
   primaryContactCode: '',
   phoneExt: '',
   whatsappCode: '',
+  contactPhone: '',
+  primaryContactNumber: '',
+  alternativeNumber: '',
+  whatsapp: '',
 };
 
+/* ─────────────────────────────────────────────────────────────
+   MAIN COMPONENT: CreateOpportunityPage
+───────────────────────────────────────────────────────────── */
 export default function CreateOpportunityPage({ initialData, onSubmit, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const pageInitialData = initialData || location.state?.initialData;
   const isEditMode = !!pageInitialData?.id;
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeStep, setActiveStep] = useState('main_info');
+  const [collapsedSections, setCollapsedSections] = useState({});
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Submodals
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(false);
+  const [isAdvSearchOpen, setIsAdvSearchOpen] = useState(false);
+  const [advSearchTerm, setAdvSearchTerm] = useState('');
+  const [isOppTypeAdvSearchOpen, setIsOppTypeAdvSearchOpen] = useState(false);
+  const [oppTypeAdvSearchTerm, setOppTypeAdvSearchTerm] = useState('');
 
-  const [showTagsDropdown, setShowTagsDropdown] = useState(false);
-  const [tags, setTags] = useState([]);
-  const [newTagInput, setNewTagInput] = useState("");
-
-  const handleAddTag = () => {
-    if (!newTagInput.trim()) return;
-    const newTag = { id: Date.now().toString(), tag_name: newTagInput.trim() };
-    setTags(prev => [...prev, newTag]);
-    setFormData(prev => {
-      const currentTags = prev.tags ? prev.tags.split(',').map(t => t.trim()) : [];
-      if (!currentTags.includes(newTag.tag_name)) {
-        return { ...prev, tags: [...currentTags, newTag.tag_name].join(', ') };
-      }
-      return prev;
-    });
-    setNewTagInput("");
-  };
-
-  const handleRemoveTag = (tagId) => {
-    const tagToRemove = tags.find(t => t.id === tagId);
-    if (!tagToRemove) return;
-    setTags(prev => prev.filter(t => t.id !== tagId));
-    setFormData(prev => {
-      const currentTags = prev.tags ? prev.tags.split(',').map(t => t.trim()) : [];
-      return { ...prev, tags: currentTags.filter(t => t !== tagToRemove.tag_name).join(', ') };
-    });
-  };
-
-  // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
-  const [loading, setLoading] = useState(false);
+  // Form Data
   const [formData, setFormData] = useState(() => {
-    // 1. ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ പഴയ ഡാറ്റ എടുക്കാൻ
     const savedData = sessionStorage.getItem('oppFormData');
     if (savedData) {
-      try {
-        return JSON.parse(savedData);
-      } catch (e) {
-        console.error("Error parsing stored form data", e);
-      }
+      try { return JSON.parse(savedData); } catch (e) { }
     }
-
     if (pageInitialData) {
       return {
         ...defaultFormState,
         ...pageInitialData,
-        series: pageInitialData.series || "CRM-OPP-.YYYY.-",
-        title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || "",
-        party: pageInitialData.party || pageInitialData.leadName || pageInitialData.company || "",
-        leadName: pageInitialData.leadName || pageInitialData.party || "",
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem("user_email") || "",
-        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || "",
-        stage: pageInitialData.stage || "Qualification",
-        opportunityType: pageInitialData.opportunityType || "Sales",
+        series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
+        title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
+        leadName: pageInitialData.leadName || pageInitialData.party || '',
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem('user_email') || '',
+        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
+        stage: pageInitialData.stage || 'Qualification',
+        opportunityType: pageInitialData.opportunityType || 'Sales',
         opportunityDate: pageInitialData.opportunityDate || new Date().toISOString().split('T')[0],
-        closingDate: pageInitialData.closingDate || pageInitialData.closing_date || "",
-        currency: pageInitialData.currency || "",
-        opportunityAmount: pageInitialData.opportunityAmount || pageInitialData.deal_value || "",
-        status: pageInitialData.status || "Open",
-        probability: pageInitialData.probability || "",
-        company: pageInitialData.company || localStorage.getItem("setup_company_name") || "",
-        jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || "",
-        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || "",
+        closingDate: pageInitialData.closingDate || pageInitialData.closing_date || '',
+        currency: pageInitialData.currency || '',
+        dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || '',
+        status: pageInitialData.status || 'Open',
+        probability: pageInitialData.probability !== undefined ? pageInitialData.probability : 50,
+        company: pageInitialData.company || localStorage.getItem('setup_company_name') || '',
+        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
       };
     }
-    // 2. സേവ് ചെയ്ത ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default നൽകുക
     return {
       ...defaultFormState,
-      company: localStorage.getItem("setup_company_name") || ""
+      company: localStorage.getItem('setup_company_name') || ''
     };
   });
 
-  useEffect(() => {
-    if (formData.tags && tags.length === 0) {
-      const tagsArray = formData.tags.split(',').map((t, idx) => ({ id: idx.toString(), tag_name: t.trim() })).filter(t => t.tag_name);
-      setTags(tagsArray);
+  // Items State
+  const [items, setItems] = useState(() => {
+    const savedItemsStr = sessionStorage.getItem('oppItemsData');
+    if (savedItemsStr) {
+      try { return JSON.parse(savedItemsStr); } catch (e) { }
     }
-  }, []);
+    return [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
+  });
 
-  // ഫോമിൽ എന്ത് മാറ്റം വന്നാലും അത് അപ്പപ്പോൾ sessionStorage-ൽ സേവ് ചെയ്യാൻ
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (e.target.closest('.company-sub-modal-overlay') || e.target.closest('.modal-overlay')) {
-        return;
-      }
-      const dropdownContainer = e.target.closest('.dropdown-container-class');
-      if (!dropdownContainer) {
-        setIsOppTypeDropdownOpen(false);
-        setIsStageDropdownOpen(false);
-        setIsPartyDropdownOpen(false);
-        setIsOppFromDropdownOpen(false);
-        setIsOwnerDropdownOpen(false);
-        setIsIndustryDropdownOpen(false);
-        setIsMarketSegmentDropdownOpen(false);
-        setIsStateProvinceDropdownOpen(false);
-        setIsCountryDropdownOpen(false);
-        setIsTerritoryDropdownOpen(false);
-        setIsCurrencyDropdownOpen(false);
-        setIsAddressDropdownOpen(false);
-        setIsSeriesDropdownOpen(false);
-        setIsDropdownOpen(false);
-        setShowTagsDropdown(false);
-      } else {
-        const activeId = dropdownContainer.getAttribute('data-dropdown-id');
-        if (activeId !== 'oppType') setIsOppTypeDropdownOpen(false);
-        if (activeId !== 'stage') setIsStageDropdownOpen(false);
-        if (activeId !== 'party') setIsPartyDropdownOpen(false);
-        if (activeId !== 'oppFrom') setIsOppFromDropdownOpen(false);
-        if (activeId !== 'owner') setIsOwnerDropdownOpen(false);
-        if (activeId !== 'industry') setIsIndustryDropdownOpen(false);
-        if (activeId !== 'marketSegment') setIsMarketSegmentDropdownOpen(false);
-        if (activeId !== 'stateProvince') setIsStateProvinceDropdownOpen(false);
-        if (activeId !== 'country') setIsCountryDropdownOpen(false);
-        if (activeId !== 'territory') setIsTerritoryDropdownOpen(false);
-        if (activeId !== 'currency') setIsCurrencyDropdownOpen(false);
-        if (activeId !== 'address') setIsAddressDropdownOpen(false);
-        if (activeId !== 'series') setIsSeriesDropdownOpen(false);
-        if (activeId !== 'source') setIsDropdownOpen(false);
-        if (activeId !== 'tagsDropdown') {
-          setShowTagsDropdown(false);
-        }
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  // Dynamic Addresses State
+  const [addresses, setAddresses] = useState(() => {
+    const savedAddrs = sessionStorage.getItem('oppAddressesData');
+    if (savedAddrs) {
+      try { return JSON.parse(savedAddrs); } catch (e) { }
+    }
+    if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) return pageInitialData.addresses;
+    return [];
+  });
 
-  useEffect(() => {
-    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
-  }, [formData]);
-
-  // 👇 പുതിയതായി ചേർക്കേണ്ട ഭാഗം: പേജ് റിഫ്രഷ് ചെയ്യുമ്പോൾ ഡാറ്റ ക്ലിയർ ചെയ്യാൻ
-  useEffect(() => {
-    const clearDataOnRefresh = () => {
-      sessionStorage.removeItem('oppFormData');
-      sessionStorage.removeItem('oppItemsData');
-      sessionStorage.removeItem('oppAddressesData');
-    };
-    window.addEventListener('beforeunload', clearDataOnRefresh);
-
-    return () => {
-      window.removeEventListener('beforeunload', clearDataOnRefresh);
-    };
-  }, []);
-  // 👆 പുതിയ ഭാഗം ഇവിടെ തീർന്നു
-
-
-
-  // Lead Source States
-  const [leadSourceOptions, setLeadSourceOptions] = useState([]);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isAdvSearchOpen, setIsAdvSearchOpen] = useState(false);
-  const [advSearchTerm, setAdvSearchTerm] = useState("");
-
-  // Opportunity Type States
-  const [oppTypeOptions, setOppTypeOptions] = useState([]);
-  const [isOppTypeDropdownOpen, setIsOppTypeDropdownOpen] = useState(false);
-  const [oppTypeSearchTerm, setOppTypeSearchTerm] = useState("");
-  const [isOppTypeAdvSearchOpen, setIsOppTypeAdvSearchOpen] = useState(false);
-  const [oppTypeAdvSearchTerm, setOppTypeAdvSearchTerm] = useState("");
-
-  // Stage Dropdown States
-  const [stageOptions, setStageOptions] = useState([]);
-  const [isStageDropdownOpen, setIsStageDropdownOpen] = useState(false);
-  const [stageSearchTerm, setStageSearchTerm] = useState("");
-
-  // Advanced Search States
-  const [isStageAdvSearchOpen, setIsStageAdvSearchOpen] = useState(false);
-  const [stageAdvSearchTerm, setStageAdvSearchTerm] = useState("");
-
-  // Party / Lead / Customer States
+  // Options & Masters
+  const [seriesOptions, setSeriesOptions] = useState([]);
   const [leadOptions, setLeadOptions] = useState([]);
   const [leadFullData, setLeadFullData] = useState([]);
   const [customerOptions, setCustomerOptions] = useState([]);
   const [customerFullData, setCustomerFullData] = useState([]);
-  const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
-  const [partySearchTerm, setPartySearchTerm] = useState("");
-
-  // Opportunity From States
-  const [isOppFromDropdownOpen, setIsOppFromDropdownOpen] = useState(false);
-  const [oppFromSearchTerm, setOppFromSearchTerm] = useState("");
-
-
-  // Opportunity Owner (Assigned To) States
-  const [isOwnerDropdownOpen, setIsOwnerDropdownOpen] = useState(false);
-  const [ownerSearchTerm, setOwnerSearchTerm] = useState("");
-  const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
-
-  // API-ൽ നിന്ന് വരുന്ന ഡാറ്റ സേവ് ചെയ്യാൻ
+  const [territoryOptions, setTerritoryOptions] = useState([]);
+  const [currencyOptions, setCurrencyOptions] = useState([]);
+  const [stageOptions, setStageOptions] = useState([]);
+  const [leadSourceOptions, setLeadSourceOptions] = useState([]);
+  const [oppTypeOptions, setOppTypeOptions] = useState([]);
   const [ownerOptions, setOwnerOptions] = useState([]);
-  const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
-
-  // Industry Dropdown States
   const [industryOptions, setIndustryOptions] = useState([]);
-  const [isIndustryDropdownOpen, setIsIndustryDropdownOpen] = useState(false);
-  const [industrySearchTerm, setIndustrySearchTerm] = useState("");
-
-  // Advanced Search States
-  const [isIndustryAdvSearchOpen, setIsIndustryAdvSearchOpen] = useState(false);
-  const [industryAdvSearchTerm, setIndustryAdvSearchTerm] = useState("");
-
-  // Market Segment Dropdown States
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
-  const [isMarketSegmentDropdownOpen, setIsMarketSegmentDropdownOpen] = useState(false);
-  const [marketSegmentSearchTerm, setMarketSegmentSearchTerm] = useState("");
-  const [isMarketSegmentAdvSearchOpen, setIsMarketSegmentAdvSearchOpen] = useState(false);
-  const [marketSegmentAdvSearchTerm, setMarketSegmentAdvSearchTerm] = useState("");
-
-
-  // State/Province Dropdown States
-  const [stateProvinceOptions, setStateProvinceOptions] = useState([]);
-  const [isStateProvinceDropdownOpen, setIsStateProvinceDropdownOpen] = useState(false);
-  const [stateProvinceSearchTerm, setStateProvinceSearchTerm] = useState("");
-
-  // Advanced Search States for State/Province
-  const [isStateAdvSearchOpen, setIsStateAdvSearchOpen] = useState(false);
-  const [stateAdvSearchTerm, setStateAdvSearchTerm] = useState("");
-
-  // Country Dropdown States
   const [countryOptions, setCountryOptions] = useState([]);
   const [countriesRawData, setCountriesRawData] = useState([]);
-  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
-  const [countrySearchTerm, setCountrySearchTerm] = useState("");
+  const [countryCodes, setCountryCodes] = useState(DEFAULT_COUNTRY_CODES);
+  const [stateProvinceOptions, setStateProvinceOptions] = useState([]);
 
-  // Advanced Search States for Country
-  const [isCountryAdvSearchOpen, setIsCountryAdvSearchOpen] = useState(false);
-  const [countryAdvSearchTerm, setCountryAdvSearchTerm] = useState("");
+  // Sync to sessionStorage
+  useEffect(() => {
+    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
+  }, [formData]);
 
-  // Territory Dropdown States
-  const [territoryOptions, setTerritoryOptions] = useState([]);
-  const [isTerritoryDropdownOpen, setIsTerritoryDropdownOpen] = useState(false);
-  const [territorySearchTerm, setTerritorySearchTerm] = useState("");
+  useEffect(() => {
+    sessionStorage.setItem('oppItemsData', JSON.stringify(items));
+  }, [items]);
 
-  // Advanced Search States for Territory
-  const [isTerritoryAdvSearchOpen, setIsTerritoryAdvSearchOpen] = useState(false);
-  const [territoryAdvSearchTerm, setTerritoryAdvSearchTerm] = useState("");
+  useEffect(() => {
+    sessionStorage.setItem('oppAddressesData', JSON.stringify(addresses));
+  }, [addresses]);
 
-
-  // Currency Dropdown States
-  const [currencyOptions, setCurrencyOptions] = useState([]);
-  const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
-  const [currencySearchTerm, setCurrencySearchTerm] = useState("");
-
-  // Advanced Search States for Currency
-  const [isCurrencyAdvSearchOpen, setIsCurrencyAdvSearchOpen] = useState(false);
-  const [currencyAdvSearchTerm, setCurrencyAdvSearchTerm] = useState("");
-
-  const [activeTab, setActiveTab] = useState(() => {
-    return sessionStorage.getItem('itemTableCreatedItem') ? "Items" : "Details";
-  });
-  const [items, setItems] = useState(() => {
-    let savedItems = null;
-    const savedItemsStr = sessionStorage.getItem('oppItemsData');
-    if (savedItemsStr) {
-      try {
-        savedItems = JSON.parse(savedItemsStr);
-      } catch (e) { }
-    }
-    if (!savedItems) {
-      savedItems = [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
-    }
-
-    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
-    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
-    if (createdItemStr && rowIndexStr !== null) {
-      try {
-        const createdItem = JSON.parse(createdItemStr);
-        const rowIndex = parseInt(rowIndexStr, 10);
-        if (savedItems[rowIndex]) {
-          savedItems[rowIndex] = {
-            ...savedItems[rowIndex],
-            item_code: createdItem.item_code || createdItem.name || createdItem.id,
-            item_name: createdItem.item_name || createdItem.name || "",
-            description: createdItem.description || createdItem.item_name || createdItem.name || "",
-            uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
-            rate: createdItem.selling_price || 0
-          };
-          savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
-        }
-      } catch (e) { }
-      sessionStorage.removeItem('itemTableCreatedItem');
-      sessionStorage.removeItem('itemTableRowIndex');
-    }
-
-    return savedItems;
-  });
-
+  // Launch Item Creation hook
   const launchItemCreationForm = (rowIndex) => {
     sessionStorage.setItem('itemTableRowIndex', rowIndex);
     sessionStorage.setItem('oppFormData', JSON.stringify(formData));
@@ -776,795 +1590,346 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     navigate('/create-item');
   };
 
-
-
-
-
-  // Item States
-  const [itemsFullData, setItemsFullData] = useState([]); // API-യിൽ നിന്നുള്ള മുഴുവൻ ഡാറ്റ
-  const [itemsOptions, setItemsOptions] = useState([]); // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാനുള്ള പേരുകൾ (Item Codes)
-  const [activeItemRowId, setActiveItemRowId] = useState(null); // ഏത് വരിയിലെ ഡ്രോപ്പ്ഡൗൺ ആണ് തുറന്നിരിക്കുന്നത് എന്ന് തിരിച്ചറിയാൻ
-  const [itemSearchTerm, setItemSearchTerm] = useState("");
-  const [isItemAdvSearchOpen, setIsItemAdvSearchOpen] = useState(false);
-  const [activeItemAdvSearch, setActiveItemAdvSearch] = useState(null);
-  const [itemAdvSearchTerm, setItemAdvSearchTerm] = useState("");
-  const [isCustomizeMode, setIsCustomizeMode] = useState(false);
-
-  const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(false);
-
-
-  // Address States
-  const [addressOptions, setAddressOptions] = useState([]);
-  const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
-  const [addressSearchTerm, setAddressSearchTerm] = useState("");
-  const [isAddressAdvSearchOpen, setIsAddressAdvSearchOpen] = useState(false);
-  const [addressAdvSearchTerm, setAddressAdvSearchTerm] = useState("");
-  const [addressLoading, setAddressLoading] = useState(false);
-
-  // Dynamic Mapped Office Locations States
-  const [addresses, setAddresses] = useState(() => {
-    const savedAddrs = sessionStorage.getItem('oppAddressesData');
-    if (savedAddrs) {
-      try { return JSON.parse(savedAddrs); } catch (e) { }
-    }
-    if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) return pageInitialData.addresses;
-    if (pageInitialData?.opportunity_from === 'Lead' || pageInitialData?.opportunityFrom === 'Lead') {
-      if (pageInitialData.addressLine1 || pageInitialData.city) {
-        return [{
-          id: Date.now(),
-          address_id: "lead_addr_" + Date.now(),
-          address_title: pageInitialData.party || pageInitialData.leadName || 'Lead Address',
-          address_line1: pageInitialData.addressLine1 || '',
-          address_line2: pageInitialData.addressLine2 || '',
-          address_line_1: pageInitialData.addressLine1 || '', // fallback
-          address_line_2: pageInitialData.addressLine2 || '', // fallback
-          city: pageInitialData.city || '',
-          state: pageInitialData.stateProvince || '',
-          country: pageInitialData.country || '',
-          postal_code: pageInitialData.postalCode || '',
-          address_type: pageInitialData.addressType || 'Office',
-          is_primary_address: true,
-          is_shipping_address: false
-        }];
-      }
-    }
-    return [];
-  });
-
+  // Check if returning from Item creation
   useEffect(() => {
-    sessionStorage.setItem('oppAddressesData', JSON.stringify(addresses));
-  }, [addresses]);
-
-  const [addressSearchQuery, setAddressSearchQuery] = useState('');
-  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-
-  // Auto-fetch mapped address for Lead
-  useEffect(() => {
-    if (formData.opportunityFrom === 'Lead' && (formData.party || formData.leadName || formData.lead_id)) {
-      const fetchLinkedAddresses = async () => {
-        try {
-          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-          const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-          const data = await addrRes.json();
-          const allAddrs = Array.isArray(data) ? data : (data.data || []);
-
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l =>
-            l.link_doctype === 'Lead' && (String(l.link_name) === String(formData.party) || String(l.link_name) === String(formData.leadName) || String(l.link_name) === String(formData.lead_id))
-          ));
-          if (linkedAddresses.length > 0) {
-            setAddresses(prev => prev.length === 0 ? linkedAddresses : prev);
-          }
-        } catch (err) {
-          console.error("Error fetching linked addresses for Lead:", err);
-        }
-      };
-      fetchLinkedAddresses();
-    }
-  }, [formData.opportunityFrom, formData.party, formData.leadName, formData.lead_id]);
-
-  // Series Dropdown States
-  const [seriesOptions, setSeriesOptions] = useState([]);
-  const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
-  const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
-  const [isSeriesAdvSearchOpen, setIsSeriesAdvSearchOpen] = useState(false);
-  const [seriesAdvSearchTerm, setSeriesAdvSearchTerm] = useState("");
-
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-
-
-  const companyNameForAvatar = formData.company || formData.leadName || 'New';
-  const initials = companyNameForAvatar.substring(0, 2).toUpperCase();
-
-  const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
-  const [isSavedLocally, setIsSavedLocally] = useState(false); // 👈 Save ആയോ എന്ന് നോക്കാൻ
-
-  const filteredSearchOptions = addressOptions.filter(addr =>
-    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-  );
-
-  const selectExistingAddressRow = (selectedAddr) => {
-    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
-      setAddresses(prev => [...prev, {
-        address_id: selectedAddr.id,
-        address_title: selectedAddr.address_title,
-        city: selectedAddr.city,
-        country: selectedAddr.country,
-        address_type: selectedAddr.address_type || "Office",
-        is_primary_address: selectedAddr.is_primary_address || false,
-        is_shipping_address: selectedAddr.is_shipping_address || false
-      }]);
-    }
-    setAddressSearchQuery('');
-    setShowAddressDropdown(false);
-  };
-
-  const updateAddressField = (index, field, value) => {
-    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
-  };
-
-  const launchDirectAddressCreationForm = () => {
-    setShowAddressDropdown(false);
-    setShowAddressModal(true);
-  };
-
-
-
-
-
-
-  const oppFromOptionsList = [
-    { label: "Customer", category: "Selling" },
-    { label: "Lead", category: "CRM" }
-  ];
-
-  const handleAddRow = () => {
-    const newItem = {
-      id: Date.now(), // Unique ID for key
-      item_code: '',
-      item_name: '',
-      description: '',
-      qty: 0,
-      rate: 0,
-    };
-    setItems([...items, newItem]);
-  };
-
-  const handleItemChange = (id, field, value) => {
-    setItems(prevItems => prevItems.map(item =>
-      item.id === id ? { ...item, [field]: value } : item
-    ));
-  };
-
-
-
-  const handleRemoveRow = (id) => {
-    setItems(items.filter(item => item.id !== id));
-  };
-
-  useEffect(() => {
-    const fetchNamingSeries = async () => {
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr && rowIndexStr !== null) {
       try {
-        const token = localStorage.getItem('access_token');
-        // 'Opportunity' doctype-ന്റെ naming series എടുക്കാൻ:
-        const response = await fetch(`${API_BASE_URL}/naming-series-setup/Opportunity?t=${new Date().getTime()}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-
-          if (data && data.series_list) {
-            // ലൈൻ ബ്രേക്ക് (\n) വെച്ച് സ്പ്ലിറ്റ് ചെയ്ത് അറേ (Array) ആക്കുന്നു
-            const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
-
-            // Default ആയ 'CRM-OPP-.YYYY.-.#####' അതിൽ ഇല്ലെങ്കിൽ കൂട്ടിച്ചേർക്കുന്നു
-            if (!seriesArray.includes('CRM-OPP-.YYYY.-.#####')) {
-              seriesArray.unshift('CRM-OPP-.YYYY.-.#####');
-            }
-
-            setSeriesOptions(seriesArray);
-
-            // നിലവിൽ സെലക്ട് ചെയ്ത series ഇല്ലെങ്കിൽ ആദ്യത്തേത് സെലക്ട് ആവാൻ
-            if (!formData.series || formData.series === 'CRM-OPP-.YYYY.-') {
-              setFormData(prev => ({ ...prev, series: seriesArray[0] }));
-            }
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+        setItems(prev => {
+          const next = [...prev];
+          if (next[rowIndex]) {
+            next[rowIndex] = {
+              ...next[rowIndex],
+              item_code: createdItem.item_code || createdItem.name || createdItem.id,
+              item_name: createdItem.item_name || createdItem.name || '',
+              description: createdItem.description || createdItem.item_name || createdItem.name || '',
+              uom: createdItem.stock_uom_id || createdItem.uom || 'Nos',
+              rate: createdItem.selling_price || 0,
+              amount: (parseFloat(next[rowIndex].qty) || 0) * (parseFloat(createdItem.selling_price) || 0)
+            };
           }
-        }
-      } catch (error) {
-        console.error("Error fetching naming series:", error);
-      }
-    };
-    fetchNamingSeries();
+          return next;
+        });
+      } catch (e) { }
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
   }, []);
 
-
-  // ഇതാണ് നിങ്ങളുടെ പുതിയ fetchAddresses ഫംഗ്ഷൻ
-  const fetchAddresses = async () => {
-    setAddressLoading(true);
+  // Fetch Master Data
+  const fetchNamingSeries = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      // 👇 ?t=${Date.now()} ചേർത്താൽ ബ്രൗസർ പഴയ ഡാറ്റ കാണിക്കില്ല
-      const response = await fetch(`${API_BASE_URL}/addresses?t=${Date.now()}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const res = await fetch(`${API_BASE_URL}/naming-series-setup/Opportunity?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      if (response.ok) {
-        const data = await response.json();
-        setAddressOptions(data);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.series_list) {
+          const list = data.series_list.split('\n').map(s => s.trim()).filter(Boolean);
+          if (!list.includes('CRM-OPP-.YYYY.-.#####')) list.unshift('CRM-OPP-.YYYY.-.#####');
+          setSeriesOptions(list);
+          if (!formData.series || formData.series === 'CRM-OPP-.YYYY.-') {
+            setFormData(prev => ({ ...prev, series: list[0] }));
+          }
+        }
       }
-    } catch (err) { console.error("Failed to fetch addresses:", err); }
-    finally { setAddressLoading(false); }
+    } catch (e) { console.error('Failed to fetch series:', e); }
   };
 
-  // പഴയ useEffect-ൽ ചെറിയ മാറ്റം:
-  useEffect(() => {
-    fetchAddresses();
-  }, []);
-
-
-
-  useEffect(() => {
-    const fetchItems = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/items`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const rawItems = data.data || data.items || (Array.isArray(data) ? data : []);
-
-          setItemsFullData(rawItems);
-
-          // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാൻ Item Code അല്ലെങ്കിൽ Item Name എടുക്കുന്നു
-          setItemsOptions(rawItems.map(item => item.item_code || item.name || ""));
-        } else {
-          console.error("API Request Failed with status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching items:", error);
+  const fetchParties = async () => {
+    const token = localStorage.getItem('access_token');
+    const headers = { Authorization: `Bearer ${token}` };
+    try {
+      const [leadRes, custRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/leads`, { headers }),
+        fetch(`${API_BASE_URL}/customers`, { headers })
+      ]);
+      if (leadRes.ok) {
+        const leadData = await leadRes.json();
+        const rawLeads = Array.isArray(leadData) ? leadData : (leadData?.data || []);
+        setLeadFullData(rawLeads);
+        setLeadOptions(rawLeads.map(l => `${l.first_name || ''} ${l.last_name || ''}`.trim() || l.lead_name || l.name || l.id || l));
       }
-    };
-    fetchItems();
-  }, []);
-
-
-
-  useEffect(() => {
-    const fetchCurrencies = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-
-        // Cache പ്രശ്നം ഒഴിവാക്കാൻ t=... ചേർക്കുന്നു
-        const url = `${API_BASE_URL}/currencies?t=${new Date().getTime()}`;
-        const response = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const rawCurrencies = data.currencies || data.data || data.message || (Array.isArray(data) ? data : []);
-
-          // പേര് മാത്രം എടുക്കുന്നു
-          const currenciesList = rawCurrencies.map(c => c.name || c.currency_name || c);
-          setCurrencyOptions(currenciesList);
-        } else {
-          console.error("Failed to fetch currencies, Status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching currencies:", error);
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        const rawCusts = Array.isArray(custData) ? custData : (custData?.data || []);
+        setCustomerFullData(rawCusts);
+        setCustomerOptions(rawCusts.map(c => c.customer_name || c.name || c.id || c));
       }
-    };
-
-    fetchCurrencies();
-  }, []);
-
-
-
-
-
-
-
-
-
+    } catch (e) { console.error('Failed to fetch parties:', e); }
+  };
 
   const fetchTerritories = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      // Cache പ്രശ്നം ഒഴിവാക്കാൻ t=... ചേർക്കുന്നു
-      const url = `${API_BASE_URL}/territories?t=${new Date().getTime()}`;
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Cache-Control': 'no-cache'
-        }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const rawTerritories = data.territories || data.data || data.message || (Array.isArray(data) ? data : []);
-        // പേര് മാത്രം എടുക്കുന്നു
-        const territoriesList = rawTerritories.map(t => t.name || t.territory_name || t);
-        setTerritoryOptions(territoriesList);
-
-        // പുതിയ Territory ക്രിയേറ്റ് ചെയ്ത് വന്നതാണെങ്കിൽ അത് തനിയെ ഫിൽ ചെയ്യാൻ
-        const newlyCreatedTerritory = sessionStorage.getItem('newlyCreatedTerritory');
-        if (newlyCreatedTerritory) {
-          setFormData(prev => ({ ...prev, territory: newlyCreatedTerritory }));
-          sessionStorage.removeItem('newlyCreatedTerritory');
-        }
-      } else {
-        console.error("Failed to fetch territories, Status:", response.status);
+      const res = await fetch(`${API_BASE_URL}/territories`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.territories || data.data || (Array.isArray(data) ? data : []);
+        setTerritoryOptions(raw.map(t => t.name || t.territory_name || t));
       }
-    } catch (error) {
-      console.error("Error fetching territories:", error);
-    }
+    } catch (e) { console.error('Failed to fetch territories:', e); }
   };
 
-  useEffect(() => {
-    fetchTerritories();
-  }, []);
-
-
-  useEffect(() => {
-    const fetchCountries = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-
-        // Cache പ്രശ്നം ഒഴിവാക്കാൻ t=... ചേർക്കുന്നു
-        const url = `${API_BASE_URL}/countries?t=${new Date().getTime()}`;
-        const response = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const rawCountries = data.countries || data.data || data.message || (Array.isArray(data) ? data : []);
-
-          // പേര് മാത്രം എടുക്കുന്നു
-          const countriesList = rawCountries.map(c => c.name || c.country_name || c);
-          setCountryOptions(countriesList);
-          setCountriesRawData(rawCountries);
-        } else {
-          console.error("Failed to fetch countries, Status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching countries:", error);
-      }
-    };
-
-    fetchCountries();
-  }, []);
-
-
-  useEffect(() => {
-    const fetchStates = async () => {
-      // 422 എറർ ഒഴിവാക്കാൻ: Country ഫീൽഡിൽ എന്തെങ്കിലും ഉണ്ടെങ്കിൽ മാത്രമേ API കാൾ ചെയ്യാവൂ
-      if (!formData.country) {
-        setStateProvinceOptions([]); // Country ഇല്ലെങ്കിൽ സ്റ്റേറ്റ് ലിസ്റ്റ് കാലിയാക്കുക
-        return;
-      }
-
-      try {
-        const token = localStorage.getItem('access_token');
-
-        // ഇപ്പോൾ കൃത്യമായി country parameter ബാക്കെൻഡിലേക്ക് പോകും
-        const url = `${API_BASE_URL}/states?country=${formData.country}&t=${new Date().getTime()}`;
-        const response = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          console.log("States API Response:", data);
-
-          // API തരുന്ന ഡാറ്റ എടുക്കുന്നു
-          const rawStates = data.states || data.data || data.message || (Array.isArray(data) ? data : []);
-
-          const statesList = rawStates.map(state => state.name || state.state_name || state);
-          setStateProvinceOptions(statesList);
-
-        } else {
-          console.error("Failed to fetch states, Status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching states:", error);
-      }
-    };
-
-    // Country മാറുമ്പോഴെല്ലാം ഈ കോഡ് വീണ്ടും റൺ ആകും
-    fetchStates();
-  }, [formData.country]);
-
-
-  useEffect(() => {
-    const fetchMarketSegments = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        // നിങ്ങളുടെ Market Segment API endpoint ഇവിടെ കൊടുക്കുക 
-        const response = await fetch(`${API_BASE_URL}/market-segments`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          // API തരുന്ന response ഘടന അനുസരിച്ച് താഴെയുള്ള വരി മാറ്റാം (ഇവിടെ data.data എന്ന് കരുതുന്നു)
-          const rawSegments = data.data || data.message || (Array.isArray(data) ? data : []);
-
-          // പേര് മാത്രം എടുക്കുന്നു
-          const segmentsList = rawSegments.map(seg => seg.name || seg.market_segment || seg);
-          setMarketSegmentOptions(segmentsList);
-
-          const newlyCreatedMarketSegment = sessionStorage.getItem('newlyCreatedMarketSegment');
-          if (newlyCreatedMarketSegment) {
-            setFormData(prev => ({ ...prev, marketSegment: newlyCreatedMarketSegment }));
-            sessionStorage.removeItem('newlyCreatedMarketSegment');
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching market segments:", error);
-      }
-    };
-
-    fetchMarketSegments();
-  }, []);
-
-
-
-  useEffect(() => {
-    const fetchIndustries = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        // നിങ്ങളുടെ Industry API endpoint (ഉദാഹരണത്തിന് `/api/resource/Industry` അല്ലെങ്കിൽ നിങ്ങളുടെ കസ്റ്റം റൂട്ട്)
-        const response = await fetch(`${API_BASE_URL}/industries`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          // ഡാറ്റ എടുക്കുന്ന രീതി നിങ്ങളുടെ API-ക്ക് അനുസരിച്ച് മാറ്റാം (ഇവിടെ data.data എന്ന് കരുതുന്നു)
-          const rawIndustries = data.data || data.message || (Array.isArray(data) ? data : []);
-
-          // നമ്മൾക്ക് ആവശ്യമുള്ള പേര് മാത്രം എടുക്കുന്നു
-          const industriesList = rawIndustries.map(ind => ind.name || ind.industry_name || ind);
-          setIndustryOptions(industriesList);
-
-          const newlyCreatedIndustry = sessionStorage.getItem('newlyCreatedIndustry');
-          if (newlyCreatedIndustry) {
-            setFormData(prev => ({ ...prev, industry: newlyCreatedIndustry }));
-            sessionStorage.removeItem('newlyCreatedIndustry');
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching industries:", error);
-      }
-    };
-
-    fetchIndustries();
-  }, []);
-
-
-  const fetchUsers = async () => {
+  const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-
-        // ഇവിടെയാണ് മാറ്റം വരുത്തിയത് (data.users എന്നാണ് നിങ്ങളുടെ API തരുന്നത്)
-        const rawUsers = data.users || [];
-
-        const usersList = rawUsers.map(user => ({
-          // മിക്കവാറും ഇമെയിലിന് 'email' ഉം പേരിന് 'name' അല്ലെങ്കിൽ 'full_name' ആയിരിക്കും കീ. 
-          // ഇതിൽ മാറ്റമുണ്ടെങ്കിൽ നിങ്ങളുടെ ഡാറ്റ നോക്കി മാറ്റുക.
-          email: user.email || user.name || user.id || "No Email",
-          name: user.full_name || user.first_name || user.username || ""
-        }));
-
-        setOwnerOptions(usersList);
-      } else {
-        console.error("Failed to fetch users, Status:", response.status);
+      const res = await fetch(`${API_BASE_URL}/currencies`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.currencies || data.data || (Array.isArray(data) ? data : []);
+        setCurrencyOptions(raw.map(c => c.name || c.currency_name || c));
       }
-    } catch (error) {
-      console.error("Error fetching users:", error);
-    }
+    } catch (e) { console.error('Failed to fetch currencies:', e); }
   };
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+  const fetchSalesStages = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/sales-stages`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = Array.isArray(data) ? data : (data.data || []);
+        setStageOptions(raw.map(s => (typeof s === 'object' ? s.name || s.id : s)));
+      }
+    } catch (e) { console.error('Failed to fetch sales stages:', e); }
+  };
 
-
-
-  // Auto-fetch addresses when leadName changes
-  useEffect(() => {
-    if (formData.opportunityFrom === 'Lead' && formData.leadName) {
-      const fetchLinkedAddresses = async () => {
-        try {
-          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-          const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, {
-            headers: { Authorization: Bearer + token }
-          });
-          if (!addrRes.ok) return;
-          const addrData = await addrRes.json();
-          const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
-
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l =>
-            l.link_doctype === 'Lead' && (
-              String(l.link_name) === String(formData.leadName) ||
-              String(l.link_title) === String(formData.leadName)
-            )
-          ));
-
-          const mapped = linkedAddresses.map(a => ({
-            id: a.id,
-            address_id: a.id,
-            address_title: a.address_title || '',
-            address_type: a.address_type || 'Billing',
-            city: a.city || '',
-            state: a.state || '',
-            country: a.country || 'India',
-            address_line1: a.street || a.building_name || '',
-            address_line2: a.area || '',
-            is_primary_address: a.is_primary_address || false,
-            is_shipping_address: a.is_shipping_address || false,
-            is_billing_address: a.is_billing_address || false,
-            postal_code: a.postal_code || '',
-          }));
-
-          if (mapped.length > 0) {
-            setAddresses(mapped);
-          }
-        } catch (err) {
-          console.error("Error fetching linked addresses:", err);
-        }
-      };
-      fetchLinkedAddresses();
-    }
-  }, [formData.opportunityFrom, formData.leadName]);
+  const fetchLeadSources = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/sources`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = Array.isArray(data) ? data : (data.data || []);
+        setLeadSourceOptions(raw.map(s => (typeof s === 'object' ? s.name || s.source_name || s.id : s)));
+      }
+    } catch (e) { console.error('Failed to fetch sources:', e); }
+  };
 
   const fetchOppTypes = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/opportunity-types`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          if (data.length > 0 && typeof data[0] === 'object') {
-            setOppTypeOptions(data.map(item => item.name || item.id || ""));
-          } else {
-            setOppTypeOptions(data);
-          }
-        } else if (data && data.data && Array.isArray(data.data)) {
-          setOppTypeOptions(data.data.map(item => item.name || item));
-        }
-
-        const newlyCreatedOppType = sessionStorage.getItem('newlyCreatedOppType');
-        if (newlyCreatedOppType) {
-          setFormData(prev => ({ ...prev, opportunityType: newlyCreatedOppType }));
-          sessionStorage.removeItem('newlyCreatedOppType');
-        }
+      const res = await fetch(`${API_BASE_URL}/opportunity-types`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = Array.isArray(data) ? data : (data.data || []);
+        setOppTypeOptions(raw.map(t => (typeof t === 'object' ? t.name || t.id : t)));
       }
-    } catch (error) {
-      console.error("Error fetching opportunity types:", error);
-    }
+    } catch (e) { console.error('Failed to fetch opportunity types:', e); }
   };
 
-  useEffect(() => {
-    fetchOppTypes();
-  }, []);
-
-  useEffect(() => {
-    const fetchLeadSources = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-
-        const response = await fetch(`${API_BASE_URL}/sources`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (Array.isArray(data)) {
-            if (data.length > 0 && typeof data[0] === 'object') {
-              setLeadSourceOptions(data.map(item => item.name || item.id || ""));
-            } else {
-              setLeadSourceOptions(data);
-            }
-          } else if (data && data.data && Array.isArray(data.data)) {
-            setLeadSourceOptions(data.data.map(item => item.name || item));
-          }
-        } else {
-          console.error("API Request Failed with status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching lead sources:", error);
-      }
-    };
-    fetchLeadSources();
-  }, []);
-
-  // 1. ഫംഗ്ഷനെ പുറത്തേക്ക് മാറ്റുന്നു (അപ്പോൾ മറ്റ് സ്ഥലങ്ങളിൽ നിന്നും ഇതിനെ വിളിക്കാം)
-  const fetchSalesStages = async () => {
+  const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/sales-stages`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        // ഡാറ്റയുടെ ഫോർമാറ്റ് അനുസരിച്ച് മാപ്പ് ചെയ്യുക 
-        if (Array.isArray(data)) {
-          if (data.length > 0 && typeof data[0] === 'object') {
-            setStageOptions(data.map(item => item.name || item.id || ""));
-          } else {
-            setStageOptions(data);
-          }
-        } else if (data && data.data && Array.isArray(data.data)) {
-          setStageOptions(data.data.map(item => item.name || item));
-        }
+      const res = await fetch(`${API_BASE_URL}/users`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.users || [];
+        setOwnerOptions(raw.map(u => u.email || u.name || u.id));
       }
-    } catch (error) {
-      console.error("Error fetching sales stages:", error);
-    }
+    } catch (e) { console.error('Failed to fetch users:', e); }
   };
 
-  // 2. പേജ് ലോഡ് ആകുമ്പോൾ ഈ ഫംഗ്ഷൻ വിളിക്കാൻ useEffect ഉപയോഗിക്കുന്നു
+  const fetchIndustries = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/industries`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.data || (Array.isArray(data) ? data : []);
+        setIndustryOptions(raw.map(i => i.name || i.industry_name || i));
+      }
+    } catch (e) { console.error('Failed to fetch industries:', e); }
+  };
+
+  const fetchMarketSegments = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/market-segments`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.data || (Array.isArray(data) ? data : []);
+        setMarketSegmentOptions(raw.map(m => m.name || m.market_segment || m));
+      }
+    } catch (e) { console.error('Failed to fetch market segments:', e); }
+  };
+
+  const fetchCountries = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/countries?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.countries || data.data || (Array.isArray(data) ? data : []);
+        setCountriesRawData(raw);
+        setCountryOptions(raw.map(c => c.name || c.country_name || c));
+        const dynamicCodes = Array.from(new Set(raw.map(c => c.phone_code).filter(Boolean)));
+        if (dynamicCodes.length > 0) {
+          // Keep +971 at front or preserve union with defaults
+          const mergedCodes = Array.from(new Set(['+971', ...dynamicCodes, ...DEFAULT_COUNTRY_CODES]));
+          setCountryCodes(mergedCodes);
+        }
+      }
+    } catch (e) { console.error('Failed to fetch countries:', e); }
+  };
+
+  const fetchStates = async (country) => {
+    if (!country) {
+      setStateProvinceOptions([]);
+      return;
+    }
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(country)}&t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.states || data.data || (Array.isArray(data) ? data : []);
+        setStateProvinceOptions(raw.map(s => s.name || s.state_name || s));
+      }
+    } catch (e) { console.error('Failed to fetch states:', e); }
+  };
+
   useEffect(() => {
+    fetchNamingSeries();
+    fetchParties();
+    fetchTerritories();
+    fetchCurrencies();
     fetchSalesStages();
+    fetchLeadSources();
+    fetchOppTypes();
+    fetchUsers();
+    fetchIndustries();
+    fetchMarketSegments();
+    fetchCountries();
   }, []);
 
+  useEffect(() => {
+    if (formData.country) {
+      fetchStates(formData.country);
+    }
+  }, [formData.country]);
 
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  // Handle Input Changes
+  const handleChange = (name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  // Handle Party Selection
+  const handlePartySelect = (partyName) => {
+    let mappedCompany = '';
+    let additionalData = {};
 
-  const [pendingAttachments, setPendingAttachments] = useState([]);
-
-  const handlePendingFileUpload = (event) => {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      // നിലവിലുള്ള ഫയലുകളുടെ കൂടെ പുതിയ ഫയൽ കൂടി ചേർക്കുന്നു
-      setPendingAttachments(prev => [...prev, files[0]]);
-    }
-  };
-
-  const removePendingAttachment = (indexToRemove) => {
-    setPendingAttachments(prev => prev.filter((_, index) => index !== indexToRemove));
-  };
-
-
-
-
-
-
-  const isClosedLost = formData.stage === CLOSED_LOST;
-
-  const expectedRevenue = formData.dealValue && formData.probability
-    ? (parseFloat(formData.dealValue) * parseFloat(formData.probability)) / 100
-    : null;
-
-  const formatRevenue = (val) => {
-    if (isNaN(val)) return '—';
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: formData.currency,
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
-  useEffect(() => {
-    const fetchParties = async () => {
-      const token = localStorage.getItem('access_token');
-      const headers = { 'Authorization': `Bearer ${token}` };
-
-      try {
-        // Fetch Leads
-        const leadRes = await fetch(`${API_BASE_URL}/leads`, { headers });
-        if (leadRes.ok) {
-          const leadData = await leadRes.json();
-          // ഡാറ്റയുടെ അറേ കണ്ടെത്തുന്നു
-          let rawLeads = Array.isArray(leadData) ? leadData : (leadData?.data || []);
-
-          setLeadFullData(rawLeads); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
-
-          let parsedLeads = rawLeads.map(l => `${l.first_name || ""} ${l.last_name || ""}`.trim() || l.lead_name || l.name || l.id || l);
-          setLeadOptions(parsedLeads);
-        }
-
-        // Fetch Customers
-        const custRes = await fetch(`${API_BASE_URL}/customers`, { headers });
-        if (custRes.ok) {
-          const custData = await custRes.json();
-          // ഡാറ്റയുടെ അറേ കണ്ടെത്തുന്നു
-          let rawCusts = Array.isArray(custData) ? custData : (custData?.data || []);
-
-          setCustomerFullData(rawCusts); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
-
-          let parsedCusts = rawCusts.map(c => c.customer_name || c.name || c.id || c);
-          setCustomerOptions(parsedCusts);
-        }
-      } catch (error) {
-        console.error("Error fetching leads/customers:", error);
+    if (formData.opportunityFrom === 'Customer') {
+      const custObj = customerFullData.find(c => (c.customer_name || c.name || c.id || c) === partyName);
+      mappedCompany = custObj?.company || custObj?.customer_name || '';
+      if (custObj) {
+        additionalData = {
+          lead_id: '',
+          contactEmail: custObj.email_id || custObj.email || '',
+          contactPhone: custObj.mobile_no || custObj.phone || '',
+          territory: custObj.territory || formData.territory,
+          industry: custObj.industry || formData.industry,
+          marketSegment: custObj.market_segment || custObj.marketSegment || formData.marketSegment,
+          country: custObj.country || formData.country,
+          stateProvince: custObj.state_province || custObj.state || formData.stateProvince,
+          leadSource: custObj.source || custObj.lead_source || formData.leadSource,
+          website: custObj.website || '',
+          city: custObj.city || ''
+        };
       }
-    };
-    fetchParties();
-  }, []);
+    } else {
+      const leadObj = leadFullData.find(l => (`${l.first_name || ''} ${l.last_name || ''}`.trim() || l.lead_name || l.name || l.id || l) === partyName);
+      mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || '';
+      if (leadObj) {
+        additionalData = {
+          lead_id: leadObj.id || leadObj.name || '',
+          contactPerson: `${leadObj.first_name || ''} ${leadObj.last_name || ''}`.trim() || leadObj.lead_name || '',
+          contactEmail: leadObj.email_id || leadObj.email || '',
+          contactPhone: leadObj.mobile_no || leadObj.phone || '',
+          jobTitle: leadObj.job_title || leadObj.designation || formData.jobTitle,
+          whatsapp: leadObj.whatsapp || formData.whatsapp,
+          opportunityOwner: leadObj.lead_owner || formData.opportunityOwner,
+          territory: leadObj.territory || formData.territory,
+          industry: leadObj.industry || formData.industry,
+          marketSegment: leadObj.market_segment || leadObj.marketSegment || formData.marketSegment,
+          country: leadObj.country || formData.country,
+          stateProvince: leadObj.state_province || leadObj.state || formData.stateProvince,
+          leadSource: leadObj.source || leadObj.lead_source || formData.leadSource,
+          noOfEmployees: leadObj.no_of_employees || leadObj.employee_count || formData.noOfEmployees,
+          annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
+          website: leadObj.website || '',
+          city: leadObj.city || ''
+        };
+      }
+    }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+    setFormData(prev => ({
+      ...prev,
+      leadName: partyName,
+      title: formData.opportunityFrom === 'Lead' ? `${partyName} - Opportunity` : (prev.title || partyName),
+      company: mappedCompany || prev.company,
+      ...additionalData
+    }));
+  };
+
+  // Form Submission
+  const handleSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (!formData.opportunityFrom) {
-      setActiveTab("Details"); // തനിയെ Details ടാബിലേക്ക് മാറാൻ 
+      setActiveStep('main_info');
       alert("Please select 'Opportunity From' (Lead or Customer)");
       return;
     }
     if (!formData.leadName) {
-      setActiveTab("Details");
-      alert("Please select 'Company Name'");
+      setActiveStep('main_info');
+      alert("Please select party / company name");
       return;
     }
     if (!formData.title) {
-      setActiveTab("Details");
+      setActiveStep('main_info');
       alert("Please enter 'Opportunity Title'");
       return;
     }
     if (!formData.company) {
-      setActiveTab("Details");
+      setActiveStep('main_info');
       alert("Please enter 'Company / Organization'");
       return;
     }
     if (!formData.closingDate) {
-      setActiveTab("Details");
+      setActiveStep('deal_info');
       alert("Please select 'Closing Date'");
       return;
     }
 
-    // അടിസ്ഥാന വിവരങ്ങൾ
     const payload = {
       series: formData.series,
       opportunity_from: formData.opportunityFrom,
+      lead_name: formData.leadName,
       title: formData.title,
       company: formData.company,
       status: formData.status,
-
-      // ── കോൺടാക്ട് വിവരങ്ങൾ ──
       contact_person: formData.contactPerson,
-      job_title: formData.jobTitle, // 👈 Job Title പുതിയതായി ചേർത്തു
+      job_title: formData.jobTitle,
       contact_email: formData.contactEmail,
       contact_phone: formData.contactPhone
-        ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`
+        ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`.trim()
         : '',
       primary_contact_number: formData.primaryContactNumber
-        ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}`
+        ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}`.trim()
         : '',
       alternative_number: formData.alternativeNumber
-        ? `${formData.phoneExt ? formData.phoneExt + ' ' : ''}${formData.alternativeNumber}`
+        ? `${formData.phoneExt ? formData.phoneExt + ' ' : ''}${formData.alternativeNumber}`.trim()
         : '',
       whatsapp: formData.whatsapp
-        ? `${formData.whatsappCode || ''} ${formData.whatsapp}`
+        ? `${formData.whatsappCode || ''} ${formData.whatsapp}`.trim()
         : '',
-
       territory: formData.territory,
       currency: formData.currency,
       probability: formData.probability ? parseFloat(formData.probability) : 0,
@@ -1586,460 +1951,266 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       stage: formData.stage,
       print_language: formData.printLanguage,
       opportunity_date: formData.opportunityDate || null,
-
       addresses: addresses.length > 0 ? addresses : [],
       items: items.length > 0 ? items : [],
-      attachments: pendingAttachments,
       lead_id: formData.lead_id || null
     };
 
-    // data
+    setLoading(true);
+    setError('');
 
-    // The backend uses 'lead_name' to store the Party Name, whether it's a Customer or a Lead.
-    payload.lead_name = formData.leadName;
+    try {
+      if (onSubmit) {
+        await onSubmit(payload);
+      } else {
+        const token = localStorage.getItem('access_token');
+        const isEdit = isEditMode && pageInitialData?.id;
+        const url = isEdit ? `${API_BASE_URL}/opportunities/${pageInitialData.id}` : `${API_BASE_URL}/opportunities`;
 
-    console.log("Submitting Payload to Backend:", payload);
+        const res = await fetch(url, {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: token ? `Bearer ${token}` : ''
+          },
+          body: JSON.stringify(payload)
+        });
 
-    if (onSubmit) {
-      onSubmit(payload);
-    } else {
-      // Act as a page - do the POST or PUT directly
-      const token = localStorage.getItem('access_token');
-      const isEdit = isEditMode && pageInitialData?.id;
-      const url = isEdit ? `${API_BASE_URL}/opportunities/${pageInitialData.id}` : `${API_BASE_URL}/opportunities`;
-
-      fetch(url, {
-        method: isEdit ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : ""
-        },
-        body: JSON.stringify(payload)
-      }).then(async res => {
         if (!res.ok) {
           const errText = await res.text();
-          console.error("Backend Error:", errText);
-          throw new Error(errText || (isEdit ? "Failed to update opportunity" : "Failed to create opportunity"));
+          throw new Error(errText || (isEdit ? 'Failed to update opportunity' : 'Failed to create opportunity'));
         }
-        return res.json();
-      }).then(async data => {
-        if (payload.lead_id && !isEdit) {
-          try {
-            await fetch(`${API_BASE_URL}/leads/${payload.lead_id}/status`, {
-              method: "PUT",
-              headers: {
-                "Content-Type": "application/json",
-                "Authorization": token ? `Bearer ${token}` : ""
-              },
-              body: JSON.stringify({ status: "Opportunity" })
-            });
-          } catch (e) {
-            console.error("Failed to update lead status:", e);
-          }
-        }
-        alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
-        if (!isEdit) {
-          const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
-          if (newOppId) {
-            navigate(`/opportunity/${newOppId}`, { replace: true });
-            return;
-          }
-        }
-        // navigate('/opportunity');
-      }).catch(err => {
-        console.error(err);
-        alert(`Failed to ${isEdit ? "update" : "create"} opportunity: ` + err.message);
-      });
-    }
 
-    setIsSavedLocally(true);
+        const data = await res.json();
+        sessionStorage.removeItem('oppFormData');
+        sessionStorage.removeItem('oppItemsData');
+        sessionStorage.removeItem('oppAddressesData');
+
+        alert(`Opportunity successfully ${isEdit ? 'updated' : 'created'}!`);
+        const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
+        if (newOppId) {
+          navigate(`/opportunity/${newOppId}`, { replace: true });
+        } else {
+          navigate('/opportunity', { replace: true });
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message || 'Submission failed');
+      alert(err.message || 'Submission failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCloseModal = () => {
+  const handleDiscard = () => {
     sessionStorage.removeItem('oppFormData');
     sessionStorage.removeItem('oppItemsData');
     sessionStorage.removeItem('oppAddressesData');
     if (onClose) {
       onClose();
     } else {
-      if (isSavedLocally) {
-        navigate('/opportunity');
-      } else {
-        navigate(-1);
-      }
+      navigate('/opportunity');
     }
   };
 
-  // TWO
+  // Steps Configuration
+  const STEP_CONFIG = [
+    { id: 'main_info', title: 'Opportunity & Party', desc: 'Identity & contact', num: '01' },
+    { id: 'deal_info', title: 'Deal & Financials', desc: 'Value & stage', num: '02' },
+    { id: 'org_info', title: 'Organization & Source', desc: 'Classification', num: '03' },
+    { id: 'items_locations', title: 'Locations & Items', desc: 'Address & products', num: '04' },
+    { id: 'review_save', title: 'Review & Save', desc: 'Verify summary', num: '05' },
+  ];
 
-  useEffect(() => {
-    // മോഡൽ തുറക്കുമ്പോഴും pageInitialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
-    if (pageInitialData) {
-      const hasSavedData = sessionStorage.getItem('oppFormData');
-      if (hasSavedData) {
-        // If we have saved data in sessionStorage, the user is returning from a sub-page 
-        // (e.g. creating a new Market Segment) and the state has already been restored. 
-        // Overwriting it with pageInitialData would wipe out their edits.
-        return;
-      }
-      console.log("Modal Received pageInitialData:", pageInitialData);
+  const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
+    ? STEP_CONFIG.findIndex(s => s.id === activeStep)
+    : 0;
+  const isFirstStep = currentStepIndex === 0;
+  const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 
-      let formattedDate = '';
-      if (pageInitialData.closingDate || pageInitialData.closing_date) {
-        const dateVal = pageInitialData.closingDate || pageInitialData.closing_date;
-        const dateObj = new Date(dateVal);
-        formattedDate = dateObj.toISOString().split('T')[0];
-      }
-
-      let formattedOppDate = new Date().toISOString().split('T')[0];
-      if (pageInitialData.opportunityDate || pageInitialData.opportunity_date) {
-        const dateVal = pageInitialData.opportunityDate || pageInitialData.opportunity_date;
-        const oppDateObj = new Date(dateVal);
-        formattedOppDate = oppDateObj.toISOString().split('T')[0];
-      }
-
-      setFormData({
-        // 1. {getDoctypeAlias('Opportunity')} Details
-        series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
-        title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
-        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
-        leadName: pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
-        lead_id: pageInitialData.lead_id || pageInitialData.leadId || '',
-        company: pageInitialData.company || pageInitialData.organization_name || pageInitialData.organizationName || "",
-        custom_fields: pageInitialData.custom_fields || {},
-        status: pageInitialData.status || 'Open',
-        contactPerson: pageInitialData.contactPerson || pageInitialData.contact_person || '',
-        contactEmail: pageInitialData.contactEmail || pageInitialData.contact_email || pageInitialData.email || '',
-        contactPhone: pageInitialData.contactPhone || pageInitialData.contact_phone || pageInitialData.phone || '',
-        contactPhoneCode: pageInitialData.contactPhoneCode || '',
-        primaryContactNumber: pageInitialData.primaryContactNumber || '',
-        primaryContactCode: pageInitialData.primaryContactCode || '',
-        alternativeNumber: pageInitialData.alternativeNumber || '',
-        phoneExt: pageInitialData.phoneExt || '',
-
-        // 2. Deal Information
-        territory: pageInitialData.territory || '',
-        currency: pageInitialData.currency || '',
-        probability: pageInitialData.probability || 50,
-        dealValue: (pageInitialData.dealValue || pageInitialData.deal_value)
-          ? String(pageInitialData.dealValue || pageInitialData.deal_value).replace(/,/g, '')
-          : '',
-        closingDate: formattedDate,
-
-        // 3. Source & Assignment
-        leadSource: pageInitialData.leadSource || pageInitialData.source || '',
-        opportunityType: pageInitialData.opportunityType || pageInitialData.opportunity_type || '',
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem("user_email") || '',
-        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
-        tags: pageInitialData.tags || '',
-
-        // 4. Organization Details
-        noOfEmployees: pageInitialData.noOfEmployees || pageInitialData.no_of_employees || pageInitialData.employee_count || '',
-        industry: pageInitialData.industry || '',
-        annualRevenue: (pageInitialData.annualRevenue || pageInitialData.annual_revenue)
-          ? String(pageInitialData.annualRevenue || pageInitialData.annual_revenue).replace(/,/g, '')
-          : '',
-        marketSegment: pageInitialData.marketSegment || pageInitialData.market_segment || '',
-        website: pageInitialData.website || '',
-        city: pageInitialData.city || '',
-        stateProvince: pageInitialData.stateProvince || pageInitialData.state_province || '',
-        country: pageInitialData.country || '',
-
-        // 5. Additional Information
-        stage: pageInitialData.stage || '',
-        printLanguage: pageInitialData.printLanguage || pageInitialData.print_language || 'English',
-        opportunityDate: formattedOppDate,
-        jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || '',
-        whatsapp: pageInitialData.whatsapp || '',
-        whatsappCode: pageInitialData.whatsappCode || '',
-      });
-    } else {
-      // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
-      const hasSavedData = sessionStorage.getItem('oppFormData');
-      if (!hasSavedData) {
-        setFormData({
-          ...defaultFormState,
-          company: localStorage.getItem("setup_company_name") || ""
-        });
-      }
+  const handlePrevStep = () => {
+    if (currentStepIndex > 0) {
+      setActiveStep(STEP_CONFIG[currentStepIndex - 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [pageInitialData]);
+  };
 
+  const handleNextStep = () => {
+    if (currentStepIndex < STEP_CONFIG.length - 1) {
+      setActiveStep(STEP_CONFIG[currentStepIndex + 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
+  const isSectionComplete = (stepId) => {
+    if (stepId === 'main_info') return !!(formData.opportunityFrom && formData.leadName && formData.title && formData.company);
+    if (stepId === 'deal_info') return !!(formData.closingDate && formData.stage);
+    if (stepId === 'org_info') return !!(formData.country || formData.industry || formData.leadSource);
+    if (stepId === 'items_locations') return items.length > 0 || addresses.length > 0;
+    return false;
+  };
 
-
-
-
+  const toggleSectionCollapse = (key) => {
+    setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
     <>
-      <style>{modalCss}</style>
-      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
-          {/* Header */}
+      <style>{pageCss}</style>
+      <div className="clp-page">
 
-
-          {/* ── HEADER ── */}
-
-
-
-
-
-          {/* ── ENTIRE CONTENT WRAPPED IN FORM ── */}
-
-
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-
-            {/* ── ACTION BAR ── */}
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between", /* 👈 ഇത് space-between ആക്കി */
-              alignItems: "center",
-              padding: "10px 40px",
-              background: "#ffffff",
-              borderBottom: "1px solid #e2e8f0",
-              flexShrink: 0,
-              zIndex: 10
-            }}>
-
-              {/* ── LEFT SIDE: Icon & Title ── */}
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <div style={{
-                  width: "32px", height: "32px", borderRadius: "8px",
-                  background: "linear-gradient(135deg, #0e8a66, #0a6b50)", display: "flex",
-                  alignItems: "center", justifyContent: "center", flexShrink: 0
-                }}>
-                  <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
-                    <path d="M12 2v4M12 22v-4M4 12H2M6 12H4M20 12h-2M22 12h-2M19.07 4.93l-2.83 2.83M4.93 19.07l2.83-2.83M19.07 19.07l-2.83-2.83M4.93 4.93l2.83 2.83" />
-                    <circle cx="12" cy="12" r="4" />
-                  </svg>
-                </div>
-                <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                  {(isEditMode || isSavedLocally) ? `Edit ${getDoctypeAlias('Opportunity')}` : `Create New ${getDoctypeAlias('Opportunity')}`}
-                  <span style={{ fontSize: "12px", color: "#9b98b8", fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>· Fill all required fields</span>
-                </h2>
+        {/* ── STICKY PAGE TOP HEADER ── */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={handleDiscard}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
               </div>
-
-
-              {/* ── RIGHT SIDE: Action Buttons ── */}
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-
-                <button type="button" className="btn btn-secondary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }} onClick={handleCloseModal}>
-                  Cancel
-                </button>
-
-                {!isSavedLocally && !isEditMode && (
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    className="btn btn-primary"
-                    style={{ height: "36px", padding: "0 16px", fontSize: "13px", background: "#1e293b", border: "none" }}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    Save
-                  </button>
-                )}
-
-                {(isSavedLocally || isEditMode) && (
-                  <div style={{ position: "relative" }}>
-                    <button
-                      type="button"
-                      onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
-                      style={{
-                        display: "flex", alignItems: "center", gap: "6px",
-                        height: "36px", padding: "0 16px", background: "#099268",
-                        border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: "600",
-                        color: "#ffffff", cursor: "pointer", transition: "all 0.2s"
-                      }}
-                    >
-                      <span>Create</span>
-                      <ChevronDown size={14} style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }} />
-                    </button>
-
-                    {isTopCreateMenuOpen && (
-                      <>
-                        <div onClick={() => setIsTopCreateMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
-                        <div style={{
-                          position: "absolute", top: "100%", right: 0, marginTop: "8px",
-                          background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-                          boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999
-                        }}>
-                          <div
-                            onClick={() => { setIsTopCreateMenuOpen(false); navigate(`/customers/new`); }}
-                            style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                          >
-                            <User size={16} color="#64748b" /> Customer
-                          </div>
-                          <div
-                            onClick={() => {
-                              setIsTopCreateMenuOpen(false);
-                              const quotationData = { opportunity_id: pageInitialData?.id, lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || '', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
-                              sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                              navigate(`/quotations/new`);
-                            }}
-                            style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                          >
-                            <FileText size={16} color="#64748b" /> Quotation
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-
-
-
-                {/* Vertical Divider */}
-                <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }}></div>
-
-                {/* 4. Customize (3-dots) Menu */}
-                <div style={{ position: "relative" }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                    style={{
-                      width: "36px", height: "36px", borderRadius: "8px",
-                      background: isMoreMenuOpen ? "#099268" : "#f8fafc",
-                      border: isMoreMenuOpen ? "none" : "1px solid #cbd5e1",
-                      color: isMoreMenuOpen ? "#ffffff" : "#64748b",
-                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-                      transition: "all 0.2s ease"
-                    }}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="12" cy="5" r="2.5" />
-                      <circle cx="12" cy="12" r="2.5" />
-                      <circle cx="12" cy="19" r="2.5" />
-                    </svg>
-                  </button>
-
-                  {isMoreMenuOpen && (
-                    <>
-                      {/* പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ക്ലോസ് ആവാനുള്ള അദൃശ്യമായ ലെയർ */}
-                      <div
-                        onClick={() => setIsMoreMenuOpen(false)}
-                        style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99998 }}
-                      ></div>
-
-                      {/* യഥാർത്ഥ ഡ്രോപ്പ്ഡൗൺ മെനു */}
-                      <div style={{ position: "absolute", top: "100%", right: 0, marginTop: "8px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999 }}>
-                        <div
-                          onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          <span>⚙️</span> Customize
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                </div>
-
-                {/* 5. Close (X) Button */}
-                <button type="button" className="close-btn" style={{ margin: 0, width: "36px", height: "36px" }} onClick={handleCloseModal}>&times;</button>
-
+              <span className="btn-label">Go Back</span>
+            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">{isEditMode ? 'Edit Opportunity' : 'Create Opportunity'}</h1>
+                <span className="clp-status-pill">
+                  <span className="clp-status-dot" />
+                  {formData.status || 'Draft / Not Saved'}
+                </span>
               </div>
             </div>
+          </div>
 
-
-
-            {/* ── LAYOUT WRAPPER: LEFT PANEL + RIGHT CONTENT ── */}
-            <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
-
-              {/* 👇 LEFT PANEL WITH TABS 👇 */}
-
-
-              <div className="left-panel">
-
-                {/* Avatar Section */}
-                <div className="avatar-box">
-                  <div className="avatar-circle" title={companyNameForAvatar}>
-                    <div style={{ fontSize: '40px', fontWeight: 700, lineHeight: 1 }}>
-                      {initials}
-                    </div>
-                    <div style={{ fontSize: '12px', fontWeight: 500, maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '4px' }}>
-                      {companyNameForAvatar.substring(0, 16)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tabs Navigation */}
-                <div className="sidebar-tabs">
-                  {['Details', 'Address', 'Items'].map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      className={`sidebar-tab-button ${activeTab === tab ? 'active' : ''}`}
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Meta Items (Assigned To, Attachments, etc.) */}
-                <div className="meta-items">
-
-                  <RecordSidebar
-                    doctype="opportunities"
-                    docId={isEditMode ? pageInitialData.id : "new"}
-                    assignedTo={formData.assignedTo || ""}
-                    onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
-                    ownerOptions={ownerOptions}
-                    tags={formData.tags || ""}
-                    onTagsChange={(newTags) => {
-                      setFormData(prev => ({ ...prev, tags: newTags }));
-                    }}
-                  />
+          <div className="clp-header-actions">
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={handleDiscard}
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    {loading ? (
+                      <>Saving...</>
+                    ) : (
+                      <>
+                        <Check size={13} strokeWidth={2.5} />
+                        {isEditMode ? 'Update Opportunity' : 'Save Opportunity'}
+                      </>
+                    )}
+                  </span>
                 </div>
               </div>
+            </button>
+          </div>
+        </header>
 
+        {/* ── MAIN SCROLLABLE WORKSPACE ── */}
+        <main className="clp-workspace">
+          <div className="clp-container">
 
+            {/* Error Alert */}
+            {error && (
+              <div style={{
+                background: 'rgba(239, 68, 68, 0.10)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#EF4444',
+                borderRadius: '10px',
+                padding: '12px 18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: '13.5px',
+                fontWeight: '500'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Info size={18} />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: '16px' }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
+            {/* ── 5-STEP HORIZONTAL PROGRESS BAR ── */}
+            <div className="clp-stepper-bar">
+              {STEP_CONFIG.map(step => {
+                const complete = isSectionComplete(step.id);
+                const isActive = activeStep === step.id;
+                return (
+                  <div
+                    key={step.id}
+                    className={`clp-step-item ${isActive ? 'active' : ''} ${complete ? 'completed' : ''}`}
+                    onClick={() => {
+                      setActiveStep(step.id);
+                      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <div className="clp-step-badge">
+                      {complete ? <Check size={14} /> : step.num}
+                    </div>
+                    <div className="clp-step-info">
+                      <span className="clp-step-title">{step.title}</span>
+                      <span className="clp-step-desc">{step.desc}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
+            {/* ── 2-COLUMN WORKSPACE: FORM COLUMN + LIVE SUMMARY SIDEBAR ── */}
+            <div className="clp-main-content-layout">
 
+              {/* Form Area */}
+              <div className="clp-form-column">
 
-
-              {/* 👆 LEFT PANEL ENDS 👆 */}
-
-              {/* ── MAIN SCROLLING CONTENT area ── */}
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-
-
-
-
-
-                {/* ── DETAILS TAB CONTENT ── */}
-                {activeTab === "Details" && (
-                  <div className="modal-body">
-                    <div className="two-column-dashboard">
-
-                      {/* ── LEFT COLUMN ── */}
-
-                      {/* Section 1: {getDoctypeAlias('Opportunity')} Details */}
-                      <div className="form-section-card">
-                        <div className="section-title-wrapper">
-                          <div className="section-icon">1</div>
-                          <div className="section-title"> {getDoctypeAlias('Opportunity')} Details </div>
+                {/* STEP 1: Opportunity & Party */}
+                {activeStep === 'main_info' && (
+                  <section className={`clp-section-card ${collapsedSections['main_info'] ? 'is-collapsed' : ''}`}>
+                    <div className="clp-section-header" onClick={() => toggleSectionCollapse('main_info')}>
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Opportunity &amp; Party Information</h2>
+                          <p className="clp-section-desc">Series, Party identification, title, company, and primary contact channels</p>
                         </div>
-                        <div className="four-col-grid">
+                      </div>
+                      <button type="button" className="clp-section-toggle-btn">
+                        {collapsedSections['main_info'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                      </button>
+                    </div>
 
-                          <div className="form-group">
-                            <label>Series <span className="required-star">*</span></label>
+                    {!collapsedSections['main_info'] && (
+                      <div className="clp-section-body">
+                        <div className="clp-grid-3">
+
+                          {/* Series */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Series</label>
                             <select
-                              name="series"
-                              value={formData.series || ""}
-                              onChange={(e) => setFormData(prev => ({ ...prev, series: e.target.value }))}
-                              style={{
-                                height: "44px", padding: "0 16px", border: "1px solid #cbd5e1",
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", display: "flex", alignItems: "center", outline: "none"
-                              }}
+                              className="clp-select"
+                              value={formData.series}
+                              onChange={(e) => handleChange('series', e.target.value)}
                             >
                               {seriesOptions.map((opt, i) => (
                                 <option key={i} value={opt}>{opt}</option>
@@ -2047,2072 +2218,881 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             </select>
                           </div>
 
-
-                          <div className="form-group">
-                            <label>Opportunity Date</label>
+                          {/* Opportunity Date */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Opportunity Date</label>
                             <input
                               type="date"
-                              name="opportunityDate"
+                              className="clp-input"
                               value={formData.opportunityDate}
-                              onChange={handleChange}
+                              onChange={(e) => handleChange('opportunityDate', e.target.value)}
                               onClick={(e) => e.target.showPicker && e.target.showPicker()}
-                              style={{ cursor: "pointer" }}
                             />
                           </div>
 
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="oppFrom" style={{ position: "relative" }}>
-                            <label>Opportunity From <span className="required-star">*</span></label>
-                            <div
-                              onClick={() => setIsOppFromDropdownOpen(!isOppFromDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isOppFromDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.opportunityFrom ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isOppFromDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
-                            >
-                              {formData.opportunityFrom || "Select..."}
-                            </div>
-
-                            {isOppFromDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                                  {oppFromOptionsList
-                                    .filter(opt => opt.label.toLowerCase().includes(oppFromSearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          // Opportunity From മാറ്റുമ്പോൾ, നേരത്തെ സെലക്ട് ചെയ്ത പേര് (leadName) ഡിലീറ്റ് ആവാൻ 
-                                          if (formData.opportunityFrom !== opt.label) {
-                                            setFormData(prev => ({ ...prev, opportunityFrom: opt.label, leadName: "" }));
-                                          } else {
-                                            setFormData(prev => ({ ...prev, opportunityFrom: opt.label }));
-                                          }
-                                          setIsOppFromDropdownOpen(false);
-                                          setOppFromSearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9"
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                      >
-                                        <div style={{ fontSize: "14px", fontWeight: formData.opportunityFrom === opt.label ? "700" : "600", color: "#0f172a" }}>
-                                          {opt.label}
-                                        </div>
-                                        <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                                          {opt.category}
-                                        </div>
-                                      </div>
-                                    ))}
-                                </div>
-
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new DocType
-                                  </div>
-                                  <div
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
-                                </div>
-
-                              </div>
-                            )}
-                          </div>
-
-
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="party" style={{ position: "relative" }}>
-                            <label>
-                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead'}
-                              <span className="required-star"> *</span>
+                          {/* Opportunity From */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Opportunity From <span className="clp-required-star">*</span>
                             </label>
-
-                            <div
-                              onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isPartyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.leadName ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isPartyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                            <select
+                              className="clp-select"
+                              value={formData.opportunityFrom}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                handleChange('opportunityFrom', val);
+                                handleChange('leadName', '');
                               }}
                             >
-                              {formData.leadName || (formData.opportunityFrom === 'Customer' ? "Select Customer..." : "Select Lead...")}
-                            </div>
-
-                            {isPartyDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
-                              }}>
-
-                                {/* Options List */}
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
-                                    .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
-                                    .map((item, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          let mappedCompany = "";
-                                          let additionalData = {};
-
-                                          if (formData.opportunityFrom === 'Customer') {
-                                            const custObj = customerFullData.find(c => (c.customer_name || c.name || c.id || c) === item);
-                                            mappedCompany = custObj?.company || custObj?.customer_name || "";
-                                            if (custObj) {
-                                              additionalData = {
-                                                lead_id: "",
-                                                contactEmail: custObj.email_id || custObj.email || "",
-                                                contactPhone: custObj.mobile_no || custObj.phone || "",
-                                                // All required fields
-                                                territory: custObj.territory || formData.territory,
-                                                industry: custObj.industry || formData.industry,
-                                                marketSegment: custObj.market_segment || custObj.marketSegment || formData.marketSegment,
-                                                country: custObj.country || formData.country,
-                                                stateProvince: custObj.state_province || custObj.state || formData.stateProvince,
-                                                leadSource: custObj.source || custObj.lead_source || formData.leadSource,
-                                                website: custObj.website || "",
-                                                city: custObj.city || "",
-                                                custom_fields: custObj.custom_fields || {}
-                                              };
-                                            }
-                                          } else {
-                                            // Lead case
-                                            const leadObj = leadFullData.find(l => (`${l.first_name || ""} ${l.last_name || ""}`.trim() || l.lead_name || l.name || l.id || l) === item);
-                                            mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || "";
-                                            if (leadObj) {
-                                              additionalData = {
-                                                lead_id: leadObj.id || leadObj.name || "",
-                                                contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim() || leadObj.lead_name || "",
-                                                contactEmail: leadObj.email_id || leadObj.email || "",
-                                                contactPhone: leadObj.mobile_no || leadObj.phone || "",
-                                                jobTitle: leadObj.job_title || leadObj.designation || formData.jobTitle,
-                                                whatsapp: leadObj.whatsapp || formData.whatsapp,
-                                                opportunityOwner: leadObj.lead_owner || formData.opportunityOwner,
-                                                // All required fields
-                                                territory: leadObj.territory || formData.territory,
-                                                industry: leadObj.industry || formData.industry,
-                                                marketSegment: leadObj.market_segment || leadObj.marketSegment || formData.marketSegment,
-                                                country: leadObj.country || formData.country,
-                                                stateProvince: leadObj.state_province || leadObj.state || formData.stateProvince,
-                                                leadSource: leadObj.source || leadObj.lead_source || formData.leadSource,
-                                                noOfEmployees: leadObj.no_of_employees || leadObj.employee_count || formData.noOfEmployees,
-                                                annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
-                                                website: leadObj.website || "",
-                                                city: leadObj.city || "",
-                                                custom_fields: leadObj.custom_fields || {}
-                                              };
-                                            }
-                                          }
-
-                                          setFormData(prev => ({
-                                            ...prev,
-                                            leadName: item,
-                                            title: (formData.opportunityFrom === 'Lead' && leadObj)
-                                              ? ((leadObj.lead_name || leadObj.full_name || leadObj.first_name || item) + " - Opportunity")
-                                              : item,
-                                            company: mappedCompany || prev.company,
-                                            ...additionalData,
-                                            custom_fields: {
-                                              ...(prev.custom_fields || {}),
-                                              ...(additionalData.custom_fields || {})
-                                            }
-                                          }));
-
-                                          setIsPartyDropdownOpen(false);
-                                          setPartySearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", fontSize: "14px", color: "#334155",
-                                          cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                          fontWeight: formData.leadName === item ? "700" : "500"
-                                        }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {item}
-                                      </div>
-                                    ))}
-                                  {/* No options found text */}
-                                  {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions).filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>
-                                      No options found
-                                    </div>
-                                  )}
-                                </div>
-
-
-
-
-                              </div>
-                            )}
+                              <option value="">Select Party Type...</option>
+                              <option value="Lead">Lead (CRM)</option>
+                              <option value="Customer">Customer (Selling)</option>
+                            </select>
                           </div>
 
-
-                          <div className="form-group">
-                            <label>Opportunity Title <span className="required-star">*</span></label>
-                            <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g. Acme Corp — Enterprise License" />
+                          {/* Party / Company Selector */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              {formData.opportunityFrom === 'Customer' ? 'Customer Name' : 'Lead Name'}
+                              <span className="clp-required-star">*</span>
+                            </label>
+                            <SearchableDropdown
+                              options={formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions}
+                              value={formData.leadName}
+                              onChange={handlePartySelect}
+                              placeholder={formData.opportunityFrom === 'Customer' ? 'Select Customer...' : 'Select Lead...'}
+                              entityName={formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead'}
+                              onCreateNew={() => navigate(formData.opportunityFrom === 'Customer' ? '/customers/new' : '/leads/new')}
+                            />
                           </div>
 
-
-
-
-
-
-                          <div className="form-group">
-                            <label>Company / Organization <span className="required-star">*</span></label>
+                          {/* Opportunity Title */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Opportunity Title <span className="clp-required-star">*</span>
+                            </label>
                             <input
                               type="text"
-                              name="company"
-                              value={formData.company}
-                              onChange={handleChange}
-                              required
-
+                              className="clp-input"
+                              value={formData.title}
+                              onChange={(e) => handleChange('title', e.target.value)}
+                              placeholder="e.g. Enterprise CRM License"
                             />
                           </div>
 
+                          {/* Company / Organization */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Company / Organization <span className="clp-required-star">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.company}
+                              onChange={(e) => handleChange('company', e.target.value)}
+                              placeholder="Company name"
+                            />
+                          </div>
 
-
-
-                          <div className="form-group">
-                            <label>Status</label>
-                            <select name="status" value={formData.status} onChange={handleChange} style={{ appearance: "auto" }}>
+                          {/* Status */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Status</label>
+                            <select
+                              className="clp-select"
+                              value={formData.status}
+                              onChange={(e) => handleChange('status', e.target.value)}
+                            >
                               <option value="Open">Open</option>
                               <option value="Quotation">Quotation</option>
                               <option value="Converted">Converted</option>
                               <option value="Lost">Lost</option>
                             </select>
                           </div>
-                          <div className="form-group">
-                            <label>Contact Person</label>
-                            <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
+
+                          {/* Contact Person */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Contact Person</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.contactPerson}
+                              onChange={(e) => handleChange('contactPerson', e.target.value)}
+                              placeholder="Primary contact name"
+                            />
                           </div>
-                          <div className="form-group">
-                            <label>Job Title</label>
-                            <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} placeholder="e.g. Sales Manager" />
+
+                          {/* Job Title */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Job Title</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.jobTitle}
+                              onChange={(e) => handleChange('jobTitle', e.target.value)}
+                              placeholder="e.g. Sales Director"
+                            />
                           </div>
-                          <div className="form-group">
-                            <label>Contact Email</label>
-                            <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
+
+                          {/* Contact Email */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Contact Email</label>
+                            <input
+                              type="email"
+                              className="clp-input"
+                              value={formData.contactEmail}
+                              onChange={(e) => handleChange('contactEmail', e.target.value)}
+                              placeholder="email@domain.com"
+                            />
                           </div>
-                          {/* 1. Mobile No */}
-                          <div className="form-group">
-                            <label>Mobile No</label>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <select
-                                name="contactPhoneCode"
-                                value={formData.contactPhoneCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
-                                onChange={handleChange}
-                                style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
-                              >
-                                {[...new Set([
-                                  formData.contactPhoneCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
-                                  '',
-                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
-                                ])].map((code, idx) => (
-                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
-                                ))}
-                              </select>
+
+                          {/* Mobile No */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Mobile No</label>
+                            <div style={{ display: 'flex', width: '100%' }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.contactPhoneCode}
+                                onChange={(code) => handleChange('contactPhoneCode', code)}
+                              />
                               <input
                                 type="tel"
-                                name="contactPhone"
-                                value={formData.contactPhone || ''}
-                                onChange={handleChange}
-                                placeholder="XXXXX XXXXX"
-                                style={{ flex: 1 }}
+                                className="clp-input"
+                                style={{ borderRadius: '0 8px 8px 0' }}
+                                value={formData.contactPhone}
+                                onChange={(e) => handleChange('contactPhone', e.target.value)}
+                                placeholder="50 123 4567"
                               />
                             </div>
                           </div>
 
-                          {/* 2. Primary Contact Number */}
-                          <div className="form-group">
-                            <label>Primary Contact Number</label>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <select
-                                name="primaryContactCode"
-                                value={formData.primaryContactCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
-                                onChange={handleChange}
-                                style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
-                              >
-                                {[...new Set([
-                                  formData.primaryContactCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
-                                  '',
-                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
-                                ])].map((code, idx) => (
-                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
-                                ))}
-                              </select>
+                          {/* WhatsApp */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">WhatsApp</label>
+                            <div style={{ display: 'flex', width: '100%' }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.whatsappCode || formData.contactPhoneCode}
+                                onChange={(code) => handleChange('whatsappCode', code)}
+                              />
                               <input
                                 type="tel"
-                                name="primaryContactNumber"
-                                value={formData.primaryContactNumber || ''}
-                                onChange={handleChange}
-                                placeholder="XXXXX XXXXX"
-                                style={{ flex: 1 }}
+                                className="clp-input"
+                                style={{ borderRadius: '0 8px 8px 0' }}
+                                value={formData.whatsapp}
+                                onChange={(e) => handleChange('whatsapp', e.target.value)}
+                                placeholder="50 123 4567"
                               />
                             </div>
                           </div>
 
-                          {/* 3. WhatsApp */}
-                          <div className="form-group">
-                            <label>WhatsApp</label>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <select
-                                name="whatsappCode"
-                                value={formData.whatsappCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
-                                onChange={handleChange}
-                                style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
-                              >
-                                {[...new Set([
-                                  formData.whatsappCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
-                                  '',
-                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
-                                ])].map((code, idx) => (
-                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
-                                ))}
-                              </select>
-                              <input
-                                type="tel"
-                                name="whatsapp"
-                                value={formData.whatsapp || ''}
-                                onChange={handleChange}
-                                placeholder="XXXXX XXXXX"
-                                style={{ flex: 1 }}
-                              />
-                            </div>
-                          </div>
+                        </div>
 
-                          {/* 4. Phone */}
-                          <div className="form-group">
-                            <label>Phone</label>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <input
-                                type="text"
-                                name="phoneExt"
-                                value={formData.phoneExt || ''}
-                                onChange={handleChange}
-                                placeholder="Ext"
-                                style={{ width: "80px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
-                              />
-                              <input
-                                type="tel"
-                                name="alternativeNumber"
-                                value={formData.alternativeNumber || ''}
-                                onChange={handleChange}
-                                placeholder="XXXXX XXXXX"
-                                style={{ flex: 1 }}
-                              />
-                            </div>
-                          </div>
-
-
-
+                        {/* Wizard Step Footer */}
+                        <div className="clp-section-footer">
+                          <div />
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next: Deal &amp; Financials <ChevronRight size={14} />
+                          </button>
                         </div>
                       </div>
+                    )}
+                  </section>
+                )}
 
-                      {/* Section 2: Deal Information */}
-                      <div className="form-section-card">
-                        <div className="section-title-wrapper">
-                          <div className="section-icon">2</div>
-                          <div className="section-title">Deal Information</div>
+                {/* STEP 2: Deal & Financials */}
+                {activeStep === 'deal_info' && (
+                  <section className={`clp-section-card ${collapsedSections['deal_info'] ? 'is-collapsed' : ''}`}>
+                    <div className="clp-section-header" onClick={() => toggleSectionCollapse('deal_info')}>
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Deal &amp; Financial Information</h2>
+                          <p className="clp-section-desc">Territory, currency, sales stage, win probability, deal value, and expected closing date</p>
                         </div>
-                        <div className="four-col-grid">
+                      </div>
+                      <button type="button" className="clp-section-toggle-btn">
+                        {collapsedSections['deal_info'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                      </button>
+                    </div>
 
-                          <div className="form-group dropdown-container-class" data-dropdown-id="territory" style={{ position: "relative" }}>
-                            <label>Territory</label>
-                            <input
-                              type="text"
-                              value={isTerritoryDropdownOpen ? territorySearchTerm : (formData.territory || "")}
-                              onChange={(e) => {
-                                setTerritorySearchTerm(e.target.value);
-                                if (!isTerritoryDropdownOpen) setIsTerritoryDropdownOpen(true);
-                              }}
-                              onClick={() => {
-                                if (!isTerritoryDropdownOpen) {
-                                  setTerritorySearchTerm(formData.territory || "");
-                                  setIsTerritoryDropdownOpen(true);
-                                }
-                              }}
-                              placeholder="e.g. All Territories"
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isTerritoryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isTerritoryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                    {!collapsedSections['deal_info'] && (
+                      <div className="clp-section-body">
+                        <div className="clp-grid-3">
+
+                          {/* Territory */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Territory</label>
+                            <SearchableDropdown
+                              options={territoryOptions}
+                              value={formData.territory}
+                              onChange={(val) => handleChange('territory', val)}
+                              placeholder="Select territory..."
+                              entityName="Territory"
+                              onCreateNew={() => navigate('/territories/new')}
                             />
-
-                            {isTerritoryDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                  {territoryOptions
-                                    .filter(opt => opt?.toLowerCase().includes(territorySearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, territory: opt }));
-                                          setIsTerritoryDropdownOpen(false);
-                                          setTerritorySearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                          fontSize: "14px", fontWeight: formData.territory === opt ? "700" : "600", color: "#0f172a",
-                                          background: formData.territory === opt ? "#f1f5f9" : "transparent"
-                                        }}
-                                        onMouseEnter={(e) => { if (formData.territory !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                        onMouseLeave={(e) => { if (formData.territory !== opt) e.currentTarget.style.background = "transparent" }}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {territoryOptions.filter(opt => opt?.toLowerCase().includes(territorySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No territories found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Territory
-                                  </div>
-                                </div>
-
-                              </div>
-                            )}
                           </div>
 
-
-
-                          {/* Currency Field (Probability ഡിസൈനിൽ) */}
-                          <div className="form-group dropdown-container-class" data-dropdown-id="currency" style={{ position: "relative" }}>
-                            <label>Currency</label>
-                            <input
-                              type="text"
-                              value={isCurrencyDropdownOpen ? currencySearchTerm : (formData.currency || "")}
-                              onChange={(e) => {
-                                setCurrencySearchTerm(e.target.value);
-                                if (!isCurrencyDropdownOpen) setIsCurrencyDropdownOpen(true);
-                              }}
-                              onClick={() => {
-                                if (!isCurrencyDropdownOpen) {
-                                  setCurrencySearchTerm(formData.currency || "");
-                                  setIsCurrencyDropdownOpen(true);
-                                }
-                              }}
-                              placeholder="Select Currency..."
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isCurrencyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isCurrencyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                          {/* Currency */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Currency</label>
+                            <SearchableDropdown
+                              options={currencyOptions}
+                              value={formData.currency}
+                              onChange={(val) => handleChange('currency', val)}
+                              placeholder="Select currency..."
+                              entityName="Currency"
                             />
-
-                            {isCurrencyDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                  {currencyOptions
-                                    .filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, currency: opt }));
-                                          setIsCurrencyDropdownOpen(false);
-                                          setCurrencySearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                          fontSize: "14px", fontWeight: formData.currency === opt ? "700" : "600", color: "#0f172a",
-                                          background: formData.currency === opt ? "#f1f5f9" : "transparent"
-                                        }}
-                                        onMouseEnter={(e) => { if (formData.currency !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                        onMouseLeave={(e) => { if (formData.currency !== opt) e.currentTarget.style.background = "transparent" }}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No currencies found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-
-
-                                </div>
-
-                              </div>
-                            )}
                           </div>
 
-                          <div className="form-group dropdown-container-class" data-dropdown-id="stage" style={{ position: "relative" }}>
-                            <label>Sales Stage</label>
-                            <input
-                              type="text"
-                              value={isStageDropdownOpen ? stageSearchTerm : (formData.stage || "")}
-                              onChange={(e) => {
-                                setStageSearchTerm(e.target.value);
-                                if (!isStageDropdownOpen) setIsStageDropdownOpen(true);
-                              }}
-                              onClick={() => {
-                                if (!isStageDropdownOpen) {
-                                  setStageSearchTerm(formData.stage || "");
-                                  setIsStageDropdownOpen(true);
-                                }
-                              }}
-                              placeholder="Select a stage..."
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                          {/* Sales Stage */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Sales Stage</label>
+                            <SearchableDropdown
+                              options={stageOptions}
+                              value={formData.stage}
+                              onChange={(val) => handleChange('stage', val)}
+                              placeholder="Select sales stage..."
+                              entityName="Sales Stage"
+                              onCreateNew={() => setShowSalesStageModal(true)}
+                              onAdvancedSearch={() => setIsAdvSearchOpen(true)}
                             />
-
-                            {isStageDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
-                              }}>
-
-
-                                {/* Scrollable List */}
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {stageOptions
-                                    .filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase()))
-                                    .map((s, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, stage: s }));
-                                          setIsStageDropdownOpen(false);
-                                          setStageSearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", fontSize: "14px", color: "#334155",
-                                          cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                          fontWeight: formData.stage === s ? "700" : "500"
-                                        }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {s}
-                                      </div>
-                                    ))}
-                                  {stageOptions.filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Options */}
-                                <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0", borderBottomLeftRadius: "8px", borderBottomRightRadius: "8px" }}>
-                                  <div
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation(); // 👈 ഫോം സബ്മിറ്റ് ആവാതിരിക്കാൻ
-                                      setIsStageDropdownOpen(false);
-                                      setShowSalesStageModal(true); // 👈 മോഡൽ ഓപ്പൺ ചെയ്യുന്നു
-                                    }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
-                                  </div>
-                                </div>
-
-                              </div>
-                            )}
                           </div>
 
-                          <div className="form-group">
-                            <label>Probability (%)</label>
+                          {/* Probability */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Probability (%)</label>
                             <input
                               type="number"
-                              name="probability"
                               min="0"
                               max="100"
+                              className="clp-input"
                               value={formData.probability}
-                              onChange={handleChange}
-                              placeholder="0"
+                              onChange={(e) => handleChange('probability', e.target.value)}
+                              placeholder="50"
                             />
                           </div>
-                          <div className="form-group">
-                            <label>Opportunity Amount</label>
+
+                          {/* Deal Value */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Deal Value / Amount</label>
                             <input
                               type="number"
-                              name="dealValue" /* നിങ്ങളുടെ ഡാറ്റാബേസിലെ ഫീൽഡ് ഏതാണോ ആ പേര് നൽകുക (ഉദാ: dealValue അല്ലെങ്കിൽ expectedRevenue) */
-                              className="revenue-input"
-                              value={formData.dealValue || ''}
-                              onChange={handleChange}
-                              placeholder="Enter Amount"
+                              className="clp-input"
+                              value={formData.dealValue}
+                              onChange={(e) => handleChange('dealValue', e.target.value)}
+                              placeholder="e.g. 50000"
                             />
                           </div>
-                          <div className="form-group">
-                            <label>Closing Date <span className="required-star">*</span></label>
+
+                          {/* Expected Closing Date */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Expected Closing Date <span className="clp-required-star">*</span>
+                            </label>
                             <input
                               type="date"
-                              name="closingDate"
+                              className="clp-input"
                               value={formData.closingDate}
-                              onChange={handleChange}
+                              onChange={(e) => handleChange('closingDate', e.target.value)}
                               min={new Date().toISOString().split('T')[0]}
-                              required
                               onClick={(e) => e.target.showPicker && e.target.showPicker()}
-                              style={{ cursor: "pointer" }}
                             />
                           </div>
+
+                        </div>
+
+                        {/* Wizard Step Footer */}
+                        <div className="clp-section-footer">
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={handlePrevStep}
+                          >
+                            <ChevronLeft size={14} /> Previous
+                          </button>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next: Organization &amp; Source <ChevronRight size={14} />
+                          </button>
                         </div>
                       </div>
+                    )}
+                  </section>
+                )}
 
-
-                      {/* ── RIGHT COLUMN ── */}
-
-
-                      {/* Section 3: Source & Assignment */}
-                      <div className="form-section-card">
-                        <div className="section-title-wrapper">
-                          <div className="section-icon">3</div>
-                          <div className="section-title">Source &amp; Assignment</div>
+                {/* STEP 3: Organization & Source */}
+                {activeStep === 'org_info' && (
+                  <section className={`clp-section-card ${collapsedSections['org_info'] ? 'is-collapsed' : ''}`}>
+                    <div className="clp-section-header" onClick={() => toggleSectionCollapse('org_info')}>
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">03</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Organization &amp; Lead Source</h2>
+                          <p className="clp-section-desc">Acquisition channels, opportunity type, owner, industry, and geographic jurisdiction</p>
                         </div>
-                        <div className="four-col-grid">
+                      </div>
+                      <button type="button" className="clp-section-toggle-btn">
+                        {collapsedSections['org_info'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                      </button>
+                    </div>
 
+                    {!collapsedSections['org_info'] && (
+                      <div className="clp-section-body">
+                        <div className="clp-grid-3">
 
-                          <div className="form-group dropdown-container-class" data-dropdown-id="source" style={{ position: "relative" }}>
-                            <label>Lead Source</label>
-                            <div
-                              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
-                            >
-                              {formData.leadSource || "Select source..."}
-                            </div>
-                            {isDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                              }}>
-
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {leadSourceOptions
-                                    .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                    .map((source, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, leadSource: source }));
-                                          setIsDropdownOpen(false); setSearchTerm("");
-                                        }}
-                                        style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {source}
-                                      </div>
-                                    ))}
-                                </div>
-                                <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-
-
-                                  <div
-                                    onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    Advanced Search
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-
-
-
-
-
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="oppType" style={{ position: "relative" }}>
-                            <label>Opportunity Type</label>
-                            <div
-                              onClick={() => setIsOppTypeDropdownOpen(!isOppTypeDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isOppTypeDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.opportunityType ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isOppTypeDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
-                            >
-                              {formData.opportunityType || "Select type..."}
-                            </div>
-                            {isOppTypeDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                              }}>
-
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {oppTypeOptions
-                                    .filter(type => type?.toLowerCase().includes(oppTypeSearchTerm.toLowerCase()))
-                                    .map((type, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, opportunityType: type }));
-                                          setIsOppTypeDropdownOpen(false); setOppTypeSearchTerm("");
-                                        }}
-                                        style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {type}
-                                      </div>
-                                    ))}
-                                </div>
-                                <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                  <div
-                                    onClick={() => {
-                                      setIsOppTypeDropdownOpen(false);
-                                      navigate('/opportunity-types/new'); // 👈 Modal ഒഴിവാക്കി page-ലേക്ക് പോവുന്നു
-                                    }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    + Create {getDoctypeAlias('Opportunity Type')}
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    Advanced Search
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-
-
-
-
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="owner" style={{ position: "relative" }}>
-                            <label>Opportunity Owner</label>
-                            <input
-                              type="text"
-                              value={isOwnerDropdownOpen ? ownerSearchTerm : (formData.opportunityOwner || "")}
-                              onChange={(e) => {
-                                setOwnerSearchTerm(e.target.value);
-                                if (!isOwnerDropdownOpen) {
-                                  fetchUsers();
-                                  setIsOwnerDropdownOpen(true);
-                                }
-                              }}
-                              onClick={() => {
-                                if (!isOwnerDropdownOpen) {
-                                  setOwnerSearchTerm(formData.opportunityOwner || "");
-                                  fetchUsers();
-                                  setIsOwnerDropdownOpen(true);
-                                }
-                              }}
-                              placeholder="Select user..."
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                          {/* Lead Source */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Lead Source</label>
+                            <SearchableDropdown
+                              options={leadSourceOptions}
+                              value={formData.leadSource}
+                              onChange={(val) => handleChange('leadSource', val)}
+                              placeholder="Select lead source..."
+                              entityName="Source"
+                              onAdvancedSearch={() => setIsAdvSearchOpen(true)}
                             />
-
-                            {isOwnerDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-
-                                {/* Options List (Fetched from User Doctype) */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                                  {ownerOptions
-                                    .filter(opt =>
-                                      (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) ||
-                                      (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))
-                                    )
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          // ഡാറ്റാബേസിൽ സേവ് ചെയ്യാൻ വേണ്ട ഫീൽഡ് (email അല്ലെങ്കിൽ പേര്) ഇവിടെ സെറ്റ് ചെയ്യുക
-                                          setFormData(prev => ({ ...prev, opportunityOwner: opt.email }));
-                                          setIsOwnerDropdownOpen(false);
-                                          setOwnerSearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9"
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                      >
-                                        <div style={{ fontSize: "14px", fontWeight: formData.opportunityOwner === opt.email ? "700" : "600", color: "#0f172a" }}>
-                                          {opt.email}
-                                        </div>
-                                        <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>
-                                          {opt.name}
-                                        </div>
-                                      </div>
-                                    ))}
-
-                                  {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No users found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsOwnerDropdownOpen(false); setShowCreateUserModal(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new User
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsOwnerDropdownOpen(false); setIsOwnerAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
-                                </div>
-                              </div>
-                            )}
                           </div>
 
+                          {/* Opportunity Type */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Opportunity Type</label>
+                            <SearchableDropdown
+                              options={oppTypeOptions}
+                              value={formData.opportunityType}
+                              onChange={(val) => handleChange('opportunityType', val)}
+                              placeholder="Select type..."
+                              entityName="Opportunity Type"
+                              onCreateNew={() => navigate('/opportunity-types/new')}
+                              onAdvancedSearch={() => setIsOppTypeAdvSearchOpen(true)}
+                            />
+                          </div>
 
+                          {/* Opportunity Owner */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Opportunity Owner</label>
+                            <SearchableDropdown
+                              options={ownerOptions}
+                              value={formData.opportunityOwner}
+                              onChange={(val) => handleChange('opportunityOwner', val)}
+                              placeholder="Select owner..."
+                              entityName="User"
+                              onCreateNew={() => setShowCreateUserModal(true)}
+                            />
+                          </div>
 
-                        </div>
-                      </div>
+                          {/* Industry */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Industry</label>
+                            <SearchableDropdown
+                              options={industryOptions}
+                              value={formData.industry}
+                              onChange={(val) => handleChange('industry', val)}
+                              placeholder="Select industry..."
+                              entityName="Industry"
+                              onCreateNew={() => navigate('/industries/new')}
+                            />
+                          </div>
 
+                          {/* Market Segment */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Market Segment</label>
+                            <SearchableDropdown
+                              options={marketSegmentOptions}
+                              value={formData.marketSegment}
+                              onChange={(val) => handleChange('marketSegment', val)}
+                              placeholder="Select market segment..."
+                              entityName="Market Segment"
+                              onCreateNew={() => navigate('/market-segments/new')}
+                            />
+                          </div>
 
-                      {/* Section 4: Organization Details (NEW) */}
-                      <div className="form-section-card">
-                        <div className="section-title-wrapper">
-                          <div className="section-icon">4</div>
-                          <div className="section-title"> {getDoctypeAlias('Organization')} Details </div>
-                        </div>
-                        <div className="four-col-grid">
-                          <div className="form-group">
-                            <label>No of Employees</label>
-                            <select name="noOfEmployees" value={formData.noOfEmployees} onChange={handleChange} style={{ appearance: "auto" }}>
-                              <option value="">Select...</option>
+                          {/* No of Employees */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">No. of Employees</label>
+                            <select
+                              className="clp-select"
+                              value={formData.noOfEmployees}
+                              onChange={(e) => handleChange('noOfEmployees', e.target.value)}
+                            >
+                              <option value="">Select size...</option>
                               <option value="1-10">1-10</option>
                               <option value="11-50">11-50</option>
                               <option value="51-200">51-200</option>
                               <option value="201-500">201-500</option>
-                              <option value="501-1000">501-1000</option>
-                              <option value="1000+">1000+</option>
+                              <option value="500+">500+</option>
                             </select>
                           </div>
-                          <div className="form-group dropdown-container-class" data-dropdown-id="industry" style={{ position: "relative" }}>
-                            <label>Industry</label>
+
+                          {/* Annual Revenue */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Annual Revenue</label>
+                            <input
+                              type="number"
+                              className="clp-input"
+                              value={formData.annualRevenue}
+                              onChange={(e) => handleChange('annualRevenue', e.target.value)}
+                              placeholder="Annual revenue"
+                            />
+                          </div>
+
+                          {/* Website */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Website</label>
                             <input
                               type="text"
-                              value={isIndustryDropdownOpen ? industrySearchTerm : (formData.industry || "")}
-                              onChange={(e) => {
-                                setIndustrySearchTerm(e.target.value);
-                                if (!isIndustryDropdownOpen) setIsIndustryDropdownOpen(true);
-                              }}
-                              onClick={() => {
-                                if (!isIndustryDropdownOpen) {
-                                  setIndustrySearchTerm(formData.industry || "");
-                                  setIsIndustryDropdownOpen(true);
+                              className="clp-input"
+                              value={formData.website}
+                              onChange={(e) => handleChange('website', e.target.value)}
+                              placeholder="https://example.com"
+                            />
+                          </div>
+
+                          {/* Country */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Country</label>
+                            <SearchableDropdown
+                              options={countryOptions}
+                              value={formData.country}
+                              onChange={(val) => {
+                                handleChange('country', val);
+                                handleChange('stateProvince', '');
+                                const found = countriesRawData.find(c => (c.name || c.country_name) === val);
+                                if (found?.phone_code) {
+                                  if (!formData.contactPhoneCode || formData.contactPhoneCode === '+971') {
+                                    handleChange('contactPhoneCode', found.phone_code);
+                                  }
+                                  if (!formData.whatsappCode || formData.whatsappCode === '+971') {
+                                    handleChange('whatsappCode', found.phone_code);
+                                  }
                                 }
                               }}
-                              placeholder="Select Industry..."
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isIndustryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isIndustryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                              placeholder="Select country..."
+                              entityName="Country"
                             />
-
-                            {isIndustryDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                                  {industryOptions
-                                    .filter(opt => opt?.toLowerCase().includes(industrySearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, industry: opt }));
-                                          setIsIndustryDropdownOpen(false);
-                                          setIndustrySearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                          fontSize: "14px", fontWeight: formData.industry === opt ? "700" : "600", color: "#0f172a"
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {industryOptions.filter(opt => opt?.toLowerCase().includes(industrySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No industries found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Industry Type
-                                  </div>
-                                </div>
-
-                              </div>
-                            )}
                           </div>
-                          <div className="form-group">
-                            <label>Annual Revenue</label>
-                            <input type="number" name="annualRevenue" value={formData.annualRevenue} onChange={handleChange} placeholder="0.00" />
+
+                          {/* State / Province */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">{formData.country === 'United Arab Emirates' ? 'Emirate' : 'State / Province'}</label>
+                            <SearchableDropdown
+                              options={stateProvinceOptions}
+                              value={formData.stateProvince}
+                              onChange={(val) => handleChange('stateProvince', val)}
+                              placeholder="Select state..."
+                              entityName="State"
+                              onCreateNew={() => navigate('/states/new')}
+                            />
                           </div>
-                          <div className="form-group dropdown-container-class" data-dropdown-id="marketSegment" style={{ position: "relative" }}>
-                            <label>Market Segment</label>
+
+                          {/* City */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">City</label>
                             <input
                               type="text"
-                              value={isMarketSegmentDropdownOpen ? marketSegmentSearchTerm : (formData.marketSegment || "")}
-                              onChange={(e) => {
-                                setMarketSegmentSearchTerm(e.target.value);
-                                if (!isMarketSegmentDropdownOpen) setIsMarketSegmentDropdownOpen(true);
-                              }}
-                              onClick={() => {
-                                if (!isMarketSegmentDropdownOpen) {
-                                  setMarketSegmentSearchTerm(formData.marketSegment || "");
-                                  setIsMarketSegmentDropdownOpen(true);
-                                }
-                              }}
-                              placeholder="Select Market Segment..."
-                              style={{
-                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isMarketSegmentDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                background: "#ffffff", outline: "none", cursor: "text",
-                                boxShadow: isMarketSegmentDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                              className="clp-input"
+                              value={formData.city}
+                              onChange={(e) => handleChange('city', e.target.value)}
+                              placeholder="City name"
                             />
-
-                            {isMarketSegmentDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                  {marketSegmentOptions
-                                    .filter(opt => opt?.toLowerCase().includes(marketSegmentSearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, marketSegment: opt }));
-                                          setIsMarketSegmentDropdownOpen(false);
-                                          setMarketSegmentSearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                          fontSize: "14px", fontWeight: formData.marketSegment === opt ? "700" : "600", color: "#0f172a",
-                                          background: formData.marketSegment === opt ? "#f1f5f9" : "transparent"
-                                        }}
-                                        onMouseEnter={(e) => { if (formData.marketSegment !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                        onMouseLeave={(e) => { if (formData.marketSegment !== opt) e.currentTarget.style.background = "transparent" }}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {marketSegmentOptions.filter(opt => opt?.toLowerCase().includes(marketSegmentSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Market Segment
-                                  </div>
-                                </div>
-
-                              </div>
-                            )}
                           </div>
-                          <div className="form-group">
-                            <label>Website</label>
-                            <input type="text" name="website" value={formData.website} onChange={handleChange} placeholder="www.example.com" />
-                          </div>
-
-
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="country" style={{ position: "relative" }}>
-                            <label>Country</label>
-                            <input
-                              type="text"
-                              onFocus={() => setIsCountryDropdownOpen(true)}
-                              onBlur={() => setTimeout(() => setIsCountryDropdownOpen(false), 200)}
-                              value={isCountryDropdownOpen ? countrySearchTerm : (formData.country || "")}
-                              onChange={(e) => {
-                                setIsCountryDropdownOpen(true);
-                                setCountrySearchTerm(e.target.value);
-                              }}
-                              placeholder={isCountryDropdownOpen ? "Search Country..." : "e.g. United Arab Emirates"}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.country || isCountryDropdownOpen ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "text",
-                                boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                                width: "100%", outline: "none"
-                              }}
-                            />
-
-                            {isCountryDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-
-                                {/* Options List */}
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                  {countryOptions
-                                    .filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          let updates = { country: opt, stateProvince: "" };
-                                          if (countriesRawData?.length > 0) {
-                                            const selectedCountry = countriesRawData.find(c => (c.name || c.country_name || c) === opt);
-                                            if (selectedCountry?.phone_code) {
-                                              updates.contactPhoneCode = selectedCountry.phone_code;
-                                              updates.whatsappCode = selectedCountry.phone_code;
-                                              updates.primaryContactCode = selectedCountry.phone_code;
-                                            }
-                                          }
-                                          setFormData(prev => ({ ...prev, ...updates }));
-                                          setIsCountryDropdownOpen(false);
-                                          setCountrySearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                          fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a",
-                                          background: formData.country === opt ? "#f1f5f9" : "transparent"
-                                        }}
-                                        onMouseEnter={(e) => { if (formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                        onMouseLeave={(e) => { if (formData.country !== opt) e.currentTarget.style.background = "transparent" }}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No countries found</div>
-                                  )}
-                                </div>
-
-                                {/* Footer Actions */}
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  {/* <div 
-                                        onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
-                                        style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                      >
-                                        <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
-                                      </div> */}
-
-                                </div>
-
-                              </div>
-                            )}
-                          </div>
-
-
-
-
-
-
-
-                          <div className="form-group dropdown-container-class" data-dropdown-id="stateProvince" style={{ position: "relative" }}>
-                            <label>{formData.country === "United Arab Emirates" ? "Emirate" : "State/Province"}</label>
-                            <div
-                              onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isStateProvinceDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.stateProvince ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isStateProvinceDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
-                            >
-                              {formData.stateProvince || "Select State/Province..."}
-                            </div>
-
-                            {isStateProvinceDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                              }}>
-                                <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                  {stateProvinceOptions
-                                    .filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase()))
-                                    .map((opt, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, stateProvince: opt }));
-                                          setIsStateProvinceDropdownOpen(false);
-                                          setStateProvinceSearchTerm("");
-                                        }}
-                                        style={{
-                                          padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                          fontSize: "14px", fontWeight: formData.stateProvince === opt ? "700" : "600", color: "#0f172a",
-                                          background: formData.stateProvince === opt ? "#f1f5f9" : "transparent"
-                                        }}
-                                        onMouseEnter={(e) => { if (formData.stateProvince !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                        onMouseLeave={(e) => { if (formData.stateProvince !== opt) e.currentTarget.style.background = "transparent" }}
-                                      >
-                                        {opt}
-                                      </div>
-                                    ))}
-                                  {stateProvinceOptions.filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                  )}
-                                </div>
-                                <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new State/Province
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-
-                          <div className="form-group">
-                            <label>City</label>
-                            <input type="text" name="city" value={formData.city} onChange={handleChange} />
-                          </div>
-
 
                         </div>
+
+                        {/* Wizard Step Footer */}
+                        <div className="clp-section-footer">
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={handlePrevStep}
+                          >
+                            <ChevronLeft size={14} /> Previous
+                          </button>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next: Locations &amp; Items <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* STEP 4: Locations & Items */}
+                {activeStep === 'items_locations' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+
+                    {/* Mapped Address Section */}
+                    <section className={`clp-section-card ${collapsedSections['sec_addresses'] ? 'is-collapsed' : ''}`}>
+                      <div className="clp-section-header" onClick={() => toggleSectionCollapse('sec_addresses')}>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">4A</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">Office &amp; Shipping Addresses</h2>
+                            <p className="clp-section-desc">Dynamic locations mapped to this Opportunity</p>
+                          </div>
+                        </div>
+                        <button type="button" className="clp-section-toggle-btn">
+                          {collapsedSections['sec_addresses'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                        </button>
                       </div>
 
+                      {!collapsedSections['sec_addresses'] && (
+                        <div className="clp-section-body">
+                          <GlobalAddressSection
+                            addresses={addresses}
+                            setAddresses={setAddresses}
+                          />
+                        </div>
+                      )}
+                    </section>
 
-                    </div>
+                    {/* Products / Items Table Section */}
+                    <section className={`clp-section-card ${collapsedSections['sec_items'] ? 'is-collapsed' : ''}`}>
+                      <div className="clp-section-header" onClick={() => toggleSectionCollapse('sec_items')}>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">4B</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">Items &amp; Products Specification</h2>
+                            <p className="clp-section-desc">Quoted items, quantities, rates, and amounts</p>
+                          </div>
+                        </div>
+                        <button type="button" className="clp-section-toggle-btn">
+                          {collapsedSections['sec_items'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                        </button>
+                      </div>
+
+                      {!collapsedSections['sec_items'] && (
+                        <div className="clp-section-body">
+                          <ItemTable
+                            items={items}
+                            setItems={setItems}
+                            currency={formData.currency || ''}
+                            onCreateNewItem={launchItemCreationForm}
+                          />
+
+                          {/* Wizard Step Footer */}
+                          <div className="clp-section-footer">
+                            <button
+                              type="button"
+                              className="clp-btn clp-btn-ghost"
+                              onClick={handlePrevStep}
+                            >
+                              <ChevronLeft size={14} /> Previous
+                            </button>
+                            <button
+                              type="button"
+                              className="clp-btn clp-btn-primary"
+                              onClick={handleNextStep}
+                            >
+                              Next: Review &amp; Save <ChevronRight size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </section>
                   </div>
                 )}
 
-                {/* -- ADDRESS TAB CONTENT -- */}
-                {activeTab === "Address" && (
-                  <div className="modal-body">
-                    <div>
-                      <div className="workspace-data-card" style={{ marginTop: '0px' }}>
-                        <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
-                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                {/* STEP 5: Review & Save */}
+                {activeStep === 'review_save' && (
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">05</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Review &amp; Finalize Opportunity</h2>
+                          <p className="clp-section-desc">Verify all details before creating or updating the record</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
 
+                    <div className="clp-section-body">
+                      <div className="clp-review-grid">
 
-                {/* ── ITEMS TAB CONTENT ── */}
-                {activeTab === "Items" && (
-                  <div className="modal-body">
-                    <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} onCreateNewItem={launchItemCreationForm} />
+                        {/* Card 1: Main Info */}
+                        <div className="clp-review-card">
+                          <div className="clp-review-card-header">
+                            <span className="clp-review-card-title"><User size={14} /> Party &amp; Identity</span>
+                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep('main_info')}>
+                              <Edit3 size={12} /> Edit
+                            </button>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Party ({formData.opportunityFrom || 'Lead'}):</span>
+                            <span className="clp-review-value">{formData.leadName || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Title:</span>
+                            <span className="clp-review-value">{formData.title || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Company:</span>
+                            <span className="clp-review-value">{formData.company || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Contact:</span>
+                            <span className="clp-review-value">{formData.contactPerson || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Status:</span>
+                            <span className="clp-review-value">{formData.status}</span>
+                          </div>
+                        </div>
 
+                        {/* Card 2: Deal Info */}
+                        <div className="clp-review-card">
+                          <div className="clp-review-card-header">
+                            <span className="clp-review-card-title"><DollarSign size={14} /> Deal &amp; Financials</span>
+                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep('deal_info')}>
+                              <Edit3 size={12} /> Edit
+                            </button>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Deal Value:</span>
+                            <span className="clp-review-value">{formData.dealValue ? `${formData.currency || ''} ${Number(formData.dealValue).toLocaleString()}` : '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Stage:</span>
+                            <span className="clp-review-value">{formData.stage || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Probability:</span>
+                            <span className="clp-review-value">{formData.probability}%</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Closing Date:</span>
+                            <span className="clp-review-value">{formData.closingDate || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Territory:</span>
+                            <span className="clp-review-value">{formData.territory || '--'}</span>
+                          </div>
+                        </div>
 
+                        {/* Card 3: Organization & Source */}
+                        <div className="clp-review-card">
+                          <div className="clp-review-card-header">
+                            <span className="clp-review-card-title"><Building size={14} /> Organization &amp; Source</span>
+                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep('org_info')}>
+                              <Edit3 size={12} /> Edit
+                            </button>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Source:</span>
+                            <span className="clp-review-value">{formData.leadSource || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Type:</span>
+                            <span className="clp-review-value">{formData.opportunityType || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Owner:</span>
+                            <span className="clp-review-value">{formData.opportunityOwner || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Industry:</span>
+                            <span className="clp-review-value">{formData.industry || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Country:</span>
+                            <span className="clp-review-value">{formData.country || '--'}</span>
+                          </div>
+                        </div>
 
-                  </div>
-                )}
+                        {/* Card 4: Items & Locations */}
+                        <div className="clp-review-card">
+                          <div className="clp-review-card-header">
+                            <span className="clp-review-card-title"><Layers size={14} /> Items &amp; Locations</span>
+                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep('items_locations')}>
+                              <Edit3 size={12} /> Edit
+                            </button>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Configured Items:</span>
+                            <span className="clp-review-value">{items.filter(i => i.item_code).length} item(s)</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Mapped Addresses:</span>
+                            <span className="clp-review-value">{addresses.length} location(s)</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Expected Revenue:</span>
+                            <span className="clp-review-value">
+                              {formData.dealValue && formData.probability
+                                ? `${formData.currency || ''} ${((parseFloat(formData.dealValue) * parseFloat(formData.probability)) / 100).toLocaleString()}`
+                                : '--'}
+                            </span>
+                          </div>
+                        </div>
 
+                      </div>
 
-
-
-
-
-
-
-                {/* ── DUMMY CONTENT FOR OTHER TABS ── */}
-                {activeTab !== "Details" && activeTab !== "Address" && activeTab !== "Items" && (
-                  <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", background: "#f4f5fa" }}>
-                    <div style={{ textAlign: "center", color: "#64748b", fontFamily: "'DM Sans', sans-serif" }}>
-                      <h2 style={{ fontSize: "24px", fontWeight: "600", marginBottom: "8px", color: "#0f172a" }}>{activeTab}</h2>
-                      <p style={{ fontSize: "15px" }}>This section is currently under development.</p>
+                      {/* Wizard Step Footer */}
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost"
+                          onClick={handlePrevStep}
+                        >
+                          <ChevronLeft size={14} /> Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="primary-btn-3d clp-save-btn-compact"
+                          onClick={handleSubmit}
+                          disabled={loading}
+                        >
+                          <div className="button-outer">
+                            <div className="button-inner">
+                              <span>
+                                <Check size={14} strokeWidth={2.5} />
+                                {loading ? 'Saving...' : (isEditMode ? 'Update Opportunity' : 'Save Opportunity')}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </section>
                 )}
-
-                <input
-                  type="file"
-                  id="create-attachment-upload"
-                  style={{ display: 'none' }}
-                  onChange={handlePendingFileUpload}
-                />
               </div>
             </div>
 
-          </form>
-        </div>
+          </div>
+        </main>
+
       </div>
 
-      {/* --- Advanced Search Sub-Modal for Lead Source --- */}
+      {/* Submodals */}
+      {showSalesStageModal && (
+        <div className="sub-modal-overlay" onClick={() => setShowSalesStageModal(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <SalesStageModal
+              isOpen={showSalesStageModal}
+              onClose={() => setShowSalesStageModal(false)}
+              isEditing={false}
+              onSuccess={(newStageName) => {
+                fetchSalesStages();
+                setFormData(prev => ({ ...prev, stage: newStageName }));
+                setShowSalesStageModal(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {showCreateUserModal && (
+        <div className="sub-modal-overlay" onClick={() => setShowCreateUserModal(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <CreateUserModal
+              isOpen={showCreateUserModal}
+              onClose={() => setShowCreateUserModal(false)}
+              onSubmit={async (newUser) => {
+                await fetchUsers();
+                if (newUser?.email) setFormData(prev => ({ ...prev, opportunityOwner: newUser.email }));
+                setShowCreateUserModal(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {isCreateItemModalOpen && (
+        <div className="sub-modal-overlay" onClick={() => setIsCreateItemModalOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <ItemModal
+              isOpen={isCreateItemModalOpen}
+              onClose={() => setIsCreateItemModalOpen(false)}
+              onSubmit={async (itemData) => {
+                try {
+                  const token = localStorage.getItem('access_token');
+                  const res = await fetch(`${API_BASE_URL}/items`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify(itemData)
+                  });
+                  if (res.ok) {
+                    alert('Item created successfully!');
+                    setIsCreateItemModalOpen(false);
+                  } else {
+                    const err = await res.json();
+                    alert('Error: ' + (err.detail || 'Failed to create item.'));
+                  }
+                } catch (e) { console.error('Error creating item:', e); }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Opportunity"
+          onSave={() => setShowCustomizeModal(false)}
+        />
+      )}
+
+      {/* Advanced Search: Lead Source */}
       {isAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: "18px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Lead Source
-              </h3>
-              <button type="button" onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
+        <div className="sub-modal-overlay" onClick={() => setIsAdvSearchOpen(false)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '520px',
+              maxHeight: '80vh',
+              background: 'var(--clp-card-bg)',
+              border: '1px solid var(--clp-border)',
+              borderRadius: '14px',
+              padding: '20px',
+              boxShadow: 'var(--clp-card-elevated-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Advanced Search: Lead Source</h3>
+              <button type="button" onClick={() => setIsAdvSearchOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)' }}><X size={18} /></button>
             </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter acquisition channels..." value={advSearchTerm} onChange={(e) => setAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Source Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leadSourceOptions
-                    .filter(source => source?.toLowerCase().includes(advSearchTerm.toLowerCase()))
-                    .map((source, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{source}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => { setFormData(prev => ({ ...prev, leadSource: source })); setIsAdvSearchOpen(false); setAdvSearchTerm(""); }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {leadSourceOptions.filter(source => source?.toLowerCase().includes(advSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No sources match your search criteria.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Opportunity Type --- */}
-      {isOppTypeAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Opportunity Type
-              </h3>
-              <button type="button" onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter opportunity types..." value={oppTypeAdvSearchTerm} onChange={(e) => setOppTypeAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Type Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {oppTypeOptions
-                    .filter(type => type?.toLowerCase().includes(oppTypeAdvSearchTerm.toLowerCase()))
-                    .map((type, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{type}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => { setFormData(prev => ({ ...prev, opportunityType: type })); setIsOppTypeAdvSearchOpen(false); setOppTypeAdvSearchTerm(""); }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {oppTypeOptions.filter(type => type?.toLowerCase().includes(oppTypeAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No opportunity types match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Sales Stage --- */}
-      {isStageAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Sales Stage
-              </h3>
-              <button type="button" onClick={() => setIsStageAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter sales stages..."
-                value={stageAdvSearchTerm}
-                onChange={(e) => setStageAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Stage Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stageOptions
-                    .filter(stage => stage?.toLowerCase().includes(stageAdvSearchTerm.toLowerCase()))
-                    .map((stage, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{stage}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, stage: stage }));
-                              setIsStageAdvSearchOpen(false);
-                              setStageAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {stageOptions.filter(stage => stage?.toLowerCase().includes(stageAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No sales stages match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-      {/* --- Advanced Search Sub-Modal for Opportunity Owner --- */}
-      {isOwnerAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Opportunity Owner
-              </h3>
-              <button type="button" onClick={() => setIsOwnerAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter users by name or email..."
-                value={ownerAdvSearchTerm}
-                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ownerOptions
-                    .filter(opt =>
-                      (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                      (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                    )
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, opportunityOwner: opt.email }));
-                              setIsOwnerAdvSearchOpen(false);
-                              setOwnerAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))).length === 0 && (
-                    <tr>
-                      <td colSpan="3" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No users match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Industry --- */}
-      {isIndustryAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Industry
-              </h3>
-              <button type="button" onClick={() => setIsIndustryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter industries..."
-                value={industryAdvSearchTerm}
-                onChange={(e) => setIndustryAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Industry Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {industryOptions
-                    .filter(opt => opt?.toLowerCase().includes(industryAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, industry: opt }));
-                              setIsIndustryAdvSearchOpen(false);
-                              setIndustryAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {industryOptions.filter(opt => opt?.toLowerCase().includes(industryAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No industries match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Market Segment --- */}
-      {isMarketSegmentAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Market Segment
-              </h3>
-              <button type="button" onClick={() => setIsMarketSegmentAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter segments..."
-                value={marketSegmentAdvSearchTerm}
-                onChange={(e) => setMarketSegmentAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Segment Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {marketSegmentOptions
-                    .filter(opt => opt?.toLowerCase().includes(marketSegmentAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, marketSegment: opt }));
-                              setIsMarketSegmentAdvSearchOpen(false);
-                              setMarketSegmentAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {marketSegmentOptions.filter(opt => opt?.toLowerCase().includes(marketSegmentAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No segments match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for State/Province --- */}
-      {isStateAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: State/Province
-              </h3>
-              <button type="button" onClick={() => setIsStateAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter states..."
-                value={stateAdvSearchTerm}
-                onChange={(e) => setStateAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>State Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stateProvinceOptions
-                    .filter(opt => opt?.toLowerCase().includes(stateAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, stateProvince: opt }));
-                              setIsStateAdvSearchOpen(false);
-                              setStateAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {stateProvinceOptions.filter(opt => opt?.toLowerCase().includes(stateAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No states match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Country --- */}
-      {isCountryAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Country
-              </h3>
-              <button type="button" onClick={() => setIsCountryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter countries..."
-                value={countryAdvSearchTerm}
-                onChange={(e) => setCountryAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Country Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {countryOptions
-                    .filter(opt => opt?.toLowerCase().includes(countryAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, country: opt, stateProvince: "" }));
-                              setIsCountryAdvSearchOpen(false);
-                              setCountryAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {countryOptions.filter(opt => opt?.toLowerCase().includes(countryAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No countries match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Territory --- */}
-      {isTerritoryAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Territory
-              </h3>
-              <button type="button" onClick={() => setIsTerritoryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter territories..."
-                value={territoryAdvSearchTerm}
-                onChange={(e) => setTerritoryAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Territory Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {territoryOptions
-                    .filter(opt => opt?.toLowerCase().includes(territoryAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, territory: opt }));
-                              setIsTerritoryAdvSearchOpen(false);
-                              setTerritoryAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {territoryOptions.filter(opt => opt?.toLowerCase().includes(territoryAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No territories match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Currency --- */}
-      {isCurrencyAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Currency
-              </h3>
-              <button type="button" onClick={() => setIsCurrencyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter currencies..."
-                value={currencyAdvSearchTerm}
-                onChange={(e) => setCurrencyAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Currency Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currencyOptions
-                    .filter(opt => opt?.toLowerCase().includes(currencyAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, currency: opt }));
-                              setIsCurrencyAdvSearchOpen(false);
-                              setCurrencyAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencyAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No currencies match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Series --- */}
-      {isSeriesAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Series
-              </h3>
-              <button type="button" onClick={() => setIsSeriesAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter series..."
-                value={seriesAdvSearchTerm}
-                onChange={(e) => setSeriesAdvSearchTerm(e.target.value)}
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Series Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {seriesOptions
-                    .filter(opt => opt?.toLowerCase().includes(seriesAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, series: opt }));
-                              setIsSeriesAdvSearchOpen(false);
-                              setSeriesAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {seriesOptions.filter(opt => opt?.toLowerCase().includes(seriesAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No series match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-
-      {/* --- Advanced Search Sub-Modal for Item --- */}
-      {isItemAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Item
-              </h3>
-              <button type="button" onClick={() => setIsItemAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter items..." value={itemAdvSearchTerm} onChange={(e) => setItemAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Item Code</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {itemsOptions
-                    .filter(opt => opt?.toLowerCase().includes(itemAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-
-                              const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
-                              handleItemChange(activeItemAdvSearch, 'item_code', opt);
-                              if (selectedData) {
-                                handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || "");
-                                handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0);
-                              }
-                              setIsItemAdvSearchOpen(false);
-                              setItemAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {itemsOptions.filter(opt => opt?.toLowerCase().includes(itemAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No items match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-
-
-
-      {isAddressAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={() => setIsAddressAdvSearchOpen(false)}>
-          <div className="form-section-card" style={{ width: "550px", background: "#ffffff", padding: "24px" }} onClick={e => e.stopPropagation()}>
-            <h3>Advanced Search: Address</h3>
-            <input type="text" placeholder="Search..." value={addressAdvSearchTerm} onChange={(e) => setAddressAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", marginTop: "10px", marginBottom: "16px", padding: "0 14px" }} />
-            <div style={{ maxHeight: "280px", overflowY: "auto" }}>
-              {addressOptions
-                .filter(addr => addr?.toLowerCase().includes(addressAdvSearchTerm.toLowerCase()))
-                .map((addr, idx) => (
-                  <div key={idx} onClick={() => { setFormData(prev => ({ ...prev, address: addr })); setIsAddressAdvSearchOpen(false); }}
-                    style={{ padding: "12px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                    {addr}
+            <input
+              type="text"
+              className="clp-input"
+              placeholder="Filter sources..."
+              value={advSearchTerm}
+              onChange={(e) => setAdvSearchTerm(e.target.value)}
+            />
+            <div style={{ maxHeight: '250px', overflowY: 'auto', border: '1px solid var(--clp-border)', borderRadius: '8px' }}>
+              {leadSourceOptions
+                .filter(s => s?.toLowerCase().includes(advSearchTerm.toLowerCase()))
+                .map((s, idx) => (
+                  <div
+                    key={idx}
+                    style={{ padding: '10px 14px', borderBottom: '1px solid var(--clp-border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--clp-text-primary)' }}>{s}</span>
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-primary"
+                      style={{ height: '26px', padding: '0 10px', fontSize: '11.5px' }}
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, leadSource: s }));
+                        setIsAdvSearchOpen(false);
+                      }}
+                    >
+                      Select
+                    </button>
                   </div>
                 ))}
             </div>
@@ -4120,111 +3100,62 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         </div>
       )}
 
-      <CustomizeFormModal
-        isOpen={isCustomizeMode}
-        onClose={() => setIsCustomizeMode(false)}
-        doctype="Opportunity"
-        onSave={() => {
-          console.log("Create Opportunity Form layout saved");
-          setIsCustomizeMode(false);
-        }}
-      />
-
-      {/* --- Item Creation Sub-Modal --- */}
-      {isCreateItemModalOpen && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <ItemModal
-            isOpen={isCreateItemModalOpen}
-            onClose={() => setIsCreateItemModalOpen(false)}
-            onSubmit={async (itemData) => {
-              try {
-                const token = localStorage.getItem('access_token');
-                const response = await fetch(`${API_BASE_URL}/items`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                  },
-                  body: JSON.stringify(itemData)
-                });
-
-                if (response.ok) {
-                  alert("Item created successfully!");
-                  setIsCreateItemModalOpen(false);
-                  window.location.reload();
-                } else {
-                  // 👇 സ്ക്രീനിൽ കൃത്യമായ എറർ കാണിക്കാനുള്ള മാറ്റം 👇
-                  const errorData = await response.json();
-                  const errorMessage = errorData.detail || "Failed to create item.";
-                  alert("Error: " + errorMessage); // സ്ക്രീനിൽ "Error: Item 'apple14' already exists" എന്ന് വരും!
-                }
-              } catch (error) {
-                console.error("Error creating item:", error);
-              }
+      {/* Advanced Search: Opportunity Type */}
+      {isOppTypeAdvSearchOpen && (
+        <div className="sub-modal-overlay" onClick={() => setIsOppTypeAdvSearchOpen(false)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '520px',
+              maxHeight: '80vh',
+              background: 'var(--clp-card-bg)',
+              border: '1px solid var(--clp-border)',
+              borderRadius: '14px',
+              padding: '20px',
+              boxShadow: 'var(--clp-card-elevated-shadow)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
             }}
-          />
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Advanced Search: Opportunity Type</h3>
+              <button type="button" onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)' }}><X size={18} /></button>
+            </div>
+            <input
+              type="text"
+              className="clp-input"
+              placeholder="Filter opportunity types..."
+              value={oppTypeAdvSearchTerm}
+              onChange={(e) => setOppTypeAdvSearchTerm(e.target.value)}
+            />
+            <div style={{ maxHeight: '250px', overflowY: 'auto', border: '1px solid var(--clp-border)', borderRadius: '8px' }}>
+              {oppTypeOptions
+                .filter(t => t?.toLowerCase().includes(oppTypeAdvSearchTerm.toLowerCase()))
+                .map((t, idx) => (
+                  <div
+                    key={idx}
+                    style={{ padding: '10px 14px', borderBottom: '1px solid var(--clp-border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--clp-text-primary)' }}>{t}</span>
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-primary"
+                      style={{ height: '26px', padding: '0 10px', fontSize: '11.5px' }}
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, opportunityType: t }));
+                        setIsOppTypeAdvSearchOpen(false);
+                      }}
+                    >
+                      Select
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
         </div>
-      )}
-
-      {/* --- Sales Stage Sub-Modal --- */}
-      {showSalesStageModal && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}> {/* 👈 ഈ div കൂട്ടിച്ചേർക്കുക */}
-          <SalesStageModal
-            isOpen={showSalesStageModal}
-            onClose={() => setShowSalesStageModal(false)}
-            isEditing={false}
-            onSuccess={(newStageName) => {
-              // 1. ലിസ്റ്റ് പുതുക്കാൻ ഫംഗ്ഷൻ വിളിക്കുക
-              fetchSalesStages();
-
-              // 2. പുതിയതായി ഉണ്ടാക്കിയ സ്റ്റേജ് ഫോമിലേക്ക് സെലക്ട് ആവാൻ
-              setFormData(prev => ({ ...prev, stage: newStageName }));
-
-              // 3. മോഡൽ ക്ലോസ് ചെയ്യുക
-              setShowSalesStageModal(false);
-            }}
-          />
-        </div>
-      )}
-
-
-
-      
-
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Opportunity"
-        onSave={() => {
-          console.log("Create Opportunity Form layout saved");
-          setShowCustomizeModal(false);
-        }}
-      />
-
-      {showAddToDoModal && (
-        <AddToDoModal
-          onClose={() => setShowAddToDoModal(false)}
-          onSubmit={(data) => {
-            setFormData(prev => ({ ...prev, assignedTo: data.assignedTo }));
-            setShowAddToDoModal(false);
-          }}
-        />
-      )}
-
-      {showShareModal && (
-        <ShareModal
-          onClose={() => setShowShareModal(false)}
-          entityType="opportunities"
-          entityId={pageInitialData?.id || "new"}
-          leadSeries="Opportunity"
-        />
       )}
 
     </>
   );
 }
-
-
-
-
-

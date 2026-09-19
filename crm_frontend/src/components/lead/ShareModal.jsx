@@ -238,13 +238,10 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
         checked={checked}
         onChange={onChange}
         disabled={disabled}
+        className="share-checkbox-custom"
         style={{
-          width: "18px",
-          height: "18px",
-          accentColor: "var(--lp-accent-primary, #099268)",
           cursor: disabled ? "not-allowed" : "pointer",
           opacity: disabled ? 0.5 : 1,
-          margin: 0
         }}
       />
     </div>
@@ -253,303 +250,499 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   return createPortal(
     <div
       onClick={onClose}
-      className="share-modal-overlay"
+      className="share-modal-overlay-custom"
       style={{
         position: "fixed", inset: 0,
         background: "rgba(0,0,0,0.6)",
         backdropFilter: "blur(2px)",
         display: "flex", alignItems: "center", justifyContent: "center",
         zIndex: 1300,
+        padding: "16px",
+        boxSizing: "border-box"
       }}
     >
+      <style>{`
+        .share-modal-dialog {
+          width: 780px;
+          max-width: 100%;
+          max-height: 90vh;
+          overflow-y: auto;
+          box-sizing: border-box;
+        }
+        .share-modal-header {
+          padding: 18px 24px 16px;
+        }
+        .share-modal-title {
+          font-size: 17px;
+          font-weight: 700;
+          line-height: 1.3;
+          word-break: break-word;
+        }
+        .share-modal-body {
+          padding: 20px 24px;
+        }
+        .share-modal-footer {
+          padding: 16px 24px 20px;
+        }
+        .share-table-wrapper {
+          border-radius: 8px;
+          border: 1px solid var(--lp-border, #e2e8f0);
+          background: var(--lp-bg-card, #ffffff);
+          overflow: hidden;
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .share-table-min-width {
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .share-table-grid {
+          display: grid;
+          grid-template-columns: minmax(130px, 1fr) 72px 72px 72px 72px;
+          gap: 4px;
+          padding: 10px 14px;
+          align-items: center;
+          box-sizing: border-box;
+        }
+        .share-col-header {
+          text-align: center;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--lp-text-secondary, #475569);
+          white-space: nowrap;
+        }
+        .share-input-search {
+          width: 100%;
+          height: 38px;
+          padding: 0 12px;
+          border: 1.5px solid var(--lp-border, #e2e8f0);
+          border-radius: 8px;
+          font-size: 13px;
+          font-family: inherit;
+          outline: none;
+          color: var(--lp-text-primary, #111827);
+          background: var(--lp-bg-input, #ffffff);
+          box-sizing: border-box;
+        }
+        .share-checkbox-custom {
+          width: 16px;
+          height: 16px;
+          accent-color: var(--lp-accent-primary, #099268);
+          cursor: pointer;
+          margin: 0;
+        }
+        .share-user-dropdown-item {
+          padding: 10px 14px;
+          cursor: pointer;
+          border-bottom: 1px solid var(--lp-border, #f1f3f5);
+          color: var(--lp-text-primary, #111827);
+          transition: background 0.15s;
+        }
+        .share-user-dropdown-email {
+          font-weight: 500;
+          font-size: 13px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .share-user-dropdown-sub {
+          font-size: 11px;
+          color: var(--lp-text-secondary, #868e96);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        /* Medium screen adjustments (<= 768px) */
+        @media (max-width: 768px) {
+          .share-modal-dialog {
+            width: 100%;
+            max-height: 92vh;
+            border-radius: 16px !important;
+          }
+          .share-modal-header {
+            padding: 14px 16px 12px;
+          }
+          .share-modal-title {
+            font-size: 15px;
+          }
+          .share-modal-body {
+            padding: 14px 14px;
+          }
+          .share-modal-footer {
+            padding: 12px 16px 14px;
+          }
+          .share-table-grid {
+            padding: 8px 10px;
+            grid-template-columns: minmax(90px, 1fr) 52px 52px 52px 52px;
+            gap: 2px;
+          }
+          .share-col-header {
+            font-size: 11px;
+            letter-spacing: -0.2px;
+          }
+          .share-input-search {
+            height: 34px;
+            padding: 0 8px;
+            font-size: 12px;
+            border-radius: 6px;
+          }
+          .share-checkbox-custom {
+            width: 15px;
+            height: 15px;
+          }
+          .share-user-dropdown-item {
+            padding: 8px 10px;
+          }
+          .share-user-dropdown-email {
+            font-size: 12px;
+          }
+          .share-user-dropdown-sub {
+            font-size: 10.5px;
+          }
+        }
+
+        /* Small mobile screens (<= 520px) */
+        @media (max-width: 520px) {
+          .share-modal-overlay-custom {
+            padding: 8px !important;
+          }
+          .share-modal-dialog {
+            border-radius: 14px !important;
+          }
+          .share-modal-header {
+            padding: 12px 14px 10px;
+          }
+          .share-modal-title {
+            font-size: 13.5px;
+          }
+          .share-modal-body {
+            padding: 12px 10px;
+          }
+          .share-table-grid {
+            padding: 6px 6px;
+            grid-template-columns: minmax(75px, 1fr) 42px 42px 42px 42px;
+            gap: 2px;
+          }
+          .share-col-header {
+            font-size: 9.5px;
+            line-height: 1.15;
+            white-space: normal;
+            word-break: break-word;
+          }
+          .share-user-text {
+            font-size: 11.5px !important;
+          }
+          .share-input-search {
+            height: 30px;
+            padding: 0 6px;
+            font-size: 11px;
+            border-radius: 6px;
+          }
+          .share-checkbox-custom {
+            width: 14px;
+            height: 14px;
+          }
+          .share-user-dropdown-item {
+            padding: 6px 8px;
+          }
+          .share-user-dropdown-email {
+            font-size: 11px;
+          }
+          .share-user-dropdown-sub {
+            font-size: 9.5px;
+          }
+          .share-add-btn {
+            padding: 7px 20px !important;
+            font-size: 12.5px !important;
+          }
+        }
+      `}</style>
+
       <div
         onClick={e => e.stopPropagation()}
+        className="share-modal-dialog"
         style={{
           background: "var(--lp-bg-card, #ffffff)",
           color: "var(--lp-text-primary, #111827)",
           border: "1px solid var(--lp-border, #e2e8f0)",
           borderRadius: "20px",
-          width: "850px",
-          maxWidth: "95%",
-          maxHeight: "90vh",
-          overflowY: "auto",
           fontFamily: "Inter, sans-serif",
           boxShadow: "var(--lp-card-shadow, 0 25px 50px rgba(0,0,0,0.25))"
         }}
       >
         {/* Header */}
-        <div style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "24px 32px 20px",
-          borderBottom: "1px solid var(--lp-border, #f1f3f5)",
-          position: "sticky", top: 0,
-          background: "var(--lp-bg-card, #ffffff)",
-          zIndex: 10,
-        }}>
-          <span style={{ fontSize: "18px", fontWeight: 700, color: "var(--lp-text-primary, #111827)" }}>
+        <div
+          className="share-modal-header"
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            borderBottom: "1px solid var(--lp-border, #f1f3f5)",
+            position: "sticky", top: 0,
+            background: "var(--lp-bg-card, #ffffff)",
+            zIndex: 10,
+          }}
+        >
+          <span
+            className="share-modal-title"
+            style={{ color: "var(--lp-text-primary, #111827)", paddingRight: "12px" }}
+          >
             Share {displayId || type} with
           </span>
           <button
             onClick={onClose}
             style={{
               background: "none", border: "none", cursor: "pointer",
-              color: "var(--lp-text-secondary, #6b7280)", fontSize: "24px", lineHeight: 1,
+              color: "var(--lp-text-secondary, #6b7280)", fontSize: "20px", lineHeight: 1,
               display: "flex", alignItems: "center", justifyContent: "center",
-              width: "36px", height: "36px", borderRadius: "8px",
+              width: "36px", height: "36px", borderRadius: "8px", flexShrink: 0
             }}
             onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-input-hover, #f3f4f6)"}
             onMouseLeave={e => e.currentTarget.style.background = "none"}
           >
-            <X size={24} />
+            <X size={22} />
           </button>
         </div>
 
         {/* body */}
-        <div style={{ padding: "28px 32px" }}>
+        <div className="share-modal-body">
 
-          {/* Existing Permissions */}
-          <div style={{ marginBottom: "24px", borderRadius: "8px", overflow: "hidden", border: "1px solid var(--lp-border, #e2e8f0)" }}>
-            {/* Header Row */}
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(200px, 1fr) 100px 100px 100px 100px",
-              gap: "8px",
-              padding: "12px 16px",
-              background: "var(--lp-bg-card-secondary, #f8fafc)",
-              borderBottom: "1px solid var(--lp-border, #e2e8f0)",
-              fontWeight: 600,
-              fontSize: "13px",
-              color: "var(--lp-text-secondary, #475569)"
-            }}>
-              <div>User</div>
-              <div style={{ textAlign: "center" }}>Can Read</div>
-              <div style={{ textAlign: "center" }}>Can Write</div>
-              <div style={{ textAlign: "center" }}>Can Submit</div>
-              <div style={{ textAlign: "center" }}>Can Share</div>
-            </div>
-
-            {/* Everyone row */}
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(200px, 1fr) 100px 100px 100px 100px",
-              gap: "8px",
-              padding: "12px 16px",
-              borderBottom: "1px solid var(--lp-border, #f1f3f5)",
-              alignItems: "center",
-              background: "var(--lp-bg-card, #ffffff)"
-            }}>
-              <div style={{ fontWeight: 600, fontSize: "14px", color: "var(--lp-text-primary, #1e293b)" }}>Everyone</div>
-              <Checkbox
-                checked={everyonePermissions.can_read}
-                onChange={(e) => updateEveryonePermission("can_read", e.target.checked)}
-              />
-              <Checkbox
-                checked={everyonePermissions.can_write}
-                onChange={(e) => updateEveryonePermission("can_write", e.target.checked)}
-              />
-              <Checkbox
-                checked={everyonePermissions.can_submit}
-                onChange={(e) => updateEveryonePermission("can_submit", e.target.checked)}
-                disabled
-              />
-              <Checkbox
-                checked={everyonePermissions.can_share}
-                onChange={(e) => updateEveryonePermission("can_share", e.target.checked)}
-              />
-            </div>
-
-            {/* Existing users with permissions */}
-            {permissions
-              .filter(p => p.user_email !== "Everyone" && p.user_id !== -1)
-              .map((perm, index) => (
-                <div key={index} style={{
-                  display: "grid",
-                  gridTemplateColumns: "minmax(200px, 1fr) 100px 100px 100px 100px",
-                  gap: "8px",
-                  padding: "12px 16px",
-                  borderBottom: index < permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length - 1 ? "1px solid var(--lp-border, #f1f3f5)" : "none",
-                  alignItems: "center",
-                  background: index % 2 === 0 ? "var(--lp-bg-card, #ffffff)" : "var(--lp-bg-card-hover, #fafbfc)"
-                }}>
-                  <div style={{
-                    fontSize: "14px",
-                    color: "var(--lp-text-primary, #374151)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between"
-                  }}>
-                    <span>{perm.user_email || perm.user_name || "Unknown User"}</span>
-                    <button
-                      onClick={() => deletePermission(perm.id)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "#ef4444",
-                        fontSize: "16px",
-                        padding: "4px 8px",
-                        borderRadius: "4px",
-                        transition: "background 0.2s"
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = "rgba(239, 68, 68, 0.15)"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                      title="Remove permission"
-                    >
-                      —
-                    </button>
-                  </div>
-                  <Checkbox
-                    checked={perm.can_read}
-                    onChange={(e) => updatePermission(perm.id, "can_read", e.target.checked)}
-                  />
-                  <Checkbox
-                    checked={perm.can_write}
-                    onChange={(e) => updatePermission(perm.id, "can_write", e.target.checked)}
-                  />
-                  <Checkbox
-                    checked={perm.can_submit}
-                    disabled
-                  />
-                  <Checkbox
-                    checked={perm.can_share}
-                    onChange={(e) => updatePermission(perm.id, "can_share", e.target.checked)}
-                  />
-                </div>
-              ))}
-
-            {permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length === 0 && (
-              <div style={{
-                padding: "24px 16px",
-                textAlign: "center",
-                color: "var(--lp-text-secondary, #94a3b8)",
-                fontSize: "14px",
-                background: "var(--lp-bg-card-secondary, #fafbfc)"
-              }}>
-                No shared users yet
+          {/* Existing Permissions Table Container */}
+          <div className="share-table-wrapper" style={{ marginBottom: "24px" }}>
+            <div className="share-table-min-width">
+              {/* Header Row */}
+              <div
+                className="share-table-grid"
+                style={{
+                  background: "var(--lp-bg-card-secondary, #f8fafc)",
+                  borderBottom: "1px solid var(--lp-border, #e2e8f0)",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  color: "var(--lp-text-secondary, #475569)"
+                }}
+              >
+                <div style={{ fontWeight: 600 }}>User</div>
+                <div className="share-col-header">Can Read</div>
+                <div className="share-col-header">Can Write</div>
+                <div className="share-col-header">Can Submit</div>
+                <div className="share-col-header">Can Share</div>
               </div>
-            )}
+
+              {/* Everyone row */}
+              <div
+                className="share-table-grid"
+                style={{
+                  borderBottom: "1px solid var(--lp-border, #f1f3f5)",
+                  background: "var(--lp-bg-card, #ffffff)"
+                }}
+              >
+                <div className="share-user-text" style={{ fontWeight: 600, fontSize: "14px", color: "var(--lp-text-primary, #1e293b)" }}>
+                  Everyone
+                </div>
+                <Checkbox
+                  checked={everyonePermissions.can_read}
+                  onChange={(e) => updateEveryonePermission("can_read", e.target.checked)}
+                />
+                <Checkbox
+                  checked={everyonePermissions.can_write}
+                  onChange={(e) => updateEveryonePermission("can_write", e.target.checked)}
+                />
+                <Checkbox
+                  checked={everyonePermissions.can_submit}
+                  onChange={(e) => updateEveryonePermission("can_submit", e.target.checked)}
+                  disabled
+                />
+                <Checkbox
+                  checked={everyonePermissions.can_share}
+                  onChange={(e) => updateEveryonePermission("can_share", e.target.checked)}
+                />
+              </div>
+
+              {/* Existing users with permissions */}
+              {permissions
+                .filter(p => p.user_email !== "Everyone" && p.user_id !== -1)
+                .map((perm, index) => (
+                  <div
+                    key={index}
+                    className="share-table-grid"
+                    style={{
+                      borderBottom: index < permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length - 1 ? "1px solid var(--lp-border, #f1f3f5)" : "none",
+                      background: index % 2 === 0 ? "var(--lp-bg-card, #ffffff)" : "var(--lp-bg-card-hover, #fafbfc)"
+                    }}
+                  >
+                    <div className="share-user-text" style={{
+                      fontSize: "14px",
+                      color: "var(--lp-text-primary, #374151)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "4px",
+                      overflow: "hidden"
+                    }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {perm.user_email || perm.user_name || "Unknown User"}
+                      </span>
+                      <button
+                        onClick={() => deletePermission(perm.id)}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: "#ef4444",
+                          fontSize: "15px",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          transition: "background 0.2s",
+                          flexShrink: 0
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = "rgba(239, 68, 68, 0.15)"}
+                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                        title="Remove permission"
+                      >
+                        —
+                      </button>
+                    </div>
+                    <Checkbox
+                      checked={perm.can_read}
+                      onChange={(e) => updatePermission(perm.id, "can_read", e.target.checked)}
+                    />
+                    <Checkbox
+                      checked={perm.can_write}
+                      onChange={(e) => updatePermission(perm.id, "can_write", e.target.checked)}
+                    />
+                    <Checkbox
+                      checked={perm.can_submit}
+                      disabled
+                    />
+                    <Checkbox
+                      checked={perm.can_share}
+                      onChange={(e) => updatePermission(perm.id, "can_share", e.target.checked)}
+                    />
+                  </div>
+                ))}
+
+              {permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length === 0 && (
+                <div style={{
+                  padding: "20px 16px",
+                  textAlign: "center",
+                  color: "var(--lp-text-secondary, #94a3b8)",
+                  fontSize: "13px",
+                  background: "var(--lp-bg-card-secondary, #fafbfc)"
+                }}>
+                  No shared users yet
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Add New Permission */}
-          <div style={{ marginTop: "32px", borderRadius: "8px", overflow: "visible", border: "1px solid var(--lp-border, #e2e8f0)" }}>
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(200px, 1fr) 100px 100px 100px 100px",
-              gap: "8px",
-              padding: "12px 16px",
-              background: "var(--lp-bg-card-secondary, #f8fafc)",
-              borderBottom: "1px solid var(--lp-border, #e2e8f0)",
-              borderRadius: "8px 8px 0 0",
-              fontWeight: 600,
-              fontSize: "13px",
-              color: "var(--lp-text-secondary, #475569)"
-            }}>
-              <div>Share this document with</div>
-              <div style={{ textAlign: "center" }}>Can Read</div>
-              <div style={{ textAlign: "center" }}>Can Write</div>
-              <div style={{ textAlign: "center" }}>Can Submit</div>
-              <div style={{ textAlign: "center" }}>Can Share</div>
-            </div>
-
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(200px, 1fr) 100px 100px 100px 100px",
-              gap: "8px",
-              padding: "12px 16px",
-              alignItems: "center",
-              background: "var(--lp-bg-card, #ffffff)",
-              borderRadius: "0 0 8px 8px"
-            }}>
-              <div style={{ position: "relative" }}>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setIsDropdownOpen(true); }}
-                  onFocus={() => setIsDropdownOpen(true)}
-                  placeholder="Search for user..."
-                  style={{
-                    width: "100%", height: "44px", padding: "0 16px",
-                    border: "1.5px solid var(--lp-border, #e2e8f0)", borderRadius: "10px",
-                    fontSize: "14px", fontFamily: "inherit", outline: "none",
-                    color: "var(--lp-text-primary, #111827)",
-                    background: "var(--lp-bg-input, #ffffff)",
-                  }}
-                />
-                {isDropdownOpen && (
-                  <div ref={dropdownRef} style={{
-                    position: "absolute", top: "100%", left: 0, right: 0,
-                    background: "var(--lp-bg-card, #ffffff)",
-                    border: "1.5px solid var(--lp-border, #dee2e6)",
-                    borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                    overflowY: "auto", zIndex: 100,
-                    boxShadow: "var(--lp-card-shadow, 0 8px 20px rgba(0,0,0,0.12))"
-                  }}>
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map(user => (
-                        <div
-                          key={user.id}
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setSearchTerm(user.email);
-                            setIsDropdownOpen(false);
-                          }}
-                          style={{
-                            padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                            borderBottom: "1px solid var(--lp-border, #f1f3f5)",
-                            color: "var(--lp-text-primary, #111827)",
-                            transition: "background 0.15s"
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
-                          onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                        >
-                          <div style={{ fontWeight: 500 }}>{user.email}</div>
-                          <div style={{ fontSize: "12px", color: "var(--lp-text-secondary, #868e96)" }}>
-                            {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: "12px 16px", color: "var(--lp-text-secondary, #9ca3af)", fontSize: "14px" }}>
-                        No users found
-                      </div>
-                    )}
-                  </div>
-                )}
+          {/* Add New Permission Table Container */}
+          <div className="share-table-wrapper" style={{ marginTop: "20px", overflow: "visible" }}>
+            <div className="share-table-min-width">
+              <div
+                className="share-table-grid"
+                style={{
+                  background: "var(--lp-bg-card-secondary, #f8fafc)",
+                  borderBottom: "1px solid var(--lp-border, #e2e8f0)",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  color: "var(--lp-text-secondary, #475569)"
+                }}
+              >
+                <div style={{ fontWeight: 600 }}>Share this document with</div>
+                <div className="share-col-header">Can Read</div>
+                <div className="share-col-header">Can Write</div>
+                <div className="share-col-header">Can Submit</div>
+                <div className="share-col-header">Can Share</div>
               </div>
-              <Checkbox
-                checked={permissionsToAdd.can_read}
-                onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_read: e.target.checked })}
-              />
-              <Checkbox
-                checked={permissionsToAdd.can_write}
-                onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_write: e.target.checked })}
-              />
-              <Checkbox
-                checked={permissionsToAdd.can_submit}
-                disabled
-              />
-              <Checkbox
-                checked={permissionsToAdd.can_share}
-                onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_share: e.target.checked })}
-              />
+
+              <div
+                className="share-table-grid"
+                style={{
+                  background: "var(--lp-bg-card, #ffffff)"
+                }}
+              >
+                <div style={{ position: "relative" }}>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setIsDropdownOpen(true); }}
+                    onFocus={() => setIsDropdownOpen(true)}
+                    placeholder="Search for user..."
+                    className="share-input-search"
+                  />
+                  {isDropdownOpen && (
+                    <div ref={dropdownRef} style={{
+                      position: "absolute", top: "100%", left: 0, right: 0,
+                      background: "var(--lp-bg-card, #ffffff)",
+                      border: "1.5px solid var(--lp-border, #dee2e6)",
+                      borderRadius: "12px", marginTop: "6px", maxHeight: "250px",
+                      overflowY: "auto", zIndex: 100,
+                      boxShadow: "var(--lp-card-shadow, 0 8px 20px rgba(0,0,0,0.12))"
+                    }}>
+                      {filteredUsers.length > 0 ? (
+                        filteredUsers.map(user => (
+                          <div
+                            key={user.id}
+                            className="share-user-dropdown-item"
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setSearchTerm(user.email);
+                              setIsDropdownOpen(false);
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
+                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                          >
+                            <div className="share-user-dropdown-email">{user.email}</div>
+                            <div className="share-user-dropdown-sub">
+                              {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ padding: "12px 16px", color: "var(--lp-text-secondary, #9ca3af)", fontSize: "12px" }}>
+                          No users found
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <Checkbox
+                  checked={permissionsToAdd.can_read}
+                  onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_read: e.target.checked })}
+                />
+                <Checkbox
+                  checked={permissionsToAdd.can_write}
+                  onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_write: e.target.checked })}
+                />
+                <Checkbox
+                  checked={permissionsToAdd.can_submit}
+                  disabled
+                />
+                <Checkbox
+                  checked={permissionsToAdd.can_share}
+                  onChange={(e) => setPermissionsToAdd({ ...permissionsToAdd, can_share: e.target.checked })}
+                />
+              </div>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div style={{
-          display: "flex", justifyContent: "flex-end",
-          padding: "20px 32px 28px",
-          borderTop: "1px solid var(--lp-border, #f1f3f5)",
-          position: "sticky", bottom: 0,
-          background: "var(--lp-bg-card, #ffffff)"
-        }}>
+        <div
+          className="share-modal-footer"
+          style={{
+            display: "flex", justifyContent: "flex-end",
+            borderTop: "1px solid var(--lp-border, #f1f3f5)",
+            position: "sticky", bottom: 0,
+            background: "var(--lp-bg-card, #ffffff)"
+          }}
+        >
           <button
             onClick={handleAddPermission}
             disabled={!selectedUser}
+            className="share-add-btn"
             style={{
-              padding: "10px 32px",
+              padding: "9px 28px",
               background: !selectedUser ? "var(--lp-btn-secondary-bg, #9ca3af)" : "var(--lp-accent-primary, #111827)",
               color: !selectedUser ? "var(--lp-text-muted, #fff)" : "#ffffff",
               border: "1px solid var(--lp-border, transparent)", borderRadius: "10px",
