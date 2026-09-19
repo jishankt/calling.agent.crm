@@ -138,9 +138,9 @@ input[type="date"] {
   cursor: pointer;
 }
 
+/* Native webkit calendar icon explicitly shown so users can click it */
 input[type="date"]::-webkit-calendar-picker-indicator {
-  display: none !important;
-  -webkit-appearance: none !important;
+  cursor: pointer;
 }
 
 /* Sidebar Tabs */

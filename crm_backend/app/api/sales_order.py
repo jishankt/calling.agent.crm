@@ -111,6 +111,7 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             assigned_to=order.assigned_to,
             tags=order.tags,
             amended_from=order.amended_from,
+            lead_id=order.lead_id,
             sales_partner=order.sales_partner,
             commission_rate=order.commission_rate,
             total_commission=order.total_commission,
@@ -217,7 +218,7 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
 
 # POST OR UPLOAD
 
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File
 
 @router.post("/api/sales-orders/{order_id}/upload")
@@ -233,9 +234,12 @@ async def upload_attachments(order_id: int, files: List[UploadFile] = File(...))
 # GET SO
 
 @router.get("/api/sales-orders/", response_model=list[schemas.SalesOrder])
-def get_sales_orders(db: Session = Depends(get_db)):
+def get_sales_orders(lead_id: Optional[str] = None, db: Session = Depends(get_db)):
     try:
-        orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
+        query = db.query(models.SalesOrder)
+        if lead_id:
+            query = query.filter(models.SalesOrder.lead_id == lead_id)
+        orders = query.order_by(models.SalesOrder.id.desc()).all()
         return orders
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching sales orders: {str(e)}")

@@ -416,7 +416,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                     step="0.01"
                     className="so-ti num"
                     style={{ background: isReadOnly ? 'transparent' : '' }}
-                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : item.qty}
+                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : (typeof item.qty === 'number' ? item.qty.toFixed(2) : item.qty)}
                     onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
                     onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'qty', '') }}
                     onBlur={(e) => {
@@ -440,7 +440,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       readOnly={isReadOnly}
                       type="number"
                       style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
-                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : item.rate}
+                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : (typeof item.rate === 'number' ? item.rate.toFixed(2) : item.rate)}
                       onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
                       onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'rate', '') }}
                       onBlur={(e) => {

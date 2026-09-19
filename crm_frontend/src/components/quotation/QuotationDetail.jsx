@@ -223,7 +223,7 @@ const QuotationDetail = () => {
           const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
           const customers = response.data.data || response.data || [];
           const leadObj = partyList.find(p => String(p.id) === String(header.customer));
-          
+
           if (leadObj) {
             const existingCustomer = customers.find(c => {
               const cName = String(c.customer_name || '').trim().toLowerCase();
@@ -1064,7 +1064,7 @@ const QuotationDetail = () => {
 
   const handleAction = async (actionType) => {
     const confirmMsg = {
-      'submit': 'Are you sure you want to submit this quotation? It will become read-only.',
+      'submit': 'Would you like to submit?',
       'cancel': 'Are you sure you want to cancel this quotation?',
       'amend': 'Are you sure you want to amend this quotation? A new draft will be created.'
     };
@@ -1454,6 +1454,7 @@ const QuotationDetail = () => {
 
                           const prefillData = {
                             customer: header.quotation_to === 'Customer' ? partyName : "",
+                            lead_id: header.quotation_to === 'Lead' ? header.customer : "",
                             currency: header.currency,
                             exchange_rate: header.exchange_rate,
                             base_currency: header.base_currency,
@@ -1482,71 +1483,72 @@ const QuotationDetail = () => {
                         Sales Order
                       </div>
                       {(!header.quotation_to || header.quotation_to !== 'Lead' || !customerExistsForLead) && (
-                      <div
-                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        onMouseDown={async () => {
-                          if (header.quotation_to === 'Lead') {
-                            try {
-                              const token = localStorage.getItem('access_token');
-                              const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
-                              const customers = response.data.data || response.data || [];
-                              const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+                        <div
+                          style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          onMouseDown={async () => {
+                            if (header.quotation_to === 'Lead') {
+                              try {
+                                const token = localStorage.getItem('access_token');
+                                const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+                                const customers = response.data.data || response.data || [];
+                                const leadObj = partyList.find(p => String(p.id) === String(header.customer));
 
-                              if (leadObj) {
-                                const existingCustomer = customers.find(c => {
-                                  const cName = String(c.customer_name || '').trim().toLowerCase();
-                                  const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
-                                  const cEmail = String(c.email_id || '').trim().toLowerCase();
-                                  const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
-                                  const cPhone = String(c.mobile_no || c.phone_no || '').trim();
-                                  const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+                                if (leadObj) {
+                                  const existingCustomer = customers.find(c => {
+                                    const cName = String(c.customer_name || '').trim().toLowerCase();
+                                    const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
+                                    const cEmail = String(c.email_id || '').trim().toLowerCase();
+                                    const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
+                                    const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+                                    const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
 
-                                  return (
-                                    (lName && cName === lName) ||
-                                    (lEmail && cEmail === lEmail) ||
-                                    (lPhone && cPhone === lPhone)
-                                  );
-                                });
+                                    return (
+                                      (lName && cName === lName) ||
+                                      (lEmail && cEmail === lEmail) ||
+                                      (lPhone && cPhone === lPhone)
+                                    );
+                                  });
 
-                                if (existingCustomer) {
-                                  alert('A Customer has already been created for this Lead!');
-                                  return;
+                                  if (existingCustomer) {
+                                    alert('A Customer has already been created for this Lead!');
+                                    return;
+                                  }
                                 }
+                              } catch (err) {
+                                console.error("Error checking for existing customer:", err);
                               }
-                            } catch (err) {
-                              console.error("Error checking for existing customer:", err);
                             }
-                          }
 
-                          const partyObj = partyList.find(p => String(p.id) === String(header.customer));
-                          const customerPrefill = {
-                            customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
-                            mobile_no: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
-                            primary_contact_number: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
-                            email_id: partyObj?.email_id || partyObj?.email || "",
-                            phone_no: partyObj?.phone_no || partyObj?.phone || "",
-                            customer_group: partyObj?.customer_group || "",
-                            territory: partyObj?.territory || "",
-                            currency: header.currency || partyObj?.currency || "",
-                            lead_source: partyObj?.source || partyObj?.lead_source || "",
-                            campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
-                            annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
-                            employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
-                            salutation: partyObj?.salutation || "",
-                            gender: partyObj?.gender || "",
-                            addresses: addresses,
-                            primary_address_id: addresses.length > 0 ? addresses[0].id : null,
-                            primary_address_text: addresses.length > 0 ? `${addresses[0].address_type || 'Billing'}: ${addresses[0].address_line1 || addresses[0].building_name || ''} ${addresses[0].address_line2 || addresses[0].street || ''}, ${addresses[0].city || ''}` : ""
-                          };
-                          sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
-                          sessionStorage.setItem('customerModalIsOpen', 'true');
-                          navigate('/customers/new', { state: { ...customerPrefill, returnUrl: `/quotations/${id}` } });
-                        }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                      >
-                        Customer
-                      </div>
+                            const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+                            const customerPrefill = {
+                              lead_id: header.quotation_to === 'Lead' ? header.customer : "",
+                              customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
+                              mobile_no: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+                              primary_contact_number: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+                              email_id: partyObj?.email_id || partyObj?.email || "",
+                              phone_no: partyObj?.phone_no || partyObj?.phone || "",
+                              customer_group: partyObj?.customer_group || "",
+                              territory: partyObj?.territory || "",
+                              currency: header.currency || partyObj?.currency || "",
+                              lead_source: partyObj?.source || partyObj?.lead_source || "",
+                              campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
+                              annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
+                              employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
+                              salutation: partyObj?.salutation || "",
+                              gender: partyObj?.gender || "",
+                              addresses: addresses,
+                              primary_address_id: addresses.length > 0 ? addresses[0].id : null,
+                              primary_address_text: addresses.length > 0 ? `${addresses[0].address_type || 'Billing'}: ${addresses[0].address_line1 || addresses[0].building_name || ''} ${addresses[0].address_line2 || addresses[0].street || ''}, ${addresses[0].city || ''}` : ""
+                            };
+                            sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
+                            sessionStorage.setItem('customerModalIsOpen', 'true');
+                            navigate('/customers/new', { state: { ...customerPrefill, returnUrl: `/quotations/${id}` } });
+                          }}
+                          onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                        >
+                          Customer
+                        </div>
                       )}
                     </div>
                   </div>
@@ -2398,6 +2400,7 @@ const QuotationDetail = () => {
 
                     const prefillData = {
                       customer: "",
+                      lead_id: header.quotation_to === 'Lead' ? header.customer : "",
                       currency: header.currency,
                       exchange_rate: header.exchange_rate,
                       base_currency: header.base_currency,

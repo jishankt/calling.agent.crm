@@ -588,6 +588,8 @@ const DetailsPaymentEntry = () => {
     };
 
     const handleSubmitDocument = async () => {
+    const confirmSubmit = window.confirm("Would you like to submit?");
+    if (!confirmSubmit) return;
         if (!window.confirm("Are you sure you want to submit this Payment Entry? It cannot be edited after submission.")) {
             return;
         }

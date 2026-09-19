@@ -1080,6 +1080,8 @@ const DetailsDeliveryNote = () => {
     };
 
     const handleSubmitDocument = async () => {
+    const confirmSubmit = window.confirm("Would you like to submit?");
+    if (!confirmSubmit) return;
 
         const requiredFields = [
             { field: 'series', name: 'Series' },

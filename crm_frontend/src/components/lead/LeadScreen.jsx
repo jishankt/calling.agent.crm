@@ -8220,6 +8220,7 @@ export default function LeadScreen() {
   const [convertModalData, setConvertModalData] = useState(null);
   const [opportunityCount, setOpportunityCount] = useState(0);
   const [quotationCount, setQuotationCount] = useState(0);
+  const [salesOrderCount, setSalesOrderCount] = useState(0);
   const [recentOpportunities, setRecentOpportunities] = useState([]);
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
@@ -8473,31 +8474,33 @@ export default function LeadScreen() {
     }
   };
 
+  const fetchSalesOrderCount = async () => {
+    if (!id || id === 'new') return;
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/sales-orders/?lead_id=${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSalesOrderCount(Array.isArray(data) ? data.length : 0);
+      }
+    } catch (error) {
+      console.error("Failed to fetch sales order count:", error);
+    }
+  };
+
   const fetchCustomerCount = async () => {
     if (!id || id === 'new') return;
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const response = await fetch(`${API_BASE_URL}/customers`, {
+      const response = await fetch(`${API_BASE_URL}/customers?lead_id=${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
         const list = Array.isArray(data) ? data : (data.data || []);
-        const leadPartyName = (form?.organizationName || fullName || form?.firstName || '').trim().toLowerCase();
-        const leadEmail = (form?.email || '').trim().toLowerCase();
-        const leadPhone = (form?.mobileNo || form?.phone || '').replace(/[^\d]/g, '');
-
-        const matches = list.filter(cust => {
-          const custName = (cust.customer_name || cust.name || '').trim().toLowerCase();
-          const custEmail = (cust.email_id || cust.email || '').trim().toLowerCase();
-          const custPhone = (cust.mobile_no || cust.phone_no || cust.primary_contact_number || '').replace(/[^\d]/g, '');
-
-          if (leadPartyName && custName && custName === leadPartyName) return true;
-          if (leadEmail && custEmail && custEmail === leadEmail) return true;
-          if (leadPhone && custPhone && leadPhone.length >= 7 && (custPhone.includes(leadPhone) || leadPhone.includes(custPhone))) return true;
-          return false;
-        });
-        setCustomerCount(matches.length);
+        setCustomerCount(list.length);
       }
     } catch (error) {
       console.error("Failed to fetch customer count:", error);
@@ -9265,6 +9268,7 @@ export default function LeadScreen() {
     if (id && id !== 'new') {
       fetchOpportunityCount();
       fetchQuotationCount();
+      fetchSalesOrderCount();
       fetchTasks();
       fetchAttachments();
       fetchEvents();
@@ -9816,6 +9820,7 @@ export default function LeadScreen() {
       // Refetch counts when returning
       fetchOpportunityCount();
       fetchQuotationCount();
+      fetchSalesOrderCount();
       fetchCustomerCount();
 
       fetchLead();
@@ -9881,6 +9886,7 @@ export default function LeadScreen() {
     fetchSidebarLayout();
     fetchOpportunityCount();
     fetchQuotationCount();
+    fetchSalesOrderCount();
     fetchCustomerCount();
   }, [id]);
 
@@ -13394,7 +13400,7 @@ export default function LeadScreen() {
                           Connections
                         </h2>
                         <p className="clp-section-desc">
-                          Linked customer ({customerCount}), quotation ({quotationCount}), and opportunity ({opportunityCount}) records
+                          Linked customer ({customerCount}), quotation ({quotationCount}), opportunity ({opportunityCount}), and sales order ({salesOrderCount}) records
                         </p>
                       </div>
                     </div>
@@ -13578,6 +13584,77 @@ export default function LeadScreen() {
                             transition: 'all 0.15s'
                           }}
                           title="Create Opportunity from Lead"
+                        >
+                          <Plus size={16} />
+                        </button>
+                      </div>
+
+                      {/* Sales Order Connection Row */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div
+                          style={{
+                            flex: 1,
+                            background: 'var(--lp-bg-card-secondary)',
+                            border: '1px solid var(--lp-border)',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            transition: 'border-color 0.15s, background 0.15s'
+                          }}
+                          onClick={() => {
+                            sessionStorage.setItem('returnToLeadScreen', 'true');
+                            navigate(`/sales-orders?lead_id=${id}`);
+                          }}
+                          title="View linked sales orders"
+                        >
+                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Sales Order</span>
+                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
+                            {salesOrderCount}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const salesOrderData = {
+                              lead_id: id,
+                              customer_name: fullName || form?.organizationName || form?.firstName,
+                              company: form?.organizationName || form?.company,
+                              email: form?.email,
+                              phone: form?.phone || form?.mobileNo,
+                              mobile: form?.mobileNo,
+                              address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
+                              address_line_1: form?.addressLine1 || '',
+                              address_line_2: form?.addressLine2 || '',
+                              city: form?.city || '',
+                              state: form?.stateProvince || '',
+                              country: form?.country || '',
+                              postal_code: form?.postalCode || '',
+                              currency: form?.currency || 'USD',
+                              sales_person: form?.leadOwner || '',
+                              territory: form?.territory || ''
+                            };
+                            sessionStorage.setItem('salesOrderPrefillData', JSON.stringify(salesOrderData));
+                            saveCurrentState();
+                            navigate(`/sales-orders/new?lead_id=${id}`);
+                          }}
+                          style={{
+                            background: 'var(--lp-btn-secondary-bg)',
+                            border: '1px solid var(--lp-btn-secondary-border)',
+                            borderRadius: '8px',
+                            width: '38px',
+                            height: '38px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            color: 'var(--lp-text-secondary)',
+                            flexShrink: 0,
+                            transition: 'all 0.15s'
+                          }}
+                          title="Create Sales Order from Lead"
                         >
                           <Plus size={16} />
                         </button>
@@ -16639,6 +16716,7 @@ export default function LeadScreen() {
             window.location.href = '/customers';
           }}
           initialData={{
+            lead_id: id !== 'new' ? id : null,
             customer_name: form?.organizationName || fullName || form?.firstName || '',
             customer_type: form?.organizationName ? 'Company' : 'Individual',
             customer_group: form?.customerGroup || '',

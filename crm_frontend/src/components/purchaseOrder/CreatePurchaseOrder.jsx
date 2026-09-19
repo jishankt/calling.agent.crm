@@ -633,6 +633,11 @@ const CreatePurchase = () => {
     @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
   `;
   const handleSave = async () => {
+        const statusBeingSaved = form?.status || "";
+        if (statusBeingSaved === "Submitted") {
+            const confirmSubmit = window.confirm("Would you like to submit?");
+            if (!confirmSubmit) return;
+        }
     const missingFields = [];
     if (!form.series) missingFields.push("Series");
     if (!form.date) missingFields.push("Date");

@@ -1019,6 +1019,8 @@ const CreateDeliveryNote = () => {
     };
 
     const handleSubmitDocument = async () => {
+    const confirmSubmit = window.confirm("Would you like to submit?");
+    if (!confirmSubmit) return;
         if (isDirty) return alert("Please save changes before submitting.");
 
         const requiredFields = [

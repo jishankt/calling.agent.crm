@@ -82,6 +82,7 @@ def get_customers(
     customer_group: str = "",
     territory: str = "",
     status: str = "",
+    lead_id: Optional[str] = None,
     is_active: Optional[bool] = None,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
@@ -91,6 +92,9 @@ def get_customers(
         raise HTTPException(403, "No permission to view customers")
     
     query = db.query(Customer)
+    
+    if lead_id:
+        query = query.filter(Customer.lead_id == lead_id)
     
     if search:
         search_filter = f"%{search}%"

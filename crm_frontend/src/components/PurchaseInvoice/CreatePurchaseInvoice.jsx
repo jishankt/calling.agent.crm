@@ -656,6 +656,11 @@ const CreatePurchaseInvoice = () => {
     };
 
     const handleSave = async () => {
+        const statusBeingSaved = form?.status || "";
+        if (statusBeingSaved === "Submitted") {
+            const confirmSubmit = window.confirm("Would you like to submit?");
+            if (!confirmSubmit) return;
+        }
         try {
             // Validation for required fields
             const requiredFields = [

@@ -954,6 +954,7 @@ class CustomerBankAccountResponse(CustomerBankAccountBase):
 
 # Main Customer Schemas
 class CustomerBase(BaseModel):
+    lead_id: Optional[str] = None
     customer_name: str
     customer_type: Optional[str] = None
     customer_group: Optional[str] = None
@@ -3204,6 +3205,7 @@ class SalesTeamSchema(BaseModel):
 
 # --- Main Form Schema ---
 class SalesOrderCreate(BaseModel):
+    lead_id: Optional[str] = None
     assigned_to: Optional[str] = None
     tags: Optional[str] = None
     customer: str

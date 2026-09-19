@@ -100,6 +100,11 @@ const DetailPurchaseChargeTemplate = () => {
   };
 
   const handleSave = async () => {
+        const statusBeingSaved = form?.status || "";
+        if (statusBeingSaved === "Submitted") {
+            const confirmSubmit = window.confirm("Would you like to submit?");
+            if (!confirmSubmit) return;
+        }
     setSaving(true);
     setError(null);
     try {

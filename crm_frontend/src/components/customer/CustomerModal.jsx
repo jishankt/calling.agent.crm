@@ -846,7 +846,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     is_internal_customer: false,
     freeze_reason: "",
     notes: initState.notes || "",
-    status: ""
+    status: "",
+    lead_id: initState.lead_id || null
   });
 
   // Dropdown Options

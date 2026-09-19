@@ -688,6 +688,11 @@ const DetailPurchaseOrder = () => {
   };
 
   const handleSave = async (newStatus = null) => {
+        const statusBeingSaved = (typeof newStatus === "string" && newStatus) ? newStatus : (form?.status || "");
+        if (statusBeingSaved === "Submitted") {
+            const confirmSubmit = window.confirm("Would you like to submit?");
+            if (!confirmSubmit) return;
+        }
     const missingFields = [];
     if (!form.series) missingFields.push("Series");
     if (!form.date) missingFields.push("Date");

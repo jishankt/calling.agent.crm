@@ -285,7 +285,11 @@ async def create_lead(
         # Find if a user is mapped to this country and territory
         mappings = db.query(UserAreaMapping).all()
         
-        mapping = next((m for m in mappings if m.countries and lead_dict["country"] in m.countries and m.territories and lead_dict["territory"] in m.territories), None)
+        def _match_ignore_case(val, val_list):
+            if not val or not val_list: return False
+            return str(val).lower().strip() in [str(x).lower().strip() for x in val_list]
+
+        mapping = next((m for m in mappings if _match_ignore_case(lead_dict.get("country"), m.countries) and _match_ignore_case(lead_dict.get("territory"), m.territories)), None)
         
         if mapping:
             mapped_user = db.query(User).filter(User.id == mapping.user_id).first()

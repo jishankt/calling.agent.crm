@@ -1,6 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
@@ -22,6 +22,7 @@ import { getExchangeRate } from "../../services/exchangeRateService";
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const companyCurrency = useCompanyCurrency();
   const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('soActiveSection') || "details");
   React.useEffect(() => {
@@ -39,6 +40,13 @@ const CreateSalesOrder = () => {
     if (saved && !hasPrefill) {
       try { return JSON.parse(saved); } catch (e) { console.error(e); }
     }
+    // Read lead_id from URL query params or sessionStorage prefill
+    const urlLeadId = new URLSearchParams(window.location.search).get('lead_id');
+    let prefillLeadId = null;
+    try {
+      const spd = sessionStorage.getItem('salesOrderPrefillData');
+      if (spd) { prefillLeadId = JSON.parse(spd).lead_id; }
+    } catch (e) { }
     return {
       customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
       series: "", cost_center: "", project: "", currency: "", price_list: "", tax_category: "",
@@ -48,6 +56,7 @@ const CreateSalesOrder = () => {
       company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
       letter_head: "", group_same_items: false,
       exchange_rate: 1, base_currency: "", base_amount: 0,
+      lead_id: urlLeadId || prefillLeadId || null,
     };
   });
 
@@ -515,6 +524,7 @@ const CreateSalesOrder = () => {
       setFormData(prev => ({
         ...prev,
         customer: prefill.customer || prev.customer,
+        lead_id: prefill.lead_id || prev.lead_id || null,
         currency: prefill.currency || prev.currency,
         exchange_rate: prefill.exchange_rate || prev.exchange_rate,
         base_currency: prefill.base_currency || prev.base_currency,
@@ -1131,7 +1141,10 @@ const CreateSalesOrder = () => {
         }
       }
 
-      // alert("Sales Order Saved Successfully!");
+      // 4. Navigate to detail page
+      if (currentOrderId && window.location.pathname.endsWith('/new')) {
+        navigate(`/sales-orders/${currentOrderId}`, { replace: true });
+      }
 
     } catch {
       alert("Network error. Make sure the backend server is running.");
@@ -1139,6 +1152,8 @@ const CreateSalesOrder = () => {
   };
 
   const handleSubmitDocument = async () => {
+    const confirmSubmit = window.confirm("Would you like to submit?");
+    if (!confirmSubmit) return;
     if (isDirty) return alert("Please save changes before submitting.");
     try {
       // If the order hasn't been saved yet, auto-save first to get an orderId

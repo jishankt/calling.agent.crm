@@ -680,6 +680,7 @@ class Customer(Base):
     created_by = Column(String(100), nullable=True)
     updated_by = Column(String(100), nullable=True)
     customer_group_id = Column(Integer, ForeignKey("customer_groups.id"), nullable=True)  
+    lead_id = Column(String(100), index=True, nullable=True)
     # Relationships
     addresses = relationship("CustomerAddress", back_populates="customer", cascade="all, delete-orphan")
     contacts = relationship("CustomerContact", back_populates="customer", cascade="all, delete-orphan")
@@ -2296,6 +2297,7 @@ class SalesOrder(Base):
     letter_head = Column(String)
     group_same_items = Column(Boolean, default=False)
     doc_status = Column(String, default="Draft")
+    lead_id = Column(String(100), index=True, nullable=True)
 
     # Address and Contact fields
     customer_address = Column(String, nullable=True)
