@@ -1,7 +1,7 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import RecordSidebar from '../common/RecordSidebar';
 
@@ -237,7 +237,7 @@ const DetailPurchaseChargeTemplate = () => {
         <style>{styles}</style>
         <div className="lead-page">
           <div className="error-container" style={{ padding: 40, textAlign: 'center' }}>
-            <p style={{ color: '#c5221f' }}>?? {error}</p>
+            <p style={{ color: '#c5221f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}><AlertCircle size={16} /> {error}</p>
             <button className="retry-btn" onClick={fetchTemplate} style={{ marginTop: 16, padding: '8px 16px', background: '#099268', color: 'white', border: 'none', borderRadius: 8 }}>Retry</button>
           </div>
         </div>
@@ -311,7 +311,7 @@ const DetailPurchaseChargeTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
                     <span className="section-title">Template Information</span>
-                    <span>{collapsed.main ? '?' : '?'}</span>
+                    <span>{collapsed.main ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
                   </div>
                   {!collapsed.main && (
                     <div className="section-body">
@@ -342,7 +342,7 @@ const DetailPurchaseChargeTemplate = () => {
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('taxes')}>
                     <span className="section-title">Sales Taxes and Charges</span>
-                    <span>{collapsed.taxes ? '?' : '?'}</span>
+                    <span>{collapsed.taxes ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
                   </div>
                   {!collapsed.taxes && (
                     <div className="section-body">

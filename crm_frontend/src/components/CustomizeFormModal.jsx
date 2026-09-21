@@ -1,6 +1,7 @@
-﻿
+
 import { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../config";
+import { GripVertical, History, RefreshCw } from "lucide-react";
 
 
 // --- Constants ----------------------------------------------------------------
@@ -1466,7 +1467,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
                       {/* Hide standard hint if menu is active */}
-                      {showSectionMenu !== secIdx && <span className="cfm-hint">? Drag to reorder fields</span>}
+                      {showSectionMenu !== secIdx && <span className="cfm-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><GripVertical size={14} /> Drag to reorder fields</span>}
 
                       <button
                         className="cfm-section-menu-btn"
@@ -1836,8 +1837,8 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
               Changes apply globally to all {doctype} forms
             </span>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="cfm-btn cfm-btn-ghost" onClick={handleRestoreDefaults}>? Restore Defaults</button>
-              <button className="cfm-btn cfm-btn-ghost" onClick={loadSections}>? Reset</button>
+              <button className="cfm-btn cfm-btn-ghost" onClick={handleRestoreDefaults} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><History size={14} /> Restore Defaults</button>
+              <button className="cfm-btn cfm-btn-ghost" onClick={loadSections} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><RefreshCw size={14} /> Reset</button>
               <button className="cfm-btn cfm-btn-primary" onClick={handleSave} disabled={saving}>
                 {saving ? "Saving—" : "Save Changes"}
               </button>

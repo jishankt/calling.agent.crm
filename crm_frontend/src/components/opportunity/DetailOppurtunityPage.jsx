@@ -18,6 +18,7 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
+import NewSourcePage from "../subModals/NewSourcePage";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS & STYLES (Strictly matching LeadScreen.jsx)
@@ -1943,6 +1944,67 @@ const pageCss = `
     background: var(--clp-primary-tint, rgba(0, 168, 120, 0.18));
     color: var(--clp-primary, #00A878);
   }
+
+  /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+  .currency-dropdown-trigger {
+    width: 100%;
+    height: 38px;
+    border: 1px solid var(--clp-input-border, var(--lp-border, #293646));
+    border-radius: 7px;
+    background: var(--clp-card-subtle, var(--lp-bg-card, #151D27));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .currency-dropdown-trigger:hover {
+    background: var(--clp-card-hover, var(--lp-dropdown-hover, #1B2634));
+    border-color: var(--lp-accent-primary, #00A878);
+  }
+  .currency-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 140px;
+    width: 100%;
+    background: var(--clp-header-bg, var(--lp-bg-card, #151D27));
+    border: 1px solid var(--clp-border, var(--lp-border, #293646));
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+  .currency-dropdown-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border, var(--lp-border, #293646));
+    background: var(--clp-input-bg, var(--lp-bg-input, #0D131A));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 12px;
+    outline: none;
+  }
+  .currency-dropdown-item {
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, var(--lp-border-subtle, #202C39));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .currency-dropdown-item:hover, .currency-dropdown-item.is-selected {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.18));
+    color: var(--clp-primary, #00A878);
+  }
 `;
 
 const DEFAULT_COUNTRY_CODES = [
@@ -1999,6 +2061,79 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
                 }}
               >
                 {code}
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px', fontSize: '11px', color: 'var(--clp-text-muted, #718096)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+
+/* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+function SearchableCurrencyDropdown({ options = [], value, onChange, compact = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const allCurrencies = Array.from(new Set([...(options && options.length > 0 ? options : []), ...DEFAULT_CURRENCY_CODES]));
+
+  const filteredOptions = allCurrencies.filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: compact ? '80px' : '100%', height: compact ? '26px' : '38px', flexShrink: 0 }}>
+      <div
+        className="currency-dropdown-trigger"
+        onClick={() => setIsOpen(!isOpen)}
+        style={compact ? {
+          height: '26px',
+          padding: '2px 8px',
+          fontSize: '11.5px',
+          borderRadius: '5px'
+        } : {}}
+      >
+        <span>{value || 'USD'}</span>
+        <ChevronDown size={compact ? 12 : 14} style={{ opacity: 0.7 }} />
+      </div>
+      {isOpen && (
+        <div className="currency-dropdown-menu" style={{ width: compact ? '120px' : '100%' }}>
+          <input
+            type="text"
+            placeholder="Search currency..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="currency-dropdown-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((curr) => (
+              <div
+                key={curr}
+                className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(curr);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                <span>{curr}</span>
               </div>
             ))
           ) : (
@@ -2156,9 +2291,13 @@ export default function DetailOpportunityPage() {
   const [stageAdvSearchTerm, setStageAdvSearchTerm] = useState("");
   const [isTerritoryDropdownOpen, setIsTerritoryDropdownOpen] = useState(false);
   const [territorySearchTerm, setTerritorySearchTerm] = useState("");
+  const [isSourceDropdownOpen, setIsSourceDropdownOpen] = useState(false);
+  const [sourceSearchTerm, setSourceSearchTerm] = useState("");
+  const [showNewSourceModal, setShowNewSourceModal] = useState(false);
 
   const stageDropdownRef = useRef(null);
   const territoryDropdownRef = useRef(null);
+  const sourceDropdownRef = useRef(null);
   const topStageDropdownRef = useRef(null);
   const topCreateMenuRef = useRef(null);
   const moreMenuRef = useRef(null);
@@ -2183,6 +2322,9 @@ export default function DetailOpportunityPage() {
       }
       if (territoryDropdownRef.current && !territoryDropdownRef.current.contains(e.target)) {
         setIsTerritoryDropdownOpen(false);
+      }
+      if (sourceDropdownRef.current && !sourceDropdownRef.current.contains(e.target)) {
+        setIsSourceDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -2469,10 +2611,23 @@ export default function DetailOpportunityPage() {
     fetchCounts();
   }, [id]);
 
+  const fetchSources = () => {
+    const token = localStorage.getItem('access_token');
+    const headers = { 'Authorization': `Bearer ${token}` };
+    fetch(`${API_BASE_URL}/sources`, { headers })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.data || (Array.isArray(data) ? data : []);
+        setLeadSourceOptions(list.map(s => typeof s === 'string' ? s : (s.name || s.source_name || s)));
+      }).catch(() => { });
+  };
+
   // Fetch Dropdowns
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     const headers = { 'Authorization': `Bearer ${token}` };
+
+    fetchSources();
 
     fetch(`${API_BASE_URL}/currencies`, { headers })
       .then(res => res.ok ? res.json() : [])
@@ -2513,12 +2668,6 @@ export default function DetailOpportunityPage() {
         setIndustryOptions(list.map(i => i.name || i.industry_name || i));
       }).catch(() => { });
 
-    fetch(`${API_BASE_URL}/lead-sources`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.data || (Array.isArray(data) ? data : []);
-        setLeadSourceOptions(list.map(s => s.name || s.source_name || s));
-      }).catch(() => { });
 
     fetch(`${API_BASE_URL}/opportunity-types`, { headers })
       .then(res => res.ok ? res.json() : [])
@@ -2831,7 +2980,18 @@ export default function DetailOpportunityPage() {
       <div className="clp-summary-field-row" style={{ minHeight: '26px' }}>
         <span className="clp-summary-field-label">{label}</span>
         {isEditing ? (
-          options && Array.isArray(options) ? (
+          fieldName === 'currency' ? (
+            <SearchableCurrencyDropdown
+              options={options}
+              value={tempValue}
+              onChange={(newVal) => {
+                setTempValue(newVal);
+                setIsEditing(false);
+                setFieldValue(fieldName, newVal);
+              }}
+              compact={true}
+            />
+          ) : options && Array.isArray(options) ? (
             <select
               value={tempValue}
               onChange={(e) => {
@@ -3708,11 +3868,16 @@ export default function DetailOpportunityPage() {
                         </div>
 
                         {/* Currency */}
-                        <div className="clp-form-group clp-field-compact">
+                        <div className="clp-form-group clp-field-compact" style={{ position: 'relative' }}>
                           <label className="clp-label"><span>Currency</span></label>
-                          <select className="clp-select" name="currency" value={formData.currency} onChange={handleChange}>
-                            {currencyOptions.map(c => <option key={c} value={c}>{c}</option>)}
-                          </select>
+                          <SearchableCurrencyDropdown
+                            options={currencyOptions}
+                            value={formData.currency}
+                            onChange={(val) => {
+                              setFormData(prev => ({ ...prev, currency: val }));
+                              setIsDirty(true);
+                            }}
+                          />
                         </div>
 
                         {/* Sales Stage */}
@@ -3926,16 +4091,93 @@ export default function DetailOpportunityPage() {
                     </div>
                     <div className="clp-section-body">
                       <div className="details-grid">
-                        <div className="clp-form-group clp-field-compact">
+                        <div className="clp-form-group clp-field-compact" ref={sourceDropdownRef} style={{ position: "relative" }}>
                           <label className="clp-label"><span>Lead Source</span></label>
-                          <select className="clp-select" name="leadSource" value={formData.leadSource} onChange={handleChange}>
-                            <option value="">Select source...</option>
-                            <option value="Website">Website</option>
-                            <option value="Referral">Referral</option>
-                            <option value="Cold Call">Cold Call</option>
-                            <option value="Campaign">Campaign</option>
-                            {leadSourceOptions.map(s => <option key={s} value={s}>{s}</option>)}
-                          </select>
+                          <div
+                            onClick={() => setIsSourceDropdownOpen(!isSourceDropdownOpen)}
+                            className="clp-select"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              cursor: "pointer",
+                              border: isSourceDropdownOpen ? "1px solid var(--lp-accent-primary)" : "1px solid var(--lp-border)",
+                              background: "var(--lp-bg-input)",
+                              color: formData.leadSource ? "var(--lp-text-primary)" : "var(--lp-text-muted)"
+                            }}
+                          >
+                            <span>{formData.leadSource || "Select source..."}</span>
+                            <ChevronDown size={14} />
+                          </div>
+
+                          {isSourceDropdownOpen && (
+                            <div style={{
+                              position: "absolute",
+                              top: "100%",
+                              left: 0,
+                              right: 0,
+                              background: "var(--lp-bg-card)",
+                              border: "1px solid var(--lp-border)",
+                              borderRadius: "8px",
+                              marginTop: "4px",
+                              zIndex: 9999,
+                              boxShadow: "0 12px 30px rgba(0, 0, 0, 0.2), var(--lp-card-shadow)",
+                              maxHeight: "360px",
+                              display: "flex",
+                              flexDirection: "column"
+                            }}>
+                              <div style={{ padding: "8px", borderBottom: "1px solid var(--lp-border)" }}>
+                                <div style={{ display: "flex", alignItems: "center", background: "var(--lp-bg-input)", border: "1px solid var(--lp-border)", borderRadius: "6px", padding: "0 8px" }}>
+                                  <Search size={14} color="var(--lp-text-muted)" />
+                                  <input
+                                    type="text"
+                                    placeholder="Search..."
+                                    value={sourceSearchTerm}
+                                    onChange={(e) => setSourceSearchTerm(e.target.value)}
+                                    style={{ border: "none", outline: "none", padding: "6px 8px", width: "100%", fontSize: "12px", background: "transparent", color: "var(--lp-text-primary)" }}
+                                  />
+                                </div>
+                              </div>
+                              <div style={{ overflowY: "auto", flex: 1, maxHeight: "240px" }}>
+                                {leadSourceOptions
+                                  .filter(s => s?.toLowerCase().includes(sourceSearchTerm.toLowerCase()))
+                                  .map((s) => (
+                                    <div
+                                      key={s}
+                                      onClick={() => {
+                                        setFormData(prev => ({ ...prev, leadSource: s }));
+                                        setIsSourceDropdownOpen(false);
+                                        setSourceSearchTerm("");
+                                        setIsDirty(true);
+                                      }}
+                                      style={{
+                                        padding: "8px 12px", cursor: "pointer", fontSize: "13px",
+                                        fontWeight: formData.leadSource === s ? "700" : "500",
+                                        color: "var(--lp-text-primary)",
+                                        background: formData.leadSource === s ? "var(--lp-accent-soft)" : "transparent"
+                                      }}
+                                      onMouseEnter={(e) => { if (formData.leadSource !== s) e.currentTarget.style.background = "var(--lp-bg-card-hover)"; }}
+                                      onMouseLeave={(e) => { if (formData.leadSource !== s) e.currentTarget.style.background = "transparent"; }}
+                                    >
+                                      {s}
+                                    </div>
+                                  ))}
+                              </div>
+                              <div style={{ background: "var(--lp-bg-card-secondary)", borderTop: "1px solid var(--lp-border)", padding: "4px" }}>
+                                <div
+                                  onClick={() => {
+                                    setIsSourceDropdownOpen(false);
+                                    setShowNewSourceModal(true);
+                                  }}
+                                  style={{ padding: "8px 12px", fontSize: "12px", fontWeight: 600, color: "var(--lp-accent-primary)", cursor: "pointer", borderRadius: "6px", display: "flex", alignItems: "center", gap: "6px" }}
+                                  onMouseEnter={(e) => e.currentTarget.style.background = "var(--lp-bg-card-hover)"}
+                                  onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                                >
+                                  <span style={{ fontSize: "14px", fontWeight: "bold" }}>+</span> Create a new Lead Source
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
 
                         <div className="clp-form-group clp-field-compact">
@@ -4699,6 +4941,22 @@ export default function DetailOpportunityPage() {
               setIsDirty(true);
             }
             setShowSalesStageModal(false);
+          }}
+        />
+      )}
+
+      {/* New Source Modal */}
+      {showNewSourceModal && (
+        <NewSourcePage
+          isOpen={showNewSourceModal}
+          onClose={() => setShowNewSourceModal(false)}
+          onSuccess={(newSource) => {
+            fetchSources();
+            if (newSource) {
+              setFormData(prev => ({ ...prev, leadSource: newSource }));
+              setIsDirty(true);
+            }
+            setShowNewSourceModal(false);
           }}
         />
       )}

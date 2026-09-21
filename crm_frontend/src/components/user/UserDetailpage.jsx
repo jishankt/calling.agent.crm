@@ -4,6 +4,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 import RecordSidebar from "../common/RecordSidebar";
+import { MessageSquare, Star, ArrowRight, AlertCircle, Eye } from "lucide-react";
 
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
@@ -1177,8 +1178,8 @@ export default function UserDetailPage({ currentModule }) {
 
                         <div className="activity-panel">
                             <div className="stats-row">
-                                <span>? 0</span>
-                                <span>?? 0</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><MessageSquare size={14} /> 0</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} /> 0</span>
                                 <span style={{ marginLeft: 'auto', cursor: 'pointer', color: '#2490ef', fontSize: '12px' }}>FOLLOW</span>
                             </div>
                             {user?.created_at && (
@@ -1196,8 +1197,8 @@ export default function UserDetailPage({ currentModule }) {
 
 
                         {userId === "0" && !canEdit && (
-                            <div className="warning-banner">
-                                <strong>? System Admin</strong> - This user cannot be edited.
+                            <div className="warning-banner" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <strong style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={16} /> System Admin</strong> - This user cannot be edited.
                             </div>
                         )}
 
@@ -1492,8 +1493,8 @@ export default function UserDetailPage({ currentModule }) {
                                         </div>
 
                                         {!canEditRoles && (
-                                            <div className="warning-banner" style={{ marginBottom: '16px' }}>
-                                                <strong>?? View Only</strong> — Only admins can modify role assignments.
+                                            <div className="warning-banner" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                <strong style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Eye size={16} /> View Only</strong> — Only admins can modify role assignments.
                                             </div>
                                         )}
 
@@ -1566,9 +1567,12 @@ export default function UserDetailPage({ currentModule }) {
                                                             color: '#2490ef',
                                                             fontWeight: '500',
                                                             flexShrink: 0,
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            gap: '6px'
                                                         }}
                                                     >
-                                                        View Permissions ?
+                                                        View Permissions <ArrowRight size={14} />
                                                     </button>
                                                 </div>
                                             ))}

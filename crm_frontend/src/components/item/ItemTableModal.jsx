@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
 import { API_BASE_URL } from '../../config';
+import { ChevronDown, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 
 const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const navigate = useNavigate();
@@ -261,7 +262,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
             <label style={styles.label}>Description</label>
             <div>
               <div style={styles.richTextToolbar}>
-                <span>Normal ?</span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span>?? ???</span> | <span>Table ?</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Normal <ChevronDown size={14} /></span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><AlignLeft size={14} /><AlignCenter size={14} /><AlignRight size={14} /></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Table <ChevronDown size={14} /></span>
               </div>
               <textarea name="description" value={formData.description} onChange={handleChange} style={{ ...styles.textarea, borderRadius: "0 0 6px 6px", minHeight: "120px" }} />
             </div>

@@ -1,7 +1,8 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { Pencil } from "lucide-react";
 
 const DetailProjectType = () => {
   const { id } = useParams();
@@ -260,7 +261,7 @@ const DetailProjectType = () => {
               </>
             ) : (
               <>
-                <span className="dpt-status-badge edit">?? Editing</span>
+                <span className="dpt-status-badge edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Pencil size={12} /> Editing</span>
                 <button 
                   type="button" 
                   className="dpt-btn dpt-btn-secondary" 

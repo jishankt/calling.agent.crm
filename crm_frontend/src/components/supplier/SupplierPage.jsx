@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -1035,7 +1035,7 @@ export default function SupplierPage() {
                 <div className="workspace-data-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
                     <h3 className="card-group-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
-                    <button type="button" onClick={addDocumentRow} className="btn-table-action-add">? Add Verification Line</button>
+                    <button type="button" onClick={addDocumentRow} className="btn-table-action-add" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Plus size={14} /> Add Verification Line</button>
                   </div>
                   {documents.length === 0 ? (
                     <div className="workspace-empty-grid-notice">No verification or KYC license file tracks attached inside Dynamic arrays.</div>
@@ -1143,7 +1143,7 @@ export default function SupplierPage() {
                 <div className="workspace-data-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
                     <h3 className="card-group-title" style={{ margin: 0 }}>Default Accounts</h3>
-                    <button type="button" onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])} className="btn-table-action-add">? Add Row</button>
+                    <button type="button" onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])} className="btn-table-action-add" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Plus size={14} /> Add Row</button>
                   </div>
                   <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 16px 0' }}>Mention if non-standard payable account</p>
 

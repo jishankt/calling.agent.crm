@@ -1,7 +1,8 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate } from "react-router-dom";
+import { Pencil } from "lucide-react";
 
 const DetailDepartment = () => {
   const { id } = useParams();
@@ -411,7 +412,7 @@ const DetailDepartment = () => {
               </>
             ) : (
               <>
-                <span className="dd-status-badge edit">?? Editing</span>
+                <span className="dd-status-badge edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Pencil size={12} /> Editing</span>
                 <button 
                   type="button" 
                   className="dd-btn dd-btn-secondary" 

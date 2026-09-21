@@ -13,6 +13,7 @@ import CreateUserModal from '../user/CreateUserModal';
 import ItemTable from '../item/ItemTable';
 import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from '../lead/ShareModal';
+import NewSourcePage from '../subModals/NewSourcePage';
 import RecordSidebar from '../common/RecordSidebar';
 import {
   Calendar as CalendarIcon,
@@ -1217,7 +1218,147 @@ const pageCss = `
     background: var(--clp-primary-tint);
     color: var(--clp-primary);
   }
+
+  /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+  .currency-dropdown-trigger {
+    width: 100%;
+    height: 38px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .currency-dropdown-trigger:hover {
+    background: var(--clp-card-hover, var(--clp-card-subtle));
+    border-color: var(--clp-primary, #00A878);
+  }
+  .currency-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 140px;
+    width: 100%;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(0,0,0,0.2));
+  }
+  .currency-dropdown-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    outline: none;
+  }
+  .currency-dropdown-item {
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .currency-dropdown-item:hover, .currency-dropdown-item.is-selected {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* ── SEARCHABLE SELECT DROPDOWN (Dark & Light theme aware via Portal) ── */
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+  }
+  .searchable-dropdown-portal-menu {
+    background: var(--clp-header-bg, #FFFFFF);
+    border: 1px solid var(--clp-border, #CBD5E1);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 280px;
+    animation: clpFadeIn 0.12s ease-out;
+  }
+  @keyframes clpFadeIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .searchable-dropdown-list-inner {
+    overflow-y: auto;
+    max-height: 190px;
+    flex: 1;
+  }
+  .searchable-dropdown-item {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .searchable-dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .searchable-dropdown-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+  .searchable-dropdown-empty {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--clp-text-muted);
+  }
+  .searchable-dropdown-create {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-primary);
+    border-top: 1px solid var(--clp-border);
+    cursor: pointer;
+    background: var(--clp-card-header-bg, var(--clp-header-bg));
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+  .searchable-dropdown-create:hover {
+    background: var(--clp-primary-tint);
+  }
+  .searchable-dropdown-adv {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    cursor: pointer;
+    background: var(--clp-card-header-bg, var(--clp-header-bg));
+    border-top: 1px solid var(--clp-border-subtle);
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+  .searchable-dropdown-adv:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
 `;
+
+const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
 
 /* ── SUB-COMPONENT: SEARCHABLE COUNTRY CODE SELECTOR ── */
 function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
@@ -1278,7 +1419,71 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   );
 }
 
-/* ── SUB-COMPONENT: SEARCHABLE SELECT DROPDOWN ── */
+/* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+function SearchableCurrencyDropdown({ options = [], value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const allCurrencies = Array.from(new Set([...(options && options.length > 0 ? options : []), ...DEFAULT_CURRENCY_CODES]));
+
+  const filteredOptions = allCurrencies.filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '100%', height: '38px', flexShrink: 0 }}>
+      <div
+        className="currency-dropdown-trigger"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span>{value || 'USD'}</span>
+        <ChevronDown size={14} style={{ opacity: 0.7 }} />
+      </div>
+      {isOpen && (
+        <div className="currency-dropdown-menu">
+          <input
+            type="text"
+            placeholder="Search currency..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="currency-dropdown-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((curr) => (
+              <div
+                key={curr}
+                className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(curr);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                <span>{curr}</span>
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px', fontSize: '11px', color: 'var(--clp-text-muted)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SearchableDropdown({
   options = [],
   value,
@@ -1292,13 +1497,42 @@ function SearchableDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
-  const [dropdownStyle, setDropdownStyle] = useState({});
+  const portalRef = useRef(null);
+  const [menuStyle, setMenuStyle] = useState({});
+
+  const updatePosition = () => {
+    if (dropdownRef.current) {
+      const rect = dropdownRef.current.getBoundingClientRect();
+      setMenuStyle({
+        position: 'fixed',
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 999999,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      updatePosition();
+      window.addEventListener('resize', updatePosition);
+      window.addEventListener('scroll', updatePosition, true);
+    }
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        const portalEl = document.getElementById('searchable-portal');
-        if (portalEl && portalEl.contains(event.target)) return;
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target) &&
+        portalRef.current &&
+        !portalRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
       }
     };
@@ -1306,32 +1540,14 @@ function SearchableDropdown({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    if (isOpen && dropdownRef.current) {
-      const rect = dropdownRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        position: 'fixed',
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
-        zIndex: 999999,
-        background: 'var(--clp-header-bg, #FFFFFF)',
-        border: '1px solid var(--clp-border, #E2E8F0)',
-        borderRadius: '7px',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-        maxHeight: '250px',
-        overflowY: 'auto',
-        padding: '4px 0'
-      });
-    }
-  }, [isOpen]);
-
   const filteredOptions = (options || []).filter(opt => {
     if (!opt) return false;
     return opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase());
   });
 
   const displayValue = searchTerm !== '' ? searchTerm : (value || '');
+
+  const portalTarget = typeof document !== 'undefined' ? (document.querySelector('.clp-page') || document.body) : null;
 
   return (
     <div className="searchable-wrapper" ref={dropdownRef}>
@@ -1353,39 +1569,36 @@ function SearchableDropdown({
         placeholder={loading ? `Loading ${entityName}...` : placeholder}
         disabled={loading}
       />
-      {isOpen && !loading && createPortal(
-        <div id="searchable-portal" className="dropdown-list" style={dropdownStyle}>
-          {filteredOptions.length > 0 ? (
-            filteredOptions.map((opt, index) => (
-              <div
-                key={index}
-                className="dropdown-item"
-                style={{
-                  padding: '8px 12px',
-                  cursor: 'pointer',
-                  fontSize: '12.5px',
-                  fontWeight: 500,
-                  color: 'var(--clp-text-primary, #1E293B)',
-                  borderBottom: '1px solid var(--clp-border-subtle, #F1F5F9)'
-                }}
-                onClick={() => {
-                  onChange(opt);
-                  setIsOpen(false);
-                  setSearchTerm('');
-                }}
-              >
-                {opt}
+      {isOpen && !loading && portalTarget && createPortal(
+        <div
+          ref={portalRef}
+          className="searchable-dropdown-portal-menu"
+          style={menuStyle}
+        >
+          <div className="searchable-dropdown-list-inner">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, index) => (
+                <div
+                  key={index}
+                  className="searchable-dropdown-item"
+                  onClick={() => {
+                    onChange(opt);
+                    setIsOpen(false);
+                    setSearchTerm('');
+                  }}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div className="searchable-dropdown-empty">
+                No results found
               </div>
-            ))
-          ) : (
-            <div className="dropdown-item" style={{ padding: '8px 12px', color: 'var(--clp-text-muted, #64748B)', fontStyle: 'italic', fontSize: '12.5px' }}>
-              No results found
-            </div>
-          )}
+            )}
+          </div>
           {onCreateNew && (
             <div
-              className="dropdown-item"
-              style={{ padding: '8px 12px', color: 'var(--clp-primary, #2563EB)', fontWeight: 700, cursor: 'pointer', fontSize: '12.5px', borderTop: '1px solid var(--clp-border)' }}
+              className="searchable-dropdown-create"
               onClick={() => {
                 onCreateNew();
                 setIsOpen(false);
@@ -1396,8 +1609,7 @@ function SearchableDropdown({
           )}
           {onAdvancedSearch && (
             <div
-              className="dropdown-item"
-              style={{ padding: '8px 12px', color: 'var(--clp-text-secondary)', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}
+              className="searchable-dropdown-adv"
               onClick={() => {
                 onAdvancedSearch();
                 setIsOpen(false);
@@ -1407,7 +1619,7 @@ function SearchableDropdown({
             </div>
           )}
         </div>,
-        document.body
+        portalTarget
       )}
     </div>
   );
@@ -1486,6 +1698,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Submodals
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
+  const [showNewSourceModal, setShowNewSourceModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
@@ -2439,12 +2652,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           {/* Currency */}
                           <div className="clp-form-group">
                             <label className="clp-label">Currency</label>
-                            <SearchableDropdown
+                            <SearchableCurrencyDropdown
                               options={currencyOptions}
                               value={formData.currency}
                               onChange={(val) => handleChange('currency', val)}
-                              placeholder="Select currency..."
-                              entityName="Currency"
                             />
                           </div>
 
@@ -2556,6 +2767,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               onChange={(val) => handleChange('leadSource', val)}
                               placeholder="Select lead source..."
                               entityName="Source"
+                              onCreateNew={() => setShowNewSourceModal(true)}
                               onAdvancedSearch={() => setIsAdvSearchOpen(true)}
                             />
                           </div>
@@ -2989,6 +3201,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             />
           </div>
         </div>
+      )}
+
+      {showNewSourceModal && (
+        <NewSourcePage
+          isOpen={showNewSourceModal}
+          onClose={() => setShowNewSourceModal(false)}
+          onSuccess={(newSource) => {
+            fetchLeadSources();
+            handleChange('leadSource', newSource);
+            setShowNewSourceModal(false);
+          }}
+        />
       )}
 
       {showCreateUserModal && (
