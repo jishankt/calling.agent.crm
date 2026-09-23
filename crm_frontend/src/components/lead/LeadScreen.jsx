@@ -41,6 +41,7 @@ import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CustomerModal from "../customer/CustomerModal";
 import RecordSidebar from "../common/RecordSidebar";
 
+
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -5327,8 +5328,57 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 
 // add this before leadscreen function
 function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata", leadId, onUploadSuccess }) {
-  const [taskDate, setTaskDate] = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  // Only restore draft if we're returning from the permissions page
+  // Use draft_task_restoring (not lead_reopen_modal) since LeadScreen's useEffect removes lead_reopen_modal before this mounts
+  const isRestoringDraft = sessionStorage.getItem('draft_task_restoring') === 'true';
+
+  const [taskDate, setTaskDate] = useState(() => isRestoringDraft ? (sessionStorage.getItem('draft_task_date') || "") : "");
+  const [permissions, setPermissions] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    // Consume the restoring flag immediately so next fresh open starts clean
+    sessionStorage.removeItem('draft_task_restoring');
+
+    // If not restoring, clear any stale draft from previous sessions
+    if (!isRestoringDraft) {
+      sessionStorage.removeItem('draft_task_title');
+      sessionStorage.removeItem('draft_task_date');
+      sessionStorage.removeItem('draft_task_assignedTo');
+      sessionStorage.removeItem('draft_task_description');
+    }
+
+    try {
+      const payload = localStorage.getItem('access_token')?.split('.')[1];
+      if (payload) {
+        const decoded = JSON.parse(atob(payload));
+        const role = decoded.role?.toLowerCase() || '';
+        setIsAdmin(["admin", "superadmin", "administrator", "system admin"].includes(role));
+      }
+    } catch (e) { }
+
+    const fetchPerms = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const res = await fetch(`${API_BASE_URL}/users/me/field-permissions?doctype=Task`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setPermissions(data);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchPerms();
+  }, []);
+
+  const checkPerm = (field) => {
+    if (!permissions) return { can_view: true, can_edit: true };
+    return permissions[field] || { can_view: true, can_edit: true };
+  };
+  const [assignedTo, setAssignedTo] = useState(() => isRestoringDraft ? (sessionStorage.getItem('draft_task_assignedTo') || "") : "");
   const [description, setDescription] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -5339,8 +5389,30 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
   const dateInputRef = useRef(null);
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
-  const [taskTitle, setTaskTitle] = useState("");
+  const [taskTitle, setTaskTitle] = useState(() => isRestoringDraft ? (sessionStorage.getItem('draft_task_title') || "") : "");
   const navigate = useNavigate();
+
+  // Restore description HTML from sessionStorage only when returning from permissions
+  useEffect(() => {
+    if (isRestoringDraft) {
+      const savedDesc = sessionStorage.getItem('draft_task_description');
+      if (savedDesc && editorRef.current) {
+        editorRef.current.innerHTML = savedDesc;
+      }
+    }
+  }, []);
+
+  // Sync form fields to sessionStorage so they survive navigation
+  useEffect(() => { sessionStorage.setItem('draft_task_title', taskTitle); }, [taskTitle]);
+  useEffect(() => { sessionStorage.setItem('draft_task_date', taskDate); }, [taskDate]);
+  useEffect(() => { sessionStorage.setItem('draft_task_assignedTo', assignedTo); }, [assignedTo]);
+
+  const clearDraftTask = () => {
+    sessionStorage.removeItem('draft_task_title');
+    sessionStorage.removeItem('draft_task_date');
+    sessionStorage.removeItem('draft_task_assignedTo');
+    sessionStorage.removeItem('draft_task_description');
+  };
 
   const toolbarActions = [
     { label: "B", cmd: "bold", style: { fontWeight: "bold" } },
@@ -5432,6 +5504,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
       return;
     }
     const content = editorRef.current?.innerHTML || "";
+    clearDraftTask();
     // Send the date exactly as from the datetime-local input
     onSubmit({
       title: taskTitle.trim(),
@@ -5448,7 +5521,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
   return (
     <>
       <div
-        onClick={onClose}
+        onClick={() => { clearDraftTask(); onClose(); }}
         style={{
           position: "fixed", inset: 0,
           background: "rgba(0,0,0,0.6)",
@@ -5496,24 +5569,27 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
           <div style={{ padding: "28px 32px" }}>
 
             {/* Title */}
-            <div style={{ marginBottom: "20px" }}>
-              <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
-                Title <span style={{ color: "#e53e3e" }}>*</span>
-              </label>
-              <input
-                type="text"
-                value={taskTitle}
-                onChange={e => setTaskTitle(e.target.value)}
-                placeholder="Enter task title..."
-                className="lam-input"
-                style={{
-                  width: "100%", height: "44px", padding: "0 16px",
-                  borderRadius: "10px",
-                  fontSize: "14px", fontFamily: "inherit", outline: "none",
-                }}
-                autoFocus
-              />
-            </div>
+            {checkPerm('title').can_view && (
+              <div style={{ marginBottom: "20px" }}>
+                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
+                  Title <span style={{ color: "#e53e3e" }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={taskTitle}
+                  onChange={e => setTaskTitle(e.target.value)}
+                  placeholder="Enter task title..."
+                  className="lam-input"
+                  style={{
+                    width: "100%", height: "44px", padding: "0 16px",
+                    borderRadius: "10px",
+                    fontSize: "14px", fontFamily: "inherit", outline: "none",
+                  }}
+                  autoFocus
+                  disabled={!checkPerm('title').can_edit}
+                />
+              </div>
+            )}
 
             {/* Two column layout for Date and Assigned To */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "24px", marginBottom: "24px" }}>
@@ -5525,6 +5601,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 <input
                   type="datetime-local"
                   value={taskDate}
+                  disabled={!checkPerm('date').can_edit}
                   onChange={(e) => {
                     setTaskDate(e.target.value);
                     e.target.blur();
@@ -5550,119 +5627,121 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 
               </div>
               {/* Assigned To - Searchable Dropdown */}
-              <div style={{ position: "relative" }}>
-                <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
-                  Assigned To
-                </label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <div style={{ flex: 1, position: "relative" }}>
-                    <input
-                      ref={inputRef}
-                      type="text"
-                      value={searchTerm || assignedTo || ""}
-                      onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
-                      onFocus={() => setIsUserDropdownOpen(true)}
-                      placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
-                      className="lam-input"
-                      style={{
-                        width: "100%", height: "44px", padding: "0 16px",
-                        borderRadius: "10px",
-                        fontSize: "14px", fontFamily: "inherit", outline: "none",
-                      }}
-                      disabled={usersLoading}
-                    />
-                    {isUserDropdownOpen && !usersLoading && (
-                      <div ref={dropdownRef} className="lam-dropdown-box" style={{
-                        position: "absolute", top: "100%", left: 0, right: 0,
-                        borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                        overflowY: "auto", zIndex: 100
-                      }}>
-                        <input
-                          type="text"
-                          placeholder="Search users..."
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                          className="lam-input"
-                          style={{
-                            margin: "8px", width: "calc(100% - 16px)", height: "38px",
-                            padding: "0 12px",
-                            borderRadius: "8px", fontSize: "13px", outline: "none"
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                        {filteredUsers.length > 0 ? (
-                          filteredUsers.map(user => (
-                            <div
-                              key={user.id}
-                              onClick={() => handleSelectUser(user)}
-                              className="lam-dropdown-item"
-                              style={{
-                                padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                                transition: "background 0.15s"
-                              }}
-                            >
-                              <div style={{ fontWeight: 500 }}>{user.email}</div>
-                              <div className="lam-dropdown-item-meta" style={{ fontSize: "12px" }}>
-                                {user.first_name} {user.last_name || ''}  {user.role || user.employee_type || 'User'}
+              {checkPerm('assignedTo').can_view && (
+                <div style={{ position: "relative" }}>
+                  <label className="lam-label" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "8px" }}>
+                    Assigned To
+                  </label>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <div style={{ flex: 1, position: "relative" }}>
+                      <input
+                        ref={inputRef}
+                        type="text"
+                        value={searchTerm || assignedTo || ""}
+                        onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
+                        onFocus={() => setIsUserDropdownOpen(true)}
+                        placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                        className="lam-input"
+                        style={{
+                          width: "100%", height: "44px", padding: "0 16px",
+                          borderRadius: "10px",
+                          fontSize: "14px", fontFamily: "inherit", outline: "none",
+                        }}
+                        disabled={usersLoading || !checkPerm('assignedTo').can_edit}
+                      />
+                      {isUserDropdownOpen && !usersLoading && (
+                        <div ref={dropdownRef} className="lam-dropdown-box" style={{
+                          position: "absolute", top: "100%", left: 0, right: 0,
+                          borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
+                          overflowY: "auto", zIndex: 100
+                        }}>
+                          <input
+                            type="text"
+                            placeholder="Search users..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="lam-input"
+                            style={{
+                              margin: "8px", width: "calc(100% - 16px)", height: "38px",
+                              padding: "0 12px",
+                              borderRadius: "8px", fontSize: "13px", outline: "none"
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          {filteredUsers.length > 0 ? (
+                            filteredUsers.map(user => (
+                              <div
+                                key={user.id}
+                                onClick={() => handleSelectUser(user)}
+                                className="lam-dropdown-item"
+                                style={{
+                                  padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                                  transition: "background 0.15s"
+                                }}
+                              >
+                                <div style={{ fontWeight: 500 }}>{user.email}</div>
+                                <div className="lam-dropdown-item-meta" style={{ fontSize: "12px" }}>
+                                  {user.first_name} {user.last_name || ''}  {user.role || user.employee_type || 'User'}
+                                </div>
                               </div>
+                            ))
+                          ) : (
+                            <div className="lam-dropdown-item-meta" style={{ padding: "12px 16px", fontSize: "14px" }}>
+                              No users found matching "{searchTerm}"
                             </div>
-                          ))
-                        ) : (
-                          <div className="lam-dropdown-item-meta" style={{ padding: "12px 16px", fontSize: "14px" }}>
-                            No users found matching "{searchTerm}"
+                          )}
+                          <div className="lam-divider" style={{ height: "1px", margin: "8px 0" }} />
+                          <div
+                            onClick={handleOpenCreateUser}
+                            style={{
+                              padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                              color: "var(--lp-accent-primary, #099268)", fontWeight: 600, transition: "background 0.15s"
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
+                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                          >
+                            + Create New User
                           </div>
-                        )}
-                        <div className="lam-divider" style={{ height: "1px", margin: "8px 0" }} />
-                        <div
-                          onClick={handleOpenCreateUser}
-                          style={{
-                            padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                            color: "var(--lp-accent-primary, #099268)", fontWeight: 600, transition: "background 0.15s"
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
-                          onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                        >
-                          + Create New User
                         </div>
-                      </div>
+                      )}
+                    </div>
+                    {/* Info/View button */}
+                    {selectedUser && selectedUser.id > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sessionStorage.setItem('returnToLeadScreen', 'true');
+                          sessionStorage.setItem('activeTab', 'Activities');
+                          sessionStorage.setItem('taskModalWasOpen', 'true');
+                          sessionStorage.setItem('taskModalState', JSON.stringify({
+                            taskTitle,
+                            taskDate,
+                            assignedTo,
+                            description,
+                            attachments,
+                            searchTerm,
+                          }));
+                          navigate(`/users/${selectedUser.id}`);
+                        }}
+                        style={{
+                          height: "44px", width: "44px", padding: "0",
+                          border: "1.5px solid var(--lp-border, #dee2e6)", borderRadius: "10px",
+                          background: "var(--lp-bg-input, #fff)", color: "var(--lp-text-primary, #111827)", cursor: "pointer",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          transition: "all 0.2s", flexShrink: 0,
+                        }}
+                        title={`View ${selectedUser.email} details`}
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                          <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" />
+                          <path d="M12 12V16" />
+                          <path d="M12 8H12.01" />
+                        </svg>
+                      </button>
                     )}
                   </div>
-                  {/* Info/View button */}
-                  {selectedUser && selectedUser.id > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                        sessionStorage.setItem('activeTab', 'Activities');
-                        sessionStorage.setItem('taskModalWasOpen', 'true');
-                        sessionStorage.setItem('taskModalState', JSON.stringify({
-                          taskTitle,
-                          taskDate,
-                          assignedTo,
-                          description,
-                          attachments,
-                          searchTerm,
-                        }));
-                        navigate(`/users/${selectedUser.id}`);
-                      }}
-                      style={{
-                        height: "44px", width: "44px", padding: "0",
-                        border: "1.5px solid var(--lp-border, #dee2e6)", borderRadius: "10px",
-                        background: "var(--lp-bg-input, #fff)", color: "var(--lp-text-primary, #111827)", cursor: "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        transition: "all 0.2s", flexShrink: 0,
-                      }}
-                      title={`View ${selectedUser.email} details`}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" />
-                        <path d="M12 12V16" />
-                        <path d="M12 8H12.01" />
-                      </svg>
-                    </button>
-                  )}
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Divider */}
@@ -5805,7 +5884,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 {/* Editor area */}
                 <div
                   ref={editorRef}
-                  contentEditable
+                  contentEditable={checkPerm('description').can_edit}
                   suppressContentEditableWarning
                   onInput={e => setDescription(e.currentTarget.innerHTML)}
                   className="lam-editor-body"
@@ -5857,6 +5936,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
               />
               <button
                 onClick={() => fileInputRef.current?.click()}
+                disabled={!checkPerm('attachments').can_edit}
                 style={{
                   display: "flex", alignItems: "center", gap: "8px",
                   background: "none", border: "none", cursor: "pointer",
@@ -5869,6 +5949,103 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 </svg>
                 Add Attachment
               </button>
+
+              {isAdmin && (
+                <div style={{ marginTop: "24px", paddingTop: "16px", borderTop: "1px dashed #e2e8f0" }}>
+                  <button
+                    onClick={() => {
+                      // Save description HTML before navigating away
+                      sessionStorage.setItem('draft_task_description', editorRef.current?.innerHTML || '');
+                      sessionStorage.setItem('lead_reopen_modal', 'task');
+                      // Separate flag so NewTaskModal knows to restore draft (survives LeadScreen's useEffect cleanup)
+                      sessionStorage.setItem('draft_task_restoring', 'true');
+                      // Pre-select the assigned user on the permissions page
+                      if (assignedTo) {
+                        // assignedTo stores email; look up the user's ID for the permissions page dropdown
+                        const matchedUser = users.find(u => u.email === assignedTo);
+                        const userIdOrEmail = matchedUser?.id ? String(matchedUser.id) : assignedTo;
+                        sessionStorage.setItem('perm_page_initial_user', userIdOrEmail);
+                      }
+                      navigate('/settings/permissions/Lead', {
+                        state: {
+                          fields: [
+                            { name: "salutation", label: "Salutation" },
+                            { name: "first_name", label: "First Name" },
+                            { name: "middle_name", label: "Middle Name" },
+                            { name: "last_name", label: "Last Name" },
+                            { name: "gender", label: "Gender" },
+                            { name: "status", label: "Status" },
+                            { name: "job_title", label: "Job Title" },
+                            { name: "lead_owner", label: "Lead Owner" },
+                            { name: "assigned_to", label: "Assigned To" },
+                            { name: "lead_type", label: "Lead Type" },
+                            { name: "request_type", label: "Request Type" },
+                            { name: "source", label: "Source" },
+                            { name: "lead_category", label: "Lead Category" },
+                            { name: "disposition", label: "Disposition" },
+                            { name: "date", label: "Date" },
+                            { name: "next_follow_up", label: "Next Follow Up" },
+                            { name: "estimated_value", label: "Estimated Value" },
+                            { name: "email", label: "Email" },
+                            { name: "mobile_no", label: "Mobile No" },
+                            { name: "phone", label: "Phone" },
+                            { name: "phone_ext", label: "Phone Ext" },
+                            { name: "whatsapp", label: "WhatsApp" },
+                            { name: "website", label: "Website" },
+                            { name: "primary_contact", label: "Primary Contact" },
+                            { name: "organization_name", label: "Organization Name" },
+                            { name: "annual_revenue", label: "Annual Revenue" },
+                            { name: "territory", label: "Territory" },
+                            { name: "no_of_employees", label: "No. of Employees" },
+                            { name: "industry", label: "Industry" },
+                            { name: "fax", label: "Fax" },
+                            { name: "market_segment", label: "Market Segment" },
+                            { name: "currency", label: "Currency" },
+                            { name: "city", label: "City" },
+                            { name: "state_province", label: "State/Province" },
+                            { name: "country", label: "Country" },
+                            { name: "address_line_1", label: "Address Line 1" },
+                            { name: "address_line_2", label: "Address Line 2" },
+                            { name: "landmark", label: "Landmark" },
+                            { name: "postal_code", label: "Postal Code" },
+                            { name: "address_type", label: "Address Type" },
+                            { name: "qualification_status", label: "Qualification Status" },
+                            { name: "qualified_by", label: "Qualified By" },
+                            { name: "qualified_on", label: "Qualified On" },
+                            { name: "campaign_name", label: "Campaign Name" },
+                            { name: "print_language", label: "Print Language" },
+                            { name: "company", label: "Company" },
+                            { name: "notes_activities", label: "Notes & Activities" },
+                            { name: "tags", label: "Tags" },
+                            { name: "shared_with", label: "Shared With" },
+                            { name: "attachments", label: "Attachments (View)" },
+                            { name: "add_attachment", label: "Attachments (Add)" },
+                            { name: "delete_attachment", label: "Attachments (Delete)" },
+                            { name: "download_attachment", label: "Attachments (Download)" }
+                          ]
+                        }
+                      });
+                    }}
+                    style={{
+                      display: "flex", alignItems: "center", gap: "8px",
+                      background: "var(--lp-bg-card-hover, #f8f9fa)",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      color: "#475569",
+                      fontSize: "13px",
+                      fontFamily: "inherit",
+                      fontWeight: 500,
+                      padding: "8px 12px",
+                      width: "100%",
+                      justifyContent: "center"
+                    }}
+                  >
+                    <Settings size={16} />
+                    Control Lead Permissions
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -8193,6 +8370,18 @@ export default function LeadScreen() {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
   const [showNewEventModal, setShowNewEventModal] = useState(false);
+
+  // Restore modal state after returning from permissions page
+  useEffect(() => {
+    const pendingModal = sessionStorage.getItem('lead_reopen_modal');
+    if (pendingModal === 'task') {
+      sessionStorage.removeItem('lead_reopen_modal');
+      setShowNewTaskModal(true);
+    } else if (pendingModal === 'event') {
+      sessionStorage.removeItem('lead_reopen_modal');
+      setShowNewEventModal(true);
+    }
+  }, []);
   const [newEmail, setNewEmail] = useState("");
   const [showNewEmailBox, setShowNewEmailBox] = useState(false);
   const [events, setEvents] = useState([]);
@@ -8230,6 +8419,9 @@ export default function LeadScreen() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
   const [viewMode, setViewMode] = useState('view'); // 'view' or 'edit'
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [leadPermissions, setLeadPermissions] = useState({});
 
   const [showAttachmentsDropdown, setShowAttachmentsDropdown] = useState(false);
   const attachmentsDropdownRef = useRef(null);
@@ -9863,7 +10055,39 @@ export default function LeadScreen() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const checkLeadPerm = (fieldName) => {
+    if (Object.keys(leadPermissions).length === 0) return { can_view: true, can_edit: true };
+    return leadPermissions[fieldName] || { can_view: true, can_edit: true };
+  };
+
   useEffect(() => {
+    try {
+      const payload = localStorage.getItem('access_token')?.split('.')[1];
+      if (payload) {
+        const decoded = JSON.parse(atob(payload));
+        const role = decoded.role?.toLowerCase() || '';
+        setIsAdmin(["admin", "superadmin", "administrator", "system admin"].includes(role));
+      }
+    } catch (e) { }
+
+    const fetchLeadPerms = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const res = await fetch(`${API_BASE_URL}/users/me/field-permissions?doctype=Lead`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const permsObj = {};
+          data.forEach(p => { permsObj[p.field_name] = p; });
+          setLeadPermissions(permsObj);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchLeadPerms();
+
     fetchLead();
     fetchSalutationOptions();
     fetchGenderOptions();
@@ -12043,7 +12267,7 @@ export default function LeadScreen() {
             </div>
           )}
 
-          {activeTopTab === 'documents' && (
+          {activeTopTab === 'documents' && checkLeadPerm('attachments').can_view && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               <input type="file" ref={fileInputRef} onChange={handleFileUpload} style={{ display: 'none' }} />
 
@@ -12053,28 +12277,32 @@ export default function LeadScreen() {
                   <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--lp-text-primary)', margin: 0 }}>Documents</h2>
                   <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>Anything shared with or received from this lead.</p>
                 </div>
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingDocument}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? 'var(--lp-text-muted)' : 'var(--lp-accent-primary)', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
-                >
-                  {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
-                </button>
+                {checkLeadPerm('add_attachment').can_view && (
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingDocument}
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? 'var(--lp-text-muted)' : 'var(--lp-accent-primary)', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
+                  >
+                    {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
+                  </button>
+                )}
               </div>
 
               {/* Drag and Drop Zone */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                style={{ border: '2px dashed var(--lp-border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: 'var(--lp-bg-input)', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
-                onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-card-hover)')}
-                onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-input)')}
-              >
-                <UploadCloud size={28} color="var(--lp-text-muted)" />
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                  <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
-                  <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+              {checkLeadPerm('add_attachment').can_view && (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{ border: '2px dashed var(--lp-border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: 'var(--lp-bg-input)', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
+                  onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-card-hover)')}
+                  onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-input)')}
+                >
+                  <UploadCloud size={28} color="var(--lp-text-muted)" />
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
+                    <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Documents Table */}
               {Array.isArray(attachments) && attachments.length > 0 ? (
@@ -12146,21 +12374,25 @@ export default function LeadScreen() {
                             </td>
                             <td style={{ padding: '16px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
-                                  <Download size={16} color="var(--lp-text-secondary)" style={{ cursor: 'pointer' }} />
-                                </a>
-                                <button
-                                  onClick={() => handleDeleteAttachment(att.id)}
-                                  style={{
-                                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                    display: 'flex', alignItems: 'center', color: 'var(--lp-text-muted)', transition: 'color 0.2s'
-                                  }}
-                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                  onMouseLeave={(e) => e.currentTarget.style.color = 'var(--lp-text-muted)'}
-                                  title="Delete Document"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
+                                {checkLeadPerm('download_attachment').can_view && (
+                                  <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
+                                    <Download size={16} color="var(--lp-text-secondary)" style={{ cursor: 'pointer' }} />
+                                  </a>
+                                )}
+                                {checkLeadPerm('delete_attachment').can_view && (
+                                  <button
+                                    onClick={() => handleDeleteAttachment(att.id)}
+                                    style={{
+                                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                      display: 'flex', alignItems: 'center', color: 'var(--lp-text-muted)', transition: 'color 0.2s'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                    onMouseLeave={(e) => e.currentTarget.style.color = 'var(--lp-text-muted)'}
+                                    title="Delete Document"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -13079,7 +13311,13 @@ export default function LeadScreen() {
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
               <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
               <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {form.assigned_to ? form.assigned_to.split('@')[0] : '--'}
+                {form.assigned_to ? form.assigned_to.split(',').map(email => {
+                  const u = users.find(user => user.email === email.trim());
+                  if (u && (u.first_name || u.last_name)) {
+                    return `${u.first_name ? u.first_name[0].toUpperCase() : ''}${u.last_name ? u.last_name[0].toUpperCase() : ''}`;
+                  }
+                  return email.trim().split('@')[0];
+                }).join(', ') : '--'}
               </div>
             </div>
           </div>
@@ -15691,403 +15929,447 @@ export default function LeadScreen() {
                   </div>
 
                   {/* Section 1: Main Information */}
-                  <div className={`clp-summary-section-box ${activeStep === "main_info" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "main_info" ? null : "main_info")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "main_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <span>Main Information</span>
+                  {checkLeadPerm('main_info').can_view && (
+                    <div className={`clp-summary-section-box ${activeStep === "main_info" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('main_info').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('main_info').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "main_info" ? null : "main_info")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "main_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <span>Main Information</span>
+                        </div>
+                        <span className={`clp-summary-count-badge ${getSectionFilledCount("main_info") > 0 ? "has-filled" : ""}`}>
+                          {getSectionFilledCount("main_info")}
+                        </span>
                       </div>
-                      <span className={`clp-summary-count-badge ${getSectionFilledCount("main_info") > 0 ? "has-filled" : ""}`}>
-                        {getSectionFilledCount("main_info")}
-                      </span>
+                      {openSummarySection === "main_info" && (
+                        <div className="clp-summary-section-body">
+                          <EditableSummaryField label="First Name" value={form?.firstName} fieldName="firstName" />
+                          <EditableSummaryField label="Last Name" value={form?.lastName} fieldName="lastName" />
+                          <EditableSummaryField label="Job Title" value={form?.jobTitle} fieldName="jobTitle" />
+                          <EditableSummaryField label="Owner" value={form?.leadOwner} fieldName="leadOwner" />
+                          <EditableSummaryField label="Status" value={form?.status || "Lead"} fieldName="status" options={STATUS_OPTIONS} />
+                          <EditableSummaryField label="Source" value={form?.source} fieldName="source" options={sourceOptions} />
+                          <button
+                            type="button"
+                            className="clp-summary-add-field-btn"
+                            onClick={() => setActiveStep("main_info")}
+                          >
+                            <Plus size={13} /> Add field
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {openSummarySection === "main_info" && (
-                      <div className="clp-summary-section-body">
-                        <EditableSummaryField label="First Name" value={form?.firstName} fieldName="firstName" />
-                        <EditableSummaryField label="Last Name" value={form?.lastName} fieldName="lastName" />
-                        <EditableSummaryField label="Job Title" value={form?.jobTitle} fieldName="jobTitle" />
-                        <EditableSummaryField label="Owner" value={form?.leadOwner} fieldName="leadOwner" />
-                        <EditableSummaryField label="Status" value={form?.status || "Lead"} fieldName="status" options={STATUS_OPTIONS} />
-                        <EditableSummaryField label="Source" value={form?.source} fieldName="source" options={sourceOptions} />
-                        <button
-                          type="button"
-                          className="clp-summary-add-field-btn"
-                          onClick={() => setActiveStep("main_info")}
-                        >
-                          <Plus size={13} /> Add field
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* Section 2: Organization */}
-                  <div className={`clp-summary-section-box ${activeStep === "organization" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "organization" ? null : "organization")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "organization" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <span>Organization</span>
+                  {checkLeadPerm('organization').can_view && (
+                    <div className={`clp-summary-section-box ${activeStep === "organization" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('organization').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('organization').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "organization" ? null : "organization")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "organization" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <span>Organization</span>
+                        </div>
+                        <span className={`clp-summary-count-badge ${getSectionFilledCount("organization") > 0 ? "has-filled" : ""}`}>
+                          {getSectionFilledCount("organization")}
+                        </span>
                       </div>
-                      <span className={`clp-summary-count-badge ${getSectionFilledCount("organization") > 0 ? "has-filled" : ""}`}>
-                        {getSectionFilledCount("organization")}
-                      </span>
+                      {openSummarySection === "organization" && (
+                        <div className="clp-summary-section-body">
+                          <EditableSummaryField label="Organization" value={form?.organizationName} fieldName="organizationName" />
+                          <EditableSummaryField label="Industry" value={form?.industry} fieldName="industry" options={industryOptions} />
+                          <EditableSummaryField label="Territory" value={form?.territory} fieldName="territory" options={territoryOptions} />
+                          <EditableSummaryField label="Currency" value={form?.currency || "USD"} fieldName="currency" options={currencyOptions} />
+                          <button
+                            type="button"
+                            className="clp-summary-add-field-btn"
+                            onClick={() => setActiveStep("organization")}
+                          >
+                            <Plus size={13} /> Add field
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {openSummarySection === "organization" && (
-                      <div className="clp-summary-section-body">
-                        <EditableSummaryField label="Organization" value={form?.organizationName} fieldName="organizationName" />
-                        <EditableSummaryField label="Industry" value={form?.industry} fieldName="industry" options={industryOptions} />
-                        <EditableSummaryField label="Territory" value={form?.territory} fieldName="territory" options={territoryOptions} />
-                        <EditableSummaryField label="Currency" value={form?.currency || "USD"} fieldName="currency" options={currencyOptions} />
-                        <button
-                          type="button"
-                          className="clp-summary-add-field-btn"
-                          onClick={() => setActiveStep("organization")}
-                        >
-                          <Plus size={13} /> Add field
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* Section 3: Address Information */}
-                  <div className={`clp-summary-section-box ${activeStep === "address_contacts" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "address_contacts" ? null : "address_contacts")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "address_contacts" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <span>Address</span>
+                  {checkLeadPerm('address_contacts').can_view && (
+                    <div className={`clp-summary-section-box ${activeStep === "address_contacts" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('address_contacts').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('address_contacts').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "address_contacts" ? null : "address_contacts")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "address_contacts" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <span>Address</span>
+                        </div>
+                        <span className={`clp-summary-count-badge ${getSectionFilledCount("address_contacts") > 0 ? "has-filled" : ""}`}>
+                          {getSectionFilledCount("address_contacts")}
+                        </span>
                       </div>
-                      <span className={`clp-summary-count-badge ${getSectionFilledCount("address_contacts") > 0 ? "has-filled" : ""}`}>
-                        {getSectionFilledCount("address_contacts")}
-                      </span>
+                      {openSummarySection === "address_contacts" && (
+                        <div className="clp-summary-section-body">
+                          <EditableSummaryField label="Address" value={form?.addressLine1} fieldName="addressLine1" />
+                          <EditableSummaryField label="City" value={form?.city} fieldName="city" />
+                          <EditableSummaryField label="State / Province" value={form?.stateProvince} fieldName="stateProvince" />
+                          <EditableSummaryField label="Country" value={form?.country} fieldName="country" options={countryOptions} />
+                          <EditableSummaryField label="Postal Code" value={form?.postalCode} fieldName="postalCode" />
+                          <button
+                            type="button"
+                            className="clp-summary-add-field-btn"
+                            onClick={() => setActiveStep("address_contacts")}
+                          >
+                            <Plus size={13} /> Add field
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {openSummarySection === "address_contacts" && (
-                      <div className="clp-summary-section-body">
-                        <EditableSummaryField label="Address" value={form?.addressLine1} fieldName="addressLine1" />
-                        <EditableSummaryField label="City" value={form?.city} fieldName="city" />
-                        <EditableSummaryField label="State / Province" value={form?.stateProvince} fieldName="stateProvince" />
-                        <EditableSummaryField label="Country" value={form?.country} fieldName="country" options={countryOptions} />
-                        <EditableSummaryField label="Postal Code" value={form?.postalCode} fieldName="postalCode" />
-                        <button
-                          type="button"
-                          className="clp-summary-add-field-btn"
-                          onClick={() => setActiveStep("address_contacts")}
-                        >
-                          <Plus size={13} /> Add field
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* Section 4: Contact Information */}
-                  <div className={`clp-summary-section-box ${activeStep === "contact_info" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "contact_info" ? null : "contact_info")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "contact_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <span>Contact</span>
+                  {checkLeadPerm('contact_info').can_view && (
+                    <div className={`clp-summary-section-box ${activeStep === "contact_info" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('contact_info').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('contact_info').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "contact_info" ? null : "contact_info")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "contact_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <span>Contact</span>
+                        </div>
+                        <span className={`clp-summary-count-badge ${getSectionFilledCount("contact_info") > 0 ? "has-filled" : ""}`}>
+                          {getSectionFilledCount("contact_info")}
+                        </span>
                       </div>
-                      <span className={`clp-summary-count-badge ${getSectionFilledCount("contact_info") > 0 ? "has-filled" : ""}`}>
-                        {getSectionFilledCount("contact_info")}
-                      </span>
+                      {openSummarySection === "contact_info" && (
+                        <div className="clp-summary-section-body">
+                          <EditableSummaryField label="Email" value={form?.email} fieldName="email" type="email" />
+                          <EditableSummaryField label="Mobile" value={form?.mobileNo} fieldName="mobileNo" />
+                          <EditableSummaryField label="Phone" value={form?.phone} fieldName="phone" />
+                          <EditableSummaryField label="WhatsApp" value={form?.whatsapp} fieldName="whatsapp" />
+                          <EditableSummaryField label="Website" value={form?.website} fieldName="website" />
+                          <button
+                            type="button"
+                            className="clp-summary-add-field-btn"
+                            onClick={() => setActiveStep("contact_info")}
+                          >
+                            <Plus size={13} /> Add field
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {openSummarySection === "contact_info" && (
-                      <div className="clp-summary-section-body">
-                        <EditableSummaryField label="Email" value={form?.email} fieldName="email" type="email" />
-                        <EditableSummaryField label="Mobile" value={form?.mobileNo} fieldName="mobileNo" />
-                        <EditableSummaryField label="Phone" value={form?.phone} fieldName="phone" />
-                        <EditableSummaryField label="WhatsApp" value={form?.whatsapp} fieldName="whatsapp" />
-                        <EditableSummaryField label="Website" value={form?.website} fieldName="website" />
-                        <button
-                          type="button"
-                          className="clp-summary-add-field-btn"
-                          onClick={() => setActiveStep("contact_info")}
-                        >
-                          <Plus size={13} /> Add field
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* Section 5: Additional Information */}
-                  <div className={`clp-summary-section-box ${activeStep === "additional_info" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "additional_info" ? null : "additional_info")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "additional_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <span>Additional</span>
-                      </div>
-                      <span className={`clp-summary-count-badge ${getSectionFilledCount("additional_info") > 0 ? "has-filled" : ""}`}>
-                        {getSectionFilledCount("additional_info")}
-                      </span>
-                    </div>
-                    {openSummarySection === "additional_info" && (
-                      <div className="clp-summary-section-body">
-                        <div className="clp-summary-field-row">
-                          <span className="clp-summary-field-label">Created Date</span>
-                          <span className="clp-summary-field-val">
-                            {form?.creationDate || (form?.created_at ? new Date(form.created_at).toLocaleDateString() : new Date().toLocaleDateString())}
-                          </span>
+                  {checkLeadPerm('additional_info').can_view && (
+                    <div className={`clp-summary-section-box ${activeStep === "additional_info" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('additional_info').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('additional_info').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "additional_info" ? null : "additional_info")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "additional_info" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <span>Additional</span>
                         </div>
-                        <EditableSummaryField label="Campaign" value={form?.campaignName} fieldName="campaignName" options={campaignOptions} />
-                        <EditableSummaryField label="Company" value={form?.company} fieldName="company" />
-                        <button
-                          type="button"
-                          className="clp-summary-add-field-btn"
-                          onClick={() => setActiveStep("additional_info")}
-                        >
-                          <Plus size={13} /> Add field
-                        </button>
+                        <span className={`clp-summary-count-badge ${getSectionFilledCount("additional_info") > 0 ? "has-filled" : ""}`}>
+                          {getSectionFilledCount("additional_info")}
+                        </span>
                       </div>
-                    )}
-                  </div>
+                      {openSummarySection === "additional_info" && (
+                        <div className="clp-summary-section-body">
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Created Date</span>
+                            <span className="clp-summary-field-val">
+                              {form?.creationDate || (form?.created_at ? new Date(form.created_at).toLocaleDateString() : new Date().toLocaleDateString())}
+                            </span>
+                          </div>
+                          <EditableSummaryField label="Campaign" value={form?.campaignName} fieldName="campaignName" options={campaignOptions} />
+                          <EditableSummaryField label="Company" value={form?.company} fieldName="company" />
+                          <button
+                            type="button"
+                            className="clp-summary-add-field-btn"
+                            onClick={() => setActiveStep("additional_info")}
+                          >
+                            <Plus size={13} /> Add field
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Section 6: Notes & Activities */}
-                  <div className={`clp-summary-section-box ${openSummarySection === "notes_activities" ? "is-active-step" : ""}`}>
-                    <div
-                      className="clp-summary-section-header"
-                      onClick={() => setOpenSummarySection(prev => prev === "notes_activities" ? null : "notes_activities")}
-                    >
-                      <div className="clp-summary-section-title-wrap">
-                        {openSummarySection === "notes_activities" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        <Activity size={13} color="var(--clp-primary)" />
-                        <span>Notes & Activities</span>
-                      </div>
-                      <span className={`clp-summary-count-badge ${(notes.length + activities.length) > 0 ? "has-filled" : ""}`}>
-                        {notes.length + activities.length}
-                      </span>
-                    </div>
-                    {openSummarySection === "notes_activities" && (
-                      <div className="clp-summary-section-body" style={{ gap: '10px' }}>
-                        {/* Quick Add Note input */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Notes ({notes.length})</span>
-                            <button
-                              type="button"
-                              onClick={() => { setActiveStep('review_save'); setIsNotesTagsExpanded(true); setIsAddingNote(true); }}
-                              style={{ background: 'none', border: 'none', color: 'var(--clp-primary)', cursor: 'pointer', fontSize: '11px', fontWeight: 600, padding: 0 }}
-                            >
-                              + New Note
-                            </button>
-                          </div>
-                          {notes.length === 0 ? (
-                            <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic', padding: '4px 0' }}>No notes yet</div>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '160px', overflowY: 'auto' }}>
-                              {notes.slice(0, 4).map((note) => (
-                                <div key={note.id} style={{ padding: '6px 8px', borderRadius: '6px', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border-subtle)' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                                    <span style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>{note.user_email?.split('@')[0] || 'User'}</span>
-                                    <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{timeAgo(note.created_at)}</span>
-                                  </div>
-                                  <div style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', lineHeight: 1.3 }} dangerouslySetInnerHTML={{ __html: note.content }} />
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                  {checkLeadPerm('notes_activities').can_view && (
+                    <div className={`clp-summary-section-box ${openSummarySection === "notes_activities" ? "is-active-step" : ""}`} style={{ pointerEvents: checkLeadPerm('notes_activities').can_edit ? 'auto' : 'none', opacity: checkLeadPerm('notes_activities').can_edit ? 1 : 0.6 }}>
+                      <div
+                        className="clp-summary-section-header"
+                        onClick={() => setOpenSummarySection(prev => prev === "notes_activities" ? null : "notes_activities")}
+                      >
+                        <div className="clp-summary-section-title-wrap">
+                          {openSummarySection === "notes_activities" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <Activity size={13} color="var(--clp-primary)" />
+                          <span>Notes & Activities</span>
                         </div>
+                        <span className={`clp-summary-count-badge ${(notes.length + activities.length) > 0 ? "has-filled" : ""}`}>
+                          {notes.length + activities.length}
+                        </span>
+                      </div>
+                      {openSummarySection === "notes_activities" && (
+                        <div className="clp-summary-section-body" style={{ gap: '10px' }}>
+                          {/* Quick Add Note input */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Notes ({notes.length})</span>
+                              <button
+                                type="button"
+                                onClick={() => { setActiveStep('review_save'); setIsNotesTagsExpanded(true); setIsAddingNote(true); }}
+                                style={{ background: 'none', border: 'none', color: 'var(--clp-primary)', cursor: 'pointer', fontSize: '11px', fontWeight: 600, padding: 0 }}
+                              >
+                                + New Note
+                              </button>
+                            </div>
+                            {notes.length === 0 ? (
+                              <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic', padding: '4px 0' }}>No notes yet</div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '160px', overflowY: 'auto' }}>
+                                {notes.slice(0, 4).map((note) => (
+                                  <div key={note.id} style={{ padding: '6px 8px', borderRadius: '6px', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border-subtle)' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                                      <span style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>{note.user_email?.split('@')[0] || 'User'}</span>
+                                      <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                                    </div>
+                                    <div style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', lineHeight: 1.3 }} dangerouslySetInnerHTML={{ __html: note.content }} />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
 
-                        {/* Recent Activity history list */}
-                        <div style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '8px' }}>
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)', marginBottom: '6px' }}>
-                            Recent Activities ({activities.length})
-                          </div>
-                          {activitiesLoading ? (
-                            <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)' }}>Loading...</div>
-                          ) : activities.length === 0 ? (
-                            <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic' }}>No activity history yet</div>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', maxHeight: '150px', overflowY: 'auto' }}>
-                              {activities.slice(0, 4).map((act, idx) => (
-                                <div key={act.id || idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px' }}>
-                                  <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--clp-primary)', marginTop: '5px', flexShrink: 0 }} />
-                                  <div style={{ flex: 1, color: 'var(--clp-text-secondary)' }}>
-                                    <span style={{ fontWeight: 600, color: 'var(--clp-text-primary)' }}>{act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User')}</span>{' '}
-                                    <span>{act.description || act.action || 'updated lead'}</span>
-                                    <span style={{ color: 'var(--clp-text-muted)', marginLeft: '4px', fontSize: '10px' }}>· {timeAgo(act.created_at)}</span>
-                                  </div>
-                                </div>
-                              ))}
+                          {/* Recent Activity history list */}
+                          <div style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '8px' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--clp-text-primary)', marginBottom: '6px' }}>
+                              Recent Activities ({activities.length})
                             </div>
-                          )}
+                            {activitiesLoading ? (
+                              <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)' }}>Loading...</div>
+                            ) : activities.length === 0 ? (
+                              <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', fontStyle: 'italic' }}>No activity history yet</div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', maxHeight: '150px', overflowY: 'auto' }}>
+                                {activities.slice(0, 4).map((act, idx) => (
+                                  <div key={act.id || idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px' }}>
+                                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--clp-primary)', marginTop: '5px', flexShrink: 0 }} />
+                                    <div style={{ flex: 1, color: 'var(--clp-text-secondary)' }}>
+                                      <span style={{ fontWeight: 600, color: 'var(--clp-text-primary)' }}>{act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User')}</span>{' '}
+                                      <span>{act.description || act.action || 'updated lead'}</span>
+                                      <span style={{ color: 'var(--clp-text-muted)', marginLeft: '4px', fontSize: '10px' }}>· {timeAgo(act.created_at)}</span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Grouped Utility Card */}
                   <div className="clp-summary-utility-card" style={{ marginTop: '4px' }}>
                     {/* Assigned To */}
-                    <div className="clp-summary-util-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <User size={14} color="var(--clp-text-secondary)" />
-                        <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Assigned To</span>
+                    {checkLeadPerm('assigned_to').can_view && (
+                      <div className="clp-summary-util-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <User size={14} color="var(--clp-text-secondary)" />
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Assigned To</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {form?.assigned_to ? form.assigned_to.split(',').map(email => {
+                              const u = users.find(user => user.email === email.trim());
+                              if (u && (u.first_name || u.last_name)) {
+                                return `${u.first_name ? u.first_name[0].toUpperCase() : ''}${u.last_name ? u.last_name[0].toUpperCase() : ''}`;
+                              }
+                              return email.trim().split('@')[0];
+                            }).join(', ') : '--'}
+                          </span>
+                          {checkLeadPerm('assigned_to').can_edit && (
+                            <button
+                              type="button"
+                              className="clp-summary-util-btn"
+                              onClick={() => setIsAssignUserOpen(true)}
+                              title="Assign User"
+                            >
+                              <Plus size={13} />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {form?.assigned_to ? form.assigned_to.split('@')[0] : '--'}
-                        </span>
-                        <button
-                          type="button"
-                          className="clp-summary-util-btn"
-                          onClick={() => setIsAssignUserOpen(true)}
-                          title="Assign User"
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-                    </div>
+                    )}
 
                     {/* Attachments */}
-                    <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Paperclip size={14} color="var(--clp-text-secondary)" />
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Attachments</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
-                            {attachments?.length || 0}
-                          </span>
-                          <button
-                            type="button"
-                            className="clp-summary-util-btn"
-                            onClick={() => fileInputRef.current?.click()}
-                            title="Upload Attachment"
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-                      </div>
-                      {attachments && attachments.length > 0 && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px' }}>
-                          {attachments.map((att, i) => (
-                            <div key={att.id || i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
-                                {getFileIcon(att.file_name)}
-                                <a
-                                  href={att.file_path ? att.file_path : (att.url ? (att.url.startsWith('http') ? att.url : `${API_BASE_URL}${att.url}`) : '#')}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--clp-text-primary)', textDecoration: 'none' }}
-                                  title={att.file_name}
-                                >
-                                  {att.file_name}
-                                </a>
-                              </div>
+                    {checkLeadPerm('attachments').can_view && (
+                      <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Paperclip size={14} color="var(--clp-text-secondary)" />
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Attachments</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                              {attachments?.length || 0}
+                            </span>
+                            {checkLeadPerm('add_attachment').can_view && (
                               <button
                                 type="button"
-                                onClick={() => handleDeleteAttachment(att.id)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#ef4444', display: 'flex', alignItems: 'center' }}
-                                title="Delete Attachment"
+                                className="clp-summary-util-btn"
+                                onClick={() => fileInputRef.current?.click()}
+                                title="Upload Attachment"
                               >
-                                <X size={12} />
+                                <Plus size={13} />
                               </button>
-                            </div>
-                          ))}
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
+                        {attachments && attachments.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px' }}>
+                            {attachments.map((att, i) => (
+                              <div key={att.id || i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                                  {getFileIcon(att.file_name)}
+                                  {checkLeadPerm('download_attachment').can_view ? (
+                                    <a
+                                      href={att.file_path ? att.file_path : (att.url ? (att.url.startsWith('http') ? att.url : `${API_BASE_URL}${att.url}`) : '#')}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--clp-text-primary)', textDecoration: 'none' }}
+                                      title={att.file_name}
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ) : (
+                                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--clp-text-primary)' }}>
+                                      {att.file_name}
+                                    </span>
+                                  )}
+                                </div>
+                                {checkLeadPerm('delete_attachment').can_view && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteAttachment(att.id)}
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#ef4444', display: 'flex', alignItems: 'center' }}
+                                    title="Delete Attachment"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Tags */}
-                    <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Tag size={14} color="var(--clp-text-secondary)" />
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Tags</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
-                            {tags?.length || 0}
-                          </span>
-                          <button
-                            type="button"
-                            className="clp-summary-util-btn"
-                            onClick={() => setIsAddingSidebarTagInline(prev => !prev)}
-                            title="Add Tag"
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-                      </div>
-                      {isAddingSidebarTagInline && (
-                        <div style={{ display: 'flex', gap: '4px' }}>
-                          <input
-                            type="text"
-                            placeholder="Tag & Enter..."
-                            value={sidebarTagInput}
-                            onChange={e => setSidebarTagInput(e.target.value)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter' && sidebarTagInput.trim()) {
-                                e.preventDefault();
-                                handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(sidebarTagInput.trim()).join(', '));
-                                setSidebarTagInput('');
-                                setIsAddingSidebarTagInline(false);
-                              }
-                            }}
-                            autoFocus
-                            style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid var(--clp-primary)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '11px', outline: 'none' }}
-                          />
-                        </div>
-                      )}
-                      {tags && tags.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                          {tags.map((t, idx) => (
-                            <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '10px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--clp-border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                              {t.tag_name || t.name || t}
-                              <button onClick={() => handleRemoveTag(t.id || t)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--clp-text-muted)', fontSize: '10px' }}>×</button>
+                    {checkLeadPerm('tags').can_view && (
+                      <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Tag size={14} color="var(--clp-text-secondary)" />
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Tags</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                              {tags?.length || 0}
                             </span>
-                          ))}
+                            {checkLeadPerm('tags').can_edit && (
+                              <button
+                                type="button"
+                                className="clp-summary-util-btn"
+                                onClick={() => setIsAddingSidebarTagInline(prev => !prev)}
+                                title="Add Tag"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
+                        {isAddingSidebarTagInline && (
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            <input
+                              type="text"
+                              placeholder="Tag & Enter..."
+                              value={sidebarTagInput}
+                              onChange={e => setSidebarTagInput(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' && sidebarTagInput.trim()) {
+                                  e.preventDefault();
+                                  handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(sidebarTagInput.trim()).join(', '));
+                                  setSidebarTagInput('');
+                                  setIsAddingSidebarTagInline(false);
+                                }
+                              }}
+                              autoFocus
+                              style={{ flex: 1, padding: '4px 8px', borderRadius: '5px', border: '1px solid var(--clp-primary)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '11px', outline: 'none' }}
+                            />
+                          </div>
+                        )}
+                        {tags && tags.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                            {tags.map((t, idx) => (
+                              <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '10px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--clp-border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                {t.tag_name || t.name || t}
+                                {checkLeadPerm('tags').can_edit && (
+                                  <button onClick={() => handleRemoveTag(t.id || t)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--clp-text-muted)', fontSize: '10px' }}>×</button>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Shared With */}
-                    <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Users size={14} color="var(--clp-text-secondary)" />
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Shared With</span>
+                    {checkLeadPerm('shared_with').can_view && (
+                      <div className="clp-summary-util-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Users size={14} color="var(--clp-text-secondary)" />
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Shared With</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+                              {(form?.custom_fields?.team || []).length}
+                            </span>
+                            {checkLeadPerm('shared_with').can_edit && (
+                              <button
+                                type="button"
+                                className="clp-summary-util-btn"
+                                onClick={() => setShowShareModal(true)}
+                                title="Share Record"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
-                            {(form?.custom_fields?.team || []).length}
-                          </span>
-                          <button
-                            type="button"
-                            className="clp-summary-util-btn"
-                            onClick={() => setShowShareModal(true)}
-                            title="Share Record"
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
+                        {(form?.custom_fields?.team || []).length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '2px' }}>
+                            {(form.custom_fields.team).map((m, idx) => (
+                              <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
+                                <span style={{ fontWeight: 500, color: 'var(--clp-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {m.email}
+                                </span>
+                                <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{m.role || 'Viewer'}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      {(form?.custom_fields?.team || []).length > 0 && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '2px' }}>
-                          {(form.custom_fields.team).map((m, idx) => (
-                            <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', padding: '3px 6px', borderRadius: '6px' }}>
-                              <span style={{ fontWeight: 500, color: 'var(--clp-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {m.email}
-                              </span>
-                              <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{m.role || 'Viewer'}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
 
                 </div>
@@ -17051,7 +17333,7 @@ export default function LeadScreen() {
         <div className="modal-overlay" onClick={() => setIsAssignUserOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: 'var(--lp-bg-card)', borderRadius: '12px', width: '380px', maxWidth: '90%', padding: '20px', border: '1px solid var(--lp-border)', boxShadow: 'var(--lp-card-shadow)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Assign Lead Owner</h3>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Assign Users</h3>
               <button onClick={() => setIsAssignUserOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary)' }}><X size={16} /></button>
             </div>
 
@@ -17075,13 +17357,19 @@ export default function LeadScreen() {
                 const email = (u.email || '').toLowerCase();
                 return name.includes(q) || email.includes(q);
               }).map(u => {
-                const isSelected = (form?.leadOwner === u.email || form?.assigned_to === u.email);
+                const currentAssigned = form?.assigned_to ? form.assigned_to.split(',').map(e => e.trim()).filter(Boolean) : [];
+                const isSelected = currentAssigned.includes(u.email);
                 return (
                   <div
                     key={u.id}
                     onClick={() => {
-                      handleChange('leadOwner', u.email);
-                      setIsAssignUserOpen(false);
+                      let newAssigned;
+                      if (isSelected) {
+                        newAssigned = currentAssigned.filter(e => e !== u.email);
+                      } else {
+                        newAssigned = [...currentAssigned, u.email];
+                      }
+                      handleChange('assigned_to', newAssigned.join(', '));
                     }}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -17098,6 +17386,15 @@ export default function LeadScreen() {
                   </div>
                 );
               })}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <button
+                onClick={() => setIsAssignUserOpen(false)}
+                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>

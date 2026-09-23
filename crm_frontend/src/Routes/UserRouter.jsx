@@ -11,6 +11,7 @@ import OpportunityScreen from '../components/opportunity/OpportunityScreen'
 import UserDetailPage from '../components/user/UserDetailpage'
 import ForgotPassword from '../components/login/ForgotPassword'
 import ResetPassword from '../components/login/ResetPassword'
+import RoleFieldPermissionPage from '../components/rolePermissions/RoleFieldPermissionPage'
 import NewGenderPage from '../components/subModals/NewGenderPage'
 import AddSalutation from '../components/subModals/AddSalutation'
 import SalutationDetailPage from '../components/subModals/SalutationDetailPage'
@@ -724,6 +725,7 @@ function UserRouter() {
         <Route path="/exchange-rates" element={<ListExchangeRate />} />
         <Route path="/exchange-rates/:id" element={<DetailExchangeRate />} />
         <Route path="/admin/settings" element={<AdminSettings />} />
+        <Route path="/settings/permissions/:doctype" element={<RoleFieldPermissionPage />} />
 
       </Route>
     </Routes>

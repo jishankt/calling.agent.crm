@@ -4368,11 +4368,76 @@ export default function DetailOpportunityPage() {
                 </div>
               )}
 
-              {/* ── STACKED BOTTOM ACCORDIONS (Connections, Items, Addresses) ── */}
+              {/* ── STACKED BOTTOM ACCORDIONS (Items, Addresses, Connections) ── */}
               <div style={{ marginTop: '0px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '0px' }}>
 
-                  {/* 1. Connections Accordion Card */}
+                  {/* 1. Items Accordion Card */}
+                  <div className={`clp-section-card ${!isItemsExpanded ? 'is-collapsed' : ''}`}>
+                    <div
+                      className="clp-section-header"
+                      onClick={() => setIsItemsExpanded(prev => !prev)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
+                          <Layers size={13} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span className="clp-section-title">Items &amp; Products</span>
+                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                            {items.length} line {items.length === 1 ? 'item' : 'items'} added
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isItemsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                      </div>
+                    </div>
+                    {isItemsExpanded && (
+                      <div className="clp-section-body">
+                        <ItemTable
+                          items={items}
+                          setItems={setItems}
+                          currency={formData.currency || "USD"}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2. Addresses Accordion Card */}
+                  <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
+                    <div
+                      className="clp-section-header"
+                      onClick={() => setIsAddressesExpanded(prev => !prev)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
+                          <MapPin size={13} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span className="clp-section-title">Global Addresses</span>
+                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                            {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                      </div>
+                    </div>
+                    {isAddressesExpanded && (
+                      <div className="clp-section-body">
+                        <GlobalAddressSection
+                          addresses={addresses}
+                          setAddresses={setAddresses}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. Connections Accordion Card */}
                   <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
                     <div
                       className="clp-section-header"
@@ -4428,71 +4493,6 @@ export default function DetailOpportunityPage() {
                             </button>
                           </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 2. Items Accordion Card */}
-                  <div className={`clp-section-card ${!isItemsExpanded ? 'is-collapsed' : ''}`}>
-                    <div
-                      className="clp-section-header"
-                      onClick={() => setIsItemsExpanded(prev => !prev)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
-                          <Layers size={13} />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span className="clp-section-title">Items &amp; Products</span>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                            {items.length} line {items.length === 1 ? 'item' : 'items'} added
-                          </span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {isItemsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                      </div>
-                    </div>
-                    {isItemsExpanded && (
-                      <div className="clp-section-body">
-                        <ItemTable
-                          items={items}
-                          setItems={setItems}
-                          currency={formData.currency || "USD"}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 3. Addresses Accordion Card */}
-                  <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
-                    <div
-                      className="clp-section-header"
-                      onClick={() => setIsAddressesExpanded(prev => !prev)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
-                          <MapPin size={13} />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span className="clp-section-title">Global Addresses</span>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                            {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
-                          </span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                      </div>
-                    </div>
-                    {isAddressesExpanded && (
-                      <div className="clp-section-body">
-                        <GlobalAddressSection
-                          addresses={addresses}
-                          setAddresses={setAddresses}
-                        />
                       </div>
                     )}
                   </div>

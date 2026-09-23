@@ -5661,3 +5661,75 @@ class DataImportResponse(DataImportBase):
 
     class Config:
         from_attributes = True
+
+class UserSectionPermissionBase(BaseModel):
+    doctype: str
+    section: str
+    can_view: bool = True
+    can_edit: bool = True
+
+class UserSectionPermissionCreate(UserSectionPermissionBase):
+    pass
+
+class UserSectionPermissionResponse(UserSectionPermissionBase):
+    id: int
+    user_id: int
+
+    class Config:
+        from_attributes = True
+
+class UserFieldPermissionBase(BaseModel):
+    doctype: str
+    field_name: str
+    is_hidden: bool = False
+
+class UserFieldPermissionCreate(UserFieldPermissionBase):
+    pass
+
+class UserFieldPermissionResponse(UserFieldPermissionBase):
+    id: int
+    user_id: int
+
+    class Config:
+        from_attributes = True
+
+class BulkUserFieldPermissionRequest(BaseModel):
+    doctype: str
+    permissions: List[UserFieldPermissionBase]
+
+class RoleFieldPermissionBase(BaseModel):
+    doctype: str
+    field_name: str
+    can_view: bool = True
+    can_edit: bool = True
+
+class RoleFieldPermissionCreate(RoleFieldPermissionBase):
+    pass
+
+class RoleFieldPermissionResponse(RoleFieldPermissionBase):
+    id: int
+    role_name: str
+
+    class Config:
+        from_attributes = True
+
+
+class BulkUserSectionPermissionRequest(BaseModel):
+    doctype: str
+    permissions: List[UserSectionPermissionBase]
+
+class BulkRoleFieldPermissionRequest(BaseModel):
+    doctype: str
+    permissions: List[RoleFieldPermissionBase]
+
+class ExportFilter(BaseModel):
+    field: str
+    operator: str
+    value: str
+
+class ExportTemplateRequest(BaseModel):
+    document_type: str
+    file_type: str  # "CSV" or "Excel"
+    export_type: str  # "All Records", "5 Records", "Blank Template", "Filtered Records"
+    fields: List[str]
+    filters: Optional[List[ExportFilter]] = None

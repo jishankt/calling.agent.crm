@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
 import SearchableSelect from '../common/SearchableSelect';
+import { getDoctypeEndpoint, getDoctypeLabel, getDoctypeRoute, getDoctypeFromFieldname, formatDoctypeName } from '../../utils/doctypeHelper';
 
 const DetailDataImport = () => {
   const [doctypes, setDoctypes] = useState([]);
   const { id } = useParams(); // E.g., '123' or document name
+  const navigate = useNavigate();
+  const location = useLocation();
   const fileInputRef = React.useRef(null);
 
   const [formData, setFormData] = useState({
@@ -21,6 +24,142 @@ const DetailDataImport = () => {
   const [excelHeaders, setExcelHeaders] = useState([]);
   const [doctypeFields, setDoctypeFields] = useState([]);
   const [fieldMapping, setFieldMapping] = useState({});
+
+  // Export Modal State
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportFileType, setExportFileType] = useState('CSV');
+  const [exportType, setExportType] = useState('Blank Template');
+  const [selectedFields, setSelectedFields] = useState([]);
+  const [activeSelection, setActiveSelection] = useState('mandatory');
+  const [exportFilters, setExportFilters] = useState([]);
+  const [fieldOptions, setFieldOptions] = useState({});
+  const [recordCount, setRecordCount] = useState(null);
+
+  // Restore state if returning from a creation page
+  useEffect(() => {
+    const savedStateStr = sessionStorage.getItem('dataImportModalState');
+    if (savedStateStr) {
+      try {
+        const savedState = JSON.parse(savedStateStr);
+        setIsExportModalOpen(savedState.isExportModalOpen || false);
+        if (savedState.exportFileType) setExportFileType(savedState.exportFileType);
+        if (savedState.exportType) setExportType(savedState.exportType);
+        if (savedState.selectedFields) setSelectedFields(savedState.selectedFields);
+        if (savedState.activeSelection) setActiveSelection(savedState.activeSelection);
+        if (savedState.exportFilters) setExportFilters(savedState.exportFilters);
+      } catch (e) {
+        console.error("Error restoring modal state", e);
+      }
+      sessionStorage.removeItem('dataImportModalState');
+    }
+  }, []);
+
+  useEffect(() => {
+    const fetchCount = async () => {
+      if (!isExportModalOpen || !formData.document_type || exportType === 'Blank Template') {
+        setRecordCount(null);
+        return;
+      }
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        const payload = {
+          document_type: formData.document_type,
+          file_type: exportFileType,
+          export_type: exportType,
+          fields: selectedFields,
+          ...(exportType === 'Filtered Records' ? { filters: exportFilters.map(f => ({ ...f, value: String(f.value) })) } : {})
+        };
+        const res = await axios.post(`${API_BASE_URL}/data-imports/count-records`, payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setRecordCount(res.data.count);
+      } catch (err) {
+        if (err.response && err.response.data) {
+          if (err.response.data instanceof Blob) {
+            err.response.data.text().then(text => console.error("Count Validation Error:", text));
+          } else {
+            console.error("Count Validation Error:", err.response.data);
+          }
+        }
+        console.error("Failed to fetch record count:", err);
+      }
+    };
+    
+    // Add debounce to avoid spamming the API while typing
+    const timeoutId = setTimeout(() => {
+      fetchCount();
+    }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [exportFilters, formData.document_type, exportType, isExportModalOpen, selectedFields, exportFileType]);
+
+  const handleAddFilter = () => {
+    setExportFilters([...exportFilters, { field: doctypeFields[0]?.fieldname || '', operator: 'Equals', value: '' }]);
+  };
+
+  const handleRemoveFilter = (index) => {
+    const newFilters = [...exportFilters];
+    newFilters.splice(index, 1);
+    setExportFilters(newFilters);
+  };
+
+  const fetchOptionsForDocType = async (doctype, fieldname) => {
+    if (fieldOptions[fieldname]) return; // already fetched
+    const path = getDoctypeEndpoint(doctype);
+    if (!path) return;
+
+    try {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const res = await axios.get(`${API_BASE_URL}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
+      let data = res.data;
+      if (data && data.items) data = data.items;
+      else if (data && data.data) data = data.data;
+      else if (data && data[path]) data = data[path];
+      else if (data && Array.isArray(data)) data = data;
+      else data = [];
+
+      const options = data.map(item => {
+        let lbl = getDoctypeLabel(item, doctype);
+        if (doctype === 'Address') {
+          lbl = item.address_title ? `${item.address_title} - ${item.address_type || ''}\n${item.country || ''}`.trim() : lbl;
+        }
+        return {
+          value: getDoctypeLabel(item, doctype) || item.id,
+          label: lbl || item.id
+        };
+      });
+      setFieldOptions(prev => ({ ...prev, [fieldname]: options }));
+    } catch (e) {
+      console.warn("Could not fetch options for " + doctype, e);
+    }
+  };
+
+  const handleFilterChange = (index, key, value) => {
+    const newFilters = [...exportFilters];
+    newFilters[index][key] = value;
+
+    if (key === 'field') {
+      const fieldMeta = doctypeFields.find(f => f.fieldname === value);
+      
+      let forcedLink = null;
+      if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
+        forcedLink = fieldMeta.options;
+      } else {
+        forcedLink = getDoctypeFromFieldname(value);
+      }
+      
+      if (value === 'id' || value === 'name') {
+        fetchOptionsForDocType(formData.document_type, value);
+      } else if (forcedLink) {
+        fetchOptionsForDocType(forcedLink, value);
+      }
+    }
+
+    setExportFilters(newFilters);
+  };
+
+  const handleClearFilters = () => {
+    setExportFilters([]);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -62,7 +201,12 @@ const DetailDataImport = () => {
                 headers: { Authorization: `Bearer ${token}` }
               });
               if (schemaRes.data && schemaRes.data.fields) {
-                setDoctypeFields(schemaRes.data.fields);
+                const fetchedFields = schemaRes.data.fields;
+                const fieldsWithId = [
+                  { fieldname: 'id', label: 'ID', fieldtype: 'Link', options: res.data.document_type || formData.document_type, required: true },
+                  ...fetchedFields
+                ];
+                setDoctypeFields(fieldsWithId);
 
                 if (res.data.field_mapping) {
                   setFieldMapping(res.data.field_mapping);
@@ -162,7 +306,7 @@ const DetailDataImport = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setFormData(res.data);
-      
+
       let statusMsg = '';
       if (res.data.status === 'Failed') {
         statusMsg = `\nError: ${res.data.time_taken}`;
@@ -171,7 +315,7 @@ const DetailDataImport = () => {
       } else if (res.data.time_taken) {
         statusMsg = `\nTime Taken: ${res.data.time_taken}`;
       }
-      
+
       alert(`Import Processed! Status: ${res.data.status}${statusMsg}`);
     } catch (error) {
       console.error("Error processing import:", error);
@@ -179,92 +323,196 @@ const DetailDataImport = () => {
     }
   };
 
+  const handleOpenExportModal = async () => {
+    if (!formData.document_type) {
+      alert("Please select a Document Type first.");
+      return;
+    }
+
+    // Fetch schema if doctypeFields is empty
+    if (doctypeFields.length === 0) {
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        const schemaRes = await axios.get(`${API_BASE_URL}/system/schema/${formData.document_type}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (schemaRes.data && schemaRes.data.fields) {
+          const fetchedFields = schemaRes.data.fields;
+          const fieldsWithId = [
+            { fieldname: 'id', label: 'ID', fieldtype: 'Link', options: formData.document_type, required: true },
+            ...fetchedFields
+          ];
+          setDoctypeFields(fieldsWithId);
+          // Auto select mandatory fields by default
+          const mandatory = fieldsWithId.filter(f => f.required).map(f => f.fieldname);
+          setSelectedFields(mandatory.length > 0 ? mandatory : fieldsWithId.map(f => f.fieldname));
+          setActiveSelection(mandatory.length > 0 ? 'mandatory' : 'all');
+        }
+      } catch (err) {
+        console.error("Error fetching schema:", err);
+        alert("Failed to load schema for this document type.");
+        return;
+      }
+    } else {
+      // Auto select mandatory
+      const mandatory = doctypeFields.filter(f => f.required).map(f => f.fieldname);
+      setSelectedFields(mandatory.length > 0 ? mandatory : doctypeFields.map(f => f.fieldname));
+      setActiveSelection(mandatory.length > 0 ? 'mandatory' : 'all');
+    }
+
+    setIsExportModalOpen(true);
+  };
+
+  const handleExportTemplate = async () => {
+    if (selectedFields.length === 0) {
+      alert("Please select at least one field to export.");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const payload = {
+        document_type: formData.document_type,
+        file_type: exportFileType,
+        export_type: exportType,
+        fields: selectedFields,
+        ...(exportType === 'Filtered Records' ? { filters: exportFilters.map(f => ({ ...f, value: String(f.value) })) } : {})
+      };
+
+      const response = await axios.post(`${API_BASE_URL}/data-imports/export-template`, payload, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob' // Important for downloading files
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      const extension = exportFileType === 'Excel' ? 'xlsx' : 'csv';
+      link.setAttribute('download', `${formData.document_type}_Template.${extension}`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setIsExportModalOpen(false);
+    } catch (error) {
+      console.error("Error exporting template:", error);
+      if (error.response && error.response.data) {
+        if (error.response.data instanceof Blob) {
+          error.response.data.text().then(text => {
+            try {
+              const errData = JSON.parse(text);
+              console.error("Validation Error Details:", errData);
+              alert("Failed to export template: " + JSON.stringify(errData.detail || errData));
+            } catch (e) {
+              alert("Failed to export template: " + text);
+            }
+          });
+        } else {
+          console.error("Validation Error Details:", JSON.stringify(error.response.data, null, 2));
+          alert("Failed to export template: " + JSON.stringify(error.response.data.detail || error.response.data));
+        }
+      } else {
+        alert("Failed to export template.");
+      }
+    }
+  };
+
+  const toggleFieldSelection = (fieldname) => {
+    setActiveSelection('custom');
+    if (selectedFields.includes(fieldname)) {
+      setSelectedFields(selectedFields.filter(f => f !== fieldname));
+    } else {
+      setSelectedFields([...selectedFields, fieldname]);
+    }
+  };
+
   return (
-    <div className="data-import-container">
+    <div className="lead-page" style={{ backgroundColor: 'var(--clp-bg)', minHeight: '100vh' }}>
       <style>{`
-        .data-import-container {
-          padding: 24px;
-          background-color: #eaedf2;
-          min-height: 100vh;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root, [data-theme="light"], html[data-theme="light"] {
+          --clp-bg: #F8FAFC;
+          --clp-header-bg: #FFFFFF;
+          --clp-card-bg: #FFFFFF;
+          --clp-border: #E2E8F0;
+          --clp-border-focus: #2563EB;
+          --clp-input-bg: #FFFFFF;
+          --clp-input-border: #E2E8F0;
+          --clp-text-primary: #0F172A;
+          --clp-text-secondary: #475569;
+          --clp-text-muted: #94A3B8;
+          --clp-primary: #2563EB;
+          --clp-primary-tint: #EFF6FF;
+          --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        .header-top {
+        [data-theme="dark"], html[data-theme="dark"] {
+          --clp-bg: #0B1118;
+          --clp-header-bg: #0D141D;
+          --clp-card-bg: #111A24;
+          --clp-border: #263445;
+          --clp-border-focus: #00A878;
+          --clp-input-bg: #182330;
+          --clp-input-border: #263445;
+          --clp-text-primary: #F1F5F9;
+          --clp-text-secondary: #94A3B8;
+          --clp-text-muted: #64748B;
+          --clp-primary: #00A878;
+          --clp-primary-tint: rgba(0, 168, 120, 0.14);
+          --clp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .lead-page {
+          font-family: var(--clp-font-family);
+        }
+
+        .clp-header {
+          min-height: 56px;
+          background: var(--clp-header-bg);
+          border-bottom: 1px solid var(--clp-border);
+          padding: 0 24px;
           display: flex;
+          align-items: center;
           justify-content: space-between;
-          align-items: center;
-          margin-bottom: 24px;
+          z-index: 40;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
         }
 
-        .header-title-group {
+        .clp-header-left {
           display: flex;
           align-items: center;
           gap: 12px;
         }
 
-        .header-title {
-          font-size: 20px;
-          font-weight: 600;
-          color: #0369a1;
+        .clp-title {
+          font-size: 16px;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          color: var(--clp-text-primary);
           margin: 0;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          max-width: 600px;
         }
 
-        .status-badge {
-          background-color: #ffedd5;
-          color: #ea580c;
-          padding: 4px 10px;
-          border-radius: 4px;
-          font-size: 12px;
-          font-weight: 500;
+        .clp-page-content {
+          padding: 24px;
+          width: 100%;
         }
 
-        .header-actions {
-          display: flex;
-          gap: 12px;
-        }
-
-        .support-btn {
-          background-color: #1f2937;
-          color: #ffffff;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 500;
-          border: none;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .save-btn {
-          background-color: #0f172a;
-          color: #ffffff;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 500;
-          border: none;
-          cursor: pointer;
-        }
-
-        .form-card {
-          background-color: #ffffff;
-          border-radius: 8px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          padding: 32px;
-          max-width: 100%;
-          border: 1px solid #e5e7eb;
+        .clp-card {
+          background: var(--clp-card-bg);
+          border-radius: 12px;
+          border: 1px solid var(--clp-border);
+          box-shadow: var(--clp-card-shadow);
+          padding: 24px;
+          margin-bottom: 24px;
         }
 
         .form-row {
           display: flex;
-          gap: 32px;
-          margin-bottom: 24px;
+          gap: 24px;
+          margin-bottom: 20px;
           align-items: flex-end;
         }
 
@@ -272,211 +520,224 @@ const DetailDataImport = () => {
           flex: 1;
           display: flex;
           flex-direction: column;
-          max-width: 50%;
         }
 
         .form-group label {
-          font-size: 13px;
-          font-weight: 500;
-          color: #6b7280;
-          margin-bottom: 8px;
-        }
-        
-        .form-group .helper-text {
-          font-size: 12px;
-          color: #6b7280;
-          margin-top: 6px;
+          font-size: 10.5px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: var(--clp-text-secondary);
+          margin-bottom: 6px;
         }
 
-        .required {
-          color: #ef4444;
-        }
-
-        .form-input {
-          padding: 8px 12px;
-          border: 1px solid #d1d5db;
+        .clp-input {
+          padding: 0 12px;
+          height: 34px;
+          border: 1px solid var(--clp-input-border);
           border-radius: 6px;
-          font-size: 14px;
-          color: #111827;
-          outline: none;
-          background-color: #ffffff;
-          width: 100%;
-          transition: border-color 0.2s;
-        }
-        
-        .form-group input.form-input:focus,
-        .form-group input[type="text"].form-input:focus,
-        .form-group select.form-input:focus {
-          border-color: #3b82f6 !important;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
-          outline: none !important;
-          outline-color: transparent !important;
-        }
-
-        .checkbox-group {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          height: 38px;
-        }
-
-        .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 8px;
           font-size: 13.5px;
-          color: #374151;
-          font-weight: 500;
-          cursor: pointer;
+          font-family: var(--clp-font-family);
+          color: var(--clp-text-primary);
+          background-color: var(--clp-input-bg);
+          outline: none;
+          transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        .checkbox-input {
-          width: 16px;
-          height: 16px;
-          border-radius: 4px;
-          border: 1px solid #9ca3af;
-          accent-color: #6b7280;
+        .clp-input:focus {
+          border-color: var(--clp-primary);
+          box-shadow: 0 0 0 2px var(--clp-primary-tint);
+        }
+
+        .btn-ghost {
+          background: transparent;
+          border: 1px solid var(--clp-border);
+          color: var(--clp-text-primary);
+          padding: 0 14px;
+          height: 30px;
+          border-radius: 6px;
+          font-size: 12px;
+          font-weight: 600;
           cursor: pointer;
+          transition: background 0.2s;
         }
         
-        .btn-light {
-          background-color: #f3f4f6;
-          border: 1px solid #d1d5db;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 500;
-          color: #374151;
+        .btn-ghost:hover {
+          background: var(--clp-primary-tint);
+        }
+
+        .btn-ghost.active {
+          background: var(--clp-primary-tint);
+          border-color: var(--clp-primary);
+          color: var(--clp-primary);
+        }
+
+        .primary-btn-3d {
+          all: unset;
           cursor: pointer;
-          display: inline-flex;
+          position: relative;
+          border-radius: 100em;
+          background-color: rgba(0, 0, 0, 0.75);
+          box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+          display: inline-block;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
+        }
+        
+        .primary-btn-3d .button-outer {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+        }
+        
+        .primary-btn-3d .button-inner {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          padding: 0 16px;
+          height: 32px;
+          display: flex;
           align-items: center;
           justify-content: center;
+          background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          overflow: clip;
+          clip-path: inset(0 0 0 0 round 100em);
         }
         
-        .btn-light:hover {
-          background-color: #e5e7eb;
-        }
-        
-        .or-divider {
-          font-size: 13px;
-          color: #6b7280;
-          margin: 16px 0;
+        .primary-btn-3d .button-inner span {
+          position: relative;
+          z-index: 4;
+          font-family: "Inter", sans-serif;
+          letter-spacing: -0.02em;
+          font-weight: 700;
+          font-size: 13.5px;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
         }
       `}</style>
 
-      <div className="header-top">
-        <div className="header-title-group">
-          <h1 className="header-title" title={`${formData.document_type || 'Data'} Import`}>
-            {formData.document_type || 'Data'} Import {formData.id ? `#${formData.id}` : ''}
+      <div className="clp-header">
+        <div className="clp-header-left">
+          <div style={{ color: 'var(--clp-text-muted)', fontSize: '13px' }}>Dashboard / Data Import</div>
+          <div style={{ width: '1px', height: '16px', background: 'var(--clp-border)' }}></div>
+          <h1 className="clp-title" title={`${formData.document_type || 'Data'} Import`}>
+            {formData.document_type || 'Data Import'} {formData.id ? `#${formData.id}` : ''}
           </h1>
-          <span className="status-badge" style={{
-            backgroundColor: formData.status === 'Success' ? '#dcfce7' : formData.status === 'Failed' ? '#fee2e2' : '#fef3c7',
-            color: formData.status === 'Success' ? '#166534' : formData.status === 'Failed' ? '#991b1b' : '#92400e'
-          }}>{formData.status || 'Pending'}</span>
+          <span style={{
+            padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 500,
+            background: formData.status === 'Success' ? 'var(--clp-primary-tint)' : formData.status === 'Failed' ? '#FEE2E2' : '#FEF3C7',
+            color: formData.status === 'Success' ? 'var(--clp-primary)' : formData.status === 'Failed' ? '#991B1B' : '#92400E'
+          }}>
+            {formData.status || 'Pending'}
+          </span>
         </div>
-        <div className="header-actions">
-          <button className="support-btn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn-ghost">
             Support
           </button>
-          <button className="save-btn" onClick={handleSave}>Save</button>
+          <button className="primary-btn-3d" onClick={handleSave}>
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>Save Import</span>
+              </div>
+            </div>
+          </button>
         </div>
       </div>
 
-      <div className="form-card">
-        <div className="form-row">
-          <div className="form-group" style={{ position: 'relative' }}>
-            <SearchableSelect
-              label={<>Document Type <span className="required">*</span></>}
-              value={formData.document_type}
-              options={doctypes}
-              onChange={(val) => setFormData(prev => ({ ...prev, document_type: val }))}
-              placeholder="Select Document Type"
-              className="form-input"
-            />
-          </div>
-          <div className="checkbox-group">
-            <label className="checkbox-label" style={{ color: '#6b7280' }}>
+      <div className="clp-page-content">
+        <div className="clp-card">
+          <div className="form-row">
+            <div className="form-group">
+              <SearchableSelect
+                label={<>Document Type <span style={{ color: '#ef4444' }}>*</span></>}
+                value={formData.document_type}
+                options={doctypes}
+                onChange={(val) => setFormData(prev => ({ ...prev, document_type: val }))}
+                placeholder="Select Document Type"
+                className="clp-input"
+              />
+            </div>
+            <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', height: '38px', gap: '8px' }}>
               <input
                 type="checkbox"
                 name="dont_send_emails"
-                className="checkbox-input"
                 checked={formData.dont_send_emails}
                 onChange={handleChange}
-                style={{ opacity: 0.7 }}
+                style={{ width: '16px', height: '16px' }}
               />
-              Don't Send Emails
-            </label>
+              <label style={{ margin: 0 }}>Don't Send Emails</label>
+            </div>
           </div>
-        </div>
 
-        <div className="form-row">
-          <div className="form-group">
-            <label>Import Type <span className="required">*</span></label>
+          <div className="form-row">
+            <div className="form-group" style={{ maxWidth: '50%' }}>
+              <label>Import Type <span style={{ color: '#ef4444' }}>*</span></label>
+              <input
+                type="text"
+                name="import_type"
+                className="clp-input"
+                value={formData.import_type}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div style={{ marginBottom: '24px' }}>
+            <button type="button" className="btn-ghost" onClick={handleOpenExportModal}>Download Template</button>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: '8px', maxWidth: '50%' }}>
+            <label>Import File</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                onChange={handleFileChange}
+              />
+              <button type="button" className="btn-ghost" onClick={() => fileInputRef.current.click()}>
+                {formData.file_path ? "Re-attach File" : "Attach File"}
+              </button>
+              {formData.file_path && <span style={{ fontSize: '13px', color: 'var(--clp-primary)' }}>✓ Attached</span>}
+            </div>
+          </div>
+
+          <div style={{ fontSize: '13px', color: 'var(--clp-text-muted)', margin: '16px 0' }}>OR</div>
+
+          <div className="form-group" style={{ maxWidth: '50%' }}>
+            <label>Import from Google Sheets</label>
             <input
               type="text"
-              name="import_type"
-              className="form-input"
-              value={formData.import_type}
+              name="google_sheets_url"
+              className="clp-input"
+              value={formData.google_sheets_url}
               onChange={handleChange}
             />
+            <span style={{ fontSize: '12px', color: 'var(--clp-text-muted)', marginTop: '4px' }}>Must be a publicly accessible Google Sheets URL</span>
           </div>
-        </div>
-
-        <div style={{ marginBottom: '24px' }}>
-          <button className="btn-light">Download Template</button>
-        </div>
-
-        <div className="form-group" style={{ marginBottom: '8px' }}>
-          <label>Import File</label>
-          <div>
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
-              onChange={handleFileChange}
-            />
-            <button className="btn-light" onClick={() => fileInputRef.current.click()}>
-              {formData.file_path ? "Re-attach File" : "Attach"}
-            </button>
-            {formData.file_path && <span style={{ marginLeft: '12px', fontSize: '13px', color: '#059669' }}>✓ File Attached</span>}
-          </div>
-        </div>
-
-        <div className="or-divider">OR</div>
-
-        <div className="form-group">
-          <label>Import from Google Sheets</label>
-          <input
-            type="text"
-            name="google_sheets_url"
-            className="form-input"
-            value={formData.google_sheets_url}
-            onChange={handleChange}
-          />
-          <div className="helper-text">Must be a publicly accessible Google Sheets URL</div>
         </div>
 
         {excelHeaders.length > 0 && (
-          <div className="mapping-section" style={{ marginTop: '40px', borderTop: '1px solid #e5e7eb', paddingTop: '24px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '24px', color: '#111827' }}>Map Columns to Fields</h3>
-
+          <div className="clp-card">
+            <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '24px', color: 'var(--clp-text-primary)' }}>Map Columns to Fields</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px', marginBottom: '32px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', paddingBottom: '12px', borderBottom: '1px solid #e5e7eb', fontWeight: '600', color: '#4b5563', fontSize: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--clp-border)', fontWeight: '600', color: 'var(--clp-text-secondary)', fontSize: '14px' }}>
                 <div>Excel Column Header</div>
                 <div>Target Document Field</div>
               </div>
               {excelHeaders.map(header => (
                 <div key={header} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'center' }}>
-                  <div style={{ fontWeight: '500', fontSize: '14px', color: '#374151' }}>{header}</div>
+                  <div style={{ fontWeight: '500', fontSize: '14px', color: 'var(--clp-text-primary)' }}>{header}</div>
                   <div>
                     <select
-                      className="form-input"
+                      className="clp-input"
                       value={fieldMapping[header] || ''}
                       onChange={(e) => setFieldMapping(prev => ({ ...prev, [header]: e.target.value }))}
                     >
@@ -491,11 +752,293 @@ const DetailDataImport = () => {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="save-btn" onClick={handleProcessImport}>Process Import</button>
+              <button className="primary-btn-3d" onClick={handleProcessImport}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>Process Import</span>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {isExportModalOpen && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000,
+          display: 'flex', justifyContent: 'center', alignItems: 'center'
+        }}
+          onClick={() => setIsExportModalOpen(false)}>
+          <div className="clp-card" style={{
+            padding: '24px', width: '600px', maxWidth: '90vw', maxHeight: '90vh', overflowY: 'auto',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', margin: 0
+          }}
+            onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: 'var(--clp-text-primary)' }}>Export Data</h2>
+              <button onClick={() => setIsExportModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: 'var(--clp-text-muted)' }}>&times;</button>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '16px', maxWidth: '100%' }}>
+              <label>File Type</label>
+              <select className="clp-input" value={exportFileType} onChange={(e) => setExportFileType(e.target.value)}>
+                <option value="CSV">CSV</option>
+                <option value="Excel">Excel</option>
+              </select>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '24px', maxWidth: '100%' }}>
+              <label>Export Type</label>
+              <select className="clp-input" value={exportType} onChange={(e) => setExportType(e.target.value)}>
+                <option value="All Records">All Records</option>
+                <option value="Filtered Records">Filtered Records</option>
+                <option value="5 Records">5 Records</option>
+                <option value="Blank Template">Blank Template</option>
+              </select>
+            </div>
+
+            {exportType === 'Filtered Records' && (
+              <div style={{ marginBottom: '24px', border: '1px solid var(--clp-border)', padding: '16px', borderRadius: '8px', backgroundColor: 'var(--clp-bg)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-muted)', textTransform: 'uppercase' }}>Filter Records</label>
+                  {recordCount !== null && exportType === 'Filtered Records' && (
+                    <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--clp-text-secondary)' }}>
+                      {recordCount} record{recordCount !== 1 ? 's' : ''} will be exported
+                    </span>
+                  )}
+                </div>
+
+                {exportFilters.map((filter, index) => (
+                  <div key={index} style={{ display: 'flex', gap: '8px', marginBottom: '12px', alignItems: 'center', width: '100%' }}>
+                    <div style={{ flex: '1 1 0%', minWidth: 0 }}>
+                      <SearchableSelect
+                        value={filter.field}
+                        options={[{ value: '', label: 'Select Field' }, ...doctypeFields.map(f => ({ value: f.fieldname, label: f.label || f.fieldname }))]}
+                        onChange={(val) => handleFilterChange(index, 'field', val)}
+                        placeholder="Select Field"
+                        className="clp-input"
+                      />
+                    </div>
+
+                    <select
+                      className="clp-input"
+                      style={{ width: '110px', flexShrink: 0 }}
+                      value={filter.operator}
+                      onChange={(e) => handleFilterChange(index, 'operator', e.target.value)}
+                    >
+                      <option value="Equals">Equals</option>
+                      <option value="Not Equals">Not Equals</option>
+                      <option value="Like">Like</option>
+                      <option value="Not Like">Not Like</option>
+                      <option value="In">In</option>
+                      <option value="Not In">Not In</option>
+                      <option value="Is">Is</option>
+                      <option value=">">&gt;</option>
+                      <option value="<">&lt;</option>
+                      <option value=">=">&gt;=</option>
+                      <option value="<=">&lt;=</option>
+                      <option value="Between">Between</option>
+                    </select>
+
+                    {(() => {
+                      const fieldMeta = doctypeFields.find(f => f.fieldname === filter.field);
+                      
+                      let forcedLink = null;
+                      if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
+                        forcedLink = fieldMeta.options;
+                      } else {
+                        forcedLink = getDoctypeFromFieldname(filter.field);
+                      }
+
+                      const isIdField = filter.field === 'id' || filter.field === 'name';
+                      const rawLinkOption = isIdField ? formData.document_type : forcedLink;
+                      const linkOptions = formatDoctypeName(rawLinkOption);
+
+                      if (linkOptions) {
+                        return (
+                          <div style={{ flex: '1 1 0%', minWidth: 0 }}>
+                            <SearchableSelect
+                              value={filter.value}
+                              options={fieldOptions[filter.field] || []}
+                              onChange={(val) => handleFilterChange(index, 'value', val)}
+                              placeholder={`Select ${linkOptions}`}
+                              className="clp-input"
+                              onCreateNew={linkOptions === 'Currency' ? undefined : () => {
+                                const targetRoute = getDoctypeRoute(linkOptions);
+                                
+                                // Preserve modal state before navigating
+                                sessionStorage.setItem('dataImportModalState', JSON.stringify({
+                                  isExportModalOpen: true,
+                                  exportFileType,
+                                  exportType,
+                                  selectedFields,
+                                  activeSelection,
+                                  exportFilters
+                                }));
+
+                                navigate(targetRoute, { state: { returnUrl: location.pathname } });
+                              }}
+                              createNewText={linkOptions === 'Currency' ? undefined : `+ Create a new ${linkOptions}`}
+                            />
+                          </div>
+                        );
+                      }
+
+                      let inputType = "text";
+                      if (fieldMeta) {
+                        if (fieldMeta.fieldtype === 'Date') inputType = "date";
+                        else if (fieldMeta.fieldtype === 'Datetime') inputType = "datetime-local";
+                        else if (['Int', 'Float', 'Currency'].includes(fieldMeta.fieldtype)) inputType = "number";
+                      }
+
+                      if (filter.operator === 'Between') {
+                        const vals = (filter.value || '').split(',');
+                        return (
+                          <div style={{ flex: '1 1 0%', display: 'flex', gap: '8px' }}>
+                            <input
+                              type={inputType}
+                              className="clp-input"
+                              style={{ flex: '1 1 0%', minWidth: 0 }}
+                              placeholder="From"
+                              value={vals[0] || ''}
+                              onChange={(e) => handleFilterChange(index, 'value', `${e.target.value},${vals[1] || ''}`)}
+                              onClick={(e) => inputType === 'date' || inputType === 'datetime-local' ? e.target.showPicker && e.target.showPicker() : null}
+                            />
+                            <input
+                              type={inputType}
+                              className="clp-input"
+                              style={{ flex: '1 1 0%', minWidth: 0 }}
+                              placeholder="To"
+                              value={vals[1] || ''}
+                              onChange={(e) => handleFilterChange(index, 'value', `${vals[0] || ''},${e.target.value}`)}
+                              onClick={(e) => inputType === 'date' || inputType === 'datetime-local' ? e.target.showPicker && e.target.showPicker() : null}
+                            />
+                          </div>
+                        );
+                      }
+
+                      if (filter.field === 'doc_status' || filter.field === 'status') {
+                        return (
+                          <select
+                            className="clp-input"
+                            style={{ flex: '1 1 0%', minWidth: 0 }}
+                            value={filter.value}
+                            onChange={(e) => handleFilterChange(index, 'value', e.target.value)}
+                          >
+                            <option value="">Select Status</option>
+                            <option value="Draft">Draft</option>
+                            <option value="Submitted">Submitted</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        );
+                      }
+
+                      if (filter.field === 'docstatus') {
+                        return (
+                          <select
+                            className="clp-input"
+                            style={{ flex: '1 1 0%', minWidth: 0 }}
+                            value={filter.value}
+                            onChange={(e) => handleFilterChange(index, 'value', e.target.value)}
+                          >
+                            <option value="">Select Status</option>
+                            <option value="0">Draft</option>
+                            <option value="1">Submitted</option>
+                            <option value="2">Cancelled</option>
+                          </select>
+                        );
+                      }
+
+                      if (fieldMeta && fieldMeta.fieldtype === 'Select' && fieldMeta.options) {
+                        const options = fieldMeta.options.split('\n').filter(Boolean);
+                        return (
+                          <select
+                            className="clp-input"
+                            style={{ flex: '1 1 0%', minWidth: 0 }}
+                            value={filter.value}
+                            onChange={(e) => handleFilterChange(index, 'value', e.target.value)}
+                          >
+                            <option value="">Select Value</option>
+                            {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                          </select>
+                        );
+                      }
+
+                      return (
+                        <input
+                          type={inputType}
+                          className="clp-input"
+                          style={{ flex: '1 1 0%', minWidth: 0 }}
+                          placeholder="Value"
+                          value={filter.value}
+                          onChange={(e) => handleFilterChange(index, 'value', e.target.value)}
+                          onClick={(e) => inputType === 'date' || inputType === 'datetime-local' ? e.target.showPicker && e.target.showPicker() : null}
+                        />
+                      );
+                    })()}
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFilter(index)}
+                      title="Remove Filter"
+                      style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: '18px', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      &times;
+                    </button>
+                  </div>
+                ))}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
+                  <button type="button" className="btn-ghost" onClick={() => {
+                    handleAddFilter();
+                    fetchOptionsForDocType(formData.document_type, 'id');
+                  }} style={{ fontSize: '12px', padding: '4px 8px' }}>+ Add a Filter</button>
+                  {exportFilters.length > 0 && (
+                    <button type="button" className="btn-ghost" onClick={handleClearFilters} style={{ fontSize: '12px', padding: '4px 8px', color: 'var(--clp-text-secondary)' }}>Clear Filters</button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-muted)', textTransform: 'uppercase', marginBottom: '8px', display: 'block' }}>SELECT FIELDS TO INSERT</label>
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+                <button type="button" className={`btn-ghost ${activeSelection === 'all' ? 'active' : ''}`} onClick={() => { setSelectedFields(doctypeFields.map(f => f.fieldname)); setActiveSelection('all'); }}>Select All</button>
+                <button type="button" className={`btn-ghost ${activeSelection === 'mandatory' ? 'active' : ''}`} onClick={() => { setSelectedFields(doctypeFields.filter(f => f.required).map(f => f.fieldname)); setActiveSelection('mandatory'); }}>Select Mandatory</button>
+                <button type="button" className={`btn-ghost ${activeSelection === 'none' ? 'active' : ''}`} onClick={() => { setSelectedFields([]); setActiveSelection('none'); }}>Unselect All</button>
+              </div>
+
+              <div style={{ fontSize: '14px', fontWeight: 500, marginBottom: '12px', color: 'var(--clp-text-primary)' }}>{formData.document_type}</div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', maxHeight: '300px', overflowY: 'auto' }}>
+                {doctypeFields.map(field => (
+                  <label key={field.fieldname} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedFields.includes(field.fieldname)}
+                      onChange={() => toggleFieldSelection(field.fieldname)}
+                      style={{ width: '16px', height: '16px' }}
+                    />
+                    <span style={{ color: field.required ? '#ef4444' : 'var(--clp-text-secondary)' }}>{field.label} {field.required && '*'}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
+              <button className="primary-btn-3d" type="button" onClick={handleExportTemplate}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>{recordCount !== null && exportType === 'Filtered Records' ? `Export ${recordCount} record${recordCount !== 1 ? 's' : ''}` : 'Export Data'}</span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

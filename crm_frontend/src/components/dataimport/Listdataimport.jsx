@@ -57,13 +57,46 @@ const ListDataImport = () => {
   };
 
   return (
-    <div className="data-import-list-wrapper">
+    <div className="lead-page" style={{ backgroundColor: 'var(--clp-bg)', minHeight: '100vh', padding: '24px' }}>
       <style>{`
-        .data-import-list-wrapper {
-          padding: 24px;
-          background-color: #eaedf2; /* Matches the screenshot background */
-          min-height: 100vh;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root, [data-theme="light"], html[data-theme="light"] {
+          --clp-bg: #F8FAFC;
+          --clp-header-bg: #FFFFFF;
+          --clp-card-bg: #FFFFFF;
+          --clp-border: #E2E8F0;
+          --clp-border-focus: #2563EB;
+          --clp-input-bg: #FFFFFF;
+          --clp-input-border: #E2E8F0;
+          --clp-text-primary: #0F172A;
+          --clp-text-secondary: #475569;
+          --clp-text-muted: #94A3B8;
+          --clp-primary: #2563EB;
+          --clp-primary-tint: #EFF6FF;
+          --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        [data-theme="dark"], html[data-theme="dark"] {
+          --clp-bg: #0B1118;
+          --clp-header-bg: #0D141D;
+          --clp-card-bg: #111A24;
+          --clp-border: #263445;
+          --clp-border-focus: #00A878;
+          --clp-input-bg: #182330;
+          --clp-input-border: #263445;
+          --clp-text-primary: #F1F5F9;
+          --clp-text-secondary: #94A3B8;
+          --clp-text-muted: #64748B;
+          --clp-primary: #00A878;
+          --clp-primary-tint: rgba(0, 168, 120, 0.14);
+          --clp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .lead-page {
+          font-family: var(--clp-font-family);
         }
 
         .header-actions {
@@ -71,99 +104,130 @@ const ListDataImport = () => {
           justify-content: flex-end;
           align-items: center;
           margin-bottom: 16px;
-          gap: 8px;
+          gap: 12px;
         }
 
-        .btn {
-          padding: 6px 12px;
-          border-radius: 4px;
-          font-size: 13px;
-          font-weight: 500;
+        .clp-card {
+          background: var(--clp-card-bg);
+          border-radius: 12px;
+          border: 1px solid var(--clp-border);
+          box-shadow: var(--clp-card-shadow);
+          overflow: hidden;
+        }
+
+        .btn-ghost {
+          background: transparent;
+          border: 1px solid var(--clp-border);
+          color: var(--clp-text-primary);
+          padding: 0 14px;
+          height: 30px;
+          border-radius: 6px;
+          font-size: 12px;
+          font-weight: 600;
           cursor: pointer;
-          border: 1px solid #d1d5db;
-          background: #ffffff;
           display: flex;
           align-items: center;
           gap: 6px;
-          color: #374151;
+          transition: background 0.2s;
+        }
+        
+        .btn-ghost:hover {
+          background: var(--clp-primary-tint);
         }
 
-        .btn-blue {
-          background-color: #3b82f6;
-          color: #ffffff;
-          border-color: #3b82f6;
-        }
-        
-        .btn-blue:hover {
-          background-color: #2563eb;
-        }
-
-        .btn-dark {
-          background-color: #0f172a;
-          color: #ffffff;
-          border-color: #0f172a;
-          font-weight: 600;
-        }
-        
-        .btn-dark:hover {
-          background-color: #1e293b;
-        }
-        
         .icon-btn {
-          padding: 6px;
-          border-radius: 4px;
-          border: 1px solid #d1d5db;
-          background: #ffffff;
-          color: #4b5563;
+          padding: 8px;
+          border-radius: 6px;
+          border: 1px solid var(--clp-border);
+          background: transparent;
+          color: var(--clp-text-secondary);
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
         }
+        .icon-btn:hover {
+          background: var(--clp-primary-tint);
+        }
 
-        .card {
-          background: #ffffff;
-          border-radius: 8px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          overflow: hidden;
-          border: 1px solid #e5e7eb;
+        .primary-btn-3d {
+          all: unset;
+          cursor: pointer;
+          position: relative;
+          border-radius: 100em;
+          background-color: rgba(0, 0, 0, 0.75);
+          box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+          display: inline-block;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
+        }
+        
+        .primary-btn-3d .button-outer {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+        }
+        
+        .primary-btn-3d .button-inner {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          padding: 0 16px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          overflow: clip;
+          clip-path: inset(0 0 0 0 round 100em);
+        }
+        
+        .primary-btn-3d .button-inner span {
+          position: relative;
+          z-index: 4;
+          font-family: "Inter", sans-serif;
+          letter-spacing: -0.02em;
+          font-weight: 700;
+          font-size: 13.5px;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 6px;
         }
 
         .filters-row {
           display: flex;
-          padding: 16px;
+          padding: 16px 24px;
           gap: 12px;
-          border-bottom: 1px solid #e5e7eb;
+          border-bottom: 1px solid var(--clp-border);
           align-items: center;
         }
 
-        .filter-input {
-          padding: 8px 12px;
-          border: 1px solid #d1d5db;
+        .clp-input {
+          padding: 0 12px;
+          height: 34px;
+          border: 1px solid var(--clp-input-border);
           border-radius: 6px;
-          font-size: 13px;
-          width: 250px;
+          font-size: 13.5px;
+          font-family: var(--clp-font-family);
+          color: var(--clp-text-primary);
+          background-color: var(--clp-input-bg);
           outline: none;
+          width: 250px;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .clp-input:focus {
+          border-color: var(--clp-primary);
+          box-shadow: 0 0 0 2px var(--clp-primary-tint);
         }
 
         .filter-actions {
           margin-left: auto;
           display: flex;
           gap: 8px;
-        }
-
-        .filter-btn {
-          padding: 8px 12px;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 500;
-          cursor: pointer;
-          border: 1px solid #d1d5db;
-          background: #ffffff;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: #4b5563;
         }
 
         table {
@@ -174,45 +238,24 @@ const ListDataImport = () => {
         }
 
         thead {
-          background-color: #e5e7eb;
+          background-color: var(--clp-bg);
         }
 
         th {
-          padding: 10px 16px;
+          padding: 12px 24px;
           font-weight: 600;
-          color: #4b5563;
-          border-bottom: 1px solid #d1d5db;
+          color: var(--clp-text-secondary);
+          border-bottom: 1px solid var(--clp-border);
         }
 
         td {
-          padding: 12px 16px;
-          border-bottom: 1px solid #e5e7eb;
-          color: #111827;
+          padding: 12px 24px;
+          border-bottom: 1px solid var(--clp-border);
+          color: var(--clp-text-primary);
         }
 
         tr:hover {
-          background-color: #f9fafb;
-        }
-        
-        tr.selected-row {
-          background-color: #e0f2fe; /* Light blue highlight for selected row */
-        }
-        
-        tr.selected-row:hover {
-          background-color: #bae6fd;
-        }
-
-        .checkbox-cell {
-          width: 40px;
-          text-align: center;
-        }
-
-        .checkbox-input {
-          width: 14px;
-          height: 14px;
-          border-radius: 3px;
-          border: 1px solid #d1d5db;
-          cursor: pointer;
+          background-color: var(--clp-primary-tint);
         }
 
         /* Badges */
@@ -225,25 +268,25 @@ const ListDataImport = () => {
         }
         
         .badge-orange {
-          background-color: #ffedd5;
-          color: #ea580c;
+          background-color: #FEF3C7;
+          color: #92400E;
         }
         
         .badge-light-orange {
-          background-color: #fff7ed;
-          color: #c2410c;
+          background-color: #FFFBEB;
+          color: #B45309;
         }
         
         .badge-green {
-          background-color: #dcfce7;
-          color: #16a34a;
+          background-color: var(--clp-primary-tint);
+          color: var(--clp-primary);
         }
 
         .action-icons {
           display: flex;
           align-items: center;
           gap: 12px;
-          color: #6b7280;
+          color: var(--clp-text-muted);
           justify-content: flex-end;
         }
         
@@ -259,7 +302,7 @@ const ListDataImport = () => {
       `}</style>
 
       <div className="header-actions">
-        <button className="btn btn-blue">
+        <button className="btn-ghost">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="8" y1="6" x2="21" y2="6"></line>
             <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -287,28 +330,33 @@ const ListDataImport = () => {
             <circle cx="5" cy="12" r="1"></circle>
           </svg>
         </button>
-        <button className="btn btn-dark" onClick={() => navigate('/data-import/new')}>
-          + Add Data Import
+        <button className="primary-btn-3d" onClick={() => navigate('/data-import/new')}>
+          <div className="button-outer">
+            <div className="button-inner">
+              <span>+ Add Data Import</span>
+            </div>
+          </div>
         </button>
       </div>
 
-      <div className="card">
+      <div className="clp-card">
         <div className="filters-row">
           <input 
             type="text" 
-            className="filter-input" 
+            className="clp-input" 
             placeholder="ID"
           />
+          <input 
+            type="text" 
+            className="clp-input" 
+            placeholder="Reference Document Type" 
+          />
           <div className="filter-actions">
-            <button className="filter-btn">
-              = Filter <span style={{ marginLeft: '4px', color: '#9ca3af' }}>x</span>
-            </button>
-            <button className="filter-btn">
+            <button className="btn-ghost">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <polyline points="19 12 12 19 5 12"></polyline>
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
               </svg>
-              Last Updated On
+              Filter
             </button>
           </div>
         </div>

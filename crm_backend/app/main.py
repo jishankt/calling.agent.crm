@@ -1001,3 +1001,6 @@ def seed_sidebars_for_all_companies():
         db.close()
 
 seed_sidebars_for_all_companies()
+
+from app.api import field_section_permissions
+app.include_router(field_section_permissions.router)

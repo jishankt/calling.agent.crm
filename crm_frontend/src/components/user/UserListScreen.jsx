@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import CreateUserModal from "./CreateUserModal";
 
 import { API_BASE_URL } from "../../config";
+import { ArrowDownUp, Filter, ArrowUp, ArrowDown } from "lucide-react";
 
 
 
@@ -2395,9 +2396,9 @@ export default function UserListScreen({ currentModule }) {
 
                         {isFilterActive && (
 
-                            <span className="active-filter" onClick={clearFilters}>
+                            <span className="active-filter" onClick={clearFilters} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
 
-                                Filters {activeFilterCount} ?
+                                Filters {activeFilterCount} <Filter size={14} />
 
                             </span>
 
@@ -2405,11 +2406,11 @@ export default function UserListScreen({ currentModule }) {
 
 
 
-                        <button className="sort-button" onClick={() => handleSort('modified')}>
+                        <button className="sort-button" onClick={() => handleSort('modified')} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
 
-                            ? Last Updated
+                            <ArrowDownUp size={14} /> Last Updated
 
-                            {sortField === 'modified' && (sortDirection === 'asc' ? ' ?' : ' ?')}
+                            {sortField === 'modified' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}
 
                         </button>
 
@@ -2447,31 +2448,31 @@ export default function UserListScreen({ currentModule }) {
 
                                         <th onClick={() => handleSort('full_name')} style={{ cursor: 'pointer' }}>
 
-                                            Full Name {sortField === 'full_name' && (sortDirection === 'asc' ? '?' : '?')}
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Full Name {sortField === 'full_name' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}</div>
 
                                         </th>
 
                                         <th onClick={() => handleSort('status')} style={{ cursor: 'pointer' }}>
 
-                                            Status {sortField === 'status' && (sortDirection === 'asc' ? '?' : '?')}
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Status {sortField === 'status' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}</div>
 
                                         </th>
 
                                         <th onClick={() => handleSort('user_type')} style={{ cursor: 'pointer' }}>
 
-                                            User Type {sortField === 'user_type' && (sortDirection === 'asc' ? '?' : '?')}
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>User Type {sortField === 'user_type' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}</div>
 
                                         </th>
 
                                         <th onClick={() => handleSort('id')} style={{ cursor: 'pointer' }}>
 
-                                            ID / Email {sortField === 'id' && (sortDirection === 'asc' ? '?' : '?')}
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>ID / Email {sortField === 'id' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}</div>
 
                                         </th>
 
                                         <th onClick={() => handleSort('modified')} style={{ cursor: 'pointer' }}>
 
-                                            Last Updated {sortField === 'modified' && (sortDirection === 'asc' ? '?' : '?')}
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Last Updated {sortField === 'modified' && (sortDirection === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}</div>
 
                                         </th>
 

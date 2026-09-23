@@ -4464,3 +4464,45 @@ class DataImportDB(Base):
 
 
 
+
+class UserSectionPermission(Base):
+    __tablename__ = "user_section_permissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctype = Column(String, index=True, nullable=False)
+    section = Column(String, nullable=False)
+    can_view = Column(Boolean, default=True)
+    can_edit = Column(Boolean, default=True)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "doctype", "section", name="_user_doctype_section_uc"),
+    )
+
+class UserFieldPermission(Base):
+    __tablename__ = "user_field_permissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    doctype = Column(String, index=True, nullable=False)
+    field_name = Column(String, nullable=False)
+    is_hidden = Column(Boolean, default=False)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "doctype", "field_name", name="_user_doctype_field_uc"),
+    )
+
+class RoleFieldPermission(Base):
+    __tablename__ = "role_field_permissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    role_name = Column(String, nullable=False) 
+    doctype = Column(String, index=True, nullable=False)
+    field_name = Column(String, nullable=False)
+    can_view = Column(Boolean, default=True)
+    can_edit = Column(Boolean, default=True)
+
+    __table_args__ = (
+        UniqueConstraint("role_name", "doctype", "field_name", name="_role_doctype_field_uc"),
+    )
+

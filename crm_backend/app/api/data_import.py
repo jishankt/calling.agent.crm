@@ -7,10 +7,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 import re
 
+from fastapi.responses import StreamingResponse
+import io
+
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import DataImportDB
-from app.schemas import DataImportCreate, DataImportUpdate, DataImportResponse, ProcessDataImport
+from app.schemas import DataImportCreate, DataImportUpdate, DataImportResponse, ProcessDataImport, ExportTemplateRequest
 
 router = APIRouter(prefix="/api/data-imports", tags=["Data Imports"])
 
@@ -339,6 +342,21 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                         if 'id' in mapped_row:
                             identifier = 'id'
                             id_val = mapped_row['id']
+                            
+                            # If id_val is a string (e.g., 'SAL-2026-00007-1') and not an int or UUID, it was exported as series/name
+                            try:
+                                import uuid
+                                uuid.UUID(str(id_val))
+                            except ValueError:
+                                try:
+                                    int(id_val)
+                                except ValueError:
+                                    # It's a readable string series/name!
+                                    if valid_columns:
+                                        if 'series' in valid_columns:
+                                            identifier = 'series'
+                                        elif 'name' in valid_columns:
+                                            identifier = 'name'
                         elif 'name' in mapped_row:
                             identifier = 'name'
                             id_val = mapped_row['name']
@@ -393,3 +411,264 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
             db.refresh(data_import)
     
     return data_import
+@router.post("/count-records")
+def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    target_table = _get_table_name_from_doctype(payload.document_type)
+    
+    from app import models
+    model_class = None
+    for name, obj in models.__dict__.items():
+        if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+            clean_doctype = payload.document_type.lower().replace(" ", "")
+            clean_model = name.lower()
+            if clean_model.endswith("db"):
+                clean_model = clean_model[:-2]
+            if clean_model == clean_doctype or name.lower() == clean_doctype:
+                model_class = obj
+                break
+
+    if model_class and hasattr(model_class, '__tablename__'):
+        target_table = model_class.__tablename__
+    
+    if payload.export_type == "Blank Template":
+        return {"count": 0}
+        
+    # Get valid columns for the table
+    valid_columns = []
+    if target_table:
+        engine = db.get_bind()
+        from sqlalchemy import inspect
+        try:
+            valid_columns = [col['name'] for col in inspect(engine).get_columns(target_table)]
+        except Exception:
+            pass
+    
+    query_str = f'SELECT COUNT(*) FROM "{target_table}"'
+    params = {}
+    
+    if payload.export_type == "Filtered Records" and payload.filters:
+        where_clauses = []
+        for i, f in enumerate(payload.filters):
+            param_name = f"val_{i}"
+            
+            # If field is 'id' but the value is a string (like 'SAL-2026...'), swap field to series/name
+            actual_field = f.field
+            if actual_field == 'id':
+                try:
+                    int(f.value)
+                except ValueError:
+                    try:
+                        import uuid
+                        uuid.UUID(str(f.value))
+                    except ValueError:
+                        if valid_columns:
+                            if 'series' in valid_columns:
+                                actual_field = 'series'
+                            elif 'name' in valid_columns:
+                                actual_field = 'name'
+
+            if f.operator == "Equals":
+                where_clauses.append(f'"{actual_field}" = :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == "Not Equals":
+                where_clauses.append(f'"{actual_field}" != :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == "Like":
+                where_clauses.append(f'"{actual_field}" LIKE :{param_name}')
+                params[param_name] = f"%{f.value}%"
+            elif f.operator == "Not Like":
+                where_clauses.append(f'"{actual_field}" NOT LIKE :{param_name}')
+                params[param_name] = f"%{f.value}%"
+            elif f.operator == "In":
+                vals = [v.strip() for v in str(f.value).split(",")]
+                placeholders = []
+                for j, v in enumerate(vals):
+                    p = f"{param_name}_{j}"
+                    placeholders.append(f":{p}")
+                    params[p] = v
+                where_clauses.append(f'"{actual_field}" IN ({", ".join(placeholders)})')
+            elif f.operator == "Not In":
+                vals = [v.strip() for v in str(f.value).split(",")]
+                placeholders = []
+                for j, v in enumerate(vals):
+                    p = f"{param_name}_{j}"
+                    placeholders.append(f":{p}")
+                    params[p] = v
+                where_clauses.append(f'"{actual_field}" NOT IN ({", ".join(placeholders)})')
+            elif f.operator == "Is" and str(f.value).lower() == "set":
+                where_clauses.append(f'"{actual_field}" IS NOT NULL')
+            elif f.operator == "Is" and str(f.value).lower() == "not set":
+                where_clauses.append(f'"{actual_field}" IS NULL')
+            elif f.operator == ">":
+                where_clauses.append(f'"{actual_field}" > :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == "<":
+                where_clauses.append(f'"{actual_field}" < :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == ">=":
+                where_clauses.append(f'"{actual_field}" >= :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == "<=":
+                where_clauses.append(f'"{actual_field}" <= :{param_name}')
+                params[param_name] = f.value
+            elif f.operator == "Between":
+                vals = [v.strip() for v in str(f.value).split(",")]
+                if len(vals) == 2:
+                    where_clauses.append(f'"{actual_field}" BETWEEN :{param_name}_0 AND :{param_name}_1')
+                    params[f"{param_name}_0"] = vals[0]
+                    params[f"{param_name}_1"] = vals[1]
+
+        if where_clauses:
+            query_str += " WHERE " + " AND ".join(where_clauses)
+            
+    from sqlalchemy import text
+    try:
+        count = db.execute(text(query_str), params).scalar()
+        return {"count": count}
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Count query failed: {e}")
+        return {"count": 0}
+
+@router.post("/export-template")
+def export_template(payload: ExportTemplateRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    target_table = _get_table_name_from_doctype(payload.document_type)
+    
+    from app import models
+    model_class = None
+    for name, obj in models.__dict__.items():
+        if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+            clean_doctype = payload.document_type.lower().replace(" ", "")
+            clean_model = name.lower()
+            if clean_model.endswith("db"):
+                clean_model = clean_model[:-2]
+            if clean_model == clean_doctype or name.lower() == clean_doctype:
+                model_class = obj
+                break
+
+    if model_class and hasattr(model_class, '__tablename__'):
+        target_table = model_class.__tablename__
+    
+    if payload.export_type == "Blank Template":
+        df = pd.DataFrame(columns=payload.fields)
+    else:
+        # Get valid columns for the table
+        valid_columns = []
+        if target_table:
+            engine = db.get_bind()
+            from sqlalchemy import inspect
+            try:
+                valid_columns = [col['name'] for col in inspect(engine).get_columns(target_table)]
+            except Exception:
+                pass
+
+        query_str = f'SELECT * FROM "{target_table}"'
+        params = {}
+        
+        if payload.export_type == "Filtered Records" and payload.filters:
+            where_clauses = []
+            for i, f in enumerate(payload.filters):
+                param_name = f"val_{i}"
+                
+                actual_field = f.field
+                if actual_field == 'id':
+                    try:
+                        int(f.value)
+                    except ValueError:
+                        try:
+                            import uuid
+                            uuid.UUID(str(f.value))
+                        except ValueError:
+                            if valid_columns:
+                                if 'series' in valid_columns:
+                                    actual_field = 'series'
+                                elif 'name' in valid_columns:
+                                    actual_field = 'name'
+
+                if f.operator == "Equals":
+                    where_clauses.append(f'"{actual_field}" = :{param_name}')
+                    params[param_name] = f.value
+                elif f.operator == "Not Equals":
+                    where_clauses.append(f'"{actual_field}" != :{param_name}')
+                    params[param_name] = f.value
+                elif f.operator == "Like":
+                    where_clauses.append(f'"{actual_field}" LIKE :{param_name}')
+                    params[param_name] = f"%{f.value}%"
+                elif f.operator == "Not Like":
+                    where_clauses.append(f'"{actual_field}" NOT LIKE :{param_name}')
+                    params[param_name] = f"%{f.value}%"
+                elif f.operator == "In":
+                    # Assume comma separated
+                    vals = [v.strip() for v in f.value.split(',')]
+                    where_clauses.append(f'"{actual_field}" IN (:{param_name}_in)')
+                    params[f"{param_name}_in"] = tuple(vals)
+                elif f.operator == "Not In":
+                    vals = [v.strip() for v in f.value.split(',')]
+                    where_clauses.append(f'"{actual_field}" NOT IN (:{param_name}_in)')
+                    params[f"{param_name}_in"] = tuple(vals)
+                elif f.operator == "Is":
+                    # E.g. Is NULL or Is NOT NULL
+                    # To be safe against arbitrary input for IS, we only allow NULL/NOT NULL
+                    val = f.value.strip().upper()
+                    if val in ("NULL", "NOT NULL"):
+                        where_clauses.append(f'"{actual_field}" IS {val}')
+                    else:
+                        where_clauses.append(f'"{actual_field}" = :{param_name}')
+                        params[param_name] = f.value
+                        
+            if where_clauses:
+                query_str += " WHERE " + " AND ".join(where_clauses)
+                
+        if payload.export_type == "5 Records":
+            query_str += " LIMIT 5"
+            
+        try:
+            # Note: For IN clauses, text() might need special binding if we pass a tuple.
+            # SQLAlchemy handles tuple in named params with text() in newer versions.
+            result = db.execute(text(query_str), params)
+            rows = result.fetchall()
+            if rows:
+                df = pd.DataFrame([dict(row._mapping) for row in rows])
+            else:
+                df = pd.DataFrame(columns=result.keys())
+            
+            # Filter to only requested fields if they exist in the DB
+            available_fields = [f for f in payload.fields if f in df.columns]
+            
+            # If the user requested 'id', try to give them the readable 'series' or 'name' instead of the internal integer
+            if 'id' in payload.fields and 'id' in df.columns:
+                if 'series' in df.columns:
+                    df['id'] = df['series']
+                elif 'name' in df.columns:
+                    df['id'] = df['name']
+                    
+            df = df[available_fields]
+            
+            # If some fields requested are not in DB, add them as empty columns
+            for f in payload.fields:
+                if f not in df.columns:
+                    df[f] = None
+                    
+            # Reorder columns to match requested fields
+            df = df[payload.fields]
+        except Exception as e:
+            # If table doesn't exist or other error, fallback to blank template
+            df = pd.DataFrame(columns=payload.fields)
+
+    stream = io.BytesIO()
+    if payload.file_type.lower() == "excel":
+        df.to_excel(stream, index=False)
+        stream.seek(0)
+        return StreamingResponse(
+            stream, 
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename={payload.document_type}_Template.xlsx"}
+        )
+    else:
+        df.to_csv(stream, index=False)
+        stream.seek(0)
+        return StreamingResponse(
+            stream, 
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={payload.document_type}_Template.csv"}
+        )
