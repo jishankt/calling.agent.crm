@@ -903,7 +903,11 @@ const pageCss = `
     flex-shrink: 0;
   }
   [data-theme="dark"] .clp-section-number-badge,
-  html[data-theme="dark"] .clp-section-number-badge { border: 1px solid rgba(0, 168, 120, 0.25); }
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: var(--clp-primary-tint) !important;
+    color: var(--clp-primary) !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
 
   .clp-section-title-wrap {
     display: flex;
@@ -1355,6 +1359,182 @@ const pageCss = `
   .searchable-dropdown-adv:hover {
     background: var(--clp-primary-tint);
     color: var(--clp-primary);
+  }
+
+  /* ── DARK MODE OVERRIDES: Items & Products (ItemTable) ── */
+  [data-theme="dark"] .so-card,
+  html[data-theme="dark"] .so-card {
+    background: var(--clp-card-bg, #111A24) !important;
+    border-color: var(--clp-border, #263445) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+  }
+  [data-theme="dark"] .so-card-header,
+  html[data-theme="dark"] .so-card-header {
+    border-bottom-color: var(--clp-border-subtle, #1E293B) !important;
+  }
+  [data-theme="dark"] .so-card-title,
+  html[data-theme="dark"] .so-card-title {
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-table-wrap,
+  html[data-theme="dark"] .so-table-wrap {
+    border-color: var(--clp-border, #263445) !important;
+    background: var(--clp-card-bg, #111A24) !important;
+  }
+  [data-theme="dark"] .so-table th,
+  html[data-theme="dark"] .so-table th {
+    background: var(--clp-bg, #0D151F) !important;
+    color: var(--clp-text-secondary, #94A3B8) !important;
+    border-bottom-color: var(--clp-border, #263445) !important;
+  }
+  [data-theme="dark"] .so-table td,
+  html[data-theme="dark"] .so-table td {
+    border-bottom-color: var(--clp-border-subtle, #1E293B) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-ti,
+  html[data-theme="dark"] .so-ti {
+    color: var(--clp-text-primary, #F1F5F9) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  [data-theme="dark"] .so-ti:hover,
+  [data-theme="dark"] .so-ti:focus,
+  html[data-theme="dark"] .so-ti:hover,
+  html[data-theme="dark"] .so-ti:focus {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+  }
+  [data-theme="dark"] .so-ti.num,
+  html[data-theme="dark"] .so-ti.num {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-ti.num:focus,
+  html[data-theme="dark"] .so-ti.num:focus {
+    border-color: var(--clp-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .ro-cell,
+  html[data-theme="dark"] .ro-cell {
+    background: var(--clp-input-bg, #0D151F) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+    border: 1px solid var(--clp-border, #263445) !important;
+  }
+  [data-theme="dark"] .so-btn-ghost,
+  html[data-theme="dark"] .so-btn-ghost {
+    background: var(--clp-btn-ghost-bg, #182330) !important;
+    border-color: var(--clp-border, #263445) !important;
+    color: var(--clp-btn-ghost-text, #CBD5E1) !important;
+  }
+  [data-theme="dark"] .so-btn-ghost:hover,
+  html[data-theme="dark"] .so-btn-ghost:hover {
+    background: var(--clp-btn-ghost-hover, #223042) !important;
+    border-color: var(--clp-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .so-label,
+  html[data-theme="dark"] .so-label {
+    color: var(--clp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .so-input,
+  html[data-theme="dark"] .so-input {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-input input,
+  html[data-theme="dark"] .so-input input {
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-sum-input,
+  html[data-theme="dark"] .so-sum-input {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-sum-input.editable,
+  html[data-theme="dark"] .so-sum-input.editable {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-divider,
+  html[data-theme="dark"] .so-divider {
+    border-top-color: var(--clp-border, #263445) !important;
+  }
+  [data-theme="dark"] .del-btn,
+  html[data-theme="dark"] .del-btn {
+    color: var(--clp-text-muted, #64748B) !important;
+  }
+  [data-theme="dark"] .del-btn:hover,
+  html[data-theme="dark"] .del-btn:hover {
+    color: #EF4444 !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+  }
+
+  /* ── DARK MODE OVERRIDES: Global Addresses (GlobalAddressSection) ── */
+  [data-theme="dark"] .search-as-you-type-input-box,
+  html[data-theme="dark"] .search-as-you-type-input-box {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .dropdown-options-floating-matrix-box,
+  html[data-theme="dark"] .dropdown-options-floating-matrix-box {
+    background: var(--clp-header-bg, #111A24) !important;
+    border-color: var(--clp-border, #263445) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item,
+  html[data-theme="dark"] .dropdown-option-row-item {
+    border-bottom-color: var(--clp-border-subtle, #1E293B) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item:hover,
+  html[data-theme="dark"] .dropdown-option-row-item:hover {
+    background: var(--clp-card-hover, #151F2B) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item .title-bold,
+  html[data-theme="dark"] .dropdown-option-row-item .title-bold {
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item .sub-details,
+  html[data-theme="dark"] .dropdown-option-row-item .sub-details {
+    color: var(--clp-text-muted, #64748B) !important;
+  }
+  [data-theme="dark"] .dropdown-action-option-footer-row,
+  html[data-theme="dark"] .dropdown-action-option-footer-row {
+    background: var(--clp-bg, #0B1118) !important;
+    border-top-color: var(--clp-border, #263445) !important;
+    color: var(--clp-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .workspace-empty-grid-notice,
+  html[data-theme="dark"] .workspace-empty-grid-notice {
+    background: var(--clp-card-subtle, #151F2B) !important;
+    border-color: var(--clp-border, #263445) !important;
+    color: var(--clp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .customer-label,
+  html[data-theme="dark"] .customer-label {
+    color: var(--clp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .gas-item-card,
+  html[data-theme="dark"] .gas-item-card {
+    border-color: var(--clp-border, #263445) !important;
+    background: var(--clp-card-bg, #111A24) !important;
+  }
+  [data-theme="dark"] .gas-item-header,
+  html[data-theme="dark"] .gas-item-header {
+    background: var(--clp-card-subtle, #151F2B) !important;
+  }
+  [data-theme="dark"] .gas-item-title,
+  html[data-theme="dark"] .gas-item-title {
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .gas-item-badge,
+  html[data-theme="dark"] .gas-item-badge {
+    background: var(--clp-border, #263445) !important;
+    color: var(--clp-text-secondary, #94A3B8) !important;
   }
 `;
 
@@ -2257,10 +2437,51 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   };
 
   const isSectionComplete = (stepId) => {
-    if (stepId === 'main_info') return !!(formData.opportunityFrom && formData.leadName && formData.title && formData.company);
-    if (stepId === 'deal_info') return !!(formData.closingDate && formData.stage);
-    if (stepId === 'org_info') return !!(formData.country || formData.industry || formData.leadSource);
-    if (stepId === 'items_locations') return items.length > 0 || addresses.length > 0;
+    const hasText = (val) => typeof val === 'string' && val.trim() !== '';
+
+    if (stepId === 'main_info') {
+      return Boolean(
+        hasText(formData.opportunityFrom) &&
+        hasText(formData.leadName) &&
+        hasText(formData.title) &&
+        hasText(formData.company)
+      );
+    }
+
+    if (stepId === 'deal_info') {
+      return Boolean(hasText(formData.closingDate));
+    }
+
+    if (stepId === 'org_info') {
+      return Boolean(
+        hasText(formData.leadSource) ||
+        hasText(formData.opportunityType) ||
+        hasText(formData.assignedTo) ||
+        hasText(formData.industry) ||
+        hasText(formData.marketSegment) ||
+        hasText(formData.country) ||
+        hasText(formData.city) ||
+        hasText(formData.stateProvince) ||
+        hasText(formData.website) ||
+        (formData.annualRevenue && parseFloat(formData.annualRevenue) > 0) ||
+        hasText(formData.noOfEmployees)
+      );
+    }
+
+    if (stepId === 'items_locations') {
+      const hasValidItem = items && items.some(i => hasText(i.item_code) && (parseFloat(i.qty) > 0 || Number(i.qty) > 0));
+      const hasAddress = addresses && addresses.length > 0;
+      return Boolean(hasAddress || hasValidItem);
+    }
+
+    if (stepId === 'review_save') {
+      return Boolean(
+        isSectionComplete('main_info') &&
+        isSectionComplete('deal_info') &&
+        isSectionComplete('items_locations')
+      );
+    }
+
     return false;
   };
 
@@ -2799,6 +3020,19 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             />
                           </div>
 
+                          {/* Assigned To */}
+                          <div className="clp-form-group">
+                            <label className="clp-label">Assigned To</label>
+                            <SearchableDropdown
+                              options={ownerOptions}
+                              value={formData.assignedTo}
+                              onChange={(val) => handleChange('assignedTo', val)}
+                              placeholder="Select user..."
+                              entityName="User"
+                              onCreateNew={() => setShowCreateUserModal(true)}
+                            />
+                          </div>
+
                           {/* Industry */}
                           <div className="clp-form-group">
                             <label className="clp-label">Industry</label>
@@ -3110,6 +3344,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div className="clp-review-row">
                             <span className="clp-review-label">Owner:</span>
                             <span className="clp-review-value">{formData.opportunityOwner || '--'}</span>
+                          </div>
+                          <div className="clp-review-row">
+                            <span className="clp-review-label">Assigned To:</span>
+                            <span className="clp-review-value">{formData.assignedTo || '--'}</span>
                           </div>
                           <div className="clp-review-row">
                             <span className="clp-review-label">Industry:</span>

@@ -1453,7 +1453,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           lead_id: opp.lead_id || null,
           probability: opp.probability || 0,
           expectedClose: opp.closing_date || opp.expected_closing_date,
-          assignedTo: opp.opportunity_owner || "Unassigned",
+          assignedTo: opp.assigned_to || "Unassigned",
           priority: opp.priority || "Medium",
           status: opp.status || "Open",
           createdAt: opp.created_at,

@@ -22,6 +22,202 @@ import ShareModal from "../lead/ShareModal";
  *  - onShareClick:  fn() - callback to open the share modal
  *  - sharedWith:    [{ email, name, initials }] - list of shared-with users (for display)
  */
+const recordSidebarCss = `
+  .record-sidebar-root {
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-bg-card, #ffffff);
+    border: 1px solid var(--lp-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 0 12px;
+    overflow: hidden;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .record-sidebar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lp-border-subtle, #f1f5f9);
+  }
+  .record-sidebar-row:last-child {
+    border-bottom: none;
+  }
+  .record-sidebar-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--lp-text-primary, #0f172a);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .record-sidebar-assigned-val {
+    font-size: 12px;
+    color: var(--lp-text-secondary, #475569);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 90px;
+    cursor: pointer;
+  }
+  .record-sidebar-add-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #475569;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .record-sidebar-add-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .record-sidebar-section {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--lp-border-subtle, #f1f5f9);
+  }
+  .record-sidebar-attachment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: #f8fafc;
+    border-radius: 8px;
+    font-size: 12px;
+    border: 1px solid var(--lp-border, #e2e8f0);
+    cursor: pointer;
+    color: var(--lp-text-primary, #334155);
+    transition: all 0.15s ease;
+  }
+  .record-sidebar-attachment-item:hover {
+    background: #f1f5f9;
+  }
+  .record-sidebar-tag-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--lp-text-secondary, #475569);
+    border: 1px solid var(--lp-border, #e2e8f0);
+  }
+  .record-sidebar-tag-input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid #099268;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 6px;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(9, 146, 104, 0.1);
+    box-sizing: border-box;
+  }
+  .record-sidebar-modal-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+  }
+
+  /* ── DARK THEME OVERRIDES ── */
+  [data-theme="dark"] .record-sidebar-root,
+  html[data-theme="dark"] .record-sidebar-root {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+  }
+  [data-theme="dark"] .record-sidebar-row,
+  html[data-theme="dark"] .record-sidebar-row,
+  [data-theme="dark"] .record-sidebar-section,
+  html[data-theme="dark"] .record-sidebar-section {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .record-sidebar-row-left,
+  html[data-theme="dark"] .record-sidebar-row-left {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .record-sidebar-assigned-val,
+  html[data-theme="dark"] .record-sidebar-assigned-val {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .record-sidebar-add-btn,
+  html[data-theme="dark"] .record-sidebar-add-btn {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #94A3B8 !important;
+  }
+  [data-theme="dark"] .record-sidebar-add-btn:hover,
+  html[data-theme="dark"] .record-sidebar-add-btn:hover {
+    background: #243242 !important;
+    border-color: #3B4B5E !important;
+    color: #F1F5F9 !important;
+  }
+  [data-theme="dark"] .record-sidebar-attachment-item,
+  html[data-theme="dark"] .record-sidebar-attachment-item {
+    background: #182230 !important;
+    border-color: #263548 !important;
+    color: #E2E8F0 !important;
+  }
+  [data-theme="dark"] .record-sidebar-attachment-item:hover,
+  html[data-theme="dark"] .record-sidebar-attachment-item:hover {
+    background: #1F2C3E !important;
+    border-color: #33455E !important;
+  }
+  [data-theme="dark"] .record-sidebar-tag-item,
+  html[data-theme="dark"] .record-sidebar-tag-item {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #94A3B8 !important;
+  }
+  [data-theme="dark"] .record-sidebar-tag-input,
+  html[data-theme="dark"] .record-sidebar-tag-input {
+    border-color: #00A878 !important;
+    background: #1B2634 !important;
+    color: #F1F5F9 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.2) !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card,
+  html[data-theme="dark"] .record-sidebar-modal-card {
+    background: #151D27 !important;
+    border-color: #293646 !important;
+    color: #F1F5F9 !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card h3,
+  html[data-theme="dark"] .record-sidebar-modal-card h3 {
+    color: #F1F5F9 !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card input,
+  html[data-theme="dark"] .record-sidebar-modal-card input {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #F1F5F9 !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card table th,
+  html[data-theme="dark"] .record-sidebar-modal-card table th {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #94A3B8 !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card table tr,
+  html[data-theme="dark"] .record-sidebar-modal-card table tr {
+    border-bottom-color: #202C39 !important;
+  }
+  [data-theme="dark"] .record-sidebar-modal-card table td,
+  html[data-theme="dark"] .record-sidebar-modal-card table td {
+    color: #F1F5F9 !important;
+  }
+`;
+
 export default function RecordSidebar({
   doctype,
   docId,
@@ -221,43 +417,433 @@ export default function RecordSidebar({
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        background: "#ffffff",
-        border: "1px solid #e2e8f0",
-        borderRadius: "12px",
-        padding: "0 12px",
-        overflow: "hidden",
-      }}
-    >
-      {/* ── Assigned To ─────────────────────────── */}
-      <div style={{ position: "relative" }}>
-        <div style={rowStyle}>
-          <div
-            style={{ ...rowLeftStyle, cursor: "pointer" }}
-            onClick={() => setIsOwnerOpen((v) => !v)}
-          >
-            <User size={16} />
-            <span>Assigned To</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-            <span
-              style={{ fontSize: "12px", color: "#475569", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "80px", cursor: "pointer" }}
+    <>
+      <style>{recordSidebarCss}</style>
+      <div className="record-sidebar-root">
+        {/* ── Assigned To ─────────────────────────── */}
+        <div style={{ position: "relative" }}>
+          <div className="record-sidebar-row">
+            <div
+              className="record-sidebar-row-left"
               onClick={() => setIsOwnerOpen((v) => !v)}
             >
-              {assignedTo ? assignedTo.split("@")[0] : "Unassigned"}
-            </span>
+              <User size={16} />
+              <span>Assigned To</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+              <span
+                className="record-sidebar-assigned-val"
+                onClick={() => setIsOwnerOpen((v) => !v)}
+              >
+                {assignedTo ? assignedTo.split("@")[0] : "Unassigned"}
+              </span>
+              <button
+                type="button"
+                className="record-sidebar-add-btn"
+                title="Add To Do"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowAddToDoModal(true);
+                }}
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Advanced Owner Search Modal */}
+          {isOwnerOpen && (
+            <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.6)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div className="form-section-card record-sidebar-modal-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.3)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                  <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600 }}>
+                    Advanced Search: Assign User
+                  </h3>
+                  <button type="button" onClick={() => setIsOwnerOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "inherit", opacity: 0.6, fontWeight: "bold" }}>
+                    ×
+                  </button>
+                </div>
+                <div style={{ marginBottom: "16px" }}>
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Type to filter users by name or email..."
+                    value={ownerSearch}
+                    onChange={(e) => setOwnerSearch(e.target.value)}
+                    style={{ width: "100%", height: "42px", padding: "0 14px", borderRadius: "8px", outline: "none", fontSize: "14px" }}
+                  />
+                </div>
+                <div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--lp-border, #e2e8f0)", borderRadius: "8px", maxHeight: "280px" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid var(--lp-border, #e2e8f0)" }}>
+                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
+                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
+                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", textAlign: "right" }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOwners.map((opt, idx) => (
+                        <tr key={idx} style={{ borderBottom: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
+                          <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600 }}>{opt.email}</td>
+                          <td style={{ padding: "12px 16px", fontSize: "13px", opacity: 0.8 }}>{opt.name || "-"}</td>
+                          <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (onAssignedTo) {
+                                  onAssignedTo(opt.email);
+                                }
+                                setIsOwnerOpen(false);
+                                setOwnerSearch("");
+                              }}
+                              style={{ padding: "6px 14px", background: "#00A878", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: 500, cursor: "pointer", transition: "background 0.2s" }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = "#059669")}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = "#00A878")}
+                            >
+                              Select
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredOwners.length === 0 && (
+                        <tr>
+                          <td colSpan="3" style={{ padding: "24px", textAlign: "center", opacity: 0.6, fontSize: "14px" }}>
+                            No users found matching "{ownerSearch}"
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── Attachments ─────────────────────────── */}
+        <div
+          className="record-sidebar-section"
+          onMouseEnter={fetchAttachments}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: attachments.length > 0 || pendingAttachments.length > 0 ? "10px" : 0,
+            }}
+          >
+            <div className="record-sidebar-row-left">
+              <Paperclip size={16} />
+              <span>Attachments</span>
+            </div>
             <button
               type="button"
-              style={addBtnStyle}
-              title="Add To Do"
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#e2e8f0")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "#f1f5f9")}
+              className="record-sidebar-add-btn"
+              title="Upload file"
               onClick={(e) => {
                 e.stopPropagation();
-                setShowAddToDoModal(true);
+                fileInputRef.current?.click();
+              }}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            style={{ display: "none" }}
+            onChange={handleFileUpload}
+          />
+
+          {attachmentsLoading ? (
+            <div
+              style={{
+                fontSize: "12px",
+                color: "#94a3b8",
+                textAlign: "center",
+                padding: "6px",
+              }}
+            >
+              Loading...
+            </div>
+          ) : (
+            (attachments.length > 0 || pendingAttachments.length > 0) && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                {attachments.map((att) => {
+                  const fileName = att.file_name || att.filename || "Unknown";
+                  const fileUrl = att.url || `/uploads/${doctype}/${fileName}`;
+                  return (
+                    <div
+                      key={att.id}
+                      className="record-sidebar-attachment-item"
+                      onClick={() =>
+                        window.open(
+                          `${API_BASE_URL.replace("/api", "")}${fileUrl
+                            .replace("/api", "")
+                            .replace(/^\//, "/")}`,
+                          "_blank"
+                        )
+                      }
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          flex: 1,
+                          minWidth: 0,
+                          color: "inherit",
+                        }}
+                      >
+                        {getFileIcon(fileName)}
+                        <span
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            fontSize: "11px",
+                          }}
+                          title={fileName}
+                        >
+                          {fileName.length > 25
+                            ? fileName.substring(0, 22) + "..."
+                            : fileName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          await handleDeleteAttachment(att.id);
+                        }}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          padding: "4px",
+                          borderRadius: "4px",
+                          color: "#94a3b8",
+                          display: "flex",
+                          alignItems: "center",
+                        }}
+                        title="Delete"
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = "#fee2e2";
+                          e.currentTarget.style.color = "#ef4444";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = "none";
+                          e.currentTarget.style.color = "#94a3b8";
+                        }}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+                {pendingAttachments.map((file, idx) => {
+                  const fileName = file.name || "Unknown";
+                  return (
+                    <div
+                      key={`pending-${idx}`}
+                      className="record-sidebar-attachment-item"
+                      style={{ opacity: 0.8 }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          flex: 1,
+                          minWidth: 0,
+                          color: "inherit",
+                        }}
+                      >
+                        {getFileIcon(fileName)}
+                        <span
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            fontSize: "11px",
+                          }}
+                          title={fileName}
+                        >
+                          {fileName.length > 25 ? fileName.substring(0, 22) + "..." : fileName} (Pending)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemovePendingAttachment?.(idx);
+                        }}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: "4px",
+                          cursor: "pointer",
+                          color: "#ef4444",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: "4px",
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#fee2e2")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+        </div>
+
+        {/* ── Tags ─────────────────────────────────── */}
+        <div className="record-sidebar-section">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <div className="record-sidebar-row-left">
+              <Tag size={16} />
+              <span>Tags</span>
+            </div>
+            <button
+              type="button"
+              className="record-sidebar-add-btn"
+              title="Add tag"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsTagInputOpen((v) => !v);
+              }}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+
+          {isTagInputOpen && (
+            <div style={{ marginTop: "12px" }}>
+              <input
+                autoFocus
+                type="text"
+                value={newTagValue}
+                onChange={(e) => setNewTagValue(e.target.value)}
+                onKeyDown={handleAddTag}
+                onBlur={() => {
+                  if (newTagValue.trim()) {
+                    const updated = tagsList.length > 0
+                      ? `${tags}, ${newTagValue.trim()}`
+                      : newTagValue.trim();
+                    onTagsChange?.(updated);
+                    setNewTagValue("");
+                    setIsTagInputOpen(false);
+                  } else {
+                    setIsTagInputOpen(false);
+                  }
+                }}
+                placeholder="Type tag & press Enter..."
+                className="record-sidebar-tag-input"
+              />
+            </div>
+          )}
+
+          {tagsList.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "8px",
+                marginTop: "12px",
+              }}
+            >
+              {tagsList.map((tag, idx) => (
+                <div
+                  key={idx}
+                  className="record-sidebar-tag-item"
+                >
+                  <span>{tag}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTag(tag)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "inherit",
+                      opacity: 0.7,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      padding: 0,
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.color = "#ef4444")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.color = "inherit")
+                    }
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ── Shared With ──────────────────────────── */}
+        <div className="record-sidebar-row" style={{ borderBottom: "none" }}>
+          <div
+            className="record-sidebar-row-left"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowShareModal(true);
+            }}
+          >
+            <Share2 size={16} />
+            <span>Shared With</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {sharedWith.slice(0, 3).map((u, i) => (
+              <div
+                key={i}
+                title={u.name || u.email}
+                style={{
+                  width: "28px",
+                  height: "28px",
+                  borderRadius: "50%",
+                  background: "#099268",
+                  color: "#fff",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "2px solid #fff",
+                  marginLeft: i > 0 ? "-8px" : 0,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                }}
+              >
+                {u.initials ||
+                  (u.name || u.email || "?").substring(0, 2).toUpperCase()}
+              </div>
+            ))}
+            <button
+              type="button"
+              className="record-sidebar-add-btn"
+              title="Share"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowShareModal(true);
               }}
             >
               <Plus size={16} />
@@ -265,497 +851,47 @@ export default function RecordSidebar({
           </div>
         </div>
 
-        {/* Advanced Owner Search Modal */}
-        {isOwnerOpen && (
-          <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div className="form-section-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                  Advanced Search: Assign User
-                </h3>
-                <button type="button" onClick={() => setIsOwnerOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                  ×
-                </button>
-              </div>
-              <div style={{ marginBottom: "16px" }}>
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Type to filter users by name or email..."
-                  value={ownerSearch}
-                  onChange={(e) => setOwnerSearch(e.target.value)}
-                  style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-                />
-              </div>
-              <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                  <thead>
-                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOwners.map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name || "-"}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onAssignedTo) {
-                                onAssignedTo(opt.email);
-                              }
-                              setIsOwnerOpen(false);
-                              setOwnerSearch("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: 500, cursor: "pointer", transition: "background 0.2s" }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = "#059669")}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = "#099268")}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredOwners.length === 0 && (
-                      <tr>
-                        <td colSpan="3" style={{ padding: "24px", textAlign: "center", color: "#94a3b8", fontSize: "14px" }}>
-                          No users found matching "{ownerSearch}"
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Attachments ─────────────────────────── */}
-      <div
-        style={{ padding: "16px 0", borderBottom: "1px solid #f1f5f9" }}
-        onMouseEnter={fetchAttachments}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: attachments.length > 0 ? "10px" : 0,
-          }}
-        >
-          <div style={rowLeftStyle}>
-            <Paperclip size={16} />
-            <span>Attachments</span>
-          </div>
-          <button
-            type="button"
-            style={addBtnStyle}
-            title="Upload file"
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#e2e8f0")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "#f1f5f9")}
-            onClick={(e) => {
-              e.stopPropagation();
-              fileInputRef.current?.click();
-            }}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          style={{ display: "none" }}
-          onChange={handleFileUpload}
-        />
-
-        {attachmentsLoading ? (
-          <div
-            style={{
-              fontSize: "12px",
-              color: "#94a3b8",
-              textAlign: "center",
-              padding: "6px",
-            }}
-          >
-            Loading...
-          </div>
-        ) : (
-          (attachments.length > 0 || pendingAttachments.length > 0) && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              {attachments.map((att) => {
-                const fileName = att.file_name || att.filename || "Unknown";
-                const fileUrl = att.url || `/uploads/${doctype}/${fileName}`;
-                return (
-                  <div
-                    key={att.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "7px 10px",
-                      background: "#f8fafc",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      border: "1px solid #e2e8f0",
-                      cursor: "pointer",
-                    }}
-                    onClick={() =>
-                      window.open(
-                        `${API_BASE_URL.replace("/api", "")}${fileUrl
-                          .replace("/api", "")
-                          .replace(/^\//, "/")}`,
-                        "_blank"
-                      )
-                    }
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.background = "#f1f5f9")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.background = "#f8fafc")
-                    }
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        flex: 1,
-                        minWidth: 0,
-                        color: "#334155",
-                      }}
-                    >
-                      {getFileIcon(fileName)}
-                      <span
-                        style={{
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          fontSize: "11px",
-                        }}
-                        title={fileName}
-                      >
-                        {fileName.length > 25
-                          ? fileName.substring(0, 22) + "..."
-                          : fileName}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        await handleDeleteAttachment(att.id);
-                      }}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: "4px",
-                        borderRadius: "4px",
-                        color: "#94a3b8",
-                        display: "flex",
-                        alignItems: "center",
-                      }}
-                      title="Delete"
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "#fee2e2";
-                        e.currentTarget.style.color = "#ef4444";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "none";
-                        e.currentTarget.style.color = "#94a3b8";
-                      }}
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                );
-              })}
-              {pendingAttachments.map((file, idx) => {
-                const fileName = file.name || "Unknown";
-                return (
-                  <div
-                    key={`pending-${idx}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "7px 10px",
-                      background: "#f8fafc",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      border: "1px solid #e2e8f0",
-                      cursor: "pointer",
-                      opacity: 0.8
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        flex: 1,
-                        minWidth: 0,
-                        color: "#334155",
-                      }}
-                    >
-                      {getFileIcon(fileName)}
-                      <span
-                        style={{
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          fontSize: "11px",
-                        }}
-                        title={fileName}
-                      >
-                        {fileName.length > 25 ? fileName.substring(0, 22) + "..." : fileName} (Pending)
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRemovePendingAttachment?.(idx);
-                      }}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        padding: "4px",
-                        cursor: "pointer",
-                        color: "#ef4444",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: "4px",
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "#fee2e2")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        )}
-      </div>
-
-      {/* ── Tags ─────────────────────────────────── */}
-      <div style={{ padding: "12px 0", borderBottom: "1px solid #f1f5f9" }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={rowLeftStyle}>
-            <Tag size={16} />
-            <span>Tags</span>
-          </div>
-          <button
-            type="button"
-            style={addBtnStyle}
-            title="Add tag"
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#e2e8f0")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "#f1f5f9")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsTagInputOpen((v) => !v);
-            }}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-
-        {isTagInputOpen && (
-          <div style={{ marginTop: "12px" }}>
-            <input
-              autoFocus
-              type="text"
-              value={newTagValue}
-              onChange={(e) => setNewTagValue(e.target.value)}
-              onKeyDown={handleAddTag}
-              onBlur={() => {
-                if (newTagValue.trim()) {
-                  const updated = tagsList.length > 0
-                    ? `${tags}, ${newTagValue.trim()}`
-                    : newTagValue.trim();
-                  onTagsChange?.(updated);
-                  setNewTagValue("");
-                  setIsTagInputOpen(false);
-                } else {
-                  setIsTagInputOpen(false);
-                }
-              }}
-              placeholder="Type tag & press Enter..."
-              style={{
-                width: "100%",
-                padding: "8px 12px",
-                fontSize: "13px",
-                border: "1px solid #099268",
-                borderRadius: "6px",
-                outline: "none",
-                boxShadow: "0 0 0 2px rgba(9,146,104,0.1)",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-        )}
-
-        {tagsList.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "8px",
-              marginTop: "12px",
-            }}
-          >
-            {tagsList.map((tag, idx) => (
-              <div
-                key={idx}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "#f1f5f9",
-                  padding: "4px 10px",
-                  borderRadius: "12px",
-                  fontSize: "12px",
-                  fontWeight: 500,
-                  color: "#475569",
-                  border: "1px solid #e2e8f0",
-                }}
-              >
-                <span>{tag}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTag(tag)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "#94a3b8",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    padding: 0,
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.color = "#ef4444")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.color = "#94a3b8")
-                  }
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── Shared With ──────────────────────────── */}
-      <div style={{ ...rowStyle, borderBottom: "none" }}>
-        <div
-          style={{ ...rowLeftStyle, cursor: "pointer" }}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowShareModal(true);
-          }}
-        >
-          <Share2 size={16} />
-          <span>Shared With</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          {sharedWith.slice(0, 3).map((u, i) => (
-            <div
-              key={i}
-              title={u.name || u.email}
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "50%",
-                background: "#099268",
-                color: "#fff",
-                fontSize: "11px",
-                fontWeight: 600,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "2px solid #fff",
-                marginLeft: i > 0 ? "-8px" : 0,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-              }}
-            >
-              {u.initials ||
-                (u.name || u.email || "?").substring(0, 2).toUpperCase()}
-            </div>
-          ))}
-          <button
-            type="button"
-            style={{ ...addBtnStyle, display: "flex" }}
-            title="Share"
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#e2e8f0")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "#f1f5f9")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowShareModal(true);
-            }}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      </div>
-
-      {showAddToDoModal && (
-        <AddToDoModal
-          onClose={() => setShowAddToDoModal(false)}
-          onSubmit={async (data) => {
-            // Update the Assigned To globally in the sidebar
-            if (data.assignedTo && onAssignedTo) {
-              onAssignedTo(data.assignedTo);
-            }
-
-            // NOTE: If generic ToDo creation is implemented in backend, call it here:
-            try {
-              const tokenStr = localStorage.getItem("access_token");
-              if (tokenStr && doctype && docId) {
-                await fetch(`${API_BASE_URL}/todos?reference_type=${doctype}&reference_id=${docId}`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${tokenStr}`
-                  },
-                  body: JSON.stringify(data)
-                });
+        {showAddToDoModal && (
+          <AddToDoModal
+            onClose={() => setShowAddToDoModal(false)}
+            onSubmit={async (data) => {
+              // Update the Assigned To globally in the sidebar
+              if (data.assignedTo && onAssignedTo) {
+                onAssignedTo(data.assignedTo);
               }
-            } catch (err) {
-              console.error("Error saving To-Do:", err);
-            }
 
-            setShowAddToDoModal(false);
-          }}
-        />
-      )}
+              // NOTE: If generic ToDo creation is implemented in backend, call it here:
+              try {
+                const tokenStr = localStorage.getItem("access_token");
+                if (tokenStr && doctype && docId) {
+                  await fetch(`${API_BASE_URL}/todos?reference_type=${doctype}&reference_id=${docId}`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${tokenStr}`
+                    },
+                    body: JSON.stringify(data)
+                  });
+                }
+              } catch (err) {
+                console.error("Error saving To-Do:", err);
+              }
 
-      {showShareModal && (
-        <ShareModal
-          isOpen={showShareModal}
-          onClose={() => setShowShareModal(false)}
-          entityType={doctype}
-          entityId={docId}
-        />
-      )}
-    </div>
+              setShowAddToDoModal(false);
+            }}
+          />
+        )}
+
+        {showShareModal && (
+          <ShareModal
+            isOpen={showShareModal}
+            onClose={() => setShowShareModal(false)}
+            entityType={doctype}
+            entityId={docId}
+          />
+        )}
+      </div>
+    </>
   );
 }
 

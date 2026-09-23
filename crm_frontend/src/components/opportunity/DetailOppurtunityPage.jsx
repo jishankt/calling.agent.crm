@@ -1400,8 +1400,11 @@ const pageCss = `
     flex-shrink: 0;
     border: 1px solid rgba(37, 99, 235, 0.25);
   }
-  [data-theme="dark"] .clp-section-number-badge {
-    border-color: rgba(0, 168, 120, 0.25);
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: var(--lp-accent-soft, rgba(0, 168, 120, 0.12)) !important;
+    color: var(--lp-accent-primary, #00A878) !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
   }
   .clp-section-title {
     font-size: 14px;
@@ -2261,6 +2264,8 @@ export default function DetailOpportunityPage() {
   const [isCustomizeMode, setIsCustomizeMode] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState("");
 
   // Dropdown option states
   const [currencyOptions, setCurrencyOptions] = useState([]);
@@ -2414,6 +2419,11 @@ export default function DetailOpportunityPage() {
     } catch (err) {
       console.error("Auto-saving field error:", err);
     }
+  };
+
+  const handleAssignUser = async (userEmail) => {
+    await setFieldValue('assignedTo', userEmail);
+    setIsAssignUserOpen(false);
   };
 
   // Auto-save tags
@@ -3448,7 +3458,7 @@ export default function DetailOpportunityPage() {
             </div>
           </div>
 
-          {/* Card 4: Opportunity Owner */}
+          {/* Card 4: Assigned To */}
           <div className="clp-metric-card">
             <div className="clp-metric-icon" style={{
               width: '34px', height: '34px', borderRadius: '8px',
@@ -3459,10 +3469,10 @@ export default function DetailOpportunityPage() {
             </div>
             <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
               <div className="clp-metric-label">
-                OWNER / ASSIGNED
+                ASSIGNED TO
               </div>
               <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {formData.opportunityOwner || formData.assignedTo ? (formData.opportunityOwner || formData.assignedTo).split('@')[0] : 'Unassigned'}
+                {formData.assignedTo ? formData.assignedTo.split('@')[0] : 'Unassigned'}
               </div>
             </div>
           </div>
@@ -4604,7 +4614,8 @@ export default function DetailOpportunityPage() {
                       <EditableSummaryField label="Deal Value" value={formData.dealValue !== undefined && formData.dealValue !== null ? String(formData.dealValue) : ''} fieldName="dealValue" type="number" placeholder="0.00" />
                       <EditableSummaryField label="Currency" value={formData.currency} fieldName="currency" options={currencyOptions} placeholder="Select..." />
                       <EditableSummaryField label="Closing Date" value={formData.closingDate} fieldName="closingDate" type="date" placeholder="Select date..." />
-                      <EditableSummaryField label="Assigned To" value={formData.assignedTo} fieldName="assignedTo" options={ownerOptions.map(o => o.email || o)} placeholder="Select owner..." />
+                      <EditableSummaryField label="Opportunity Owner" value={formData.opportunityOwner} fieldName="opportunityOwner" options={ownerOptions.map(o => o.email || o)} placeholder="Select owner..." />
+                      <EditableSummaryField label="Assigned To" value={formData.assignedTo} fieldName="assignedTo" options={ownerOptions.map(o => o.email || o)} placeholder="Select user..." />
                       <EditableSummaryField label="Lead Source" value={formData.leadSource} fieldName="leadSource" options={leadSourceOptions} placeholder="Select source..." />
                       <EditableSummaryField label="Opportunity Type" value={formData.opportunityType} fieldName="opportunityType" options={oppTypeOptions} placeholder="Select type..." />
                       <EditableSummaryField label="Territory" value={formData.territory} fieldName="territory" options={territoryOptions} placeholder="Select territory..." />
@@ -4698,19 +4709,27 @@ export default function DetailOpportunityPage() {
                 <div className="clp-summary-utility-card">
                   {/* Assigned To */}
                   <div className="clp-summary-util-row">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                      onClick={() => setIsAssignUserOpen(true)}
+                      title="Assign User"
+                    >
                       <User size={14} color="var(--lp-text-secondary, #64748b)" />
                       <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-primary, #0f172a)' }}>Assigned To</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}
+                        onClick={() => setIsAssignUserOpen(true)}
+                        title={formData.assignedTo || "Unassigned"}
+                      >
                         {formData.assignedTo ? formData.assignedTo.split('@')[0] : '--'}
                       </span>
                       <button
                         type="button"
                         className="clp-summary-util-btn"
-                        onClick={() => setShowAddToDoModal(true)}
-                        title="Assign User / Add To Do"
+                        onClick={() => setIsAssignUserOpen(true)}
+                        title="Assign User"
                       >
                         <Plus size={13} />
                       </button>
@@ -4895,6 +4914,9 @@ export default function DetailOpportunityPage() {
                 })
               });
               if (res.ok) {
+                if (todoData.assignedTo) {
+                  setFieldValue('assignedTo', todoData.assignedTo);
+                }
                 setShowAddToDoModal(false);
               } else {
                 const err = await res.json();
@@ -4916,6 +4938,60 @@ export default function DetailOpportunityPage() {
           entityId={id}
           leadSeries={formData?.series || getDoctypeAlias('Opportunity')}
         />
+      )}
+
+      {/* ── ASSIGN USER MODAL (FOR LIVE SUMMARY) ── */}
+      {isAssignUserOpen && (
+        <div className="modal-overlay" onClick={() => setIsAssignUserOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--lp-bg-card, #ffffff)', borderRadius: '12px', width: '380px', maxWidth: '90%', padding: '20px', border: '1px solid var(--lp-border, #e2e8f0)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary, #0f172a)' }}>Assign User (Assigned To)</h3>
+              <button onClick={() => setIsAssignUserOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary, #64748b)' }}><X size={16} /></button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--lp-bg-input, #f8fafc)', border: '1px solid var(--lp-border, #cbd5e1)', borderRadius: '8px', padding: '8px 12px', marginBottom: '14px' }}>
+              <Search size={15} color="var(--lp-text-muted, #94a3b8)" />
+              <input
+                type="text"
+                placeholder="Search user by name or email..."
+                value={userSearchQuery}
+                onChange={(e) => setUserSearchQuery(e.target.value)}
+                style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '13px', color: 'var(--lp-text-primary, #0f172a)', width: '100%' }}
+                autoFocus
+              />
+            </div>
+
+            <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {ownerOptions.filter(u => {
+                if (!userSearchQuery) return true;
+                const q = userSearchQuery.toLowerCase();
+                const name = (u.name || '').toLowerCase();
+                const email = (u.email || '').toLowerCase();
+                return name.includes(q) || email.includes(q);
+              }).map(u => {
+                const isSelected = formData?.assignedTo === u.email;
+                return (
+                  <div
+                    key={u.email}
+                    onClick={() => handleAssignUser(u.email)}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      padding: '8px 12px', borderRadius: '8px', cursor: 'pointer',
+                      background: isSelected ? 'var(--lp-accent-soft, #eff6ff)' : 'transparent',
+                      border: isSelected ? '1px solid var(--lp-accent-primary, #2563eb)' : '1px solid var(--lp-border-subtle, #f1f5f9)'
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary, #0f172a)' }}>{u.name || u.email}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)' }}>{u.email}</div>
+                    </div>
+                    {isSelected && <Check size={15} color="var(--lp-accent-primary, #2563eb)" />}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Customize Form Modal */}

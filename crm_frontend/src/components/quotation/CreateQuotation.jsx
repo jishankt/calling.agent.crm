@@ -1,24 +1,1973 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { API_BASE_URL, MEDIA_URL } from "../../config";
-import GlobalAddressSection from "../common/GlobalAddressSection";
+import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL, MEDIA_URL } from '../../config';
+import GlobalAddressSection from '../common/GlobalAddressSection';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import AccountModal from '../accounts/AccountModal';
-import AddressModal from "../addressList/AddressModal";
-import ItemTable from "../item/ItemTable";
+import AddressModal from '../addressList/AddressModal';
+import ItemTable from '../item/ItemTable';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
 import { numberToWords } from '../../utils/numberToWords';
-
 import CustomizeFormModal from '../CustomizeFormModal';
 import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
-import PaymentScheduleTable from "../payment/PaymentScheduleTable";
-import TermsandCondition from "../Terms/TermsandCondition";
-import SearchableSelect from "../common/SearchableSelect";
+import PaymentScheduleTable from '../payment/PaymentScheduleTable';
+import TermsandCondition from '../Terms/TermsandCondition';
+import SearchableSelect from '../common/SearchableSelect';
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
-import { getExchangeRate } from "../../services/exchangeRateService";
+import { getExchangeRate } from '../../services/exchangeRateService';
+import {
+  Calendar as CalendarIcon, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Building, MapPin, Phone, Mail, FileText, Sparkles, Plus, Edit3, Trash2,
+  Info, User, Globe, Tag, DollarSign, Layers, Shield, Hash, ExternalLink,
+  Save, Clock, Briefcase, X, CreditCard, Percent, ArrowRight, RefreshCw,
+  MoreVertical, Settings
+} from 'lucide-react';
+
+const pageCss = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── ROOT SCOPE DESIGN TOKENS ── */
+  .clp-page {
+    /* Default: Light Theme (Modern Blue SaaS Aesthetic) */
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #FFFFFF;
+    --clp-card-hover: #FFFFFF;
+    --clp-card-subtle: #F8FAFC;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-border-focus: #2563EB;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-primary-tint-hover: #DBEAFE;
+    --clp-primary-glow: rgba(37, 99, 235, 0.25);
+    --clp-accent-blue: #3B82F6;
+    --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --clp-card-elevated-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --clp-stepper-bg: #FFFFFF;
+    --clp-stepper-border: #E2E8F0;
+    --clp-stepper-item-bg: #F8FAFC;
+    --clp-stepper-item-active-bg: #EFF6FF;
+    --clp-stepper-item-complete-bg: #EFF6FF;
+    --clp-btn-ghost-bg: #F1F5F9;
+    --clp-btn-ghost-text: #334155;
+    --clp-btn-ghost-hover: #E2E8F0;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--clp-bg);
+    color: var(--clp-text-primary);
+    font-family: var(--clp-font-family);
+    overflow: hidden;
+  }
+
+  /* ── DARK THEME OVERRIDES (Preserves emerald green strictly) ── */
+  html[data-theme="dark"] .clp-page,
+  [data-theme="dark"] .clp-page {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #0D151F;
+    --clp-input-border: #2A3B4E;
+    --clp-input-hover: #3E546E;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.22);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #008F66;
+    --clp-primary-tint: rgba(0, 168, 120, 0.12);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.20);
+    --clp-primary-glow: rgba(0, 168, 120, 0.30);
+    --clp-accent-blue: #00A878;
+    --clp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+    --clp-stepper-bg: #0D141D;
+    --clp-stepper-border: #263445;
+    --clp-stepper-item-bg: #111A24;
+    --clp-stepper-item-active-bg: rgba(0, 168, 120, 0.14);
+    --clp-stepper-item-complete-bg: rgba(0, 168, 120, 0.10);
+    --clp-btn-ghost-bg: #182330;
+    --clp-btn-ghost-text: #CBD5E1;
+    --clp-btn-ghost-hover: #223042;
+  }
+
+  /* ── STICKY PAGE TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--clp-header-bg);
+    border-bottom: 1px solid var(--clp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    transition: height 0.2s ease, padding 0.2s ease;
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  @media (max-width: 1439px) and (min-width: 1024px) {
+    .clp-header { padding: 0 20px; }
+  }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-header { padding: 0 16px; gap: 12px; }
+  }
+  @media (max-width: 767px) {
+    .clp-header {
+      height: auto;
+      min-height: 52px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .clp-header-left {
+      gap: 10px;
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-header { padding: 8px 12px; gap: 8px; }
+    .clp-header-left { gap: 8px; }
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px var(--clp-primary-glow);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--clp-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--clp-primary);
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-breadcrumb-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--clp-text-muted);
+  }
+  .clp-breadcrumb-link {
+    color: var(--clp-text-muted);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .clp-breadcrumb-link:hover {
+    color: var(--clp-primary);
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 429px) {
+    .clp-title-row { gap: 6px; }
+    .clp-status-pill { font-size: 10px; padding: 1px 7px; }
+  }
+
+  .clp-title {
+    font-family: var(--clp-font-family);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.02em;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-secondary);
+    border: 1px solid var(--clp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #F59E0B;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-left: auto;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .clp-more-menu-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--clp-border);
+    background: var(--clp-card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-secondary);
+    transition: all 0.15s ease;
+  }
+  .clp-more-menu-btn:hover {
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-primary);
+    border-color: var(--clp-input-hover);
+  }
+  .clp-more-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    box-shadow: var(--clp-card-elevated-shadow);
+    z-index: 100;
+    min-width: 170px;
+    padding: 6px;
+  }
+  .clp-more-dropdown-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--clp-text-primary);
+    transition: background 0.15s ease;
+  }
+  .clp-more-dropdown-item:hover {
+    background: var(--clp-btn-ghost-bg);
+  }
+  @media (max-width: 767px) {
+    .clp-header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-header-actions {
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clp-header-actions .clp-btn-ghost {
+      flex: 1 1 auto;
+    }
+    .clp-header-actions .primary-btn-3d {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+    .clp-more-menu-btn {
+      flex-shrink: 0;
+    }
+  }
+
+  .save-text-desktop {
+    display: inline !important;
+  }
+  .save-text-mobile {
+    display: none !important;
+  }
+  @media (max-width: 600px) {
+    .save-text-desktop {
+      display: none !important;
+    }
+    .save-text-mobile {
+      display: inline !important;
+    }
+  }
+
+  .clp-btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+    outline: none;
+    white-space: nowrap;
+    font-family: inherit;
+    user-select: none;
+    box-sizing: border-box;
+  }
+
+  .clp-btn-ghost {
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-btn-ghost-text);
+    border: 1px solid var(--clp-border);
+  }
+  .clp-btn-ghost:hover:not(:disabled) {
+    background: var(--clp-btn-ghost-hover);
+    color: var(--clp-text-primary);
+    border-color: var(--clp-input-hover);
+  }
+  .clp-btn-ghost:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .clp-btn-primary {
+    background: var(--clp-primary);
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    box-shadow: 0 2px 6px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:hover:not(:disabled) {
+    background: var(--clp-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--clp-primary-glow);
+  }
+  .clp-btn-primary:active:not(:disabled) { transform: translateY(0); }
+  .clp-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 34px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    flex-shrink: 0 !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+  .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+  .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+  /* Compact header Save button variant */
+  .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 13px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  /* Vibrant 3D Blue Theme ONLY in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.45) !important;
+    box-shadow:
+      -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35),
+      0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4),
+      0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 30px !important;
+    padding: 0 14px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 2px 8px rgba(37, 99, 235, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    gap: 6px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 700 !important;
+  }
+
+  /* Vibrant 3D Emerald Green Theme in Dark Mode - ONLY FOR BOTTOM SAVE BUTTON */
+  html[data-theme="dark"] .clp-bottom-save-btn,
+  [data-theme="dark"] .clp-bottom-save-btn,
+  html[data-theme="dark"] .clp-section-footer .primary-btn-3d,
+  [data-theme="dark"] .clp-section-footer .primary-btn-3d,
+  body[data-theme="dark"] .clp-section-footer .primary-btn-3d {
+    background-color: rgba(0, 168, 120, 0.45) !important;
+    box-shadow:
+      -0.12em -0.12em 0.12em -0.06em rgba(0, 168, 120, 0.35),
+      0.0375em 0.0375em 0.0675em 0 rgba(0, 0, 0, 0.4) !important;
+  }
+  html[data-theme="dark"] .clp-bottom-save-btn .button-outer,
+  [data-theme="dark"] .clp-bottom-save-btn .button-outer,
+  html[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-outer,
+  [data-theme="dark"] .clp-section-footer .primary-btn-3d .button-outer,
+  body[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(6, 78, 59, 0.8),
+      0 0.01em 0.01em -0.01em rgba(6, 78, 59, 0.6),
+      0.12em 0.25em 0.1em -0.01em rgba(0, 168, 120, 0.35) !important;
+  }
+  html[data-theme="dark"] .clp-bottom-save-btn:hover .button-outer,
+  [data-theme="dark"] .clp-bottom-save-btn:hover .button-outer,
+  html[data-theme="dark"] .clp-section-footer .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .clp-section-footer .primary-btn-3d:hover .button-outer,
+  body[data-theme="dark"] .clp-section-footer .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(6, 78, 59, 0.8), 0 0 0 0 rgba(6, 78, 59, 0.6), 0 0 0 0 rgba(0, 168, 120, 0.35) !important;
+  }
+  html[data-theme="dark"] .clp-bottom-save-btn .button-inner,
+  [data-theme="dark"] .clp-bottom-save-btn .button-inner,
+  html[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner,
+  [data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner,
+  body[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner {
+    background-image: linear-gradient(135deg, #10B981 0%, #00A878 50%, #008F66 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow:
+      0 2px 8px rgba(0, 168, 120, 0.45),
+      inset 0 1px 1px rgba(255, 255, 255, 0.4),
+      inset 0 -1px 2px rgba(6, 78, 59, 0.5) !important;
+  }
+  html[data-theme="dark"] .clp-bottom-save-btn .button-inner span,
+  [data-theme="dark"] .clp-bottom-save-btn .button-inner span,
+  html[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner span,
+  [data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner span,
+  body[data-theme="dark"] .clp-section-footer .primary-btn-3d .button-inner span {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+    font-weight: 700 !important;
+  }
+
+  /* Explicitly preserve Old Dark 3D Design for Top Header Save Button in Dark Mode */
+  html[data-theme="dark"] .clp-header .primary-btn-3d,
+  [data-theme="dark"] .clp-header .primary-btn-3d {
+    background-color: rgba(0, 0, 0, 0.75) !important;
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1) !important;
+  }
+  html[data-theme="dark"] .clp-header .primary-btn-3d .button-outer,
+  [data-theme="dark"] .clp-header .primary-btn-3d .button-outer {
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-header .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .clp-header .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-header .primary-btn-3d .button-inner,
+  [data-theme="dark"] .clp-header .primary-btn-3d .button-inner {
+    background-image: linear-gradient(135deg, #1e293b, #0f172a) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow:
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+      0 0 0 0 inset rgba(5, 5, 5, 0.1),
+      0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+      0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+      0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+      -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5) !important;
+  }
+  html[data-theme="dark"] .clp-header .primary-btn-3d .button-inner span,
+  [data-theme="dark"] .clp-header .primary-btn-3d .button-inner span {
+    color: #ffffff !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px !important;
+    font-weight: 700 !important;
+  }
+
+  /* ── MAIN SCROLLABLE WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 20px 24px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .clp-main-content-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+  }
+
+  /* ── LIVE SUMMARY SIDEBAR STYLES ── */
+  .clp-live-summary-sidebar {
+    position: sticky;
+    top: 16px;
+    margin-top: 0;
+    height: fit-content;
+    max-height: calc(100vh - 110px);
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1100px) {
+    .clp-live-summary-sidebar {
+      margin-top: 0;
+      max-height: none;
+      height: auto;
+    }
+  }
+
+  .clp-summary-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    flex-shrink: 0;
+  }
+  .clp-summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+  .clp-summary-sparkle-icon { color: #2563eb; }
+  [data-theme="dark"] .clp-summary-sparkle-icon,
+  html[data-theme="dark"] .clp-summary-sparkle-icon { color: #00A878; }
+
+  .clp-summary-doctype-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    letter-spacing: 0.01em;
+  }
+  [data-theme="dark"] .clp-summary-doctype-badge,
+  html[data-theme="dark"] .clp-summary-doctype-badge {
+    background: rgba(0, 168, 120, 0.12);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  .clp-summary-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 14px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100vh - 225px);
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .clp-summary-section-box {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+  }
+  .clp-summary-section-box.is-active-step {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-summary-section-box.is-active-step,
+  html[data-theme="dark"] .clp-summary-section-box.is-active-step {
+    border-color: #00A878;
+    box-shadow: 0 0 0 1px rgba(0, 168, 120, 0.2);
+  }
+
+  .clp-summary-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--clp-card-subtle);
+    transition: background 0.15s ease;
+  }
+  .clp-summary-section-header:hover { background: var(--clp-card-hover); }
+
+  .clp-summary-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  .clp-summary-count-badge {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-count-badge.has-filled { background: #dbeafe; color: #1d4ed8; }
+  [data-theme="dark"] .clp-summary-count-badge,
+  html[data-theme="dark"] .clp-summary-count-badge { background: #1e293b; color: #94a3b8; }
+  [data-theme="dark"] .clp-summary-count-badge.has-filled,
+  html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34d399;
+  }
+
+  .clp-summary-section-body {
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-bg);
+  }
+
+  .clp-summary-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+  .clp-summary-field-label {
+    color: var(--clp-text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .clp-summary-field-val {
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+  .clp-summary-field-val.empty-val {
+    color: var(--clp-text-muted);
+    font-weight: 400;
+  }
+
+  /* ── RESPONSIVE HORIZONTAL STEPPER ── */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: visible;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar { gap: 8px; }
+    .clp-step-item { padding: 7px 10px; }
+  }
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar { display: none; }
+    .clp-step-item { flex: 0 0 auto; min-width: 135px; }
+  }
+  @media (max-width: 767px) {
+    .clp-stepper-bar { gap: 8px; padding-bottom: 6px; }
+    .clp-step-item { flex: 0 0 auto; min-width: 130px; padding: 8px 12px; min-height: 40px; }
+  }
+  @media (max-width: 429px) {
+    .clp-step-item { min-width: 125px; padding: 8px 10px; min-height: 44px; }
+  }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--clp-border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item { background: var(--clp-card-bg); }
+
+  .clp-step-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+  }
+  .clp-step-item.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg);
+    border-color: #00A878;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
+  }
+  .clp-step-item.completed { background: #ffffff; border-color: #e2e8f0; }
+  .clp-step-item.completed.active { background: #eff6ff; border-color: #93c5fd; }
+  [data-theme="dark"] .clp-step-item.completed,
+  html[data-theme="dark"] .clp-step-item.completed { background: var(--clp-card-bg); border-color: #263445; }
+
+  .clp-step-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge { background: #1e293b; color: #94a3b8; }
+  .clp-step-item.active .clp-step-badge { background: #2563eb; color: #FFFFFF; }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878; color: #FFFFFF; }
+  .clp-step-item.completed .clp-step-badge { background: #2563eb; color: #FFFFFF; }
+  [data-theme="dark"] .clp-step-item.completed .clp-step-badge { background: #00A878; color: #FFFFFF; }
+
+  .clp-step-info { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .clp-step-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34d399; }
+  .clp-step-desc { display: none; }
+
+  /* ── SECTION CARD CONTAINER ── */
+  .clp-section-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+  .clp-section-card.is-collapsed { overflow: hidden; border-radius: 10px; }
+  .clp-section-card:hover { border-color: var(--clp-input-hover); }
+
+  .clp-section-header {
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+    user-select: none;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-section-header { padding: 8px 16px; } }
+  @media (max-width: 1023px) and (min-width: 768px) { .clp-section-header { padding: 8px 16px; } }
+  @media (max-width: 767px) { .clp-section-header { padding: 8px 14px; } }
+  @media (max-width: 429px) {
+    .clp-section-header { padding: 7px 12px; }
+    .clp-section-title { font-size: 12px; }
+    .clp-section-desc { font-size: 10.5px; }
+  }
+
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+    border-radius: 9px !important;
+  }
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .clp-section-number-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: var(--clp-primary-tint) !important;
+    color: var(--clp-primary) !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
+
+  [data-theme="dark"] .so-card,
+  html[data-theme="dark"] .so-card {
+    background: var(--clp-card-bg) !important;
+    border-color: var(--clp-border) !important;
+    color: var(--clp-text-primary) !important;
+  }
+  [data-theme="dark"] .so-card-header,
+  html[data-theme="dark"] .so-card-header {
+    border-bottom-color: var(--clp-border-subtle) !important;
+  }
+  [data-theme="dark"] .so-card-title,
+  html[data-theme="dark"] .so-card-title {
+    color: var(--clp-text-primary) !important;
+  }
+  [data-theme="dark"] .so-table-wrap,
+  html[data-theme="dark"] .so-table-wrap {
+    background: var(--clp-card-bg) !important;
+    border-color: var(--clp-border) !important;
+  }
+  [data-theme="dark"] .so-table,
+  html[data-theme="dark"] .so-table,
+  [data-theme="dark"] .so-table tbody,
+  html[data-theme="dark"] .so-table tbody,
+  [data-theme="dark"] .so-table tr,
+  html[data-theme="dark"] .so-table tr,
+  [data-theme="dark"] .so-table td,
+  html[data-theme="dark"] .so-table td {
+    background: transparent !important;
+    border-bottom-color: var(--clp-border-subtle) !important;
+    color: var(--clp-text-primary) !important;
+  }
+  [data-theme="dark"] .so-table th,
+  html[data-theme="dark"] .so-table th {
+    background: var(--clp-input-bg, #0D151F) !important;
+    color: var(--clp-text-secondary, #94A3B8) !important;
+    border-bottom-color: var(--clp-border, #263445) !important;
+  }
+  [data-theme="dark"] .so-select,
+  html[data-theme="dark"] .so-select,
+  [data-theme="dark"] .so-input,
+  html[data-theme="dark"] .so-input {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-input-border, #2A3B4E) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-toolbar,
+  html[data-theme="dark"] .tc-toolbar {
+    background: var(--clp-card-subtle, #151F2B) !important;
+    border-color: var(--clp-border, #263445) !important;
+    border-bottom-color: var(--clp-border-subtle, #1E293B) !important;
+  }
+  [data-theme="dark"] .tc-select,
+  html[data-theme="dark"] .tc-select {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-border, #263445) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-editor,
+  html[data-theme="dark"] .tc-editor {
+    background: var(--clp-input-bg, #0D151F) !important;
+    border-color: var(--clp-border, #263445) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-toolbar button,
+  html[data-theme="dark"] .tc-toolbar button {
+    color: var(--clp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .tc-toolbar button:hover,
+  html[data-theme="dark"] .tc-toolbar button:hover {
+    background: var(--clp-card-hover, #1E293B) !important;
+    color: var(--clp-text-primary, #F1F5F9) !important;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .clp-section-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    word-break: break-word;
+  }
+  .clp-section-desc {
+    font-size: 11px;
+    color: var(--clp-text-secondary);
+    margin: 0;
+    word-break: break-word;
+  }
+  .clp-section-toggle-btn {
+    display: none !important;
+  }
+
+  .clp-section-body {
+    padding: 14px 18px 16px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-section-body { padding: 12px 16px 14px; } }
+  @media (max-width: 1023px) and (min-width: 768px) { .clp-section-body { padding: 12px 16px 14px; } }
+  @media (max-width: 767px) { .clp-section-body { padding: 12px 14px; } }
+  @media (max-width: 429px) { .clp-section-body { padding: 10px 12px; } }
+
+  .clp-section-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    margin-top: 12px;
+    border-top: 1px solid var(--clp-border-subtle);
+    background: transparent;
+    box-sizing: border-box;
+    gap: 10px;
+    width: 100%;
+  }
+  @media (max-width: 429px) {
+    .clp-section-footer { flex-wrap: wrap; gap: 8px; }
+    .clp-section-footer .clp-btn { flex: 1 1 120px; min-height: 36px; font-size: 12px; }
+  }
+
+  /* Explicit Theme Overrides for Nav Buttons (Light: Blue, Dark: Green) */
+  .clp-section-footer .clp-btn:not(.primary-btn-3d) {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    font-weight: 600;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 16px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .clp-section-footer .clp-btn:not(.primary-btn-3d):hover:not(:disabled) {
+    background: #1D4ED8 !important;
+    border-color: #1D4ED8 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  }
+  .clp-section-footer .clp-btn:not(.primary-btn-3d):disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  [data-theme="light"] .clp-section-footer .clp-btn:not(.primary-btn-3d),
+  html[data-theme="light"] .clp-section-footer .clp-btn:not(.primary-btn-3d) {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  }
+  [data-theme="light"] .clp-section-footer .clp-btn:not(.primary-btn-3d):hover:not(:disabled),
+  html[data-theme="light"] .clp-section-footer .clp-btn:not(.primary-btn-3d):hover:not(:disabled) {
+    background: #1D4ED8 !important;
+    border-color: #1D4ED8 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  }
+
+  [data-theme="dark"] .clp-section-footer .clp-btn:not(.primary-btn-3d),
+  html[data-theme="dark"] .clp-section-footer .clp-btn:not(.primary-btn-3d) {
+    background: #00A878 !important;
+    border-color: #00A878 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.30);
+  }
+  [data-theme="dark"] .clp-section-footer .clp-btn:not(.primary-btn-3d):hover:not(:disabled),
+  html[data-theme="dark"] .clp-section-footer .clp-btn:not(.primary-btn-3d):hover:not(:disabled) {
+    background: #10B981 !important;
+    border-color: #10B981 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(0, 168, 120, 0.40);
+  }
+
+  /* ── RESPONSIVE 2-COLUMN & 3-COLUMN FIELD GRID ── */
+  .clp-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 420px) {
+    .clp-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 8px; }
+  }
+
+  .clp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1279px) and (min-width: 480px) {
+    .clp-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  }
+  @media (max-width: 479px) {
+    .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 8px;
+    }
+  }
+
+  /* ── FORM GROUPS & CONTROLS ── */
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .clp-form-group.col-span-2 { grid-column: span 2; }
+  .clp-form-group.col-span-3 { grid-column: span 3; }
+  @media (max-width: 1279px) { .clp-form-group.col-span-3 { grid-column: span 2; } }
+  @media (max-width: 767px) {
+    .clp-form-group.col-span-3 { grid-column: span 2; }
+  }
+
+  .clp-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    margin-bottom: 0;
+  }
+  .clp-required-star { color: #EF4444; font-weight: 700; margin-left: 1px; }
+
+  .clp-input,
+  .clp-select,
+  .searchable-input,
+  .so-select {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 6px;
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-input:hover, .clp-select:hover, .searchable-input:hover, .so-select:hover { border-color: var(--clp-input-hover); }
+  .clp-input:focus, .clp-select:focus, .searchable-input:focus, .so-select:focus {
+    border-color: var(--clp-primary);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring);
+  }
+  .clp-input::placeholder, .searchable-input::placeholder, .so-select::placeholder { color: var(--clp-text-muted); }
+  input[type="date"].clp-input {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+
+  /* ── REVIEW & SAVE SUMMARY CARDS ── */
+  .clp-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 767px) {
+    .clp-review-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  }
+  .clp-review-card {
+    background: var(--clp-card-subtle);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clp-review-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--clp-border);
+    padding-bottom: 6px;
+  }
+  .clp-review-card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .clp-review-edit-btn {
+    background: none;
+    border: none;
+    color: var(--clp-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .clp-review-edit-btn:hover { background: var(--clp-primary-tint); }
+
+  .clp-review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .clp-review-label { color: var(--clp-text-muted); }
+  .clp-review-value {
+    color: var(--clp-text-primary);
+    font-weight: 600;
+    max-width: 60%;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── DROPDOWNS & PORTALS ── */
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+    z-index: 20;
+  }
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 7px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    transition: background 0.12s ease;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* Submodal overlay */
+  .sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── COUNTRY CODE SELECTOR ── */
+  .country-code-trigger {
+    width: 80px;
+    height: 38px;
+    border: 1px solid var(--clp-input-border);
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .country-code-trigger:hover {
+    background: var(--clp-card-hover, var(--clp-card-subtle));
+  }
+
+  .country-code-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 140px;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(0,0,0,0.2));
+  }
+
+  .country-code-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    outline: none;
+  }
+
+  .country-code-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle);
+  }
+  .country-code-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+  .currency-dropdown-trigger {
+    width: 100%;
+    height: 38px;
+    border: 1px solid var(--clp-input-border);
+    border-radius: 7px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .currency-dropdown-trigger:hover {
+    background: var(--clp-card-hover, var(--clp-card-subtle));
+    border-color: var(--clp-primary, #00A878);
+  }
+  .currency-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 140px;
+    width: 100%;
+    background: var(--clp-header-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(0,0,0,0.2));
+  }
+  .currency-dropdown-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-input-bg);
+    color: var(--clp-text-primary);
+    font-size: 12px;
+    outline: none;
+  }
+  .currency-dropdown-item {
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .currency-dropdown-item:hover, .currency-dropdown-item.is-selected {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* ── SEARCHABLE SELECT DROPDOWN (Dark & Light theme aware via Portal) ── */
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+  }
+  .searchable-dropdown-portal-menu {
+    background: var(--clp-header-bg, #FFFFFF);
+    border: 1px solid var(--clp-border, #CBD5E1);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 280px;
+    animation: clpFadeIn 0.12s ease-out;
+  }
+  @keyframes clpFadeIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .searchable-dropdown-list-inner {
+    overflow-y: auto;
+    max-height: 190px;
+    flex: 1;
+  }
+  .searchable-dropdown-item {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .searchable-dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .searchable-dropdown-item:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+  .searchable-dropdown-empty {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--clp-text-muted);
+  }
+  .searchable-dropdown-create {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-primary);
+    border-top: 1px solid var(--clp-border);
+    cursor: pointer;
+    background: var(--clp-card-header-bg, var(--clp-header-bg));
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+  .searchable-dropdown-create:hover {
+    background: var(--clp-primary-tint);
+  }
+  .searchable-dropdown-adv {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    cursor: pointer;
+    background: var(--clp-card-header-bg, var(--clp-header-bg));
+    border-top: 1px solid var(--clp-border-subtle);
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+  .searchable-dropdown-adv:hover {
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+  }
+
+  /* ── MODERN ON/OFF TOGGLE SWITCH ── */
+  .clp-toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    padding: 3px 0;
+  }
+  .clp-switch-track {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    background: #CBD5E1;
+    border-radius: 24px;
+    transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+  }
+  .clp-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+  }
+  .clp-switch-track.is-on {
+    background: #2563EB;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+  }
+  .clp-switch-track.is-on .clp-switch-thumb {
+    transform: translateX(20px);
+  }
+  .clp-toggle-switch:hover .clp-switch-track.is-off {
+    background: #94A3B8;
+  }
+  .clp-toggle-switch:hover .clp-switch-track.is-on {
+    opacity: 0.95;
+  }
+
+  /* Dark theme toggle track & thumb */
+  [data-theme="dark"] .clp-switch-track,
+  html[data-theme="dark"] .clp-switch-track {
+    background: #263445;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="dark"] .clp-switch-track.is-on,
+  html[data-theme="dark"] .clp-switch-track.is-on {
+    background: #00A878;
+    box-shadow: 0 0 12px rgba(0, 168, 120, 0.45);
+    border-color: #00A878;
+  }
+  [data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off,
+  html[data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off {
+    background: #334155;
+  }
+  [data-theme="dark"] .clp-switch-thumb,
+  html[data-theme="dark"] .clp-switch-thumb {
+    background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ON / OFF Badge status tag */
+  .clp-switch-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+  .clp-switch-badge.is-off {
+    background: #E2E8F0;
+    color: #64748B;
+  }
+  .clp-switch-badge.is-on {
+    background: #DBEAFE;
+    color: #1D4ED8;
+  }
+  [data-theme="dark"] .clp-switch-badge.is-off,
+  html[data-theme="dark"] .clp-switch-badge.is-off {
+    background: #1E293B;
+    color: #94A3B8;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  [data-theme="dark"] .clp-switch-badge.is-on,
+  html[data-theme="dark"] .clp-switch-badge.is-on {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34D399;
+    border: 1px solid rgba(0, 168, 120, 0.3);
+  }
+
+  /* ── SMALL SCREEN / MOBILE RESPONSIVE OPTIMIZATIONS (<= 599px and <= 429px) ── */
+  @media (max-width: 599px) {
+    .clp-workspace {
+      padding: 10px 10px 18px !important;
+    }
+    .clp-container {
+      gap: 10px !important;
+    }
+    .clp-stepper-bar {
+      gap: 6px !important;
+      padding: 2px 0 6px !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      white-space: nowrap !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: 34px !important;
+      width: 34px !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      padding: 0 !important;
+      border-radius: 8px !important;
+      justify-content: center !important;
+      box-sizing: border-box !important;
+    }
+    .clp-step-item .clp-step-info {
+      display: none !important;
+    }
+    .clp-step-badge {
+      width: 22px !important;
+      height: 22px !important;
+      font-size: 11px !important;
+      margin: 0 !important;
+    }
+    .clp-section-header {
+      padding: 7px 10px !important;
+    }
+    .clp-section-body {
+      padding: 10px 10px !important;
+    }
+    .clp-grid-2, .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px 8px !important;
+    }
+    .clp-label {
+      font-size: 11px !important;
+      gap: 2px !important;
+    }
+    .clp-form-group {
+      gap: 3px !important;
+    }
+    .clp-input, .clp-select, .searchable-input, .so-select {
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+    }
+    textarea.clp-input {
+      min-height: 52px !important;
+      height: 52px !important;
+      font-size: 12px !important;
+      padding: 6px 8px !important;
+      border-radius: 6px !important;
+    }
+    .clp-section-footer {
+      padding-top: 8px !important;
+      margin-top: 10px !important;
+      gap: 8px !important;
+    }
+    .clp-section-footer .clp-btn,
+    .clp-section-footer .clp-btn-ghost,
+    .clp-section-footer .clp-btn-primary {
+      min-height: 32px !important;
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 14px !important;
+      border-radius: 6px !important;
+      gap: 4px !important;
+    }
+    .clp-section-footer .primary-btn-3d .button-inner {
+      height: 32px !important;
+      padding: 0 14px !important;
+    }
+    .clp-section-footer .primary-btn-3d .button-inner span {
+      font-size: 12px !important;
+      gap: 5px !important;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-workspace {
+      padding: 8px 6px 14px !important;
+    }
+    .clp-stepper-bar {
+      gap: 5px !important;
+      padding: 2px 0 4px !important;
+    }
+    .clp-step-item {
+      min-width: 30px !important;
+      width: 30px !important;
+      height: 30px !important;
+      min-height: 30px !important;
+      border-radius: 6px !important;
+    }
+    .clp-step-badge {
+      width: 20px !important;
+      height: 20px !important;
+      font-size: 10px !important;
+    }
+    .clp-section-header {
+      padding: 6px 9px !important;
+    }
+    .clp-section-title {
+      font-size: 12px !important;
+    }
+    .clp-section-desc {
+      font-size: 10px !important;
+    }
+    .clp-section-number-badge {
+      width: 19px !important;
+      height: 19px !important;
+      font-size: 9.5px !important;
+    }
+    .clp-section-body {
+      padding: 8px 8px !important;
+    }
+    .clp-grid-2, .clp-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px 6px !important;
+    }
+    .clp-label {
+      font-size: 10.5px !important;
+      line-height: 1.2 !important;
+    }
+    .clp-form-group {
+      gap: 2px !important;
+    }
+    .clp-input, .clp-select, .searchable-input, .so-select {
+      height: 30px !important;
+      font-size: 11.5px !important;
+      padding: 0 6px !important;
+      border-radius: 5px !important;
+    }
+    textarea.clp-input {
+      min-height: 48px !important;
+      height: 48px !important;
+      font-size: 11.5px !important;
+      padding: 5px 6px !important;
+    }
+    .clp-toggle-switch {
+      gap: 6px !important;
+      padding: 0 !important;
+    }
+    .clp-toggle-switch .clp-label {
+      font-size: 11px !important;
+    }
+    .clp-switch-track {
+      width: 32px !important;
+      height: 18px !important;
+    }
+    .clp-switch-thumb {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .clp-switch-badge {
+      font-size: 9.5px !important;
+      padding: 1px 4px !important;
+    }
+    .clp-section-footer {
+      flex-wrap: nowrap !important;
+      padding-top: 6px !important;
+      margin-top: 8px !important;
+      gap: 6px !important;
+    }
+    .clp-section-footer .clp-btn,
+    .clp-section-footer .clp-btn-ghost,
+    .clp-section-footer .clp-btn-primary,
+    .clp-section-footer .primary-btn-3d {
+      flex: 1 1 0px !important;
+      min-height: 32px !important;
+      height: 32px !important;
+      font-size: 11.5px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+    }
+    .clp-section-footer .primary-btn-3d .button-inner {
+      height: 32px !important;
+      padding: 0 8px !important;
+    }
+    .clp-section-footer .primary-btn-3d .button-inner span {
+      font-size: 11.5px !important;
+      gap: 4px !important;
+    }
+
+    /* Small screen adjustments for SalesTaxTable, PaymentSchedule, and Terms */
+    .so-table th, .so-table td {
+      padding: 3px 4px !important;
+      font-size: 11px !important;
+    }
+    .so-table th {
+      font-size: 10px !important;
+    }
+    .so-table input, .so-table select, .so-ti {
+      height: 26px !important;
+      font-size: 11px !important;
+      padding: 0 4px !important;
+    }
+    .so-btn-ghost {
+      height: 25px !important;
+      font-size: 10.5px !important;
+      padding: 2px 7px !important;
+    }
+    .so-totals-panel {
+      min-width: 170px !important;
+      margin-top: 6px !important;
+      gap: 4px !important;
+    }
+    .so-sum-label {
+      font-size: 10.5px !important;
+    }
+    .so-sum-input {
+      height: 28px !important;
+      font-size: 11px !important;
+      padding: 0 6px !important;
+    }
+  }
+`;
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -30,7 +1979,39 @@ const CreateQuotation = () => {
   const companyCurrency = useCompanyCurrency();
 
   // ---------- Tab State ----------
+  const [activeStep, setActiveStep] = useState('details');
   const [activeTab, setActiveTab] = useState('Details');
+  const [collapsedSections, setCollapsedSections] = useState({});
+
+  const toggleSectionCollapse = (key) => {
+    setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const STEP_CONFIG = [
+    { id: 'details', num: 1, title: 'Details', desc: 'Party, series & date' },
+    { id: 'items', num: 2, title: 'Items', desc: 'Products & pricing' },
+    { id: 'taxes', num: 3, title: 'Taxes', desc: 'Tax category & charges' },
+    { id: 'totals', num: 4, title: 'Totals', desc: 'Grand total & discounts' },
+    { id: 'address', num: 5, title: 'Address', desc: 'Global mapped addresses' },
+    { id: 'terms', num: 6, title: 'Terms & Schedule', desc: 'Payment terms & conditions' },
+    { id: 'more_info', num: 7, title: 'More Info', desc: 'Opportunity & metadata' },
+  ];
+
+  const handleNextStep = () => {
+    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
+    if (curIdx < STEP_CONFIG.length - 1) {
+      setActiveStep(STEP_CONFIG[curIdx + 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handlePrevStep = () => {
+    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
+    if (curIdx > 0) {
+      setActiveStep(STEP_CONFIG[curIdx - 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const moreMenuRef = useRef(null);
@@ -364,58 +2345,42 @@ const CreateQuotation = () => {
 
   const fetchPaymentTerms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      // Make sure your backend URL is correct
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/payment-terms`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setPaymentTermsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPaymentTermsList(list);
     } catch (error) {
       console.error("Error fetching payment terms:", error);
     }
   };
 
-
   const fetchPaymentTermsTemplates = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/payment-terms-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setPaymentTermsTemplateList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPaymentTermsTemplateList(list);
     } catch (error) {
       console.error("Error fetching payment terms templates:", error);
     }
   };
 
-
   const fetchAccounts = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-
-      // To fetch only non-group accounts (Ledger)
-      const response = await axios.get(`${API_BASE_URL}/accounts/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/accounts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-
-      // 1. Prints to console to check if data is coming correctly
-      console.log("Accounts Data from Backend:", response.data);
-
-      setAccountsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setAccountsList(list);
     } catch (error) {
-      // 2. If there is an error, it will show what it is more clearly
-      console.error("Error fetching accounts:");
-      if (error.response) {
-        // Error from backend (e.g.: 401 Unauthorized, 500 Server Error)
-        console.error("Backend Error:", error.response.data);
-        console.error("Status Code:", error.response.status);
-      } else {
-        // If it's a network issue or CORS error
-        console.error("Network/Axios Error:", error.message);
-      }
+      console.error("Error fetching accounts:", error);
     }
   };
-
 
   useEffect(() => {
     fetchPartyData(quotationTo);
@@ -423,14 +2388,13 @@ const CreateQuotation = () => {
 
   const fetchPartyData = async (type) => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const endpoint = type === 'Customer' ? '/customers' : '/leads';
       const response = await axios.get(`${API_BASE_URL}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setPartyList(response.data);
-      // We no longer clear selectedParty here because it can cause race conditions 
-      // where a valid ID (from prefill) gets wiped out before the full list is loaded.
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPartyList(list);
     } catch (error) {
       console.error(`Error fetching ${type}s:`, error);
       setPartyList([]);
@@ -439,11 +2403,12 @@ const CreateQuotation = () => {
 
   const fetchCurrencies = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/currencies/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/currencies`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setCurrencyList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setCurrencyList(list);
     } catch (error) {
       console.error('Error fetching currencies:', error);
     }
@@ -451,38 +2416,38 @@ const CreateQuotation = () => {
 
   const fetchPriceLists = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/price-lists/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/price-lists`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setPriceListOptions(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPriceListOptions(list);
     } catch (error) {
       console.error('Error fetching price lists:', error);
     }
   };
 
-
   const fetchTaxCategories = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/tax-categories/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/tax-categories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      console.log("Tax Categories Data:", response.data); // 👈 check this
-      setTaxCategoryList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setTaxCategoryList(list);
     } catch (error) {
       console.error("Error fetching tax categories:", error);
     }
   };
 
-  // Function to fetch data
   const fetchSalesTaxTemplates = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setSalesTaxTemplateList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setSalesTaxTemplateList(list);
     } catch (error) {
       console.error("Error fetching sales taxes templates:", error);
     }
@@ -490,7 +2455,7 @@ const CreateQuotation = () => {
 
   const fetchNamingSeriesPool = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/naming-series-setup/Quotation?t=${new Date().getTime()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -511,17 +2476,18 @@ const CreateQuotation = () => {
 
   const getSelectedPartyName = () => {
     const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-    if (!partyObj) return partySearch; // Fallback to raw text if no ID matches yet
+    if (!partyObj) return partySearch;
     return partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '';
   };
 
   const fetchItemMaster = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/items/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/items`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setItemMasterList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setItemMasterList(list);
     } catch (error) {
       console.error('Error fetching item master:', error);
     }
@@ -529,11 +2495,12 @@ const CreateQuotation = () => {
 
   const fetchUoms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/uom/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/uom`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setUomList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setUomList(list);
     } catch (error) {
       console.error('Error fetching UOMs:', error);
     }
@@ -541,11 +2508,12 @@ const CreateQuotation = () => {
 
   const fetchWarehouses = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/warehouses/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/warehouses`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setWarehouseList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setWarehouseList(list);
     } catch (error) {
       console.error('Error fetching warehouses:', error);
     }
@@ -553,11 +2521,12 @@ const CreateQuotation = () => {
 
   const fetchTerms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/terms`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setTermsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setTermsList(list);
     } catch (error) {
       console.error('Error fetching terms:', error);
     }
@@ -565,11 +2534,12 @@ const CreateQuotation = () => {
 
   const fetchOpportunities = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/opportunities`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setOpportunityList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setOpportunityList(list);
     } catch (error) {
       console.error('Error fetching opportunities:', error);
     }
@@ -1249,16 +3219,16 @@ const CreateQuotation = () => {
       return;
     }
     let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
-    
+
     let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
 
     if (!targetCode || targetCode === baseCompanyCurrency) {
-      setHeader(prev => ({ 
-        ...prev, 
-        exchange_rate: 1, 
-        base_currency: baseCompanyCurrency, 
-        rate_source: "System Default", 
-        rate_date: new Date().toISOString().split("T")[0] 
+      setHeader(prev => ({
+        ...prev,
+        exchange_rate: 1,
+        base_currency: baseCompanyCurrency,
+        rate_source: "System Default",
+        rate_date: new Date().toISOString().split("T")[0]
       }));
       return;
     }
@@ -1266,8 +3236,8 @@ const CreateQuotation = () => {
     try {
       const data = await getExchangeRate(baseCompanyCurrency, targetCode);
       if (data.rate) {
-        setHeader(prev => ({ 
-          ...prev, 
+        setHeader(prev => ({
+          ...prev,
           exchange_rate: data.rate,
           base_currency: data.to_currency,
           rate_date: data.rate_date || new Date().toISOString().split("T")[0],
@@ -1289,6 +3259,17 @@ const CreateQuotation = () => {
       }
     }
   }, [header.currency, companyCurrency]);
+
+  useEffect(() => {
+    if (!header.currency && companyCurrency) {
+      setHeader(prev => ({
+        ...prev,
+        currency: companyCurrency,
+        base_currency: companyCurrency,
+        exchange_rate: 1.0
+      }));
+    }
+  }, [companyCurrency, header.currency]);
 
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -1517,537 +3498,199 @@ const CreateQuotation = () => {
   };
 
   // ---------- Styling (same as CreateLeadModal) ----------
-  const styles = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    Body {
-      background: #f4f5fa;
-      font-family: 'DM Sans', sans-serif;
-    }
-
-    .quotation-container {
-      background: #f4f5fa;
-      min-height: 100vh;
-      padding: 32px 40px;
-    }
-
-    .quotation-main-card {
-      background: #ffffff;
-      border-radius: 24px;
-      box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.05);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-    }
-
-    /* Header */
-    .quotation-header {
-      padding: 20px 32px;
-      border-bottom: 1px solid #e9ecf2;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: #ffffff;
-    }
-
-    .quotation-icon {
-      width: 36px;
-      height: 36px;
-      background: #099268;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .quotation-title {
-      font-family: 'Sora', sans-serif;
-      font-size: 24px;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .quotation-subtitle {
-      font-size: 12px;
-      color: #64748b;
-      font-weight: 400;
-    }
-
-    .sidebar-tab-list { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; margin-top: 16px; list-style: none; }
-    .sidebar-tab-item { font-size: 14px; font-weight: 500; padding: 12px 16px; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; }
-    .sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
-    .sidebar-tab-item.active { background: #e6f4ea; color: #099268; }
-      display: flex;
-      gap: 32px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .tab-item {
-      font-size: 14px;
-      font-weight: 600;
-      padding: 14px 0;
-      cursor: pointer;
-      color: #64748b;
-      border-bottom: 2px solid transparent;
-      transition: all 0.2s;
-    }
-
-    .tab-item.active {
-      color: #099268;
-      border-bottom-color: #099268;
-    }
-
-    /* Scrollable Body */
-    .quotation-body {
-      padding: 32px;
-      overflow-y: auto;
-      max-height: calc(100vh - 120px);
-    }
-
-    /* Section Cards */
-    .form-section-card {
-      background: #ffffff;
-      border: 1px solid #e9ecf2;
-      border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 28px;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02);
-      position: relative;
-    }
-    .form-section-card:focus-within {
-      z-index: 10;
-    }
-
-    .section-title-wrapper {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 24px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #f1f5f9;
-    }
-
-    .section-number {
-      background: #099268;
-      color: white;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
-      font-family: 'Sora', sans-serif;
-    }
-
-    .section-title {
-      font-family: 'Sora', sans-serif;
-      font-size: 18px;
-      font-weight: 600;
-      color: #0f172a;
-      margin: 0;
-    }
-
-    /* Two‑column grid for forms */
-    .two-column-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px 28px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .form-group label {
-      font-size: 14px;
-      font-weight: 500;
-      color: #475569;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .required-star {
-      color: #ef4444;
-      font-size: 14px;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      height: 44px;
-      padding: 0 16px;
-      border: 1.5px solid #dee2e6;
-      border-radius: 12px;
-      font-size: 14px;
-      font-family: 'DM Sans', sans-serif;
-      color: #1e293b;
-      background: #ffffff;
-      transition: all 0.2s;
-      outline: none;
-      width: 100%;
-    }
-
-    .form-group textarea {
-      height: auto;
-      padding: 12px 16px;
-      resize: vertical;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      border-color: #099268;
-      box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-    }
-
-    /* Hide up/down arrows in input[type=number] */
-    input::-webkit-outer-spin-button,
-    input::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    input[type=number] {
-      -moz-appearance: textfield;
-    }
-
-    /* Tables */
-    .data-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 14px;
-      font-weight: 400;
-      margin-top: 10px;
-    }
-
-    .data-table th {
-      text-align: left;
-      padding: 14px 16px;
-      background: #f8fafc;
-      color: #475569;
-      font-weight: 600;
-      font-size: 14px;
-      border-bottom: 2px solid #e2e8f0;
-      border-top: 1px solid #e2e8f0;
-    }
-
-    .data-table th:first-child {
-      border-top-left-radius: 12px;
-      border-left: 1px solid #e2e8f0;
-    }
-
-    .data-table th:last-child {
-      border-top-right-radius: 12px;
-      border-right: 1px solid #e2e8f0;
-    }
-
-    .data-table td {
-      padding: 12px 16px;
-      border-bottom: 1px solid #e2e8f0;
-      border-left: 1px solid #f1f5f9;
-      background: #ffffff;
-      color: #1e293b;
-      vertical-align: middle;
-      transition: background-color 0.2s ease;
-    }
-
-    .data-table td:first-child {
-      border-left: 1px solid #e2e8f0;
-    }
-
-    .data-table td:last-child {
-      border-right: 1px solid #e2e8f0;
-    }
-
-    .data-table tr:last-child td:first-child {
-      border-bottom-left-radius: 12px;
-    }
-
-    .data-table tr:last-child td:last-child {
-      border-bottom-right-radius: 12px;
-    }
-
-    .data-table tr:hover td {
-      background-color: #f8fafc;
-    }
-
-    .data-table td input,
-    .data-table td select {
-      height: 38px !important;
-      padding: 0 12px !important;
-      border: 1px solid #e2e8f0 !important;
-      border-radius: 8px !important;
-      font-size: 13px !important;
-      background: #ffffff !important;
-      transition: all 0.2s !important;
-    }
-    .data-table td input:focus,
-    .data-table td select:focus {
-      border-color: #099268 !important;
-      box-shadow: 0 0 0 2px rgba(9, 146, 104, 0.1) !important;
-    }
-
-    /* Buttons */
-    .btn-icon {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-size: 18px;
-      color: #64748b;
-    }
-
-    .btn-light-sm {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 8px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .btn-light-sm:hover {
-      background: #f8fafc;
-      border-color: #94a3b8;
-    }
-
-    .btn-success {
-      background: #099268;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 24px;
-      font-size: 14px;
-      font-weight: 600;
-      color: white;
-      cursor: pointer;
-      font-family: 'Sora', sans-serif;
-      box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2);
-    }
-
-    /* Dropdown menus */
-    .custom-dropdown-menu {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      background: white;
-      border: 1px solid #dee2e6;
-      border-radius: 14px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-      z-index: 100;
-      max-height: 280px;
-      overflow-y: auto;
-      width: 100%;
-      margin-top: 4px;
-    }
-
-    .dropdown-item {
-      padding: 10px 16px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .dropdown-item:hover {
-      background: #f8fafc;
-    }
-
-    /* Action buttons */
-    .action-bar {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 16px;
-      margin-top: 32px;
-      padding-top: 24px;
-      border-top: 1px solid #e9ecf2;
-    }
-
-    .required-hint {
-      font-size: 12px;
-      color: #64748b;
-      margin-right: auto;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
-      .two-column-grid {
-        grid-template-columns: 1fr;
-      }
-      .quotation-container {
-        padding: 16px;
-      }
-    }
-  `;
-
-  // Helper to render section header
-  const SectionHeader = ({ number, title }) => (
-    <div className="section-title-wrapper">
-      <div className="section-number">{number}</div>
-      <h3 className="section-title">{title}</h3>
-    </div>
-  );
 
   return (
     <>
-      <style>{styles}</style>
-      <div className="quotation-container">
-        <div className="quotation-main-card" style={{ flexDirection: 'row' }}>
-
-          {/* LEFT SIDEBAR */}
-          <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
-            <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
-              <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
-                QTN
+      <style>{pageCss}</style>
+      <div className="clp-page">
+        {/* ── 1. COMPACT 48px TOP HEADER ── */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => {
+                sessionStorage.removeItem('quotationCreateFormState');
+                navigate('/quotations');
+              }}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b' }}>New Quotation</div>
-                <div style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>Draft</div>
-              </div>
-            </div>
+              <span className="btn-label">Go Back</span>
+            </button>
 
-            {/* Sidebar Navigation Tabs */}
-            <div className="sidebar-tab-list" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '16px' }}>
-              {['Details', 'Address', 'Terms', 'More Info'].map((tab) => (
-                <div
-                  key={tab}
-                  className={`sidebar-tab-item ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </div>
-              ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">New Quotation</h1>
+                <span className="clp-status-pill">
+                  <span className="clp-status-dot" />
+                  Draft
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* RIGHT CONTENT */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            {/* Header */}
-            <div className="quotation-header">
-              <div className="quotation-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                  <polyline points="10 9 9 9 8 9" />
-                </svg>
-              </div>
-              <div>
-                <div className="quotation-title">
-                  Create Quotation
-                  <span className="quotation-subtitle">· Fill all required fields</span>
+          <div className="clp-header-actions">
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => {
+                sessionStorage.removeItem('quotationCreateFormState');
+                navigate('/quotations');
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Check size={13} strokeWidth={2.5} />
+                    <span className="save-text-desktop">Save Quotation</span>
+                    <span className="save-text-mobile">Save</span>
+                  </span>
                 </div>
               </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div className="required-hint" style={{ marginRight: '16px', color: '#64748b', fontSize: '13px' }}>Fields marked * are required</div>
-                <button type="button" className="btn-light-sm" onClick={() => {
-                  sessionStorage.removeItem('quotationCreateFormState');
-                  navigate(-1);
-                }}>Cancel</button>
-                <button type="submit" form="quotation-form" className="btn-success">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '6px' }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Save
-                </button>
+            </button>
 
-                <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                  <button
-                    type="button"
-                    className="btn-light-sm"
-                    style={{ padding: '6px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    onClick={() => setShowMoreMenu(!showMoreMenu)}
+            {/* 3-Dots Action Menu */}
+            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {showMoreMenu && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    className="clp-more-dropdown-item"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      setShowCustomizeModal(true);
+                    }}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="1"></circle>
-                      <circle cx="19" cy="12" r="1"></circle>
-                      <circle cx="5" cy="12" r="1"></circle>
-                    </svg>
-                  </button>
-
-                  {showMoreMenu && (
-                    <div style={{
-                      position: 'absolute',
-                      top: '100%',
-                      right: 0,
-                      marginTop: '8px',
-                      background: 'white',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
-                      width: '180px',
-                      zIndex: 50,
-                      overflow: 'hidden'
-                    }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowCustomizeModal(true);
-                          setShowMoreMenu(false);
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          width: '100%',
-                          padding: '12px 16px',
-                          background: 'none',
-                          border: 'none',
-                          textAlign: 'left',
-                          fontSize: '14px',
-                          color: '#475569',
-                          cursor: 'pointer',
-                          transition: 'background-color 0.2s'
-                        }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '8px' }}>
-                          <path d="M12 20h9"></path>
-                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                        </svg>
-                        Customize Form
-                      </button>
-                    </div>
-                  )}
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
                 </div>
-              </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* ── MAIN SCROLLABLE WORKSPACE ── */}
+        <main className="clp-workspace">
+          <div className="clp-container">
+
+            {/* ── 5-STEP HORIZONTAL PROGRESS BAR ── */}
+            <div className="clp-stepper-bar">
+              {STEP_CONFIG.map(step => {
+                const isActive = activeStep === step.id;
+                const hasText = (val) => typeof val === 'string' && val.trim() !== '';
+                let complete = false;
+
+                if (step.id === 'details') {
+                  complete = Boolean(
+                    selectedParty &&
+                    hasText(header.valid_till) &&
+                    hasText(header.date) &&
+                    hasText(header.series) &&
+                    hasText(header.order_type) &&
+                    hasText(header.currency)
+                  );
+                } else if (step.id === 'items') {
+                  complete = items && items.some(i => hasText(i.item_code) && (parseFloat(i.qty) > 0 || Number(i.qty) > 0));
+                } else if (step.id === 'taxes') {
+                  complete = Boolean(hasText(header.tax_category) || hasText(header.tax_template) || (taxes && taxes.length > 0) || totals.net_total > 0);
+                } else if (step.id === 'totals') {
+                  complete = Boolean(totals.grand_total > 0 || totals.net_total > 0 || (items && items.some(i => parseFloat(i.qty) > 0)));
+                } else if (step.id === 'address') {
+                  complete = Boolean(addresses && addresses.length > 0);
+                } else if (step.id === 'terms') {
+                  complete = Boolean(
+                    hasText(termsData.payment_terms_template) ||
+                    hasText(termsData.terms) ||
+                    hasText(termsData.term_details) ||
+                    (paymentSchedules && paymentSchedules.length > 0)
+                  );
+                } else if (step.id === 'more_info') {
+                  const hasMoreInfoData = Boolean(
+                    hasText(moreInfoData.opportunity) ||
+                    hasText(moreInfoData.lost_reasons) ||
+                    hasText(moreInfoData.competitors) ||
+                    hasText(moreInfoData.source) ||
+                    hasText(moreInfoData.campaign) ||
+                    hasText(moreInfoData.territory)
+                  );
+                  const mandatoryStepsComplete = Boolean(
+                    selectedParty &&
+                    hasText(header.valid_till) &&
+                    items && items.some(i => hasText(i.item_code) && (parseFloat(i.qty) > 0 || Number(i.qty) > 0)) &&
+                    addresses && addresses.length > 0
+                  );
+                  complete = hasMoreInfoData || mandatoryStepsComplete;
+                }
+
+                return (
+                  <div
+                    key={step.id}
+                    className={`clp-step-item ${isActive ? 'active' : ''} ${complete ? 'completed' : ''}`}
+                    onClick={() => {
+                      setActiveStep(step.id);
+                      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <div className="clp-step-badge">
+                      {complete ? <Check size={14} /> : step.num}
+                    </div>
+                    <div className="clp-step-info">
+                      <span className="clp-step-title">{step.title}</span>
+                      <span className="clp-step-desc">{step.desc}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Tabs moved to sidebar */}
+            {/* ── 2-COLUMN WORKSPACE: FORM COLUMN + LIVE SUMMARY SIDEBAR ── */}
+            <div className="clp-main-content-layout">
 
-            {/* body */}
-            <div className="quotation-body">
-              <form id="quotation-form" onSubmit={handleSubmit}>
-                {/* ========== DETAILS TAB ========== */}
-                {activeTab === 'Details' && (
-                  <>
-                    {/* Main Information Section */}
-                    <div className="form-section-card">
-                      <SectionHeader number={1} title="Main Information" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Naming Series <span className="required-star">*</span></label>
-                          <select name="series" value={header.series} onChange={handleHeaderChange}>
+              {/* FORM AREA */}
+              <div className="clp-form-column">
+
+                {/* ═════════ STEP 1: DETAILS ═════════ */}
+                {activeStep === 'details' && (
+                  <section className="clp-section-card">
+                    {/* Main Information Section Header */}
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Main Information</h2>
+                          <p className="clp-section-desc">Series, Customer/Lead identification, order type &amp; dates</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div className="clp-grid-3">
+                        {/* Naming Series */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Naming Series <span className="clp-required-star">*</span></label>
+                          <select name="series" value={header.series} onChange={handleHeaderChange} className="clp-select">
                             {namingSeriesOptions.length > 0 ? (
                               namingSeriesOptions.map(option => (
                                 <option key={option} value={option}>{option}</option>
@@ -2057,9 +3700,12 @@ const CreateQuotation = () => {
                             )}
                           </select>
                         </div>
-                        <div className="form-group">
-                          <label>Quotation To <span className="required-star">*</span></label>
+
+                        {/* Quotation To */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Quotation To <span className="clp-required-star">*</span></label>
                           <select
+                            className="clp-select"
                             value={quotationTo}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -2067,8 +3713,6 @@ const CreateQuotation = () => {
                               setSelectedParty('');
                               setPartySearch('');
                               setAddresses([]);
-                              // Mark that the user manually switched party type so the
-                              // address filter no longer includes old opportunity addresses
                               userSwitchedPartyType.current = true;
                               hasPrefilledAddresses.current = false;
                               setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
@@ -2078,212 +3722,235 @@ const CreateQuotation = () => {
                             <option value="Lead">Lead</option>
                           </select>
                         </div>
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPartyMenu(false), 200)}>
-                          <label>{quotationTo} Name <span className="required-star">*</span></label>
-                          <input
-                            type="text"
-                            value={showPartyMenu ? partySearch : getSelectedPartyName()}
-                            onChange={(e) => {
-                              setPartySearch(e.target.value);
-                              setShowPartyMenu(true);
+
+                        {/* Party Name */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">{quotationTo} Name <span className="clp-required-star">*</span></label>
+                          <SearchableSelect
+                            className="clp-input"
+                            value={selectedParty}
+                            onChange={(val) => {
+                              setSelectedParty(val);
+                              const partyObj = partyList.find(p => String(p.id) === String(val));
+                              setHeader(prev => ({
+                                ...prev,
+                                customer: val,
+                                ...(partyObj?.currency ? { currency: partyObj.currency } : {})
+                              }));
+                              if (partyObj?.currency) {
+                                fetchExchangeRate(partyObj.currency);
+                              }
+                              setPartySearch('');
+                              hasPrefilledAddresses.current = false;
                             }}
-                            onFocus={() => setShowPartyMenu(true)}
+                            options={partyList.map((party) => {
+                              const displayName = party.customer_name || party.full_name || (party.first_name ? `${party.first_name} ${party.last_name || ''}`.trim() : '') || party.lead_name || party.name || '';
+                              return {
+                                value: party.id,
+                                label: displayName
+                              };
+                            })}
                             placeholder={`Search ${quotationTo}...`}
+                            onCreateNew={() => {
+                              if (quotationTo === 'Customer') {
+                                sessionStorage.setItem('fromQuotation', 'true');
+                                sessionStorage.setItem('quotationReturnPath', window.location.pathname);
+                                sessionStorage.setItem('openCreateCustomerModal', 'true');
+                                navigate('/customers');
+                              } else {
+                                window.open('/lead/new', '_blank');
+                              }
+                            }}
+                            createNewText={`+ Create a new ${quotationTo}`}
                           />
-                          {showPartyMenu && (
-                            <div className="custom-dropdown-menu">
-                              {partyList
-                                .filter((party) => {
-                                  const displayName = party.customer_name || party.full_name || (party.first_name ? (party.first_name + ' ' + (party.last_name || '')) : '') || party.lead_name || party.name || '';
-                                  return displayName.toLowerCase().includes(partySearch.toLowerCase());
-                                })
-                                .map((party) => {
-                                  const displayName = party.customer_name || party.full_name || (party.first_name ? (party.first_name + ' ' + (party.last_name || '')) : '') || party.lead_name || party.name || '';
-                                  return (
-                                    <div
-                                      key={party.id}
-                                      className="dropdown-item"
-                                      onMouseDown={(e) => e.preventDefault()}
-                                      onClick={() => {
-                                        setSelectedParty(party.id);
-                                        setHeader(prev => ({ 
-                                          ...prev, 
-                                          customer: party.id,
-                                          ...(party.currency ? { currency: party.currency } : {}) 
-                                        }));
-                                        if (party.currency) {
-                                          fetchExchangeRate(party.currency);
-                                        }
-                                        setPartySearch('');
-                                        setShowPartyMenu(false);
-                                        hasPrefilledAddresses.current = false;
-                                      }}
-                                    >
-                                      {displayName}
-                                    </div>
-                                  );
-                                })}
-                              {quotationTo === 'Customer' ? (
-                                <div
-                                  className="dropdown-item"
-                                  style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => {
-                                    sessionStorage.setItem('fromQuotation', 'true');
-                                    sessionStorage.setItem('quotationReturnPath', window.location.pathname);
-                                    sessionStorage.setItem('openCreateCustomerModal', 'true');
-                                    setShowPartyMenu(false);
-                                    navigate('/customers');
-                                  }}
-                                >
-                                  + Create a new Customer
-                                </div>
-                              ) : (
-                                <div
-                                  className="dropdown-item"
-                                  style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => {
-                                    window.open('/lead/new', '_blank');
-                                    setShowPartyMenu(false);
-                                  }}
-                                >
-                                  + Create a new Lead
-                                </div>
-                              )}
-                            </div>
-                          )}
                         </div>
-                        <div className="form-group">
-                          <label>Date <span className="required-star">*</span></label>
+
+                        {/* Date */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Date <span className="clp-required-star">*</span></label>
                           <input
                             type="date"
                             name="date"
+                            className="clp-input"
                             value={header.date}
                             onChange={handleHeaderChange}
                             onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                           />
                         </div>
-                        <div className="form-group">
-                          <label>Order Type <span className="required-star">*</span></label>
-                          <select name="order_type" value={header.order_type} onChange={handleHeaderChange}>
+
+                        {/* Order Type */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Order Type <span className="clp-required-star">*</span></label>
+                          <select name="order_type" value={header.order_type} onChange={handleHeaderChange} className="clp-select">
                             <option value="Sales">Sales</option>
                             <option value="Maintenance">Maintenance</option>
                           </select>
                         </div>
-                        <div className="form-group">
-                          <label>Valid Till <span className="required-star">*</span></label>
-                          <input type="date" name="valid_till" value={header.valid_till} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} />
+
+                        {/* Valid Till */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Valid Till <span className="clp-required-star">*</span></label>
+                          <input
+                            type="date"
+                            name="valid_till"
+                            className="clp-input"
+                            value={header.valid_till}
+                            onChange={handleHeaderChange}
+                            onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                            min={new Date().toISOString().split('T')[0]}
+                          />
                         </div>
                       </div>
                     </div>
 
-
-
-                    {/* Currency & Price List (Collapsible) */}
-                    <div className="form-section-card">
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', marginBottom: isCurrencyOpen ? 20 : 0 }}
-                        onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-                      >
-                        <div className="section-title-wrapper" style={{ marginBottom: 0, borderBottom: 'none' }}>
-                          <div className="section-number">2</div>
-                          <h3 className="section-title">Currency</h3>
-                        </div>
-                        <span>{isCurrencyOpen ? '▲' : '▼'}</span>
-                      </div>
-
-                      {isCurrencyOpen && (
-                        <div className="two-column-grid">
-
-
-
-                          {/* 1. Currency Dropdown (Top Left) */}
-                          <div className="form-group">
-                            <label>Currency <span className="required-star">*</span></label>
-                            <SearchableSelect
-                              value={header.currency}
-                              onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                              options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
-                              placeholder="Search Currency..."
-                            />
-                          </div>
-
-                          {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                            <>
-                              <div className="form-group">
-                                <label>Exchange Rate <span className="required-star">*</span></label>
-                                <input
-                                  type="number"
-                                  name="exchange_rate"
-                                  value={header.exchange_rate ?? ''}
-                                  onChange={handleHeaderChange}
-                                  step="any"
-                                  placeholder="1.000000000"
-                                />
-                                <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                  1 {header.currency || '[?]'} = {header.exchange_rate || 0} {companyCurrency || ''}
-                                </div>
-                              </div>
-                              
-                              <div className="form-group">
-                                <label>Base Currency</label>
-                                <input
-                                  type="text"
-                                  name="base_currency"
-                                  value={header.base_currency || ''}
-                                  readOnly
-                                  className="bg-gray-50"
-                                />
-                              </div>
-                              
-                              <div className="form-group">
-                                <label>Base Amount</label>
-                                <input
-                                  type="number"
-                                  name="base_amount"
-                                  value={totals.base_amount ?? ''}
-                                  onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
-                                />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-
-
-
-
-
-                    {/* Scan Barcode */}
-                    <div className="form-section-card">
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Scan Barcode</label>
-                          <input type="text" name="scan_barcode" value={header.scan_barcode} onChange={handleHeaderChange} placeholder="Scan barcode..." />
+                    {/* Currency Section Header */}
+                    <div
+                      className="clp-section-header"
+                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Currency &amp; Price List</h2>
+                          <p className="clp-section-desc">Quotation currency, multi-currency exchange rates and pricing</p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Items Table */}
-                    <ItemTable
-                      items={items}
-                      setItems={setItems}
-                      currency={header.currency || ""}
-                      sectionNumber={3}
-                    />
-                    {/* Taxes and Charges Section */}
-                    <div className="form-section-card">
-                      <SectionHeader number={4} title="Taxes and Charges" />
-                      <div className="two-column-grid">
-
-
-
-                        <div className="form-group">
-                          <label>Tax Category</label>
+                    <div className="clp-section-body">
+                      <div className="clp-grid-3">
+                        {/* Currency */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
                           <SearchableSelect
+                            className="clp-input"
+                            value={header.currency}
+                            onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                            options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
+                            placeholder="Search Currency..."
+                          />
+                        </div>
+
+                        {/* Exchange Rate if different */}
+                        {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                          <>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Exchange Rate <span className="clp-required-star">*</span></label>
+                              <input
+                                type="number"
+                                name="exchange_rate"
+                                className="clp-input"
+                                value={header.exchange_rate ?? ''}
+                                onChange={handleHeaderChange}
+                                step="any"
+                                placeholder="1.000000000"
+                              />
+                              <span style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
+                                1 {header.currency} = {header.exchange_rate || 0} {companyCurrency}
+                              </span>
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Base Currency</label>
+                              <input
+                                type="text"
+                                name="base_currency"
+                                className="clp-input"
+                                value={header.base_currency || ''}
+                                readOnly
+                                style={{ background: 'var(--clp-card-subtle)' }}
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {/* Price List */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Price List</label>
+                          <SearchableSelect
+                            className="clp-input"
+                            value={header.price_list}
+                            onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
+                            options={priceListOptions.map(p => ({ value: p.price_list_name || p.name, label: p.price_list_name || p.name }))}
+                            placeholder="Search Price List..."
+                          />
+                        </div>
+
+                        {/* Scan Barcode */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Scan Barcode</label>
+                          <input
+                            type="text"
+                            name="scan_barcode"
+                            className="clp-input"
+                            value={header.scan_barcode}
+                            onChange={handleHeaderChange}
+                            placeholder="Scan barcode..."
+                          />
+                        </div>
+                      </div>
+
+                      {/* Footer */}
+                      <div className="clp-section-footer" style={{ marginTop: '12px' }}>
+                        <div />
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handleNextStep}
+                        >
+                          Next <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {/* ═════════ STEP 2: ITEMS ═════════ */}
+                {activeStep === 'items' && (
+                  <ItemTable
+                    items={items}
+                    setItems={setItems}
+                    currency={header.currency || ""}
+                    sectionNumber={1}
+                  >
+                    {/* Step Navigation Footer inside card */}
+                    <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-ghost"
+                        onClick={handlePrevStep}
+                      >
+                        <ChevronLeft size={14} /> Previous
+                      </button>
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handleNextStep}
+                      >
+                        Next <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </ItemTable>
+                )}
+
+                {/* ═════════ STEP 3: TAXES ═════════ */}
+                {activeStep === 'taxes' && (
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Taxes and Charges</h2>
+                          <p className="clp-section-desc">Tax category, shipping rules, tax templates and calculation table</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div className="clp-grid-3">
+                        <div className="clp-form-group">
+                          <label className="clp-label">Tax Category</label>
+                          <SearchableSelect
+                            className="clp-input"
                             value={header.tax_category}
                             onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
                             options={taxCategoryList.map(tc => ({ value: tc.tax_category_name || tc.name || tc.title, label: tc.tax_category_name || tc.name || tc.title }))}
@@ -2295,18 +3962,32 @@ const CreateQuotation = () => {
                           />
                         </div>
 
+                        <div className="clp-form-group">
+                          <label className="clp-label">Shipping Rule</label>
+                          <input
+                            type="text"
+                            name="shipping_rule"
+                            className="clp-input"
+                            value={header.shipping_rule}
+                            onChange={handleHeaderChange}
+                          />
+                        </div>
 
-                        <div className="form-group">
-                          <label>Shipping Rule</label>
-                          <input type="text" name="shipping_rule" value={header.shipping_rule} onChange={handleHeaderChange} />
+                        <div className="clp-form-group">
+                          <label className="clp-label">Incoterm</label>
+                          <input
+                            type="text"
+                            name="incoterm"
+                            className="clp-input"
+                            value={header.incoterm}
+                            onChange={handleHeaderChange}
+                          />
                         </div>
-                        <div className="form-group">
-                          <label>Incoterm</label>
-                          <input type="text" name="incoterm" value={header.incoterm} onChange={handleHeaderChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Sales Taxes Template</label>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Sales Taxes Template</label>
                           <SearchableSelect
+                            className="clp-input"
                             value={header.tax_template}
                             onChange={(val) => handleHeaderChange({ target: { name: 'tax_template', value: val } })}
                             options={salesTaxTemplateList.map(st => ({ value: st.title || st.name, label: st.title || st.name }))}
@@ -2319,177 +4000,276 @@ const CreateQuotation = () => {
                         </div>
                       </div>
 
-                      <div style={{ marginTop: 20 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
-                        <div style={{ marginTop: 12 }}>
-                          <SalesTaxTable
-                            taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
-                            accounts={accountsList}
-                            navigate={navigate}
-                            onTableChange={(id, field, value) => {
-                              const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
-                              if (idx !== -1) handleTaxChange(idx, field, value);
-                            }}
-                            onAddRow={addTaxRow}
-                            onRemoveRow={(id) => {
-                              const idx = taxes.findIndex(t => t.id === id);
-                              if (idx !== -1) {
-                                const newTaxes = [...taxes];
-                                newTaxes.splice(idx, 1);
-                                setTaxes(newTaxes);
-                              }
-                            }}
-                            subtotal={totals.net_total || 0}
-                            totalQuantity={totals.total_qty || 0}
-                            totalTaxes={totals.total_taxes.toFixed(2)}
-                            isReadOnly={false}
-                          />
-                        </div>
+                      {/* Tax Table */}
+                      <div style={{ marginTop: '16px' }}>
+                        <label className="clp-label" style={{ marginBottom: '8px' }}>Sales Taxes &amp; Charges Table</label>
+                        <SalesTaxTable
+                          taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
+                          accounts={accountsList}
+                          navigate={navigate}
+                          onTableChange={(id, field, value) => {
+                            const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
+                            if (idx !== -1) handleTaxChange(idx, field, value);
+                          }}
+                          onAddRow={addTaxRow}
+                          onRemoveRow={(id) => {
+                            const idx = taxes.findIndex(t => t.id === id);
+                            if (idx !== -1) {
+                              const newTaxes = [...taxes];
+                              newTaxes.splice(idx, 1);
+                              setTaxes(newTaxes);
+                            }
+                          }}
+                          subtotal={totals.net_total || 0}
+                          totalQuantity={totals.total_qty || 0}
+                          totalTaxes={totals.total_taxes.toFixed(2)}
+                          isReadOnly={false}
+                        />
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}>
-                        <div style={{ width: '50%' }}>
-                          <div className="form-group">
-                            <label>Total Taxes and Charges ({header.currency || companyCurrency})</label>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.total_taxes.toFixed(2)} />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-
-
-
-
-                    {/* Totals Section */}
-                    <div className="form-section-card">
-                      <SectionHeader number={5} title="Totals" />
-                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
-                          <div className="form-group">
-                            <label>Grand Total ({header.currency || companyCurrency})</label>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.grand_total.toFixed(2)} />
-                            </div>
-                          </div>
-                          <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                            <input
-                              type="checkbox"
-                              name="disable_rounded_total"
-                              checked={header.disable_rounded_total}
-                              onChange={handleHeaderChange}
-                              style={{ width: 18, height: 18 }}
-                            />
-                            <label style={{ margin: 0, textTransform: 'none', fontSize: 14 }}>Disable Rounded Total</label>
-                          </div>
-                          <div className="form-group">
-                            <label>In Words ({header.currency || companyCurrency})</label>
-                            <input type="text" readOnly value={totals.in_words} />
-                          </div>
-                        </div>
+                      {/* Step Navigation Footer */}
+                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost"
+                          onClick={handlePrevStep}
+                        >
+                          <ChevronLeft size={14} /> Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handleNextStep}
+                        >
+                          Next <ChevronRight size={14} />
+                        </button>
                       </div>
                     </div>
-
-                    {/* Additional Discount Section */}
-                    <div className="form-section-card" style={{ marginTop: 24 }}>
-                      <div
-                        className="section-title-wrapper"
-                        style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
-                        onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
-                      >
-                        <div className="section-number">6</div>
-                        <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
-                        <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                        </span>
-                      </div>
-
-                      {showAdditionalDiscount && (
-                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                          <div className="form-group">
-                            <label>Apply Additional Discount On</label>
-                            <select
-                              name="apply_additional_discount_on"
-                              value={header.apply_additional_discount_on || 'Grand Total'}
-                              onChange={handleHeaderChange}
-                            >
-                              <option value="Grand Total">Grand Total</option>
-                              <option value="Net Total">Net Total</option>
-                            </select>
-                          </div>
-                          <div className="form-group">
-                            <label>Additional Discount Percentage</label>
-                            <input
-                              type="number"
-                              name="additional_discount_percentage"
-                              value={header.additional_discount_percentage || ''}
-                              onChange={handleHeaderChange}
-                              placeholder="0.00"
-                            />
-                          </div>
-
-                          <div className="form-group">
-                            <label>Coupon Code</label>
-                            <input
-                              type="text"
-                              name="coupon_code"
-                              value={header.coupon_code || ''}
-                              onChange={handleHeaderChange}
-                            />
-                          </div>
-                          <div className="form-group">
-                            <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
-                            <input
-                              type="number"
-                              name="additional_discount_amount"
-                              value={header.additional_discount_amount || ''}
-                              onChange={handleHeaderChange}
-                              placeholder="0.00"
-                            />
-                          </div>
-
-                          <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
-                            <label>Referral Sales Partner</label>
-                            <input
-                              type="text"
-                              name="referral_sales_partner"
-                              value={header.referral_sales_partner || ''}
-                              onChange={handleHeaderChange}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
+                  </section>
                 )}
 
-                {/* ========== ADDRESS TAB ========== */}
-                {activeTab === 'Address' && (
-                  <>
-                    {/* Address Section */}
-                    <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
-                      <div className="section-title-wrapper">
-                        <div className="section-number">1</div>
-                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
+                {/* ═════════ STEP 4: TOTALS ═════════ */}
+                {activeStep === 'totals' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <section className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">01</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">Quotation Totals</h2>
+                            <p className="clp-section-desc">Grand total, rounded options, and in-words verification</p>
+                          </div>
+                        </div>
                       </div>
+
+                      <div className="clp-section-body">
+                        <div className="clp-grid-2">
+                          <div className="clp-form-group">
+                            <label className="clp-label">Net Total ({header.currency || companyCurrency})</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              readOnly
+                              value={totals.net_total.toFixed(2)}
+                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
+                            />
+                          </div>
+
+                          <div className="clp-form-group">
+                            <label className="clp-label">Total Taxes ({header.currency || companyCurrency})</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              readOnly
+                              value={totals.total_taxes.toFixed(2)}
+                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
+                            />
+                          </div>
+
+                          <div className="clp-form-group">
+                            <label className="clp-label">Grand Total ({header.currency || companyCurrency})</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              readOnly
+                              value={totals.grand_total.toFixed(2)}
+                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 700, fontSize: '15px', color: 'var(--clp-primary)' }}
+                            />
+                          </div>
+
+                          <div className="clp-form-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', paddingTop: '18px' }}>
+                            <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '10px', userSelect: 'none' }}>
+                              <input
+                                type="checkbox"
+                                name="disable_rounded_total"
+                                checked={!!header.disable_rounded_total}
+                                onChange={handleHeaderChange}
+                                style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                              />
+                              <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
+                                <span className="clp-switch-thumb" />
+                              </span>
+                              <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
+                                Disable Rounded Total
+                              </span>
+                              <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
+                                {header.disable_rounded_total ? 'ON' : 'OFF'}
+                              </span>
+                            </label>
+                          </div>
+
+                          <div className="clp-form-group col-span-2">
+                            <label className="clp-label">In Words ({header.currency || companyCurrency})</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              readOnly
+                              value={totals.in_words}
+                              style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)' }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Additional Discount collapsible trigger */}
+                        <div style={{ marginTop: '16px', borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '12px' }}>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
+                            style={{ width: '100%', justifyContent: 'space-between' }}
+                          >
+                            <span>Additional Discount Options</span>
+                            {showAdditionalDiscount ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                          </button>
+
+                          {showAdditionalDiscount && (
+                            <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+                              <div className="clp-form-group">
+                                <label className="clp-label">Apply Discount On</label>
+                                <select
+                                  name="apply_additional_discount_on"
+                                  className="clp-select"
+                                  value={header.apply_additional_discount_on || 'Grand Total'}
+                                  onChange={handleHeaderChange}
+                                >
+                                  <option value="Grand Total">Grand Total</option>
+                                  <option value="Net Total">Net Total</option>
+                                </select>
+                              </div>
+                              <div className="clp-form-group">
+                                <label className="clp-label">Discount Percentage (%)</label>
+                                <input
+                                  type="number"
+                                  name="additional_discount_percentage"
+                                  className="clp-input"
+                                  value={header.additional_discount_percentage || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="0.00"
+                                />
+                              </div>
+                              <div className="clp-form-group">
+                                <label className="clp-label">Coupon Code</label>
+                                <input
+                                  type="text"
+                                  name="coupon_code"
+                                  className="clp-input"
+                                  value={header.coupon_code || ''}
+                                  onChange={handleHeaderChange}
+                                />
+                              </div>
+                              <div className="clp-form-group">
+                                <label className="clp-label">Discount Amount ({header.currency || companyCurrency})</label>
+                                <input
+                                  type="number"
+                                  name="additional_discount_amount"
+                                  className="clp-input"
+                                  value={header.additional_discount_amount || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="0.00"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Step Navigation Footer */}
+                        <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={handlePrevStep}
+                          >
+                            <ChevronLeft size={14} /> Previous
+                          </button>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                )}
+
+                {/* ═════════ STEP 4: ADDRESS ═════════ */}
+                {activeStep === 'address' && (
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Dynamic Mapped Office &amp; Billing Locations</h2>
+                          <p className="clp-section-desc">Configure billing and shipping addresses linked to this quotation</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
                       <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+
+                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost"
+                          onClick={handlePrevStep}
+                        >
+                          <ChevronLeft size={14} /> Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handleNextStep}
+                        >
+                          Next <ChevronRight size={14} />
+                        </button>
+                      </div>
                     </div>
-                  </>
+                  </section>
                 )}
 
-                {/* ========== TERMS TAB ========== */}
-                {activeTab === 'Terms' && (
-                  <>
-                    <div className="form-section-card">
-                      <SectionHeader number={1} title="Payment Terms" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Payment Terms Template</label>
+                {/* ═════════ STEP 5: TERMS & CONDITIONS ═════════ */}
+                {activeStep === 'terms' && (
+                  <section className="clp-section-card">
+                    {/* Header 1: Payment Terms & Schedule */}
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Payment Terms &amp; Schedule</h2>
+                          <p className="clp-section-desc">Select payment terms template and schedule portions</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        <div className="clp-form-group">
+                          <label className="clp-label">Payment Terms Template</label>
                           <SearchableSelect
+                            className="clp-input"
                             value={termsData.payment_terms_template}
                             onChange={(val) => {
                               handleTermsChange({ target: { name: 'payment_terms_template', value: val } });
@@ -2504,7 +4284,8 @@ const CreateQuotation = () => {
                           />
                         </div>
                       </div>
-                      <div style={{ marginTop: 20 }}>
+
+                      <div style={{ marginTop: '10px' }}>
                         <PaymentScheduleTable
                           payment_schedule={paymentSchedules}
                           setPaymentSchedule={setPaymentSchedules}
@@ -2513,7 +4294,21 @@ const CreateQuotation = () => {
                       </div>
                     </div>
 
-                    <div className="form-section-card">
+                    {/* Header 2: Terms & Conditions Details */}
+                    <div
+                      className="clp-section-header"
+                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Terms &amp; Conditions Details</h2>
+                          <p className="clp-section-desc">Commercial contract clauses and customer agreements</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
                       <TermsandCondition
                         tcName={termsData.terms}
                         onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
@@ -2522,141 +4317,177 @@ const CreateQuotation = () => {
                         termsList={termsList}
                         isReadOnly={false}
                       />
+
+                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost"
+                          onClick={handlePrevStep}
+                        >
+                          <ChevronLeft size={14} /> Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handleNextStep}
+                        >
+                          Next <ChevronRight size={14} />
+                        </button>
+                      </div>
                     </div>
-                  </>
+                  </section>
                 )}
 
-                {/* ========== MORE INFO TAB ========== */}
-                {activeTab === 'More Info' && (
-                  <>
-                    <div className="form-section-card">
-                      <SectionHeader number={1} title="Lost Reasons & Competitors" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Lost Reasons</label>
-                          <textarea name="lost_reasons" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={2} />
+                {/* ═════════ STEP 7: MORE INFO ═════════ */}
+                {activeStep === 'more_info' && (
+                  <section className="clp-section-card">
+                    {/* Header 1: Lost Reasons & Competitors */}
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">
+                            Lost Reasons &amp; Competitors
+                          </h2>
                         </div>
-                        <div className="form-group">
-                          <label>Competitors</label>
-                          <textarea name="competitors" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={2} />
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        <div className="clp-form-group">
+                          <label className="clp-label">Lost Reasons</label>
+                          <textarea
+                            name="lost_reasons"
+                            className="clp-input"
+                            style={{ height: '70px', padding: '8px 12px' }}
+                            value={moreInfoData.lost_reasons}
+                            onChange={handleMoreInfoChange}
+                            rows={2}
+                            placeholder=""
+                          />
                         </div>
-                        <div className="form-group">
-                          <label>Status <span className="required-star">*</span></label>
-                          <input type="text" name="status" value="Draft" readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Competitors</label>
+                          <textarea
+                            name="competitors"
+                            className="clp-input"
+                            style={{ height: '70px', padding: '8px 12px' }}
+                            value={moreInfoData.competitors}
+                            onChange={handleMoreInfoChange}
+                            rows={2}
+                            placeholder=""
+                          />
                         </div>
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowOpportunityMenu(false), 200)}>
-                          <label>Opportunity</label>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Status <span className="clp-required-star">*</span></label>
                           <input
                             type="text"
-                            name="opportunity"
-                            value={(showOpportunityMenu ? opportunitySearch : (opportunityList.find(o => String(o.id) === String(moreInfoData.opportunity))?.series || moreInfoData.opportunity)) || ''}
-                            onChange={(e) => {
-                              setOpportunitySearch(e.target.value);
-                              setShowOpportunityMenu(true);
-                            }}
-                            onFocus={() => setShowOpportunityMenu(true)}
+                            name="status"
+                            value="Draft"
+                            readOnly
+                            className="clp-input"
+                            style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)', fontWeight: 600 }}
+                          />
+                        </div>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Opportunity</label>
+                          <SearchableSelect
+                            className="clp-input"
+                            value={moreInfoData.opportunity}
+                            onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
+                            options={opportunityList.map((opp) => ({
+                              value: opp.id,
+                              label: opp.series || opp.title || opp.name || String(opp.id)
+                            }))}
                             placeholder="Search Opportunity..."
                           />
-                          {showOpportunityMenu && (
-                            <div className="custom-dropdown-menu">
-                              {opportunityList
-                                .filter((opp) => (opp.series || opp.title || opp.name || '').toLowerCase().includes(opportunitySearch.toLowerCase()))
-                                .map((opp) => {
-                                  const displayName = opp.series || opp.title || opp.name;
-                                  return (
-                                    <div key={opp.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                      handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: opp.id } });
-                                      setOpportunitySearch('');
-                                      setShowOpportunityMenu(false);
-                                    }}>
-                                      {displayName}
-                                    </div>
-                                  );
-                                })}
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="form-section-card">
-                      <SectionHeader number={2} title="Additional Info" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Territory</label>
-                          <input type="text" name="territory" value={moreInfoData.territory} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Supplier Quotation</label>
-                          <input type="text" name="supplier_quotation" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} />
+                    {/* Header 2: Additional Info */}
+                    <div
+                      className="clp-section-header"
+                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
+                    >
+                      <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">
+                            Additional Info
+                          </h2>
                         </div>
                       </div>
                     </div>
-                  </>
+
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        <div className="clp-form-group">
+                          <label className="clp-label">Territory</label>
+                          <input
+                            type="text"
+                            name="territory"
+                            className="clp-input"
+                            value={moreInfoData.territory}
+                            onChange={handleMoreInfoChange}
+                            placeholder=""
+                          />
+                        </div>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Supplier Quotation</label>
+                          <input
+                            type="text"
+                            name="supplier_quotation"
+                            className="clp-input"
+                            value={moreInfoData.supplier_quotation}
+                            onChange={handleMoreInfoChange}
+                            placeholder=""
+                          />
+                        </div>
+                      </div>
+
+                      {/* Step Navigation Footer inside card */}
+                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost"
+                          onClick={handlePrevStep}
+                        >
+                          <ChevronLeft size={14} /> Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="primary-btn-3d clp-save-btn-compact clp-bottom-save-btn"
+                          onClick={handleSubmit}
+                        >
+                          <div className="button-outer">
+                            <div className="button-inner">
+                              <span>
+                                <Check size={14} strokeWidth={2.5} />
+                                Save Quotation
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                  </section>
                 )}
 
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* 5. Account Advanced Search Modal */}
-      {showAdvancedAccountSearch && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h6 className="modal-title fw-bold text-dark mb-0">Select Account</h6>
-                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedAccountSearch(false)}>&times;</button>
-                </div>
-                <div className="modal-body p-3" style={{ padding: '24px' }}>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm mb-3"
-                    placeholder="Search Account..."
-                    value={modalAccountSearchTerm}
-                    onChange={(e) => setModalAccountSearchTerm(e.target.value)}
-                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                  />
-                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                        <tr>
-                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Account Name</th>
-                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {accountsList
-                          .filter(acc => (acc.account_name || acc.name || '').toLowerCase().includes(modalAccountSearchTerm.toLowerCase()))
-                          .map((acc) => {
-                            const displayName = acc.account_name || acc.name;
-                            return (
-                              <tr key={acc.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
-                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-
-                                    handleTaxChange(taxes.length - 1, 'account_head', displayName);
-                                    setShowAdvancedAccountSearch(false);
-                                    setModalAccountSearchTerm('');
-                                  }}>Select</button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
               </div>
-            </div>
-          </div>
-        </>
-      )}
 
+            </div>
+
+          </div>
+        </main>
+      </div>
+
+      {/* Submodals preserved verbatim */}
       {showAccountModal && (
         <AccountModal
           onClose={() => setShowAccountModal(false)}
@@ -2738,7 +4569,7 @@ const CreateQuotation = () => {
 
 
 
-      
+
 
       {showCustomizeModal && (
         <CustomizeFormModal
@@ -2757,6 +4588,7 @@ const CreateQuotation = () => {
 };
 
 export default CreateQuotation;
+
 
 
 

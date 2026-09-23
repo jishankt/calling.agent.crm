@@ -1,20 +1,17 @@
-import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
-import { API_BASE_URL, MEDIA_URL } from "../../config";
-import GlobalAddressSection from "../common/GlobalAddressSection";
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE_URL, MEDIA_URL } from "../../config";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import AccountModal from '../accounts/AccountModal';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
-
-
 import ItemModal from '../item/ItemModal';
 import ItemTableModal from '../item/ItemTableModal';
 import ItemTable from '../item/ItemTable';
 import { numberToWords } from '../../utils/numberToWords';
 import UOMModal from '../uom/UOMModal';
-import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
-// import PrintTemplateSelector from '../PrintTemplateSelector';
 import RecordSidebar from '../common/RecordSidebar';
 import ClickToCopy from '../common/ClickToCopy';
 import CustomizeFormModal from '../CustomizeFormModal';
@@ -25,6 +22,95 @@ import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import { getExchangeRate } from "../../services/exchangeRateService";
 import SearchableSelect from '../common/SearchableSelect';
 
+import {
+  FileText, Check, ChevronDown, ChevronRight, ChevronLeft, User, DollarSign,
+  TrendingUp, MapPin, Copy, Plus, MoreVertical, Settings, Printer,
+  Share2, ArrowLeft, Building, CreditCard, Layers, Shield, Calendar,
+  RefreshCw, Info, AlertCircle, ShoppingCart, Percent, Sparkles, Link as LinkIcon,
+  Package, Receipt, Coins, Trash2, Edit3, Mail, Phone, X
+} from 'lucide-react';
+
+const DEFAULT_COUNTRY_CODES = [
+  "+971", "+91", "+1", "+44", "+966", "+974", "+968", "+965", "+973",
+  "+61", "+65", "+60", "+49", "+33", "+39", "+34", "+31",
+  "+64", "+27", "+94", "+92", "+880", "+977", "+960"
+];
+
+/* ── SUB-COMPONENT: SEARCHABLE COUNTRY CODE SELECTOR ── */
+function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredOptions = (options || []).filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '38px', flexShrink: 0 }}>
+      <div className="country-code-trigger" onClick={() => setIsOpen(!isOpen)}>
+        {value || '+971'}
+      </div>
+      {isOpen && (
+        <div className="country-code-menu">
+          <input
+            type="text"
+            placeholder="Search code..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="country-code-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((code) => (
+              <div
+                key={code}
+                className="country-code-item"
+                onClick={() => {
+                  onChange(code);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                {code}
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px', fontSize: '11px', color: 'var(--clp-text-muted, #718096)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SectionHeader = ({ number, title }) => (
+  <div className="section-title-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+    <div className="clp-section-number-badge" style={{
+      width: '24px', height: '24px', borderRadius: '6px',
+      background: 'rgba(16, 185, 129, 0.15)', color: 'var(--lp-accent-primary, #10b981)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: '11px', fontWeight: 700
+    }}>
+      {number}
+    </div>
+    <h3 className="section-title" style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--lp-text-primary, #ffffff)' }}>
+      {title}
+    </h3>
+  </div>
+);
+
 const QuotationDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,6 +119,30 @@ const QuotationDetail = () => {
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
+
+  // ---------- Live Summary Accordion State (Single-expand mode: only one open at a time) ----------
+  const [openSummarySections, setOpenSummarySections] = useState({
+    financial: false,
+    details: true,
+    items: false,
+    addresses_terms: false,
+    more_info: false
+  });
+
+  const toggleSummarySection = (secKey) => {
+    setOpenSummarySections(prev => {
+      const isCurrentlyOpen = !!prev[secKey];
+      // Close all sections, and if the clicked one was closed, open only that one
+      return {
+        financial: false,
+        details: false,
+        items: false,
+        addresses_terms: false,
+        more_info: false,
+        [secKey]: !isCurrentlyOpen
+      };
+    });
+  };
 
   // ---------- Quotation To & Party ----------
   const [quotationTo, setQuotationTo] = useState('Customer');
@@ -49,6 +159,16 @@ const QuotationDetail = () => {
   const moreOptionsRef = React.useRef(null);
 
 
+
+  const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(window.innerWidth <= 429);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -213,7 +333,7 @@ const QuotationDetail = () => {
     tags: '',
   });
 
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
 
   useEffect(() => {
     if (header.quotation_to === 'Lead' && header.customer && partyList.length > 0) {
@@ -468,11 +588,12 @@ const QuotationDetail = () => {
   // ---------- Fetch Master Dropdown Data ----------
   const fetchPaymentTerms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/payment-terms`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setPaymentTermsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPaymentTermsList(list);
     } catch (error) {
       console.error("Error fetching payment terms:", error);
     }
@@ -480,11 +601,12 @@ const QuotationDetail = () => {
 
   const fetchPaymentTermsTemplates = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/payment-terms-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setPaymentTermsTemplateList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPaymentTermsTemplateList(list);
     } catch (error) {
       console.error("Error fetching payment terms templates:", error);
     }
@@ -492,11 +614,12 @@ const QuotationDetail = () => {
 
   const fetchTerms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/terms`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setTermsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setTermsList(list);
     } catch (error) {
       console.error("Error fetching terms:", error);
     }
@@ -504,11 +627,12 @@ const QuotationDetail = () => {
 
   const fetchAccounts = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/accounts/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/accounts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setAccountsList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setAccountsList(list);
     } catch (error) {
       console.error("Error fetching accounts:", error);
     }
@@ -522,12 +646,12 @@ const QuotationDetail = () => {
 
   const fetchPartyData = async (type) => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const endpoint = type === 'Customer' ? '/customers' : '/leads';
       const response = await axios.get(`${API_BASE_URL}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const list = response.data;
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
       setPartyList(list);
 
       if (selectedParty && !list.find(p => String(p.id) === String(selectedParty))) {
@@ -550,11 +674,12 @@ const QuotationDetail = () => {
 
   const fetchCurrencies = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/currencies/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/currencies`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setCurrencyList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setCurrencyList(list);
     } catch (error) {
       console.error('Error fetching currencies:', error);
     }
@@ -562,11 +687,12 @@ const QuotationDetail = () => {
 
   const fetchPriceLists = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/price-lists/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/price-lists`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setPriceListOptions(Array.isArray(response.data) ? response.data : []);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setPriceListOptions(list);
     } catch (error) {
       console.error('Error fetching price lists:', error);
       setPriceListOptions([]);
@@ -575,11 +701,12 @@ const QuotationDetail = () => {
 
   const fetchTaxCategories = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/tax-categories/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/tax-categories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setTaxCategoryList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setTaxCategoryList(list);
     } catch (error) {
       console.error("Error fetching tax categories:", error);
     }
@@ -587,11 +714,12 @@ const QuotationDetail = () => {
 
   const fetchSalesTaxTemplates = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setSalesTaxTemplateList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setSalesTaxTemplateList(list);
     } catch (error) {
       console.error("Error fetching sales taxes templates:", error);
     }
@@ -599,11 +727,12 @@ const QuotationDetail = () => {
 
   const fetchItemMaster = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/items/`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/items`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setItemMasterList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setItemMasterList(list);
     } catch (error) {
       console.error('Error fetching item master:', error);
     }
@@ -611,11 +740,12 @@ const QuotationDetail = () => {
 
   const fetchUoms = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/uom/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/uom`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      setUomList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setUomList(list);
     } catch (error) {
       console.error('Error fetching UOMs:', error);
     }
@@ -623,11 +753,12 @@ const QuotationDetail = () => {
 
   const fetchWarehouses = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/warehouses/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await axios.get(`${API_BASE_URL}/warehouses`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      setWarehouseList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setWarehouseList(list);
     } catch (error) {
       console.error('Error fetching warehouses:', error);
     }
@@ -635,7 +766,7 @@ const QuotationDetail = () => {
 
   const fetchNamingSeriesPool = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/naming-series-setup/Quotation`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -696,13 +827,15 @@ const QuotationDetail = () => {
 
   const fetchOpportunities = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await axios.get(`${API_BASE_URL}/opportunities`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      setOpportunityList(response.data);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setOpportunityList(list);
     } catch (error) {
       console.error('Error fetching opportunities:', error);
+      setOpportunityList([]);
     }
   };
 
@@ -1133,799 +1266,3981 @@ const QuotationDetail = () => {
     }
   };
 
-  // ---------- Styling ----------
-  const styles = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+  // Collapsible Accordion sections
+  const [isItemsExpanded, setIsItemsExpanded] = useState(true);
+  const [isTaxesExpanded, setIsTaxesExpanded] = useState(true);
+  const [isPaymentTermsExpanded, setIsPaymentTermsExpanded] = useState(false);
+  const [isAddressesExpanded, setIsAddressesExpanded] = useState(false);
+  const [isMoreInfoExpanded, setIsMoreInfoExpanded] = useState(false);
+  const [isConnectionsExpanded, setIsConnectionsExpanded] = useState(false);
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    Body { background: #f4f5fa; font-family: 'DM Sans', sans-serif; }
-    .quotation-container { background: #f4f5fa; min-height: 100vh; padding: 32px 40px; }
-    .quotation-main-card { background: #ffffff; border-radius: 24px; box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.05); overflow: hidden; display: flex; flex-direction: column; width: 100%; }
-    .quotation-header { padding: 20px 32px; border-bottom: 1px solid #e9ecf2; display: flex; align-items: center; gap: 16px; background: #ffffff; }
-    .quotation-icon { width: 36px; height: 36px; background: #099268; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .quotation-title { font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .quotation-subtitle { font-size: 12px; color: #64748b; font-weight: 400; }
-    .sidebar-tab-list { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; margin-top: 16px; list-style: none; }
-    .sidebar-tab-item { font-size: 14px; font-weight: 500; padding: 12px 16px; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; }
-    .sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
-    .sidebar-tab-item.active { background: #e6f4ea; color: #099268; }
-    .quotation-body { padding: 32px; overflow-y: auto; max-height: calc(100vh - 120px); }
-    .form-section-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 20px; padding: 28px; margin-bottom: 28px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02); position: relative; }
-    .form-section-card:focus-within { z-index: 10; }
-    .section-title-wrapper { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
-    .section-number { background: #099268; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: 'Sora', sans-serif; }
-    .section-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; color: #0f172a; margin: 0; }
-    .two-column-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
-    .form-group { display: flex; flex-direction: column; gap: 8px; }
-    .form-group label { font-size: 14px; font-weight: 500; color: #475569; display: flex; align-items: center; gap: 6px; }
-    .required-star { color: #ef4444; font-size: 14px; }
-    .form-group input, .form-group select, .form-group textarea { height: 44px; padding: 0 16px; border: 1.5px solid #dee2e6; border-radius: 12px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; transition: all 0.2s; outline: none; width: 100%; }
-    .form-group textarea { height: auto; padding: 12px 16px; resize: vertical; }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1); }
-    .payment-sch-input {
-      width: 100%;
-      padding: 8px 12px;
-      border: 1.5px solid #dee2e6;
-      border-radius: 8px;
-      font-size: 13px;
-      background: #ffffff;
-      outline: none;
-      transition: all 0.2s;
-      height: 38px;
-      box-sizing: border-box;
-    }
-    .payment-sch-input:focus {
-      border-color: #099268;
-      box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-    }
-    input.payment-sch-date-input::-webkit-calendar-picker-indicator {
-      display: none;
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input.payment-sch-date-input.date-empty::-webkit-datetime-edit {
-      color: transparent;
+  // Header Dropdowns
+  const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const topCreateMenuRef = useRef(null);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (topCreateMenuRef.current && !topCreateMenuRef.current.contains(e.target)) {
+        setIsTopCreateMenuOpen(false);
+      }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  // Quick navigation to Create Sales Order
+  const handleCreateSalesOrderQuick = () => {
+    const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+    const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
+    const prefillData = {
+      customer: header.quotation_to === 'Customer' ? partyName : "",
+      lead_id: header.quotation_to === 'Lead' ? header.customer : "",
+      currency: header.currency,
+      exchange_rate: header.exchange_rate,
+      base_currency: header.base_currency,
+      price_list: header.price_list,
+      tax_category: header.tax_category,
+      sales_taxes_template: header.tax_template,
+      items: items,
+      sales_taxes: taxes,
+      payment_schedule: paymentSchedules,
+      payment_terms: termsData.payment_terms_template,
+      tc_name: termsData.terms,
+      tc_details: termsData.term_details,
+      quotation: id,
+      addresses: addresses,
+    };
+    sessionStorage.removeItem('soFormData');
+    sessionStorage.removeItem('soItemsData');
+    sessionStorage.removeItem('soSalesTaxesData');
+    sessionStorage.removeItem('soPaymentScheduleData');
+    sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
+    navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
+  };
+
+  // Quick navigation to Create Customer (when Quotation To is Lead)
+  const handleCreateCustomerFromQuotation = async () => {
+    setIsTopCreateMenuOpen(false);
+    if (header.quotation_to === 'Lead' && header.customer) {
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+        const customers = response.data.data || response.data || [];
+        const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+
+        if (leadObj) {
+          const existingCustomer = customers.find(c => {
+            const cName = String(c.customer_name || '').trim().toLowerCase();
+            const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
+            const cEmail = String(c.email_id || '').trim().toLowerCase();
+            const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
+            const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+            const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+
+            return (
+              (lName && cName === lName) ||
+              (lEmail && cEmail === lEmail) ||
+              (lPhone && cPhone === lPhone)
+            );
+          });
+
+          if (existingCustomer) {
+            alert('A Customer has already been created for this Lead!');
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Error checking for existing customer:", err);
+      }
     }
 
-    /* Hide up/down arrows in input[type=number] */
-    input::-webkit-outer-spin-button,
-    input::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type=number] {
-      -moz-appearance: textfield;
-    }
+    const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+    const customerPrefill = {
+      lead_id: header.quotation_to === 'Lead' ? header.customer : "",
+      customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
+      mobile_no: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+      primary_contact_number: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+      email_id: partyObj?.email_id || partyObj?.email || "",
+      phone_no: partyObj?.phone_no || partyObj?.phone || "",
+      customer_group: partyObj?.customer_group || "",
+      territory: partyObj?.territory || "",
+      currency: header.currency || partyObj?.currency || "",
+      lead_source: partyObj?.source || partyObj?.lead_source || "",
+      campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
+      annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
+      employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
+      salutation: partyObj?.salutation || "",
+      gender: partyObj?.gender || "",
+      addresses: addresses,
+      primary_address_id: addresses.length > 0 ? addresses[0].id : null,
+      primary_address_text: addresses.length > 0 ? `${addresses[0].address_type || 'Billing'}: ${addresses[0].address_line1 || addresses[0].building_name || ''} ${addresses[0].address_line2 || addresses[0].street || ''}, ${addresses[0].city || ''}` : ""
+    };
+    sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
+    sessionStorage.setItem('customerModalIsOpen', 'true');
+    navigate(`/customers/new?quotation_id=${header.series || id}`);
+  };
 
-    /* Modern Tables Unique Design */
-    .data-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 14px;
-      font-weight: 400;
-      margin-top: 10px;
+  const pageCss = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── THEME DESIGN SYSTEM TOKENS ── */
+  :root,
+  [data-theme="light"],
+  html[data-theme="light"] {
+    --lp-bg-main: #f8fafc;
+    --lp-bg-header: #ffffff;
+    --lp-bg-card: #ffffff;
+    --lp-bg-card-hover: #f8fafc;
+    --lp-bg-card-secondary: #f8fafc;
+    --lp-bg-input: #ffffff;
+    --lp-bg-input-hover: #f8fafc;
+    --lp-border: #edf0f5;
+    --lp-border-subtle: #EEF1F6;
+    --lp-border-input: #e2e8f0;
+    --lp-text-primary: #0f172a;
+    --lp-text-secondary: #64748b;
+    --lp-text-muted: #94a3b8;
+    --lp-accent-primary: #2563eb;
+    --lp-accent-hover: #1d4ed8;
+    --lp-accent-soft: #eff6ff;
+    --lp-accent-soft-text: #1d4ed8;
+    --lp-card-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    --lp-metric-icon-bg-green: #eff6ff;
+    --lp-metric-icon-color-green: #2563eb;
+    --lp-metric-icon-bg-slate: #f1f5f9;
+    --lp-metric-icon-color-slate: #64748b;
+    --lp-tag-bg: #eff6ff;
+    --lp-tag-color: #1e40af;
+    --lp-stepper-inactive-bg: #f1f5f9;
+    --lp-stepper-inactive-text: #64748b;
+    --lp-stepper-inactive-hover: #e2e8f0;
+    --lp-subtabs-bar-bg: #f1f5f9;
+    --lp-subtab-active-bg: #ffffff;
+    --lp-subtab-active-text: #2563eb;
+    --lp-subtab-active-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    --lp-btn-secondary-bg: #ffffff;
+    --lp-btn-secondary-hover: #f8fafc;
+    --lp-btn-secondary-border: #E8ECF2;
+    --lp-btn-secondary-text: #0f172a;
+    --lp-dropdown-bg: #ffffff;
+    --lp-dropdown-border: #E8ECF2;
+    --lp-dropdown-hover: #f1f5f9;
+    --lp-dropdown-text: #0f172a;
+    --lp-stepper-box-bg: #ffffff;
+    --lp-uiverse-btn-bg: #ffffff;
+    --lp-uiverse-btn-border: #cbd5e1;
+    --lp-uiverse-btn-text: #1e293b;
+    --primary-color: #2563eb;
+    --primary-hover: #1d4ed8;
+    --bg-main: #f8f9fc;
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --border-color: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+  }
+
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --lp-bg-main: #0B1118;
+    --lp-bg-header: #080D13;
+    --lp-bg-card: #151D27;
+    --lp-bg-card-hover: #1A2430;
+    --lp-bg-card-secondary: #1B2634;
+    --lp-bg-input: #1B2634;
+    --lp-bg-input-hover: #202C39;
+    --lp-border: #293646;
+    --lp-border-subtle: #202C39;
+    --lp-border-input: #293646;
+    --lp-text-primary: #F1F5F9;
+    --lp-text-secondary: #94A3B8;
+    --lp-text-muted: #718096;
+    --lp-accent-primary: #00A878;
+    --lp-accent-hover: #10B981;
+    --lp-accent-soft: rgba(0, 168, 120, 0.12);
+    --lp-accent-soft-text: #34d399;
+    --lp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --lp-metric-icon-bg-green: rgba(0, 168, 120, 0.14);
+    --lp-metric-icon-color-green: #00A878;
+    --lp-metric-icon-bg-slate: #1B2634;
+    --lp-metric-icon-color-slate: #94A3B8;
+    --lp-tag-bg: rgba(0, 168, 120, 0.14);
+    --lp-tag-color: #34d399;
+    --lp-stepper-inactive-bg: #18222E;
+    --lp-stepper-inactive-text: #94A3B8;
+    --lp-stepper-inactive-hover: #202C39;
+    --lp-subtabs-bar-bg: #101820;
+    --lp-subtab-active-bg: #151D27;
+    --lp-subtab-active-text: #00A878;
+    --lp-subtab-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --lp-btn-secondary-bg: #1B2634;
+    --lp-btn-secondary-hover: #202C39;
+    --lp-btn-secondary-border: #293646;
+    --lp-btn-secondary-text: #F1F5F9;
+    --lp-dropdown-bg: #151D27;
+    --lp-dropdown-border: #293646;
+    --lp-dropdown-hover: #1B2634;
+    --lp-dropdown-text: #F1F5F9;
+    --lp-stepper-box-bg: #151D27;
+    --lp-uiverse-btn-bg: #151D27;
+    --lp-uiverse-btn-border: #293646;
+    --lp-uiverse-btn-text: #F1F5F9;
+    --primary-color: #00A878;
+    --primary-hover: #10B981;
+    --bg-main: #0B1118;
+    --card-bg: #151D27;
+    --border-color: #293646;
+    --text-main: #F1F5F9;
+    --text-muted: #718096;
+  }
+
+  .opp-detail-page {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-bg-main);
+    color: var(--lp-text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── 1. COMPACT 48px TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+    transition: height 0.2s ease, padding 0.2s ease;
+  }
+
+  @media (min-width: 1600px) { .clp-header { padding: 0 28px; } }
+  @media (max-width: 1599px) and (min-width: 1440px) { .clp-header { padding: 0 24px; } }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-header { padding: 0 20px; } }
+  @media (max-width: 1279px) and (min-width: 1024px) { .clp-header { padding: 0 18px; gap: 10px; } }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-header { padding: 0 16px; gap: 12px; height: 48px !important; min-height: 48px !important; flex-wrap: nowrap !important; }
+  }
+  @media (max-width: 767px) {
+    .clp-header { height: auto; min-height: 46px; padding: 6px 10px; flex-wrap: nowrap; gap: 8px; }
+  }
+  @media (max-width: 429px) {
+    .clp-header {
+      height: auto !important;
+      min-height: 44px !important;
+      padding: 5px 8px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 4px !important;
+      box-sizing: border-box !important;
     }
-    .data-table th {
-      text-align: left;
-      padding: 14px 16px;
-      background: #f8fafc;
-      color: #475569;
-      font-weight: 600;
-      font-size: 14px;
-      border-bottom: 2px solid #e2e8f0;
-      border-top: 1px solid #e2e8f0;
+    .clp-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      gap: 5px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
     }
-    .data-table th:first-child {
-      border-top-left-radius: 12px;
-      border-left: 1px solid #e2e8f0;
+    .clp-lead-name-col {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      overflow: hidden !important;
     }
-    .data-table th:last-child {
-      border-top-right-radius: 12px;
-      border-right: 1px solid #e2e8f0;
+    .clp-lead-name-row {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      gap: 5px !important;
+      overflow: hidden !important;
     }
-    .data-table td {
-      padding: 12px 16px;
-      border-bottom: 1px solid #e2e8f0;
-      border-left: 1px solid #f1f5f9;
-      background: #ffffff;
-      color: #1e293b;
-      vertical-align: middle;
-      transition: background-color 0.2s ease;
-    }
-    .data-table td:first-child {
-      border-left: 1px solid #e2e8f0;
-    }
-    .data-table td:last-child {
-      border-right: 1px solid #e2e8f0;
-    }
-    .data-table tr:last-child td:first-child {
-      border-bottom-left-radius: 12px;
-    }
-    .data-table tr:last-child td:last-child {
-      border-bottom-right-radius: 12px;
-    }
-    .data-table tr:hover td {
-      background-color: #f8fafc;
-    }
-    .data-table td input,
-    .data-table td select {
-      height: 38px !important;
-      padding: 0 12px !important;
-      border: 1px solid #e2e8f0 !important;
-      border-radius: 8px !important;
+    .clp-lead-name,
+    html[data-theme="light"] .clp-lead-name,
+    [data-theme="light"] .clp-lead-name,
+    html[data-theme="dark"] .clp-lead-name,
+    [data-theme="dark"] .clp-lead-name {
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
       font-size: 13px !important;
-      background: #ffffff !important;
-      transition: all 0.2s !important;
+      font-weight: 650 !important;
+      max-width: 135px !important;
+      display: inline-block !important;
     }
-    .data-table td input:focus,
-    .data-table td select:focus {
-      border-color: #099268 !important;
-      box-shadow: 0 0 0 2px rgba(9, 146, 104, 0.1) !important;
+    .clp-lead-subtitle {
+      display: none !important;
     }
-    .btn-icon { background: none; border: none; cursor: pointer; font-size: 18px; color: #64748b; }
-    .btn-light-sm { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-    .btn-light-sm:hover { background: #f8fafc; border-color: #94a3b8; }
-    .btn-success { background: #099268; border: none; border-radius: 12px; padding: 10px 24px; font-size: 14px; font-weight: 600; color: white; cursor: pointer; font-family: 'Sora', sans-serif; box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2); }
-    .custom-dropdown-menu { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #dee2e6; border-radius: 14px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); z-index: 100; max-height: 280px; overflow-y: auto; width: 100%; margin-top: 4px; }
-    .dropdown-item { padding: 10px 16px; cursor: pointer; font-size: 14px; font-weight: 500; }
-    .dropdown-item:hover { background: #f8fafc; }
-    .action-bar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e9ecf2; }
-    .required-hint { font-size: 12px; color: #64748b; margin-right: auto; }
-    @media (max-width: 768px) { .two-column-grid { grid-template-columns: 1fr; } .quotation-container { padding: 16px; } }
-  `;
+    .uiverse-back-btn,
+    html[data-theme="light"] .uiverse-back-btn,
+    [data-theme="light"] .uiverse-back-btn,
+    html[data-theme="dark"] .uiverse-back-btn,
+    [data-theme="dark"] .uiverse-back-btn {
+      width: 28px !important;
+      min-width: 28px !important;
+      max-width: 28px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      justify-content: center !important;
+      border-radius: 7px !important;
+      flex-shrink: 0 !important;
+      flex: 0 0 28px !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: none !important;
+    }
+    .uiverse-back-btn .green-box {
+      left: 2px !important;
+      top: 2px !important;
+      width: 22px !important;
+      height: 22px !important;
+      border-radius: 5px !important;
+      padding-left: 5px !important;
+    }
+    .clp-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      gap: 4px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      flex-shrink: 0 !important;
+    }
+    .top-stage-dropdown-btn,
+    html[data-theme="light"] .top-stage-dropdown-btn,
+    [data-theme="light"] .top-stage-dropdown-btn,
+    html[data-theme="dark"] .top-stage-dropdown-btn,
+    [data-theme="dark"] .top-stage-dropdown-btn {
+      height: 29px !important;
+      min-height: 29px !important;
+      max-height: 29px !important;
+      width: 104px !important;
+      min-width: 104px !important;
+      max-width: 104px !important;
+      padding: 0 6px !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      gap: 4px !important;
+      border-radius: 7px !important;
+      flex-shrink: 0 !important;
+      flex: 0 0 104px !important;
+      box-sizing: border-box !important;
+      border-width: 1px !important;
+    }
+    .top-stage-dropdown-btn span {
+      max-width: 70px !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+    }
+    .top-create-menu-wrap,
+    .top-create-dropdown-btn {
+      display: none !important;
+    }
+    .top-more-btn,
+    html[data-theme="light"] .top-more-btn,
+    [data-theme="light"] .top-more-btn,
+    html[data-theme="dark"] .top-more-btn,
+    [data-theme="dark"] .top-more-btn {
+      width: 29px !important;
+      min-width: 29px !important;
+      max-width: 29px !important;
+      height: 29px !important;
+      border-radius: 7px !important;
+      flex-shrink: 0 !important;
+      flex: 0 0 29px !important;
+      box-sizing: border-box !important;
+      border-width: 1px !important;
+      padding: 0 !important;
+    }
+    .clp-header-actions .clp-save-btn-compact,
+    html[data-theme="light"] .clp-header-actions .clp-save-btn-compact,
+    [data-theme="light"] .clp-header-actions .clp-save-btn-compact,
+    html[data-theme="dark"] .clp-header-actions .clp-save-btn-compact,
+    [data-theme="dark"] .clp-header-actions .clp-save-btn-compact {
+      flex-shrink: 0 !important;
+      flex: 0 0 auto !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner,
+    html[data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    [data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    html[data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    [data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner {
+      height: 29px !important;
+      padding: 0 8px !important;
+      border-radius: 7px !important;
+      box-sizing: border-box !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner span,
+    html[data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    [data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    html[data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    [data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner span {
+      font-size: 11px !important;
+      gap: 4px !important;
+      font-weight: 700 !important;
+    }
+    .clp-header-actions .clp-btn-action {
+      height: 29px !important;
+      padding: 0 8px !important;
+      font-size: 11px !important;
+      border-radius: 7px !important;
+      gap: 4px !important;
+    }
+  }
+  @media (max-width: 380px) {
+    .clp-header {
+      padding: 4px 5px !important;
+      gap: 3px !important;
+    }
+    .clp-header-left {
+      gap: 4px !important;
+    }
+    .clp-lead-name,
+    html[data-theme="light"] .clp-lead-name,
+    [data-theme="light"] .clp-lead-name,
+    html[data-theme="dark"] .clp-lead-name,
+    [data-theme="dark"] .clp-lead-name {
+      max-width: 100px !important;
+      font-size: 12px !important;
+    }
+    .uiverse-back-btn,
+    html[data-theme="light"] .uiverse-back-btn,
+    [data-theme="light"] .uiverse-back-btn,
+    html[data-theme="dark"] .uiverse-back-btn,
+    [data-theme="dark"] .uiverse-back-btn {
+      width: 26px !important;
+      min-width: 26px !important;
+      max-width: 26px !important;
+      height: 26px !important;
+      flex: 0 0 26px !important;
+    }
+    .uiverse-back-btn .green-box {
+      width: 20px !important;
+      height: 20px !important;
+      padding-left: 4px !important;
+    }
+    .clp-header-actions {
+      gap: 3px !important;
+    }
+    .top-stage-dropdown-btn,
+    html[data-theme="light"] .top-stage-dropdown-btn,
+    [data-theme="light"] .top-stage-dropdown-btn,
+    html[data-theme="dark"] .top-stage-dropdown-btn,
+    [data-theme="dark"] .top-stage-dropdown-btn {
+      height: 27px !important;
+      min-height: 27px !important;
+      max-height: 27px !important;
+      width: 95px !important;
+      min-width: 95px !important;
+      max-width: 95px !important;
+      padding: 0 5px !important;
+      font-size: 10px !important;
+      flex: 0 0 95px !important;
+      box-sizing: border-box !important;
+    }
+    .top-stage-dropdown-btn span {
+      max-width: 62px !important;
+      font-size: 10px !important;
+    }
+    .top-more-btn,
+    html[data-theme="light"] .top-more-btn,
+    [data-theme="light"] .top-more-btn,
+    html[data-theme="dark"] .top-more-btn,
+    [data-theme="dark"] .top-more-btn {
+      width: 27px !important;
+      min-width: 27px !important;
+      max-width: 27px !important;
+      height: 27px !important;
+      flex: 0 0 27px !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner,
+    html[data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    [data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    html[data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner,
+    [data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner {
+      height: 27px !important;
+      padding: 0 6px !important;
+    }
+    .clp-header-actions .clp-save-btn-compact .button-inner span,
+    html[data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    [data-theme="light"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    html[data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner span,
+    [data-theme="dark"] .clp-header-actions .clp-save-btn-compact .button-inner span {
+      font-size: 10px !important;
+      font-weight: 700 !important;
+    }
+  }
 
-  const SectionHeader = ({ number, title }) => (
-    <div className="section-title-wrapper">
-      <div className="section-number">{number}</div>
-      <h3 className="section-title">{title}</h3>
-    </div>
-  );
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
 
-  if (isLoading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading {getDoctypeAlias('Quotation')} Details...</div>;
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn:hover {
+    border-color: var(--lp-accent-primary);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--lp-accent-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--lp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  /* 3D Primary Button (Exact Lead Module Match) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 12.5px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    user-select: none;
+  }
+
+  /* Compact variant */
+  .clp-save-btn-compact .button-inner,
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 32px !important;
+    padding: 0 14px !important;
+  }
+  .clp-save-btn-compact .button-inner span,
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.45) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3) !important;
+  }
+
+  /* Match stage dropdown & more button in light theme exactly to dark theme size */
+  html[data-theme="light"] .top-stage-dropdown-btn,
+  [data-theme="light"] .top-stage-dropdown-btn {
+    height: 32px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: normal !important;
+  }
+  html[data-theme="light"] .top-more-btn,
+  [data-theme="light"] .top-more-btn {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* ── HEADER ACTION BUTTONS (SUBMIT, LOST, CANCEL, REOPEN, AMEND) ── */
+  .clp-btn-action {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    text-decoration: none;
+    user-select: none;
+  }
+  .clp-btn-action:hover {
+    transform: translateY(-1px);
+  }
+  .clp-btn-action:active {
+    transform: translateY(0);
+  }
+
+  /* Submit Button (Primary Blue) */
+  .clp-btn-submit {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.35);
+  }
+  .clp-btn-submit:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  }
+  [data-theme="dark"] .clp-btn-submit,
+  html[data-theme="dark"] .clp-btn-submit {
+    background: rgba(37, 99, 235, 0.2);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.45);
+  }
+  [data-theme="dark"] .clp-btn-submit:hover,
+  html[data-theme="dark"] .clp-btn-submit:hover {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  /* Mark as Lost Button (Soft border / subtle red/amber) */
+  .clp-btn-lost {
+    background: var(--lp-btn-secondary-bg);
+    color: #dc2626;
+    border: 1px solid var(--lp-btn-secondary-border);
+  }
+  .clp-btn-lost:hover {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #ef4444;
+  }
+  [data-theme="dark"] .clp-btn-lost,
+  html[data-theme="dark"] .clp-btn-lost {
+    background: var(--lp-btn-secondary-bg);
+    color: #f87171;
+    border: 1px solid var(--lp-btn-secondary-border);
+  }
+  [data-theme="dark"] .clp-btn-lost:hover,
+  html[data-theme="dark"] .clp-btn-lost:hover {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  /* Cancel Document Button (Solid bold Red danger pill button) */
+  .clp-btn-cancel {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #b91c1c;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.2);
+  }
+  .clp-btn-cancel:hover {
+    background: #b91c1c;
+    color: #ffffff;
+    border-color: #991b1b;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+  }
+  [data-theme="dark"] .clp-btn-cancel,
+  html[data-theme="dark"] .clp-btn-cancel {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #ef4444;
+  }
+  [data-theme="dark"] .clp-btn-cancel:hover,
+  html[data-theme="dark"] .clp-btn-cancel:hover {
+    background: #ef4444;
+    color: #ffffff;
+  }
+
+  /* Reopen Button (Emerald / Green) */
+  .clp-btn-reopen {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+  .clp-btn-reopen:hover {
+    background: #10b981;
+    color: #ffffff;
+    border-color: #10b981;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  }
+  [data-theme="dark"] .clp-btn-reopen,
+  html[data-theme="dark"] .clp-btn-reopen {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+  [data-theme="dark"] .clp-btn-reopen:hover,
+  html[data-theme="dark"] .clp-btn-reopen:hover {
+    background: #10b981;
+    color: #ffffff;
+  }
+
+  /* Amend Button (Amber / Warning) */
+  .clp-btn-amend {
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .clp-btn-amend:hover {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #f59e0b;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+  }
+  [data-theme="dark"] .clp-btn-amend,
+  html[data-theme="dark"] .clp-btn-amend {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+  [data-theme="dark"] .clp-btn-amend:hover,
+  html[data-theme="dark"] .clp-btn-amend:hover {
+    background: #f59e0b;
+    color: #ffffff;
+  }
+
+  /* ── 2. METRIC STRIP (5 Cards) ── */
+  .clp-metric-strip {
+    padding: 10px 24px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  @media (min-width: 1600px) { .clp-metric-strip { padding: 10px 28px; gap: 16px; } }
+  @media (max-width: 1599px) and (min-width: 1440px) { .clp-metric-strip { padding: 10px 20px; gap: 12px; } }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-metric-strip { padding: 8px 18px; gap: 10px; } }
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-metric-strip { padding: 8px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-metric-strip { padding: 8px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+    @media (max-width: 767px) {
+    .clp-metric-strip {
+      padding: 8px 12px;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      scrollbar-width: none !important;
+      gap: 8px !important;
+    }
+    .clp-metric-strip::-webkit-scrollbar { display: none !important; }
+  }
+  @media (max-width: 429px) {
+    .clp-metric-strip {
+      padding: 6px 8px !important;
+      gap: 7px !important;
+    }
+  }
+
+  .clp-metric-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--lp-card-shadow);
+    min-width: 0;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .clp-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clp-metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--lp-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clp-metric-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+  }
+
+  @media (max-width: 1439px) {
+    .clp-metric-card {
+      padding: 8px 12px;
+      gap: 10px;
+    }
+  }
+  @media (max-width: 767px) {
+    .clp-metric-card {
+      flex: 0 0 auto !important;
+      min-width: 140px !important;
+      max-width: 185px !important;
+      padding: 7px 10px !important;
+      gap: 8px !important;
+      border-radius: 9px !important;
+    }
+    .clp-metric-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 6px !important;
+    }
+    .clp-metric-icon svg {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .clp-metric-label {
+      font-size: 9px !important;
+      letter-spacing: 0.3px !important;
+    }
+    .clp-metric-value {
+      font-size: 12px !important;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-metric-card {
+      min-width: 122px !important;
+      max-width: 165px !important;
+      padding: 5px 8px !important;
+      gap: 6px !important;
+      border-radius: 8px !important;
+    }
+    .clp-metric-icon {
+      width: 24px !important;
+      height: 24px !important;
+      border-radius: 6px !important;
+    }
+    .clp-metric-icon svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+    .clp-metric-label {
+      font-size: 8.5px !important;
+      letter-spacing: 0.2px !important;
+    }
+    .clp-metric-value {
+      font-size: 11px !important;
+    }
+  }
+  @media (max-width: 380px) {
+    .clp-metric-card {
+      min-width: 112px !important;
+      max-width: 150px !important;
+      padding: 4px 7px !important;
+      gap: 5px !important;
+      border-radius: 7px !important;
+    }
+    .clp-metric-icon {
+      width: 22px !important;
+      height: 22px !important;
+    }
+    .clp-metric-icon svg {
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .clp-metric-label {
+      font-size: 8px !important;
+    }
+    .clp-metric-value {
+      font-size: 10.5px !important;
+    }
+  }
+
+  /* ── 3. PIPELINE CHEVRON STEPPER ── */
+  .stepper-wrapper {
+    display: flex;
+    width: 100%;
+    margin: 8px 0 4px;
+    border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .stepper-wrapper::-webkit-scrollbar { display: none; }
+
+  .step-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 8px 10px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    margin-right: -6px;
+    cursor: pointer;
+    text-decoration: none;
+    clip-path: polygon(0% 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 0% 100%, 8px 50%);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    border: none;
+    outline: none;
+  }
+  .step-btn:first-child {
+    clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% calc(100% - 8px), 0% 8px);
+    border-radius: 8px 0 0 8px;
+    padding-left: 12px;
+  }
+  .step-btn:last-child {
+    clip-path: polygon(0% 0%, calc(100% - 8px) 0%, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 8px 50%);
+    border-radius: 0 8px 8px 0;
+    margin-right: 0;
+    padding-right: 12px;
+  }
+  .step-btn.completed {
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-soft-text);
+    font-weight: 600;
+  }
+  .step-btn.active {
+    background: linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15), 0 2px 6px rgba(0,168,120,0.25);
+  }
+  .step-btn.inactive {
+    background: var(--lp-stepper-inactive-bg);
+    color: var(--lp-stepper-inactive-text);
+    font-weight: 500;
+  }
+  .step-btn.inactive:hover {
+    background: var(--lp-stepper-inactive-hover);
+    color: var(--lp-text-primary);
+  }
+
+  /* ── 4. RESPONSIVE HORIZONTAL STEPPER (LeadScreen Style) ── */
+  .clp-stepper-bar {
+    width: 100%;
+    max-width: 100%;
+    background: transparent;
+    padding: 4px 2px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: visible;
+  }
+  @media (min-width: 1280px) {
+    .clp-stepper-bar {
+      justify-content: space-between;
+      overflow-x: visible;
+    }
+  }
+  @media (max-width: 1439px) and (min-width: 1280px) {
+    .clp-stepper-bar { gap: 6px; }
+    .clp-step-item { padding: 6px 10px; }
+  }
+  @media (max-width: 1279px) {
+    .clp-stepper-bar {
+      max-width: 100% !important;
+      width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      white-space: nowrap !important;
+      scrollbar-width: none !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      padding: 4px 2px 8px !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      width: auto !important;
+      box-sizing: border-box !important;
+      padding: 7px 12px !important;
+    }
+    .clp-step-info {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      white-space: nowrap !important;
+      display: inline-block !important;
+      text-overflow: clip !important;
+      overflow: visible !important;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .clp-stepper-bar {
+      gap: 8px !important;
+      padding: 4px 2px 8px !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 7px 12px !important;
+      min-height: 38px !important;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-stepper-bar {
+      gap: 6px !important;
+      padding: 4px 0 8px !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 7px 11px !important;
+      min-height: 38px !important;
+      gap: 6px !important;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-stepper-bar {
+      gap: 6px !important;
+      padding: 4px 0 8px !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 6px 10px !important;
+      min-height: 34px !important;
+      gap: 6px !important;
+      border-radius: 8px !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+    }
+    .clp-step-title {
+      font-size: 11.5px !important;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .clp-stepper-bar {
+      gap: 5px !important;
+      padding: 3px 0 6px !important;
+    }
+    .clp-step-item {
+      padding: 5px 8px !important;
+      min-height: 32px !important;
+      gap: 5px !important;
+      border-radius: 7px !important;
+    }
+    .clp-step-badge {
+      width: 17px !important;
+      height: 17px !important;
+      font-size: 9.5px !important;
+    }
+    .clp-step-title {
+      font-size: 11px !important;
+    }
+  }
+
+  .clp-step-item {
+    flex: 1 1 auto;
+    min-width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    background: #FFFFFF;
+    border: 1px solid var(--lp-border);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item {
+    background: var(--lp-bg-card);
+  }
+  .clp-step-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  /* Active step: soft highlighted blue background and clean blue border */
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1.5px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--lp-bg-card) !important;
+    border-color: #00A878 !important;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2);
+  }
+  /* Inactive or regular step */
+  .clp-step-item:not(.active) {
+    background: #FFFFFF;
+    border-color: var(--lp-border);
+  }
+  [data-theme="dark"] .clp-step-item:not(.active),
+  html[data-theme="dark"] .clp-step-item:not(.active) {
+    background: var(--lp-bg-card);
+    border-color: var(--lp-border);
+  }
+
+  /* Circular Badge */
+  .clp-step-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  /* Active badge: bright solid blue circle with white number */
+  .clp-step-item.active .clp-step-badge {
+    background: #1d4ed8;
+    color: #FFFFFF;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878;
+    color: #FFFFFF;
+  }
+
+  .clp-step-info {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .clp-step-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  [data-theme="dark"] .clp-step-title {
+    color: var(--lp-text-primary);
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34d399;
+  }
+
+  /* Wizard Section Footer Navigation */
+  .clp-section-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 12px 20px;
+    margin-top: 0px;
+    border-top: none;
+    background: transparent;
+    box-sizing: border-box;
+    gap: 12px;
+    width: 100%;
+  }
+  @media (max-width: 429px) {
+    .clp-section-footer {
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 12px 10px 12px;
+    }
+    .clp-section-footer .clp-btn,
+    .clp-section-footer .clp-btn-nav {
+      flex: 1 1 120px;
+      min-height: 40px;
+      font-size: 13px;
+    }
+  }
+
+  .clp-btn-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid var(--lp-accent-primary, #2563eb);
+    background: var(--lp-accent-primary, #2563eb);
+    color: #ffffff !important;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .clp-btn-nav:hover {
+    background: var(--lp-accent-hover, #1d4ed8);
+    border-color: var(--lp-accent-hover, #1d4ed8);
+    color: #ffffff !important;
+  }
+  .clp-btn-nav-primary {
+    background: var(--lp-accent-primary, #2563eb);
+    border-color: var(--lp-accent-primary, #2563eb);
+    color: #ffffff !important;
+  }
+  .clp-btn-nav-primary:hover {
+    background: var(--lp-accent-hover, #1d4ed8);
+    border-color: var(--lp-accent-hover, #1d4ed8);
+    color: #ffffff !important;
+  }
+
+  /* Explicit Theme Overrides for Nav Buttons (Light: Blue, Dark: Green) */
+  [data-theme="light"] .clp-btn-nav,
+  html[data-theme="light"] .clp-btn-nav,
+  [data-theme="light"] .clp-btn-nav-primary,
+  html[data-theme="light"] .clp-btn-nav-primary {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+  [data-theme="light"] .clp-btn-nav:hover,
+  html[data-theme="light"] .clp-btn-nav:hover,
+  [data-theme="light"] .clp-btn-nav-primary:hover,
+  html[data-theme="light"] .clp-btn-nav-primary:hover {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #ffffff !important;
+  }
+
+  [data-theme="dark"] .clp-btn-nav,
+  html[data-theme="dark"] .clp-btn-nav,
+  [data-theme="dark"] .clp-btn-nav-primary,
+  html[data-theme="dark"] .clp-btn-nav-primary {
+    background: #00A878 !important;
+    border-color: #00A878 !important;
+    color: #ffffff !important;
+  }
+  [data-theme="dark"] .clp-btn-nav:hover,
+  html[data-theme="dark"] .clp-btn-nav:hover,
+  [data-theme="dark"] .clp-btn-nav-primary:hover,
+  html[data-theme="dark"] .clp-btn-nav-primary:hover {
+    background: #10B981 !important;
+    border-color: #10B981 !important;
+    color: #ffffff !important;
+  }
+
+  /* ── LIVE SUMMARY SIDEBAR STYLES (Matching LeadScreen exactly) ── */
+  .clp-live-summary-sidebar {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 170px);
+    max-height: calc(100vh - 170px);
+    background: var(--lp-bg-card, #ffffff);
+    border: 1px solid var(--lp-border, #edf0f5);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+  }
+  @media (max-width: 1023px) {
+    .clp-live-summary-sidebar {
+      position: static;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      width: 100%;
+    }
+    .clp-summary-header {
+      position: static !important;
+      top: auto !important;
+      border-radius: 14px 14px 0 0;
+    }
+  }
+
+  .clp-summary-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+    background: var(--lp-bg-card, #ffffff);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .clp-summary-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--lp-text-primary, #0f172a);
+  }
+  .clp-summary-sparkle-icon {
+    color: #2563eb;
+  }
+  .clp-summary-doctype-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    letter-spacing: 0.01em;
+  }
+
+  .clp-summary-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+    background: var(--lp-bg-card-secondary, #f8fafc);
+    flex-shrink: 0;
+  }
+  .clp-summary-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 4px;
+    border-radius: 9px;
+    background: var(--lp-bg-card, #ffffff);
+    border: 1px solid var(--lp-border, #edf0f5);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    color: var(--lp-text-secondary, #64748b);
+  }
+  .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  .clp-summary-action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-action-icon.call { color: #10b981; }
+  .clp-summary-action-icon.email { color: #3b82f6; }
+  .clp-summary-action-icon.edit { color: #8b5cf6; }
+  .clp-summary-action-icon.delete { color: #ef4444; }
+  .clp-summary-action-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--lp-text-primary, #0f172a);
+  }
+
+  .clp-summary-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 24px;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  @media (max-width: 1023px) {
+    .clp-summary-accordion-list {
+      max-height: none !important;
+      height: auto !important;
+      overflow: visible !important;
+      overflow-y: visible !important;
+      padding-bottom: 16px;
+    }
+  }
+
+  .clp-summary-section-box {
+    border: 1px solid var(--lp-border, #edf0f5);
+    border-radius: 10px;
+    background: var(--lp-bg-card, #ffffff);
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.18s ease;
+  }
+  .clp-summary-section-box.is-active-step {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+
+  .clp-summary-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--lp-bg-card-secondary, #f8fafc);
+    transition: background 0.15s ease;
+  }
+  .clp-summary-section-header:hover {
+    background: #f1f5f9;
+  }
+
+  .clp-summary-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lp-text-primary, #0f172a);
+  }
+
+  .clp-summary-count-badge {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .clp-summary-count-badge.has-filled {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .clp-summary-section-body {
+    padding: 8px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-top: 1px solid var(--lp-border-subtle, #EEF1F6);
+    background: var(--lp-bg-card, #ffffff);
+  }
+
+  .clp-summary-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+  .clp-summary-field-label {
+    color: var(--lp-text-muted, #94a3b8);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .clp-summary-field-val {
+    font-weight: 600;
+    color: var(--lp-text-primary, #0f172a);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 155px;
+  }
+  .clp-summary-field-val.empty-val {
+    color: var(--lp-text-muted, #94a3b8);
+    font-weight: 400;
+  }
+
+  /* ── UTILITY CARD IN LIVE SUMMARY ── */
+  .clp-summary-utility-card {
+    background: var(--lp-bg-card, #ffffff);
+    border: 1px solid var(--lp-border, #edf0f5);
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-top: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  .clp-summary-util-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+  }
+  .clp-summary-util-row:last-child {
+    border-bottom: none;
+  }
+  .clp-summary-util-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--lp-border, #edf0f5);
+    background: var(--lp-bg-card, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--lp-text-primary, #0f172a);
+    transition: all 0.15s ease;
+  }
+  .clp-summary-util-btn:hover {
+    background: var(--lp-bg-card-secondary, #f8fafc);
+    border-color: var(--lp-accent-primary, #2563eb);
+  }
+
+  /* ── 5. MAIN WORKSPACE & SECTION CARDS ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 32px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  @media (max-width: 767px) { .clp-workspace { padding: 12px 14px 24px; } }
+
+  .clp-main-content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 20px;
+    align-items: flex-start;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1023px) {
+    .clp-main-content-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .clp-section-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 10px;
+    box-shadow: var(--lp-card-shadow);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+  .clp-section-card:hover {
+    border-color: #94A3B8;
+  }
+  [data-theme="dark"] .clp-section-card:hover {
+    border-color: var(--lp-accent-primary, #00A878);
+  }
+  .clp-section-header {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    border-bottom: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-card);
+    border-radius: 9px 9px 0 0;
+    cursor: pointer;
+  }
+  .clp-section-card.is-collapsed {
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+    border-radius: 9px !important;
+  }
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-soft-text);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: var(--lp-accent-soft, rgba(0, 168, 120, 0.12)) !important;
+    color: var(--lp-accent-primary, #00A878) !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    word-break: break-word;
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--lp-text-secondary);
+    margin: 0;
+    word-break: break-word;
+  }
+  .clp-section-body {
+    padding: 20px 22px;
+  }
+  @media (max-width: 767px) {
+    .clp-section-header {
+      padding: 10px 14px;
+    }
+    .clp-section-header-left {
+      gap: 10px;
+    }
+    .clp-section-title {
+      font-size: 13px;
+    }
+    .clp-section-desc {
+      font-size: 11px;
+    }
+    .clp-section-body {
+      padding: 12px 14px;
+    }
+    .clp-connection-card {
+      padding: 8px 12px !important;
+      min-height: 42px !important;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-section-header {
+      padding: 8px 12px;
+    }
+    .clp-section-header-left {
+      gap: 8px;
+    }
+    .clp-section-number-badge {
+      width: 22px;
+      height: 22px;
+      font-size: 10px;
+    }
+    .clp-section-title {
+      font-size: 12.5px;
+    }
+    .clp-section-desc {
+      font-size: 10.5px;
+    }
+    .clp-section-body {
+      padding: 10px 12px;
+    }
+    .clp-connections-grid {
+      grid-template-columns: 1fr !important;
+      gap: 8px !important;
+    }
+    .clp-connection-card {
+      padding: 7px 10px !important;
+      min-height: 38px !important;
+      border-radius: 7px !important;
+    }
+    .clp-connection-icon {
+      width: 26px !important;
+      height: 26px !important;
+      border-radius: 5px !important;
+    }
+    .clp-connection-icon svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+    .clp-connection-title {
+      font-size: 12px !important;
+    }
+    .clp-connection-sub {
+      font-size: 10px !important;
+    }
+    .clp-connection-btn {
+      padding: 3px 8px !important;
+      font-size: 10.5px !important;
+      height: 24px !important;
+      border-radius: 4px !important;
+    }
+  }
+  @media (max-width: 380px) {
+    .clp-section-header {
+      padding: 7px 10px;
+    }
+    .clp-section-title {
+      font-size: 12px;
+    }
+    .clp-connection-card {
+      padding: 6px 8px !important;
+      min-height: 36px !important;
+    }
+    .clp-connection-icon {
+      width: 24px !important;
+      height: 24px !important;
+    }
+    .clp-connection-icon svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+    .clp-connection-title {
+      font-size: 11.5px !important;
+    }
+    .clp-connection-sub {
+      font-size: 9.5px !important;
+    }
+  }
+
+  .details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 1279px) and (min-width: 768px) {
+    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  }
+  @media (max-width: 767px) and (min-width: 600px) {
+    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  }
+  @media (max-width: 599px) {
+    .clp-section-body {
+      padding: 10px 10px !important;
+    }
+    .details-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px 8px !important;
+      align-items: start !important;
+    }
+    .clp-field-full {
+      grid-column: 1 / -1 !important;
+    }
+    .clp-field-compact {
+      grid-column: span 1 !important;
+    }
+    .clp-label .clp-label-action {
+      display: none !important;
+    }
+    .clp-label .clp-label-full-text {
+      display: none !important;
+    }
+    .clp-label .clp-label-compact-text {
+      display: inline-block !important;
+    }
+    .clp-label {
+      font-size: 11px !important;
+      gap: 2px !important;
+    }
+    .clp-form-group {
+      gap: 3px !important;
+    }
+    .clp-input, .clp-select {
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+    }
+    .clp-textarea {
+      min-height: 56px !important;
+      font-size: 12px !important;
+      padding: 6px 8px !important;
+      border-radius: 6px !important;
+    }
+    .clp-section-footer {
+      padding: 0 10px 8px 10px !important;
+      gap: 8px !important;
+    }
+    .clp-btn-nav {
+      min-height: 32px !important;
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 14px !important;
+      border-radius: 6px !important;
+      gap: 4px !important;
+    }
+  }
+
+  @media (max-width: 429px) {
+    .clp-section-header {
+      padding: 7px 10px !important;
+    }
+    .clp-section-body {
+      padding: 8px 8px !important;
+    }
+    .clp-section-title {
+      font-size: 12px !important;
+    }
+    .clp-section-desc {
+      font-size: 10px !important;
+    }
+    .details-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px 6px !important;
+    }
+    .clp-label {
+      font-size: 10.5px !important;
+      line-height: 1.2 !important;
+    }
+    .clp-form-group {
+      gap: 2px !important;
+    }
+    .clp-input, .clp-select {
+      height: 30px !important;
+      font-size: 11.5px !important;
+      padding: 0 6px !important;
+      border-radius: 5px !important;
+    }
+    .clp-section-footer {
+      flex-wrap: nowrap !important;
+      padding: 0 8px 8px 8px !important;
+      gap: 6px !important;
+    }
+    .clp-section-footer .clp-btn,
+    .clp-section-footer .clp-btn-nav {
+      flex: 1 1 0px !important;
+      min-height: 32px !important;
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 10px !important;
+      border-radius: 6px !important;
+    }
+
+    /* Small screen adjustments for SalesTaxTable inside Taxes tab */
+    .st-table th, .st-table td,
+    .so-table th, .so-table td {
+      padding: 4px 5px !important;
+      font-size: 11px !important;
+    }
+    .so-table th {
+      font-size: 10px !important;
+    }
+    .st-table input, .st-table select,
+    .so-table input, .so-table select {
+      height: 26px !important;
+      font-size: 11px !important;
+      padding: 0 4px !important;
+    }
+    .so-totals-panel {
+      min-width: 180px !important;
+      margin-top: 6px !important;
+      gap: 4px !important;
+    }
+    .so-sum-label {
+      font-size: 11px !important;
+    }
+    .so-sum-input {
+      height: 28px !important;
+      font-size: 11.5px !important;
+      padding: 0 6px !important;
+    }
+
+    .clp-toggle-switch {
+      gap: 6px !important;
+    }
+    .clp-toggle-switch .clp-label {
+      font-size: 11px !important;
+    }
+    .clp-switch-track {
+      width: 32px !important;
+      height: 18px !important;
+    }
+    .clp-switch-thumb {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .clp-switch-badge {
+      font-size: 9.5px !important;
+      padding: 1px 4px !important;
+    }
+  }
+
+  .clp-label .clp-label-compact-text {
+    display: none;
+  }
+  .clp-label .clp-label-full-text {
+    display: inline-block;
+  }
+
+  /* Form inputs & View values (Exact match with LeadScreen) */
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .clp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lp-text-secondary, #475569);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .clp-required-star { color: #ef4444; margin-left: 3px; font-weight: 600; }
+
+  .clp-input, .clp-select {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--lp-border-input, #cbd5e1);
+    border-radius: 7px;
+    background: var(--lp-bg-input, #ffffff);
+    color: var(--lp-text-primary, #0f172a);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-textarea {
+    min-height: 72px;
+    padding: 8px 12px;
+    border: 1px solid var(--lp-border-input, #cbd5e1);
+    border-radius: 7px;
+    background: var(--lp-bg-input, #ffffff);
+    color: var(--lp-text-primary, #0f172a);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+  .clp-input:hover, .clp-select:hover, .clp-textarea:hover {
+    border-color: #94A3B8;
+  }
+  [data-theme="dark"] .clp-input:hover, [data-theme="dark"] .clp-select:hover, [data-theme="dark"] .clp-textarea:hover {
+    border-color: #3E4F63;
+  }
+  .clp-input:focus, .clp-select:focus, .clp-textarea:focus {
+    border-color: var(--lp-accent-primary, #2563eb);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+  [data-theme="dark"] .clp-input:focus, [data-theme="dark"] .clp-select:focus, [data-theme="dark"] .clp-textarea:focus {
+    border-color: #00A878;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25);
+  }
+  .clp-input:disabled, .clp-select:disabled, .clp-textarea:disabled, fieldset[disabled] .clp-input, fieldset[disabled] .clp-select, fieldset[disabled] .clp-textarea {
+    background: var(--lp-bg-input, #f8fafc) !important;
+    color: var(--lp-text-secondary, #64748b) !important;
+    border-color: var(--lp-border, var(--lp-border-input, #cbd5e1)) !important;
+    cursor: not-allowed !important;
+    opacity: 0.9;
+  }
+  [data-theme="dark"] .clp-input:disabled, [data-theme="dark"] .clp-select:disabled, [data-theme="dark"] .clp-textarea:disabled, [data-theme="dark"] fieldset[disabled] .clp-input, [data-theme="dark"] fieldset[disabled] .clp-select, [data-theme="dark"] fieldset[disabled] .clp-textarea {
+    background: var(--lp-bg-input, #1B2634) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+    border-color: var(--lp-border, #293646) !important;
+    cursor: not-allowed !important;
+    opacity: 0.9;
+  }
+
+  /* Modals Overlay */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 14, 30, 0.45); display: flex; align-items: center; justify-content: center; z-index: 1100; backdrop-filter: blur(6px);
+  }
+
+  /* ── DARK MODE OVERRIDES: Items & Products (ItemTable) ── */
+  @media (max-width: 767px) {
+    .clp-section-body-items {
+      padding: 8px 10px !important;
+    }
+    .so-card {
+      padding: 12px 10px !important;
+      margin-bottom: 8px !important;
+      border-radius: 8px !important;
+    }
+    .so-table th {
+      padding: 6px 8px !important;
+      font-size: 11px !important;
+    }
+    .so-table td {
+      padding: 4px 6px !important;
+    }
+    .so-ti, .ro-cell {
+      height: 28px !important;
+      font-size: 12px !important;
+      padding: 0 6px !important;
+    }
+    .so-btn-ghost {
+      padding: 3px 8px !important;
+      font-size: 11.5px !important;
+      height: 28px !important;
+    }
+    .so-input, .so-select, .so-sum-input {
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+    }
+    .so-label {
+      font-size: 10px !important;
+    }
+    .so-two-col {
+      gap: 10px !important;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-section-body-items {
+      padding: 6px 8px !important;
+    }
+    .so-card {
+      padding: 8px 6px !important;
+    }
+    .so-table th {
+      padding: 5px 6px !important;
+      font-size: 10px !important;
+    }
+    .so-table td {
+      padding: 3px 4px !important;
+    }
+    .so-ti, .ro-cell {
+      height: 26px !important;
+      font-size: 11px !important;
+      padding: 0 4px !important;
+      min-width: 60px !important;
+    }
+    .so-btn-ghost {
+      padding: 2px 7px !important;
+      font-size: 10.5px !important;
+      height: 25px !important;
+    }
+    .so-input, .so-select, .so-sum-input {
+      height: 28px !important;
+      font-size: 11.5px !important;
+      padding: 0 6px !important;
+    }
+    .so-label {
+      font-size: 9.5px !important;
+      letter-spacing: 0.3px !important;
+    }
+  }
+
+  [data-theme="dark"] .so-card,
+  html[data-theme="dark"] .so-card {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+    box-shadow: var(--lp-card-shadow, 0 4px 20px rgba(0, 0, 0, 0.25)) !important;
+  }
+  [data-theme="dark"] .so-card-header,
+  html[data-theme="dark"] .so-card-header {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .so-card-title,
+  html[data-theme="dark"] .so-card-title {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-table-wrap,
+  html[data-theme="dark"] .so-table-wrap {
+    border-color: var(--lp-border, #293646) !important;
+    background: var(--lp-bg-card, #151D27) !important;
+  }
+  [data-theme="dark"] .so-table th,
+  html[data-theme="dark"] .so-table th {
+    background: var(--lp-bg-main, #0B1118) !important;
+    color: var(--lp-text-secondary, #94A3B8) !important;
+    border-bottom-color: var(--lp-border, #293646) !important;
+  }
+  [data-theme="dark"] .so-table td,
+  html[data-theme="dark"] .so-table td {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-ti,
+  html[data-theme="dark"] .so-ti {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  [data-theme="dark"] .so-ti:hover,
+  [data-theme="dark"] .so-ti:focus,
+  html[data-theme="dark"] .so-ti:hover,
+  html[data-theme="dark"] .so-ti:focus {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+  }
+  [data-theme="dark"] .so-ti.num,
+  html[data-theme="dark"] .so-ti.num {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-ti.num:focus,
+  html[data-theme="dark"] .so-ti.num:focus {
+    border-color: var(--lp-accent-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .ro-cell,
+  html[data-theme="dark"] .ro-cell {
+    background: var(--lp-bg-input, #1B2634) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+    border: 1px solid var(--lp-border, #293646);
+  }
+  [data-theme="dark"] .so-btn-ghost,
+  html[data-theme="dark"] .so-btn-ghost {
+    background: var(--lp-btn-secondary-bg, #1B2634) !important;
+    border-color: var(--lp-btn-secondary-border, #293646) !important;
+    color: var(--lp-btn-secondary-text, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-btn-ghost:hover,
+  html[data-theme="dark"] .so-btn-ghost:hover {
+    background: var(--lp-btn-secondary-hover, #202C39) !important;
+    border-color: var(--lp-accent-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .so-label,
+  html[data-theme="dark"] .so-label {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .so-input,
+  html[data-theme="dark"] .so-input,
+  [data-theme="dark"] .so-select,
+  html[data-theme="dark"] .so-select,
+  [data-theme="dark"] .clp-input,
+  html[data-theme="dark"] .clp-input,
+  [data-theme="dark"] .clp-select,
+  html[data-theme="dark"] .clp-select,
+  [data-theme="dark"] .clp-textarea,
+  html[data-theme="dark"] .clp-textarea,
+  [data-theme="dark"] .clp-input-wrapper input,
+  html[data-theme="dark"] .clp-input-wrapper input,
+  [data-theme="dark"] .so-select-wrapper input,
+  html[data-theme="dark"] .so-select-wrapper input {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border-input, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .so-input input,
+  html[data-theme="dark"] .so-input input {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-toolbar,
+  html[data-theme="dark"] .tc-toolbar {
+    background: var(--lp-bg-card, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .tc-select,
+  html[data-theme="dark"] .tc-select {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-editor,
+  html[data-theme="dark"] .tc-editor {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .tc-toolbar button,
+  html[data-theme="dark"] .tc-toolbar button {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .tc-toolbar button:hover,
+  html[data-theme="dark"] .tc-toolbar button:hover {
+    background: var(--lp-btn-secondary-hover, #202C39) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] hr,
+  html[data-theme="dark"] hr {
+    border-top-color: var(--lp-border-subtle, #202C39) !important;
+  }
+
+  /* ── DARK MODE OVERRIDES: Global Addresses (GlobalAddressSection) ── */
+  [data-theme="dark"] .search-as-you-type-input-box,
+  html[data-theme="dark"] .search-as-you-type-input-box {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border-input, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .dropdown-options-floating-matrix-box,
+  html[data-theme="dark"] .dropdown-options-floating-matrix-box {
+    background: var(--lp-dropdown-bg, #151D27) !important;
+    border-color: var(--lp-dropdown-border, #293646) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item,
+  html[data-theme="dark"] .dropdown-option-row-item {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item:hover,
+  html[data-theme="dark"] .dropdown-option-row-item:hover {
+    background: var(--lp-dropdown-hover, #1B2634) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item .title-bold,
+  html[data-theme="dark"] .dropdown-option-row-item .title-bold {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .dropdown-option-row-item .sub-details,
+  html[data-theme="dark"] .dropdown-option-row-item .sub-details {
+    color: var(--lp-text-muted, #718096) !important;
+  }
+  [data-theme="dark"] .dropdown-action-option-footer-row,
+  html[data-theme="dark"] .dropdown-action-option-footer-row {
+    background: var(--lp-bg-main, #0B1118) !important;
+    border-top-color: var(--lp-border, #293646) !important;
+    color: var(--lp-accent-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .workspace-empty-grid-notice,
+  html[data-theme="dark"] .workspace-empty-grid-notice {
+    background: var(--lp-bg-input, #1B2634) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .customer-label,
+  html[data-theme="dark"] .customer-label {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+
+  /* ── DARK MODE OVERRIDES: Live Summary Sidebar (Matching LeadScreen) ── */
+  [data-theme="dark"] .clp-live-summary-sidebar,
+  html[data-theme="dark"] .clp-live-summary-sidebar {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+    box-shadow: var(--lp-card-shadow, 0 4px 20px rgba(0, 0, 0, 0.25)) !important;
+  }
+  [data-theme="dark"] .clp-summary-header,
+  html[data-theme="dark"] .clp-summary-header {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .clp-summary-header-left,
+  html[data-theme="dark"] .clp-summary-header-left {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-sparkle-icon,
+  html[data-theme="dark"] .clp-summary-sparkle-icon {
+    color: var(--lp-accent-primary, #00A878) !important;
+  }
+  [data-theme="dark"] .clp-summary-doctype-badge,
+  html[data-theme="dark"] .clp-summary-doctype-badge {
+    background: rgba(0, 168, 120, 0.12) !important;
+    color: #34d399 !important;
+    border-color: rgba(0, 168, 120, 0.3) !important;
+  }
+  [data-theme="dark"] .clp-summary-actions-grid,
+  html[data-theme="dark"] .clp-summary-actions-grid {
+    background: var(--lp-bg-main, #0B1118) !important;
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .clp-summary-action-btn,
+  html[data-theme="dark"] .clp-summary-action-btn {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled),
+  html[data-theme="dark"] .clp-summary-action-btn:hover:not(:disabled) {
+    border-color: var(--lp-accent-primary, #00A878) !important;
+    background: var(--lp-dropdown-hover, #1B2634) !important;
+  }
+  [data-theme="dark"] .clp-summary-action-label,
+  html[data-theme="dark"] .clp-summary-action-label {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-section-box,
+  html[data-theme="dark"] .clp-summary-section-box {
+    border-color: var(--lp-border, #293646) !important;
+    background: var(--lp-bg-card, #151D27) !important;
+  }
+  [data-theme="dark"] .clp-summary-section-box.is-active-step,
+  html[data-theme="dark"] .clp-summary-section-box.is-active-step {
+    border-color: var(--lp-accent-primary, #00A878) !important;
+    box-shadow: 0 0 0 1px rgba(0, 168, 120, 0.2) !important;
+  }
+  [data-theme="dark"] .clp-summary-section-header,
+  html[data-theme="dark"] .clp-summary-section-header {
+    background: var(--lp-bg-card, #151D27) !important;
+  }
+  [data-theme="dark"] .clp-summary-section-header:hover,
+  html[data-theme="dark"] .clp-summary-section-header:hover {
+    background: var(--lp-dropdown-hover, #1B2634) !important;
+  }
+  [data-theme="dark"] .clp-summary-section-title-wrap,
+  html[data-theme="dark"] .clp-summary-section-title-wrap {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-count-badge,
+  html[data-theme="dark"] .clp-summary-count-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  [data-theme="dark"] .clp-summary-count-badge.has-filled,
+  html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #34d399 !important;
+  }
+  [data-theme="dark"] .clp-summary-section-body,
+  html[data-theme="dark"] .clp-summary-section-body {
+    border-top-color: var(--lp-border-subtle, #202C39) !important;
+    background: var(--lp-bg-card, #151D27) !important;
+  }
+  [data-theme="dark"] .clp-summary-field-label,
+  html[data-theme="dark"] .clp-summary-field-label {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .clp-summary-field-val,
+  html[data-theme="dark"] .clp-summary-field-val {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-field-val.empty-val,
+  html[data-theme="dark"] .clp-summary-field-val.empty-val {
+    color: var(--lp-text-muted, #718096) !important;
+  }
+  [data-theme="dark"] .clp-summary-utility-card,
+  html[data-theme="dark"] .clp-summary-utility-card {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+  }
+  [data-theme="dark"] .clp-summary-util-row,
+  html[data-theme="dark"] .clp-summary-util-row {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .clp-summary-util-btn,
+  html[data-theme="dark"] .clp-summary-util-btn {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-identity-header,
+  html[data-theme="dark"] .clp-summary-identity-header {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .clp-summary-avatar,
+  html[data-theme="dark"] .clp-summary-avatar {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #34d399 !important;
+  }
+  [data-theme="dark"] .clp-summary-identity-name,
+  html[data-theme="dark"] .clp-summary-identity-name {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .clp-summary-identity-sub,
+  html[data-theme="dark"] .clp-summary-identity-sub {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .clp-summary-util-btn:hover,
+  html[data-theme="dark"] .clp-summary-util-btn:hover {
+    background: var(--lp-dropdown-hover, #1B2634) !important;
+    border-color: var(--lp-accent-primary, #00A878) !important;
+  }
+
+  /* ── RECORD SIDEBAR DARK MODE OVERRIDES ── */
+  [data-theme="dark"] .record-sidebar-root,
+  html[data-theme="dark"] .record-sidebar-root {
+    background: var(--lp-bg-card, #151D27) !important;
+    border-color: var(--lp-border, #293646) !important;
+  }
+  [data-theme="dark"] .record-sidebar-row,
+  html[data-theme="dark"] .record-sidebar-row,
+  [data-theme="dark"] .record-sidebar-section,
+  html[data-theme="dark"] .record-sidebar-section {
+    border-bottom-color: var(--lp-border-subtle, #202C39) !important;
+  }
+  [data-theme="dark"] .record-sidebar-row-left,
+  html[data-theme="dark"] .record-sidebar-row-left {
+    color: var(--lp-text-primary, #F1F5F9) !important;
+  }
+  [data-theme="dark"] .record-sidebar-assigned-val,
+  html[data-theme="dark"] .record-sidebar-assigned-val {
+    color: var(--lp-text-secondary, #94A3B8) !important;
+  }
+  [data-theme="dark"] .record-sidebar-add-btn,
+  html[data-theme="dark"] .record-sidebar-add-btn {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #94A3B8 !important;
+  }
+  [data-theme="dark"] .record-sidebar-add-btn:hover,
+  html[data-theme="dark"] .record-sidebar-add-btn:hover {
+    background: #243242 !important;
+    border-color: #3B4B5E !important;
+    color: #F1F5F9 !important;
+  }
+  [data-theme="dark"] .record-sidebar-attachment-item,
+  html[data-theme="dark"] .record-sidebar-attachment-item {
+    background: #182230 !important;
+    border-color: #263548 !important;
+    color: #E2E8F0 !important;
+  }
+  [data-theme="dark"] .record-sidebar-attachment-item:hover,
+  html[data-theme="dark"] .record-sidebar-attachment-item:hover {
+    background: #1F2C3E !important;
+    border-color: #33455E !important;
+  }
+  [data-theme="dark"] .record-sidebar-tag-item,
+  html[data-theme="dark"] .record-sidebar-tag-item {
+    background: #1B2634 !important;
+    border-color: #293646 !important;
+    color: #94A3B8 !important;
+  }
+
+  /* ── COUNTRY CODE SELECTOR ── */
+  .country-code-trigger {
+    width: 80px;
+    height: 38px;
+    border: 1px solid var(--clp-input-border, var(--lp-border, #293646));
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: var(--clp-card-subtle, var(--lp-bg-card, #151D27));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .country-code-trigger:hover {
+    background: var(--clp-card-hover, var(--lp-dropdown-hover, #1B2634));
+  }
+
+  .country-code-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 140px;
+    background: var(--clp-header-bg, var(--lp-bg-card, #151D27));
+    border: 1px solid var(--clp-border, var(--lp-border, #293646));
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+
+  .country-code-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border, var(--lp-border, #293646));
+    background: var(--clp-input-bg, var(--lp-bg-input, #0D131A));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 12px;
+    outline: none;
+  }
+
+  .country-code-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, var(--lp-border-subtle, #202C39));
+  }
+  .country-code-item:hover {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.18));
+    color: var(--clp-primary, #00A878);
+  }
+
+  /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
+  .currency-dropdown-trigger {
+    width: 100%;
+    height: 38px;
+    border: 1px solid var(--clp-input-border, var(--lp-border, #293646));
+    border-radius: 7px;
+    background: var(--clp-card-subtle, var(--lp-bg-card, #151D27));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .currency-dropdown-trigger:hover {
+    background: var(--clp-card-hover, var(--lp-dropdown-hover, #1B2634));
+    border-color: var(--lp-accent-primary, #00A878);
+  }
+  .currency-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 140px;
+    width: 100%;
+    background: var(--clp-header-bg, var(--lp-bg-card, #151D27));
+    border: 1px solid var(--clp-border, var(--lp-border, #293646));
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+  .currency-dropdown-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid var(--clp-border, var(--lp-border, #293646));
+    background: var(--clp-input-bg, var(--lp-bg-input, #0D131A));
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    font-size: 12px;
+    outline: none;
+  }
+  .currency-dropdown-item {
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, var(--lp-border-subtle, #202C39));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .currency-dropdown-item:hover, .currency-dropdown-item.is-selected {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.18));
+    color: var(--clp-primary, #00A878);
+  }
+
+  /* ── PARTY / CUSTOM DROPDOWN LIST ── */
+  .custom-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg, var(--lp-dropdown-bg, var(--lp-bg-card, #151D27)));
+    border: 1px solid var(--clp-border, var(--lp-dropdown-border, var(--lp-border, #293646)));
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .custom-dropdown-menu .dropdown-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--clp-text-primary, var(--lp-dropdown-text, var(--lp-text-primary, #F1F5F9)));
+    border-bottom: 1px solid var(--clp-border-subtle, var(--lp-border-subtle, #202C39));
+    transition: background 0.12s ease, color 0.12s ease;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    text-align: left;
+  }
+  .custom-dropdown-menu .dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .custom-dropdown-menu .dropdown-item:hover {
+    background: var(--clp-primary-tint, rgba(0, 168, 120, 0.15));
+    color: var(--clp-primary, var(--lp-accent-primary, #00A878));
+  }
+  [data-theme="light"] .custom-dropdown-menu,
+  html[data-theme="light"] .custom-dropdown-menu {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  }
+  [data-theme="light"] .custom-dropdown-menu .dropdown-item,
+  html[data-theme="light"] .custom-dropdown-menu .dropdown-item {
+    color: #1e293b;
+    border-bottom-color: #f1f5f9;
+  }
+  [data-theme="light"] .custom-dropdown-menu .dropdown-item:hover,
+  html[data-theme="light"] .custom-dropdown-menu .dropdown-item:hover {
+    background: #ecfdf5;
+    color: #059669;
+  }
+
+  /* ── MODERN ON/OFF TOGGLE SWITCH ── */
+  .clp-toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    padding: 3px 0;
+  }
+  .clp-switch-track {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    background: #CBD5E1;
+    border-radius: 24px;
+    transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+  }
+  .clp-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+  }
+  .clp-switch-track.is-on {
+    background: #2563EB;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+  }
+  .clp-switch-track.is-on .clp-switch-thumb {
+    transform: translateX(20px);
+  }
+  .clp-toggle-switch:hover .clp-switch-track.is-off {
+    background: #94A3B8;
+  }
+  .clp-toggle-switch:hover .clp-switch-track.is-on {
+    opacity: 0.95;
+  }
+
+  /* Dark theme toggle track & thumb */
+  [data-theme="dark"] .clp-switch-track,
+  html[data-theme="dark"] .clp-switch-track {
+    background: #263445;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="dark"] .clp-switch-track.is-on,
+  html[data-theme="dark"] .clp-switch-track.is-on {
+    background: #00A878;
+    box-shadow: 0 0 12px rgba(0, 168, 120, 0.45);
+    border-color: #00A878;
+  }
+  [data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off,
+  html[data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off {
+    background: #334155;
+  }
+  [data-theme="dark"] .clp-switch-thumb,
+  html[data-theme="dark"] .clp-switch-thumb {
+    background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ON / OFF Badge status tag */
+  .clp-switch-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+  .clp-switch-badge.is-off {
+    background: #E2E8F0;
+    color: #64748B;
+  }
+  .clp-switch-badge.is-on {
+    background: #DBEAFE;
+    color: #1D4ED8;
+  }
+  [data-theme="dark"] .clp-switch-badge.is-off,
+  html[data-theme="dark"] .clp-switch-badge.is-off {
+    background: #1E293B;
+    color: #94A3B8;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  [data-theme="dark"] .clp-switch-badge.is-on,
+  html[data-theme="dark"] .clp-switch-badge.is-on {
+    background: rgba(0, 168, 120, 0.18);
+    color: #34D399;
+    border: 1px solid rgba(0, 168, 120, 0.3);
+  }
+
+  /* ── MODERN SAAS MODAL SYSTEM (Dark & Light Theme) ── */
+  .clp-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: clpFadeIn 0.2s ease-out;
+  }
+  @keyframes clpFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes clpSlideUp {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .clp-modal-box {
+    background: var(--lp-bg-card, #ffffff);
+    color: var(--lp-text-primary, #0f172a);
+    border: 1px solid var(--lp-border, #e2e8f0);
+    border-radius: 18px;
+    width: 480px;
+    max-width: 100%;
+    box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    animation: clpSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .clp-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--lp-border-subtle, #f1f5f9);
+    background: var(--lp-bg-card-secondary, #fafbfc);
+  }
+  [data-theme="dark"] .clp-modal-header,
+  html[data-theme="dark"] .clp-modal-header {
+    background: #111923;
+    border-bottom-color: #202C39;
+  }
+  .clp-modal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .clp-modal-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clp-modal-icon-badge.danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+  }
+  .clp-modal-icon-badge.primary {
+    background: var(--lp-accent-soft, rgba(37, 99, 235, 0.1));
+    color: var(--lp-accent-primary, #2563eb);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+  }
+  .clp-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--lp-text-primary, #0f172a);
+    margin: 0;
+    line-height: 1.25;
+  }
+  .clp-modal-subtitle {
+    font-size: 12px;
+    color: var(--lp-text-muted, #94a3b8);
+    margin-top: 2px;
+  }
+  .clp-modal-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--lp-text-muted, #94a3b8);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .clp-modal-close-btn:hover {
+    background: var(--lp-btn-secondary-hover, #f1f5f9);
+    color: var(--lp-text-primary, #0f172a);
+    border-color: var(--lp-border, #e2e8f0);
+  }
+  [data-theme="dark"] .clp-modal-close-btn:hover,
+  html[data-theme="dark"] .clp-modal-close-btn:hover {
+    background: #1B2634;
+    color: #ffffff;
+    border-color: #293646;
+  }
+  .clp-modal-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .clp-modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .clp-modal-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--lp-text-primary, #1e293b);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  [data-theme="dark"] .clp-modal-label,
+  html[data-theme="dark"] .clp-modal-label {
+    color: #cbd5e1;
+  }
+  .clp-modal-input,
+  .clp-modal-select,
+  .clp-modal-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-family: inherit;
+    background: var(--lp-bg-input, #ffffff);
+    color: var(--lp-text-primary, #0f172a);
+    border: 1px solid var(--lp-border-input, #cbd5e1);
+    box-sizing: border-box;
+    outline: none;
+    transition: all 0.15s ease;
+  }
+  .clp-modal-input:focus,
+  .clp-modal-select:focus,
+  .clp-modal-textarea:focus {
+    border-color: var(--lp-accent-primary, #2563eb);
+    box-shadow: 0 0 0 3px var(--lp-accent-soft, rgba(37, 99, 235, 0.15));
+  }
+  [data-theme="dark"] .clp-modal-input,
+  [data-theme="dark"] .clp-modal-select,
+  [data-theme="dark"] .clp-modal-textarea,
+  html[data-theme="dark"] .clp-modal-input,
+  html[data-theme="dark"] .clp-modal-select,
+  html[data-theme="dark"] .clp-modal-textarea {
+    background: #151D27;
+    border-color: #293646;
+    color: #F1F5F9;
+  }
+  [data-theme="dark"] .clp-modal-input:focus,
+  [data-theme="dark"] .clp-modal-select:focus,
+  [data-theme="dark"] .clp-modal-textarea:focus,
+  html[data-theme="dark"] .clp-modal-input:focus,
+  html[data-theme="dark"] .clp-modal-select:focus,
+  html[data-theme="dark"] .clp-modal-textarea:focus {
+    border-color: #00A878;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.2);
+  }
+  .clp-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 22px;
+    border-top: 1px solid var(--lp-border-subtle, #f1f5f9);
+    background: var(--lp-bg-card-secondary, #fafbfc);
+  }
+  [data-theme="dark"] .clp-modal-footer,
+  html[data-theme="dark"] .clp-modal-footer {
+    background: #111923;
+    border-top-color: #202C39;
+  }
+  .clp-modal-btn-cancel {
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--lp-btn-secondary-bg, #ffffff);
+    color: var(--lp-text-primary, #0f172a);
+    border: 1px solid var(--lp-btn-secondary-border, #cbd5e1);
+    transition: all 0.15s ease;
+  }
+  .clp-modal-btn-cancel:hover {
+    background: var(--lp-btn-secondary-hover, #f1f5f9);
+    border-color: #94a3b8;
+  }
+  [data-theme="dark"] .clp-modal-btn-cancel,
+  html[data-theme="dark"] .clp-modal-btn-cancel {
+    background: #1B2634;
+    color: #F1F5F9;
+    border-color: #293646;
+  }
+  [data-theme="dark"] .clp-modal-btn-cancel:hover,
+  html[data-theme="dark"] .clp-modal-btn-cancel:hover {
+    background: #202C39;
+    border-color: #3e4f63;
+  }
+  .clp-modal-btn-danger {
+    padding: 8px 20px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #b91c1c;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+    transition: all 0.15s ease;
+  }
+  .clp-modal-btn-danger:hover {
+    background: #b91c1c;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.4);
+  }
+  [data-theme="dark"] .clp-modal-btn-danger,
+  html[data-theme="dark"] .clp-modal-btn-danger {
+    background: #dc2626;
+    border-color: #ef4444;
+  }
+  [data-theme="dark"] .clp-modal-btn-danger:hover,
+  html[data-theme="dark"] .clp-modal-btn-danger:hover {
+    background: #ef4444;
+  }
+  .clp-modal-list-item {
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--lp-text-primary, #0f172a);
+    transition: all 0.12s ease;
+    border-bottom: 1px solid var(--lp-border-subtle, #f1f5f9);
+  }
+  .clp-modal-list-item:hover {
+    background: var(--lp-accent-soft, #eff6ff);
+    color: var(--lp-accent-primary, #2563eb);
+  }
+  [data-theme="dark"] .clp-modal-list-item,
+  html[data-theme="dark"] .clp-modal-list-item {
+    color: #F1F5F9;
+    border-bottom-color: #1E293B;
+  }
+  [data-theme="dark"] .clp-modal-list-item:hover,
+  html[data-theme="dark"] .clp-modal-list-item:hover {
+    background: rgba(0, 168, 120, 0.16);
+    color: #34d399;
+  }
+`;
+
+
+  const partyDisplay = selectedParty ? (partyList.find(p => String(p.id) === String(selectedParty))?.customer_name || partyList.find(p => String(p.id) === String(selectedParty))?.lead_name || selectedParty) : 'Not Specified';
+  const selectedPartyObj = partyList.find(p => String(p.id) === String(selectedParty));
+  const partyPhone = selectedPartyObj?.mobile_no || selectedPartyObj?.phone || selectedPartyObj?.phone_no || '';
+  const partyEmail = selectedPartyObj?.email_id || selectedPartyObj?.email || '';
+  const grandTotalDisplay = (header.currency || '') + ' ' + (parseFloat(totals.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+  if (isLoading) {
+    return (
+      <div className="quotation-detail-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: 'var(--lp-text-muted)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <RefreshCw className="animate-spin" size={20} />
+          <span>Loading {getDoctypeAlias('Quotation')} Details...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
-      <style>{styles}</style>
-      <div className="quotation-detail-container">
-        <div className="quotation-main-card" style={{ flexDirection: 'row' }}>
-
-          {/* LEFT SIDEBAR */}
-          <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
-            <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
-              <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
-                QTN
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b' }}>{header.series}</div>
-                <div style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>{header.status}</div>
-              </div>
-            </div>
-
-            {/* Sidebar Navigation Tabs */}
-            <div className="sidebar-tab-list" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '16px' }}>
-              {['Details', 'Address', 'Terms', 'More Info'].map((tab) => (
-                <div
-                  key={tab}
-                  className={`sidebar-tab-item ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </div>
-              ))}
-            </div>
-
-            <RecordSidebar
-              doctype="quotations"
-              docId={id}
-              assignedTo={header.assigned_to || ""}
-              onAssignedTo={(email) => setHeader(prev => ({ ...prev, assigned_to: email }))}
-              ownerOptions={ownerOptions}
-              tags={header.tags || ""}
-              onTagsChange={(newTags) => setHeader(prev => ({ ...prev, tags: newTags }))}
-              onShareClick={() => setShowShareModal(true)}
-              sharedWith={[]}
-              onAddToDoClick={() => setShowAddToDoModal(true)}
-            />
-          </div>
-
-          {/* RIGHT CONTENT */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            {/* Header */}
-            <div className="quotation-header">
-              <div className="quotation-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                  <polyline points="10 9 9 9 8 9" />
+      <style>{pageCss}</style>
+      <div className="opp-detail-page" style={{ background: 'var(--lp-bg-main)', color: 'var(--lp-text-primary)', height: '100%', flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* 1. COMPACT 48px TOP HEADER */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate('/quotations')}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
                 </svg>
               </div>
-              <div>
-                <div className="quotation-title">
-                  {getDoctypeAlias('Quotation')} Details: {header.series}
-                  {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#e0f2fe', color: '#0284c7', fontSize: 12 }}>Submitted</span>}
-                  {header.docstatus === 1 && header.status === 'Ordered' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#dcfce7', color: '#16a34a', fontSize: 12 }}>Ordered</span>}
-                  {header.docstatus === 2 && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#fee2e2', color: '#dc2626', fontSize: 12 }}>Cancelled</span>}
-                  {header.status === 'Lost' && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#f3f4f6', color: '#4b5563', fontSize: 12 }}>Lost</span>}
-                  {header.amended_from && <span style={{ marginLeft: 8, padding: '4px 8px', borderRadius: 4, background: '#fef3c7', color: '#d97706', fontSize: 12 }}>Amended</span>}
-                  <span className="quotation-subtitle">· View and Edit details</span>
-                </div>
+              <span className="btn-label">Go Back</span>
+            </button>
+
+            <div className="clp-lead-name-col" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+              <div style={{
+                width: "30px", height: "30px", borderRadius: "8px",
+                background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
+                color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
+                fontWeight: 700, fontSize: "11px", flexShrink: 0
+              }}>
+                QTN
               </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && (
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      type="button"
-                      className="btn-success"
-                      style={{ background: '#099268', display: 'flex', alignItems: 'center', gap: '8px', padding: '0 16px', height: '36px' }}
-                      onClick={(e) => {
-                        const dropdown = e.currentTarget.nextElementSibling;
-                        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
-                      }}
-                      onBlur={(e) => {
-                        const dropdown = e.currentTarget.nextElementSibling;
-                        setTimeout(() => { if (dropdown) dropdown.style.display = 'none'; }, 200);
-                      }}
+              <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+                <span className="clp-lead-name" title={header.series} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {header.series}
+                </span>
+                <span className="clp-lead-subtitle" style={{ fontSize: "12px", color: "var(--lp-text-muted)", paddingLeft: "8px", borderLeft: "1px solid var(--lp-border)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {partyDisplay}
+                </span>
+                <span className={`badge badge-${header.status === 'Submitted' ? 'submitted' : header.status === 'Ordered' ? 'ordered' : header.status === 'Cancelled' ? 'cancelled' : header.status === 'Lost' ? 'lost' : 'draft'}`}>
+                  {header.status || 'Draft'}
+                </span>
+                {isDirty && (
+                  <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                    Unsaved
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="clp-header-actions">
+            {/* Action Buttons based on docstatus */}
+            {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && (
+              <div className="top-create-menu-wrap" style={{ position: 'relative' }} ref={topCreateMenuRef}>
+                <button
+                  type="button"
+                  className="top-create-dropdown-btn"
+                  onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                  style={{
+                    height: '32px', padding: '0 12px',
+                    background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px',
+                    fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '6px'
+                  }}
+                >
+                  <Plus size={13} />
+                  <span>Create</span>
+                  <ChevronDown size={13} style={{ transform: isTopCreateMenuOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+                </button>
+                {isTopCreateMenuOpen && (
+                  <div style={{
+                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                    boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                    minWidth: '170px', padding: '6px'
+                  }}>
+                    <div
+                      onClick={handleCreateCustomerFromQuotation}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     >
-                      Create
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                    </button>
-                    <div style={{ display: 'none', position: 'absolute', top: '100%', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', minWidth: '150px', zIndex: 100, marginTop: '8px' }}>
+                      <User size={14} color="#8b5cf6" /> Customer
+                    </div>
+                    <div
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        const estPrefill = { items: items };
+                        sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
+                        navigate(`/estimations/new?quotation_id=${header.series}`);
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <FileText size={14} color="var(--lp-accent-primary)" /> Estimation
+                    </div>
+                    <div
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        handleCreateSalesOrderQuick();
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <ShoppingCart size={14} color="#10b981" /> Sales Order
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Status Flow Actions */}
+            {header.docstatus === 0 ? (
+              !isDirty && (
+                <button
+                  type="button"
+                  className="clp-btn-action clp-btn-submit"
+                  onClick={() => handleAction('submit')}
+                >
+                  <Check size={13} strokeWidth={2.5} />
+                  <span>Submit</span>
+                </button>
+              )
+            ) : header.docstatus === 1 && header.status !== 'Lost' ? (
+              <>
+                <button
+                  type="button"
+                  className="clp-btn-action clp-btn-lost"
+                  onClick={() => setShowLostModal(true)}
+                >
+                  <span>Mark as Lost</span>
+                </button>
+                <button
+                  type="button"
+                  className="clp-btn-action clp-btn-cancel"
+                  onClick={() => handleAction('cancel')}
+                >
+                  <span>Cancel Document</span>
+                </button>
+              </>
+            ) : header.docstatus === 1 && header.status === 'Lost' ? (
+              <button
+                type="button"
+                className="clp-btn-action clp-btn-reopen"
+                onClick={handleReopen}
+              >
+                <RefreshCw size={13} />
+                <span>Reopen</span>
+              </button>
+            ) : header.docstatus === 2 ? (
+              <button
+                type="button"
+                className="clp-btn-action clp-btn-amend"
+                onClick={() => handleAction('amend')}
+              >
+                <Edit3 size={13} />
+                <span>Amend</span>
+              </button>
+            ) : null}
+
+            {/* 3-Dots Action Menu */}
+            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="top-more-btn"
+                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                style={{
+                  width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--lp-btn-secondary-border)',
+                  background: 'var(--lp-btn-secondary-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer', color: 'var(--lp-text-secondary)'
+                }}
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {isMoreMenuOpen && (
+                <div style={{
+                  position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                  background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                  boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                  minWidth: '170px', padding: '6px'
+                }}>
+                  {/* Small screen: Create actions inside 3-dots menu */}
+                  {header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered' && isSmallScreen && (
+                    <>
+                      <div style={{ padding: '6px 12px 4px', fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        Create
+                      </div>
                       <div
-                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        onMouseDown={() => {
+                        onClick={() => { setIsMoreMenuOpen(false); handleCreateCustomerFromQuotation(); }}
+                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <User size={14} color="#8b5cf6" /> Customer
+                      </div>
+                      <div
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
                           const estPrefill = { items: items };
                           sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
                           navigate(`/estimations/new?quotation_id=${header.series}`);
                         }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                       >
-                        Estimation
+                        <FileText size={14} color="var(--lp-accent-primary)" /> Estimation
                       </div>
                       <div
-                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        onMouseDown={async () => {
-                          if (header.quotation_to === 'Lead') {
-                            try {
-                              const token = localStorage.getItem('access_token');
-                              const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
-                              const customers = response.data.data || response.data || [];
-
-                              const leadObj = partyList.find(p => String(p.id) === String(header.customer));
-                              if (leadObj) {
-                                const leadName = leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '';
-                                const leadEmail = leadObj.email_id || leadObj.email || '';
-                                const existingCustomer = customers.find(c => {
-                                  const cName = String(c.customer_name || '').trim().toLowerCase();
-                                  const lName = String(leadName || '').trim().toLowerCase();
-                                  const cEmail = String(c.email_id || '').trim().toLowerCase();
-                                  const lEmail = String(leadEmail || '').trim().toLowerCase();
-                                  const cPhone = String(c.mobile_no || c.phone_no || '').trim();
-                                  const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
-
-                                  return (
-                                    (lName && cName === lName) ||
-                                    (lEmail && cEmail === lEmail) ||
-                                    (lPhone && cPhone === lPhone)
-                                  );
-                                });
-
-                                if (existingCustomer) {
-                                  // Customer exists, skip popup and go straight to Sales Order!
-                                  const prefillData = {
-                                    customer: existingCustomer.customer_name || existingCustomer.name || existingCustomer.id,
-                                    currency: header.currency,
-                                    exchange_rate: header.exchange_rate,
-                                    base_currency: header.base_currency,
-                                    price_list: header.price_list,
-                                    tax_category: header.tax_category,
-                                    sales_taxes_template: header.tax_template,
-                                    items: items,
-                                    sales_taxes: taxes,
-                                    payment_schedule: paymentSchedules,
-                                    payment_terms: termsData.payment_terms_template,
-                                    tc_name: termsData.terms,
-                                    tc_details: termsData.term_details,
-                                    quotation: id,
-                                    addresses: [],
-                                  };
-                                  sessionStorage.removeItem('soFormData');
-                                  sessionStorage.removeItem('soItemsData');
-                                  sessionStorage.removeItem('soSalesTaxesData');
-                                  sessionStorage.removeItem('soPaymentScheduleData');
-                                  sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
-                                  navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
-                                  return;
-                                }
-                              }
-                            } catch (err) {
-                              console.error("Error checking for existing customer:", err);
-                            }
-
-                            // If no existing customer found, show the alert popup
-                            setShowLeadAlert(true);
-                            return;
-                          }
-                          const partyObj = partyList.find(p => String(p.id) === String(header.customer));
-                          const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
-
-                          const prefillData = {
-                            customer: header.quotation_to === 'Customer' ? partyName : "",
-                            lead_id: header.quotation_to === 'Lead' ? header.customer : "",
-                            currency: header.currency,
-                            exchange_rate: header.exchange_rate,
-                            base_currency: header.base_currency,
-                            price_list: header.price_list,
-                            tax_category: header.tax_category,
-                            sales_taxes_template: header.tax_template,
-                            items: items,
-                            sales_taxes: taxes,
-                            payment_schedule: paymentSchedules,
-                            payment_terms: termsData.payment_terms_template,
-                            tc_name: termsData.terms,
-                            tc_details: termsData.term_details,
-                            quotation: id,
-                            addresses: addresses,
-                          };
-                          sessionStorage.removeItem('soFormData');
-                          sessionStorage.removeItem('soItemsData');
-                          sessionStorage.removeItem('soSalesTaxesData');
-                          sessionStorage.removeItem('soPaymentScheduleData');
-                          sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
-                          navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          handleCreateSalesOrderQuick();
                         }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                       >
-                        Sales Order
+                        <ShoppingCart size={14} color="#10b981" /> Sales Order
                       </div>
-                      {(!header.quotation_to || header.quotation_to !== 'Lead' || !customerExistsForLead) && (
-                        <div
-                          style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                          onMouseDown={async () => {
-                            if (header.quotation_to === 'Lead') {
-                              try {
-                                const token = localStorage.getItem('access_token');
-                                const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
-                                const customers = response.data.data || response.data || [];
-                                const leadObj = partyList.find(p => String(p.id) === String(header.customer));
-
-                                if (leadObj) {
-                                  const existingCustomer = customers.find(c => {
-                                    const cName = String(c.customer_name || '').trim().toLowerCase();
-                                    const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
-                                    const cEmail = String(c.email_id || '').trim().toLowerCase();
-                                    const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
-                                    const cPhone = String(c.mobile_no || c.phone_no || '').trim();
-                                    const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
-
-                                    return (
-                                      (lName && cName === lName) ||
-                                      (lEmail && cEmail === lEmail) ||
-                                      (lPhone && cPhone === lPhone)
-                                    );
-                                  });
-
-                                  if (existingCustomer) {
-                                    alert('A Customer has already been created for this Lead!');
-                                    return;
-                                  }
-                                }
-                              } catch (err) {
-                                console.error("Error checking for existing customer:", err);
-                              }
-                            }
-
-                            const partyObj = partyList.find(p => String(p.id) === String(header.customer));
-                            const customerPrefill = {
-                              lead_id: header.quotation_to === 'Lead' ? header.customer : "",
-                              customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
-                              mobile_no: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
-                              primary_contact_number: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
-                              email_id: partyObj?.email_id || partyObj?.email || "",
-                              phone_no: partyObj?.phone_no || partyObj?.phone || "",
-                              customer_group: partyObj?.customer_group || "",
-                              territory: partyObj?.territory || "",
-                              currency: header.currency || partyObj?.currency || "",
-                              lead_source: partyObj?.source || partyObj?.lead_source || "",
-                              campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
-                              annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
-                              employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
-                              salutation: partyObj?.salutation || "",
-                              gender: partyObj?.gender || "",
-                              addresses: addresses,
-                              primary_address_id: addresses.length > 0 ? addresses[0].id : null,
-                              primary_address_text: addresses.length > 0 ? `${addresses[0].address_type || 'Billing'}: ${addresses[0].address_line1 || addresses[0].building_name || ''} ${addresses[0].address_line2 || addresses[0].street || ''}, ${addresses[0].city || ''}` : ""
-                            };
-                            sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
-                            sessionStorage.setItem('customerModalIsOpen', 'true');
-                            navigate('/customers/new', { state: { ...customerPrefill, returnUrl: `/quotations/${id}` } });
-                          }}
-                          onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                        >
-                          Customer
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {header.docstatus === 0 ? (
-                  isDirty ? (
-                    <button type="submit" form="quotationForm" className="btn-success">Save</button>
-                  ) : (
-                    <button type="button" className="btn-success" style={{ background: '#0284c7' }} onClick={() => handleAction('submit')}>Submit</button>
-                  )
-                ) : header.docstatus === 1 && header.status !== 'Lost' ? (
-                  <>
-                    <button type="button" className="btn-light-sm" style={{ color: '#4b5563', borderColor: '#d1d5db' }} onClick={() => setShowLostModal(true)}>Mark as Lost</button>
-                    <button type="button" className="btn-success" style={{ background: '#dc2626' }} onClick={() => handleAction('cancel')}>Cancel Document</button>
-                  </>
-                ) : header.docstatus === 1 && header.status === 'Lost' ? (
-                  <button type="button" className="btn-success" style={{ background: '#099268' }} onClick={handleReopen}>Reopen</button>
-                ) : header.docstatus === 2 ? (
-                  <button type="button" className="btn-success" style={{ background: '#d97706' }} onClick={() => handleAction('amend')}>Amend</button>
-                ) : null}
-
-                {/* More Options Button */}
-                <div style={{ position: 'relative' }} ref={moreOptionsRef}>
-                  <button
-                    type="button"
-                    className="btn-light-sm"
-                    style={{ padding: '0 12px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}
-                    onClick={() => setShowMoreOptions(!showMoreOptions)}
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
-                  {showMoreOptions && (
-                    <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '180px', zIndex: 100 }}>
-                      <div
-                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        onClick={() => { setShowCustomizeModal(true); setShowMoreOptions(false); }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                      >
-                        Customize Form
-                      </div>
-                      {header.docstatus === 1 && header.status !== 'Lost' && (
-                        <div
-                          style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
-                          onClick={() => { setShowMoreOptions(false); handleAction('cancel'); }}
-                          onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
-                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                        >
-                          Cancel Document
-                        </div>
-                      )}
-                      <div
-                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
-                        onClick={() => { setShowMoreOptions(false); handleDeleteQuotation(); }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                      >
-                        Delete
-                      </div>
-                    </div>
+                      <div style={{ height: '1px', background: 'var(--lp-border-subtle)', margin: '4px 0' }} />
+                    </>
                   )}
+
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Settings size={14} /> Customize Form
+                  </div>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Printer size={14} /> Print
+                  </div>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); setShowShareModal(true); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Share2 size={14} /> Share
+                  </div>
+                  <div style={{ height: '1px', background: 'var(--lp-border-subtle)', margin: '4px 0' }} />
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleDeleteQuotation(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    Delete Quotation
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Tabs moved to sidebar */}
+            {/* Primary Save Button (3D Shiny Button) - Only visible for Draft quotations */}
+            {header.docstatus === 0 && (
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleUpdate}
+                title={isSmallScreen ? "Save" : "Save Changes"}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Check size={13} strokeWidth={2.5} />
+                      {isSmallScreen ? "Save" : "Save Changes"}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
+        </header>
 
-            {/* body Forms */}
-            <div className="quotation-body">
-              <form id="quotationForm" onSubmit={(e) => { e.preventDefault(); handleUpdate(e); }}>
-                {/* ========== DETAILS TAB ========== */}
-                {activeTab === 'Details' && (
-                  <>
-                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                      <div className="form-section-card">
-                        <SectionHeader number={1} title="Main Information" />
-                        <div className="two-column-grid">
-                          <div className="form-group">
-                            <label>Naming Series <span className="required-star">*</span></label>
-                            <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
-                              <input type="text" value={header.series} readOnly style={{ background: '#f8fafc', color: '#64748b', cursor: 'not-allowed' }} title="Auto-generated quotation ID" />
-                            </ClickToCopy>
-                          </div>
-                          <div className="form-group">
-                            <label>Quotation To <span className="required-star">*</span></label>
-                            <select
-                              value={quotationTo}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setQuotationTo(val);
-                                setSelectedParty('');
-                                setPartySearch('');
-                                setAddresses([]);
-                                userSwitchedPartyType.current = true;
-                                setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
-                              }}
-                            >
-                              <option value="Customer">Customer</option>
-                              <option value="Lead">Lead</option>
-                            </select>
-                          </div>
-                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPartyMenu(false), 200)}>
-                            <label>{quotationTo} Name <span className="required-star">*</span></label>
-                            <ClickToCopy text={showPartyMenu ? partySearch : getSelectedPartyName()} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
-                              <input
-                                type="text"
-                                value={showPartyMenu ? partySearch : getSelectedPartyName()}
-                                onChange={(e) => {
-                                  setPartySearch(e.target.value);
-                                  setShowPartyMenu(true);
-                                }}
-                                onFocus={() => setShowPartyMenu(true)}
-                                placeholder={`Search ${quotationTo}...`}
-                              />
-                            </ClickToCopy>
-                            {showPartyMenu && (
-                              <div className="custom-dropdown-menu">
-                                {partyList
-                                  .filter((party) => {
-                                    const displayName = party.customer_name || party.full_name || (party.first_name ? (party.first_name + ' ' + (party.last_name || '')) : '') || party.lead_name || party.name || '';
-                                    return displayName.toLowerCase().includes(partySearch.toLowerCase());
-                                  })
-                                  .map((party) => {
-                                    const displayName = party.customer_name || party.full_name || (party.first_name ? (party.first_name + ' ' + (party.last_name || '')) : '') || party.lead_name || party.name || '';
-                                    return (
-                                      <div
-                                        key={party.id}
-                                        className="dropdown-item"
-                                        onMouseDown={(e) => e.preventDefault()}
-                                        onClick={() => {
-                                          setSelectedParty(party.id);
-                                          setHeader(prev => ({ ...prev, customer: party.id }));
-                                          setPartySearch('');
-                                          setShowPartyMenu(false);
-                                        }}
-                                      >
-                                        {displayName}
-                                      </div>
-                                    );
-                                  })}
-                                {quotationTo === 'Customer' ? (
-                                  <div
-                                    className="dropdown-item"
-                                    style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => {
-                                      sessionStorage.setItem('fromQuotation', 'true');
-                                      sessionStorage.setItem('quotationReturnPath', window.location.pathname);
-                                      sessionStorage.setItem('openCreateCustomerModal', 'true');
-                                      const state = {
-                                        header,
-                                        items,
-                                        taxes,
-                                        totals,
-                                        termsData,
-                                        paymentSchedules,
-                                        moreInfoData,
-                                        activeTab,
-                                        selectedParty,
-                                        quotationTo,
-                                      };
-                                      sessionStorage.setItem(`quotationDetailFormState_${id}`, JSON.stringify(state));
-                                      setShowPartyMenu(false);
-                                      navigate('/customers/new', { state: { returnUrl: `/quotations/${id}` } });
-                                    }}
-                                  >
-                                    + Create a new Customer
-                                  </div>
-                                ) : (
-                                  <div
-                                    className="dropdown-item"
-                                    style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => {
-                                      window.open('/lead/new', '_blank');
-                                      setShowPartyMenu(false);
-                                    }}
-                                  >
-                                    + Create a new Lead
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          <div className="form-group">
-                            <label>Date <span className="required-star">*</span></label>
-                            <ClickToCopy text={header.date} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
-                              <input type="date" name="date" value={header.date} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
-                            </ClickToCopy>
-                          </div>
-                          <div className="form-group">
-                            <label>Order Type <span className="required-star">*</span></label>
-                            <select name="order_type" value={header.order_type} onChange={handleHeaderChange}>
-                              <option value="Sales">Sales</option>
-                              <option value="Maintenance">Maintenance</option>
-                            </select>
-                          </div>
-                          <div className="form-group">
-                            <label>Valid Till <span className="required-star">*</span></label>
-                            <input type="date" name="valid_till" value={header.valid_till} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} />
+        {/* 2. METRIC CARDS STRIP (5 Cards) */}
+        <div className="clp-metric-strip">
+          {/* Card 1: Quotation ID */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <FileText size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">QUOTATION ID</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span title={header.series} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {header.series}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (header.series) navigator.clipboard.writeText(header.series);
+                  }}
+                  title="Copy Quotation ID"
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)',
+                    padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    borderRadius: '4px', flexShrink: 0
+                  }}
+                >
+                  <Copy size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Grand Total */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <DollarSign size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">GRAND TOTAL</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {grandTotalDisplay}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Valid Till */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <Calendar size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">VALID TILL</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {header.valid_till || 'Not Set'}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Customer / Party */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <User size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">{(header.quotation_to || 'Party').toUpperCase()}</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {partyDisplay}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Status / Docstatus */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <TrendingUp size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">STATUS &amp; TYPE</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {header.status || 'Draft'} · {header.order_type || 'Sales'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. MAIN WORKSPACE (2 Column Layout) */}
+        <main className="clp-workspace">
+          <div className="clp-main-content-layout">
+
+            {/* LEFT COLUMN: Stepper + Accordions */}
+            <div className="clp-form-column">
+
+              {/* Stepper Bar (Tabs: 5 steps) */}
+              <div className="clp-stepper-bar">
+                {[
+                  { key: "Details", num: "01", label: "Quotation Details" },
+                  { key: "Currency", num: "02", label: "Currency" },
+                  { key: "Items", num: "03", label: "Item Details" },
+                  { key: "Taxes", num: "04", label: "Taxes & Charges" },
+                  { key: "Totals", num: "05", label: "Total & Discount" },
+                ].map(step => {
+                  const isActive = activeTab === step.key;
+                  return (
+                    <div
+                      key={step.key}
+                      className={`clp-step-item ${isActive ? "active" : ""}`}
+                      onClick={() => setActiveTab(step.key)}
+                    >
+                      <div className="clp-step-badge">
+                        {step.num}
+                      </div>
+                      <div className="clp-step-info">
+                        <span className="clp-step-title">{step.label}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Form wrapper */}
+              <form id="quotationForm" onSubmit={handleUpdate}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {/* STEP 01: Main Information (Quotation Details) */}
+                  {activeTab === 'Details' && (
+                    <div id="quotation-sec-01" className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">01</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">[ 01 ] Main Information</h2>
+                            <p className="clp-section-desc">Enter details for Main Information</p>
                           </div>
                         </div>
                       </div>
+                      <div className="clp-section-body">
+                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                          <div className="details-grid">
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Naming Series<span className="clp-required-star">*</span></span></label>
+                              <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                                <input
+                                  type="text"
+                                  value={header.series}
+                                  readOnly
+                                  className="clp-input"
+                                  style={{ background: 'var(--lp-bg-input)', opacity: 0.8, cursor: 'not-allowed' }}
+                                  title="Auto-generated quotation ID"
+                                />
+                              </ClickToCopy>
+                            </div>
 
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Quotation To<span className="clp-required-star">*</span></span></label>
+                              <select
+                                className="clp-select"
+                                value={quotationTo}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setQuotationTo(val);
+                                  setSelectedParty('');
+                                  setPartySearch('');
+                                  setAddresses([]);
+                                  userSwitchedPartyType.current = true;
+                                  setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
+                                }}
+                              >
+                                <option value="Customer">Customer</option>
+                                <option value="Lead">Lead</option>
+                              </select>
+                            </div>
 
-
-                      {/* Currency & Price List Section */}
-                      <div className="form-section-card">
-                        <div
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', marginBottom: isCurrencyOpen ? 20 : 0 }}
-                          onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-                        >
-                          <div className="section-title-wrapper" style={{ marginBottom: 0, borderBottom: 'none' }}>
-                            <div className="section-number">2</div>
-                            <h3 className="section-title">Currency</h3>
-                          </div>
-                          <span>{isCurrencyOpen ? '▲' : '▼'}</span>
-                        </div>
-
-                        {isCurrencyOpen && (
-                          <div className="two-column-grid">
-                            <div className="form-group" style={{ position: 'relative' }}>
-                              <label>Currency <span className="required-star">*</span></label>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>{quotationTo} Name<span className="clp-required-star">*</span></span></label>
                               <SearchableSelect
-                                value={header.currency}
-                                onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                                options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
-                                placeholder="Search Currency..."
+                                className="clp-input"
+                                value={selectedParty || header.customer}
+                                onChange={(val) => {
+                                  setSelectedParty(val);
+                                  setHeader(prev => ({ ...prev, customer: val }));
+                                }}
+                                options={partyList.map(p => {
+                                  const label = p.customer_name || p.full_name || (p.first_name ? `${p.first_name} ${p.last_name || ''}`.trim() : '') || p.lead_name || p.name || `ID #${p.id}`;
+                                  return { value: p.id, label };
+                                })}
+                                placeholder={`Select ${quotationTo}...`}
+                                onCreateNew={() => {
+                                  if (quotationTo === 'Customer') setShowCustomerModal(true);
+                                  else setShowLeadModal(true);
+                                }}
+                                createNewText={`+ Create a new ${quotationTo}`}
+                                isReadOnly={header.docstatus > 0 || header.status === 'Cancelled'}
                               />
                             </div>
 
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Date<span className="clp-required-star">*</span></span></label>
+                              <input
+                                type="date"
+                                name="date"
+                                className="clp-input"
+                                value={header.date}
+                                onChange={handleHeaderChange}
+                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                              />
+                            </div>
 
-                            {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                              <>
-                                <div className="form-group">
-                                  <label>Exchange Rate <span className="required-star">*</span></label>
-                                  <input
-                                    type="number"
-                                    name="exchange_rate"
-                                    value={header.exchange_rate ?? ''}
-                                    onChange={handleHeaderChange}
-                                    step="any"
-                                  />
-                                  <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                    1 {header.currency || '[?]'} = {header.exchange_rate || 0} {companyCurrency || ''}
-                                  </div>
-                                </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Order Type<span className="clp-required-star">*</span></span></label>
+                              <select
+                                name="order_type"
+                                className="clp-select"
+                                value={header.order_type}
+                                onChange={handleHeaderChange}
+                              >
+                                <option value="Sales">Sales</option>
+                                <option value="Maintenance">Maintenance</option>
+                                <option value="Shopping Cart">Shopping Cart</option>
+                              </select>
+                            </div>
 
-                                <div className="form-group">
-                                  <label>Base Currency</label>
-                                  <input
-                                    type="text"
-                                    name="base_currency"
-                                    value={header.base_currency || ''}
-                                    readOnly
-                                    className="bg-gray-50"
-                                  />
-                                </div>
-
-                                <div className="form-group">
-                                  <label>Base Amount</label>
-                                  <input
-                                    type="number"
-                                    name="base_amount"
-                                    value={totals.base_amount ?? ''}
-                                    onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
-                                  />
-                                </div>
-                              </>
-                            )}
-
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Valid Till</span></label>
+                              <input
+                                type="date"
+                                name="valid_till"
+                                className="clp-input"
+                                value={header.valid_till}
+                                onChange={handleHeaderChange}
+                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                min={new Date().toISOString().split('T')[0]}
+                              />
+                            </div>
                           </div>
-                        )}
+                        </fieldset>
                       </div>
+                      <div className="clp-section-footer">
+                        <div></div>
+                        <button
+                          type="button"
+                          className="clp-btn-nav clp-btn-nav-primary"
+                          onClick={() => setActiveTab("Currency")}
+                        >
+                          Next
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
-                    </fieldset>
-                    {/* Items Table */}
-                    <ItemTable
-                      items={items}
-                      setItems={setItems}
-                      currency={header.currency || ""}
-                      sectionNumber={3}
-                      isReadOnly={header.docstatus > 0}
-                      onCreateNewItem={(index) => {
-                        setPendingItemRowIndex(index);
-                        setShowItemModal(true);
-                      }}
-                    />
-
-                    {/* Taxes Section */}
-                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                      <div className="form-section-card">
-                        <SectionHeader number={4} title="Taxes and Charges" />
-                        <div className="two-column-grid">
-                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTaxMenu(false), 200)}>
-                            <label>Tax Category</label>
-                            <input
-                              type="text"
-                              value={(showTaxMenu ? taxSearch : header.tax_category) || ''}
-                              onChange={(e) => { setTaxSearch(e.target.value); setShowTaxMenu(true); }}
-                              onFocus={() => setShowTaxMenu(true)}
-                              placeholder="Search Tax Category..."
-                            />
-                            {showTaxMenu && (
-                              <div className="custom-dropdown-menu">
-                                {taxCategoryList
-                                  .filter((tc) => (tc.tax_category_name || tc.name || tc.title || '').toLowerCase().includes(taxSearch.toLowerCase()))
-                                  .map((tc) => {
-                                    const displayName = tc.tax_category_name || tc.name || tc.title;
-                                    return (
-                                      <div key={tc.id} className="dropdown-item" onClick={() => {
-                                        handleHeaderChange({ target: { name: 'tax_category', value: displayName } });
-                                        autoFillTaxesFromCategory(displayName);
-                                        setTaxSearch(''); setShowTaxMenu(false);
-                                      }}>
-                                        {displayName}
-                                      </div>
-                                    );
-                                  })}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/tax-categories'); setShowTaxMenu(false); }}>+ Create a new Tax Category</div>
-                                <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedTaxSearch(true); setShowTaxMenu(false); }}>Advanced Search</div>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="form-group">
-                            <label>Shipping Rule</label>
-                            <input type="text" name="shipping_rule" value={header.shipping_rule} onChange={handleHeaderChange} />
-                          </div>
-
-                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowSalesTaxMenu(false), 200)}>
-                            <label>Sales Taxes Template</label>
-                            <input
-                              type="text"
-                              value={(showSalesTaxMenu ? salesTaxSearch : header.tax_template) || ''}
-                              onChange={(e) => { setSalesTaxSearch(e.target.value); setShowSalesTaxMenu(true); }}
-                              onFocus={() => setShowSalesTaxMenu(true)}
-                              placeholder="Search Template..."
-                            />
-                            {showSalesTaxMenu && (
-                              <div className="custom-dropdown-menu">
-                                {salesTaxTemplateList
-                                  .filter((st) => (st.title || st.name || '').toLowerCase().includes(salesTaxSearch.toLowerCase()))
-                                  .map((st) => {
-                                    const displayName = st.title || st.name;
-                                    return (
-                                      <div key={st.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                        handleHeaderChange({ target: { name: 'tax_template', value: displayName } });
-                                        setSalesTaxSearch(''); setShowSalesTaxMenu(false);
-                                      }}>
-                                        {displayName}
-                                      </div>
-                                    );
-                                  })}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/sales-taxes-templates/new'); setShowSalesTaxMenu(false); }}>+ Create a new Template</div>
-                                <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedSalesTaxSearch(true); setShowSalesTaxMenu(false); }}>Advanced Search</div>
-                              </div>
-                            )}
+                  {/* STEP 02: Currency & Price List */}
+                  {activeTab === 'Currency' && (
+                    <div id="quotation-sec-02" className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">02</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">[ 02 ] Currency</h2>
+                            <p className="clp-section-desc">Configure currency and exchange rates</p>
                           </div>
                         </div>
+                      </div>
 
-                        <div style={{ marginTop: 20 }}>
-                          <label style={{ fontSize: 13, fontWeight: 600 }}>Total Taxes and Charges ({header.currency || companyCurrency})</label>
-                          <div style={{ marginTop: 12 }}>
+                      <div className="clp-section-body">
+                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                          <div className="details-grid">
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Currency<span className="clp-required-star">*</span></span></label>
+                              <SearchableSelect
+                                className="clp-input"
+                                value={header.currency}
+                                onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                                options={currencyList.map(c => {
+                                  const val = typeof c === 'string' ? c : (c.currency_name || c.name || '');
+                                  const sym = typeof c === 'object' && c.symbol ? ` (${c.symbol})` : '';
+                                  return { value: val, label: `${val}${sym}` };
+                                })}
+                                placeholder="Search Currency..."
+                                isReadOnly={header.docstatus > 0}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Price List</span></label>
+                              <SearchableSelect
+                                className="clp-input"
+                                value={header.price_list}
+                                onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
+                                options={priceListOptions.map(p => ({
+                                  value: p.price_list_name || p.name,
+                                  label: p.price_list_name || p.name
+                                }))}
+                                placeholder="Search Price List..."
+                                onCreateNew={() => setShowAdvancedPriceListSearch(true)}
+                                isReadOnly={header.docstatus > 0}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Exchange Rate<span className="clp-required-star">*</span></span></label>
+                              <input
+                                type="number"
+                                name="exchange_rate"
+                                className="clp-input"
+                                value={header.exchange_rate ?? ''}
+                                onChange={handleHeaderChange}
+                                step="any"
+                                min="0"
+                                placeholder="1.0"
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Base Currency</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={companyCurrency || ''}
+                                style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed' }}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Base Amount ({companyCurrency})</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={parseFloat(totals.base_amount || 0).toFixed(2)}
+                                style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed', fontWeight: 600 }}
+                              />
+                            </div>
+                          </div>
+                        </fieldset>
+                      </div>
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn-nav"
+                          onClick={() => setActiveTab("Details")}
+                        >
+                          <ChevronLeft size={16} />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn-nav clp-btn-nav-primary"
+                          onClick={() => setActiveTab("Items")}
+                        >
+                          Next
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 03: Item Details */}
+                  {activeTab === 'Items' && (
+                    <div id="quotation-sec-03" className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">03</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">[ 03 ] Item Details</h2>
+                            <p className="clp-section-desc">Manage line items and quantities</p>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+                        </div>
+                      </div>
+                      <div className="clp-section-body clp-section-body-items">
+                        <ItemTable
+                          items={items}
+                          setItems={setItems}
+                          currency={header.currency || ""}
+                          sectionNumber={3}
+                          hideHeader={true}
+                          isReadOnly={header.docstatus > 0}
+                          onCreateNewItem={(index) => {
+                            setPendingItemRowIndex(index);
+                            setShowItemModal(true);
+                          }}
+                        />
+                      </div>
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn-nav"
+                          onClick={() => setActiveTab("Currency")}
+                        >
+                          <ChevronLeft size={16} />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn-nav clp-btn-nav-primary"
+                          onClick={() => setActiveTab("Taxes")}
+                        >
+                          Next
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 04: Taxes and Charges */}
+                  {activeTab === 'Taxes' && (
+                    <div id="quotation-sec-04" className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">04</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">[ 04 ] Taxes &amp; Charges</h2>
+                            <p className="clp-section-desc">Configure tax categories and charges</p>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{taxes.length} {taxes.length === 1 ? 'tax' : 'taxes'} applied</span>
+                        </div>
+                      </div>
+                      <div className="clp-section-body">
+                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                          <div className="details-grid" style={{ marginBottom: '16px' }}>
+                            {/* Tax Category */}
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Tax Category</span></label>
+                              <SearchableSelect
+                                className="clp-input"
+                                value={header.tax_category}
+                                onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
+                                options={taxCategoryList.map((cat) => ({
+                                  value: cat.title || cat.name,
+                                  label: cat.title || cat.name
+                                }))}
+                                placeholder="Search Tax Category..."
+                                onCreateNew={() => navigate('/tax-category')}
+                                createNewText="+ Create a new Tax Category"
+                                isReadOnly={header.docstatus > 0}
+                              />
+                            </div>
+
+                            {/* Shipping Rule */}
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Shipping Rule</span></label>
+                              <input
+                                type="text"
+                                name="shipping_rule"
+                                className="clp-input"
+                                value={header.shipping_rule}
+                                onChange={handleHeaderChange}
+                                placeholder="e.g. Free Shipping"
+                              />
+                            </div>
+
+                            {/* Incoterm */}
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Incoterm</span></label>
+                              <select
+                                name="incoterm"
+                                className="clp-select"
+                                value={header.incoterm || ''}
+                                onChange={handleHeaderChange}
+                              >
+                                <option value="">Select Incoterm</option>
+                                <option value="EXW">EXW - Ex Works</option>
+                                <option value="FCA">FCA - Free Carrier</option>
+                                <option value="CPT">CPT - Carriage Paid To</option>
+                                <option value="CIP">CIP - Carriage and Insurance Paid to</option>
+                                <option value="DAT">DAT - Delivered at Terminal</option>
+                                <option value="DAP">DAP - Delivered at Place</option>
+                                <option value="DDP">DDP - Delivered Duty Paid</option>
+                                <option value="FAS">FAS - Free Alongside Ship</option>
+                                <option value="FOB">FOB - Free on Board</option>
+                                <option value="CFR">CFR - Cost and Freight</option>
+                                <option value="CIF">CIF - Cost, Insurance and Freight</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Sales Taxes and Charges Template */}
+                          <div style={{ marginBottom: '16px' }}>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Sales Taxes and Charges Template</span></label>
+                              <SearchableSelect
+                                className="clp-input"
+                                value={header.tax_template}
+                                onChange={async (val) => {
+                                  handleHeaderChange({ target: { name: 'tax_template', value: val } });
+                                  try {
+                                    const tmpl = salesTaxTemplateList.find(t => (t.title || t.name) === val);
+                                    const fetchedRows = await fetchAndApplyTaxTemplate(tmpl?.id || val);
+                                    if (fetchedRows && fetchedRows.length > 0) {
+                                      setTaxes(fetchedRows);
+                                    }
+                                  } catch (err) {
+                                    console.error("Failed to load tax template rows", err);
+                                  }
+                                }}
+                                options={salesTaxTemplateList.map((tmpl) => ({
+                                  value: tmpl.title || tmpl.name,
+                                  label: tmpl.title || tmpl.name
+                                }))}
+                                placeholder="Search Template..."
+                                onCreateNew={() => navigate('/sales-taxes-and-charges-template')}
+                                createNewText="+ Create a new Template"
+                                isReadOnly={header.docstatus > 0}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Taxes Table */}
+                          <div style={{ marginTop: '16px' }}>
                             <SalesTaxTable
-                              taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
-                              accounts={accountsList}
-                              navigate={navigate}
-                              onTableChange={(id, field, value) => {
-                                const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
-                                if (idx !== -1) handleTaxChange(idx, field, value);
+                              taxRows={taxes}
+                              companyCurrency={companyCurrency}
+                              onAddRow={() => {
+                                setTaxes([...taxes, {
+                                  charge_type: 'On Net Total',
+                                  row_id: '',
+                                  account_head: '',
+                                  rate: 0,
+                                  tax_amount: 0,
+                                  total: 0,
+                                  description: ''
+                                }]);
                               }}
-                              onAddRow={addTaxRow}
-                              onRemoveRow={(id) => {
-                                const idx = taxes.findIndex(t => t.id === id);
-                                if (idx !== -1) {
+                              onUpdateRow={(idx, updatedRow) => {
+                                const newTaxes = [...taxes];
+                                newTaxes[idx] = updatedRow;
+                                setTaxes(newTaxes);
+                              }}
+                              onDeleteRow={(idx) => {
+                                if (taxes.length > 1) {
                                   const newTaxes = [...taxes];
                                   newTaxes.splice(idx, 1);
                                   setTaxes(newTaxes);
@@ -1934,320 +5249,1055 @@ const QuotationDetail = () => {
                               subtotal={totals.net_total || 0}
                               totalQuantity={totals.total_qty || 0}
                               totalTaxes={totals.total_taxes.toFixed(2)}
-                              isReadOnly={false}
+                              isReadOnly={header.docstatus > 0}
                             />
+                          </div>
+                        </fieldset>
+                      </div>
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn-nav"
+                          onClick={() => setActiveTab("Items")}
+                        >
+                          <ChevronLeft size={16} />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="clp-btn-nav clp-btn-nav-primary"
+                          onClick={() => setActiveTab("Totals")}
+                        >
+                          Next
+                          <ChevronRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 05: Total & Additional Discount (Combined) */}
+                  {activeTab === 'Totals' && (
+                    <div id="quotation-sec-05" className="clp-section-card">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">05</div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">[ 05 ] Total &amp; Additional Discount</h2>
+                            <p className="clp-section-desc">Review totals and additional discount</p>
                           </div>
                         </div>
                       </div>
 
-                    </fieldset>
-                    {/* Totals Block */}
-                    <div className="form-section-card">
-                      <SectionHeader number={5} title="Totals" />
-                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
-                          <div className="form-group">
-                            <label>Grand Total ({header.currency || companyCurrency})</label>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <span>{header.currency || companyCurrency}</span>
-                              <input type="text" readOnly style={{ textAlign: 'right' }} value={totals.grand_total.toFixed(2)} />
+                      <div className="clp-section-body">
+                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                          {/* Totals Grid */}
+                          <div className="details-grid">
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Net Total ({header.currency || companyCurrency})</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={parseFloat(totals.net_total || 0).toFixed(2)}
+                                style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Total Taxes ({header.currency || companyCurrency})</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={parseFloat(totals.total_taxes || 0).toFixed(2)}
+                                style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Grand Total ({header.currency || companyCurrency})</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={parseFloat(totals.grand_total || 0).toFixed(2)}
+                                style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '15px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
+                              />
+                            </div>
+
+                            <div className="clp-form-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', paddingTop: '20px' }}>
+                              <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '10px', userSelect: 'none' }}>
+                                <input
+                                  type="checkbox"
+                                  name="disable_rounded_total"
+                                  checked={!!header.disable_rounded_total}
+                                  onChange={handleHeaderChange}
+                                  style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                />
+                                <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
+                                  <span className="clp-switch-thumb" />
+                                </span>
+                                <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
+                                  <span>Disable Rounded Total</span>
+                                </span>
+                                <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
+                                  {header.disable_rounded_total ? 'ON' : 'OFF'}
+                                </span>
+                              </label>
+                            </div>
+
+                            <div className="clp-form-group" style={{ gridColumn: '1 / -1' }}>
+                              <label className="clp-label"><span>In Words ({header.currency || companyCurrency})</span></label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                readOnly
+                                value={totals.in_words || ''}
+                                style={{ background: 'var(--lp-bg-input)', color: 'var(--lp-text-secondary)', cursor: 'not-allowed' }}
+                              />
                             </div>
                           </div>
-                          <div className="form-group">
-                            <label>In Words ({header.currency || companyCurrency})</label>
-                            <input type="text" readOnly value={totals.in_words} />
+
+                          {/* Sub-section: Additional Discount */}
+                          <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--lp-border)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                              <Percent size={15} color="var(--lp-accent-primary, #2563eb)" />
+                              <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Additional Discount</span>
+                            </div>
+                            <div className="details-grid">
+                              <div className="clp-form-group">
+                                <label className="clp-label"><span>Apply Discount On</span></label>
+                                <select
+                                  name="apply_additional_discount_on"
+                                  className="clp-select"
+                                  value={header.apply_additional_discount_on || 'Grand Total'}
+                                  onChange={handleHeaderChange}
+                                >
+                                  <option value="Grand Total">Grand Total</option>
+                                  <option value="Net Total">Net Total</option>
+                                </select>
+                              </div>
+
+                              <div className="clp-form-group">
+                                <label className="clp-label"><span>Additional Discount %</span></label>
+                                <input
+                                  type="number"
+                                  name="additional_discount_percentage"
+                                  className="clp-input"
+                                  value={header.additional_discount_percentage || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="0.00"
+                                />
+                              </div>
+
+                              <div className="clp-form-group">
+                                <label className="clp-label"><span>Coupon Code</span></label>
+                                <input
+                                  type="text"
+                                  name="coupon_code"
+                                  className="clp-input"
+                                  value={header.coupon_code || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="COUPON2026"
+                                />
+                              </div>
+
+                              <div className="clp-form-group">
+                                <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
+                                <input
+                                  type="number"
+                                  name="additional_discount_amount"
+                                  className="clp-input"
+                                  value={header.additional_discount_amount || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="0.00"
+                                />
+                              </div>
+
+                              <div className="clp-form-group">
+                                <label className="clp-label"><span>Referral Sales Partner</span></label>
+                                <input
+                                  type="text"
+                                  name="referral_sales_partner"
+                                  className="clp-input"
+                                  value={header.referral_sales_partner || ''}
+                                  onChange={handleHeaderChange}
+                                  placeholder="Partner Name"
+                                />
+                              </div>
+                            </div>
                           </div>
+                        </fieldset>
+                      </div>
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn-nav"
+                          onClick={() => setActiveTab("Taxes")}
+                        >
+                          <ChevronLeft size={16} />
+                          Previous
+                        </button>
+                        {header.docstatus === 0 && (
+                          <button
+                            type="button"
+                            className="clp-btn-nav clp-btn-nav-primary"
+                            onClick={handleUpdate}
+                          >
+                            <Check size={16} strokeWidth={2.5} />
+                            {isSmallScreen ? "Save" : "Save Changes"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </form>
+
+              {/* ── STACKED BOTTOM ACCORDIONS (Opportunity Style: Addresses, Terms, More Info, Connections) ── */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+
+                {/* 1. Global Addresses Accordion Card */}
+                <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
+                  <div
+                    className="clp-section-header"
+                    onClick={() => setIsAddressesExpanded(prev => !prev)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
+                        <MapPin size={13} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span className="clp-section-title">Global Addresses</span>
+                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                          {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                    </div>
+                  </div>
+                  {isAddressesExpanded && (
+                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                      <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={header.docstatus > 0} />
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Terms & Conditions Accordion Card */}
+                <div className={`clp-section-card ${!isPaymentTermsExpanded ? 'is-collapsed' : ''}`}>
+                  <div
+                    className="clp-section-header"
+                    onClick={() => setIsPaymentTermsExpanded(prev => !prev)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
+                        <FileText size={13} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span className="clp-section-title">Terms &amp; Conditions</span>
+                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                          {paymentSchedules.length} {paymentSchedules.length === 1 ? 'schedule' : 'schedules'} configured
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isPaymentTermsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                    </div>
+                  </div>
+                  {isPaymentTermsExpanded && (
+                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                        <div className="details-grid" style={{ marginBottom: '16px' }}>
+                          <div className="clp-form-group">
+                            <label className="clp-label"><span>Payment Terms Template</span></label>
+                            <SearchableSelect
+                              className="clp-input"
+                              value={termsData.payment_terms_template}
+                              onChange={(val) => handleTermsChange({ target: { name: 'payment_terms_template', value: val } })}
+                              options={paymentTermsTemplateList.map((pt) => ({
+                                value: pt.template_name || pt.name,
+                                label: pt.template_name || pt.name
+                              }))}
+                              placeholder="Search Payment Terms Template..."
+                              onCreateNew={() => navigate('/create-payment-terms-template')}
+                              createNewText="+ Create a new Template"
+                              isReadOnly={header.docstatus > 0}
+                            />
+                          </div>
+                        </div>
+
+                        <PaymentScheduleTable
+                          payment_schedule={paymentSchedules}
+                          setPaymentSchedule={setPaymentSchedules}
+                          paymentTermsList={paymentTermsList}
+                          isReadOnly={header.docstatus > 0}
+                        />
+
+                        <div style={{ marginTop: '20px' }}>
+                          <TermsandCondition
+                            tcName={termsData.terms}
+                            onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
+                            tcDetails={termsData.term_details}
+                            onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
+                            termsList={termsList}
+                            isReadOnly={header.docstatus > 0}
+                          />
+                        </div>
+                      </fieldset>
+                    </div>
+                  )}
+                </div>
+
+                {/* 3. More Information & Lost Accordion Card */}
+                <div className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`}>
+                  <div
+                    className="clp-section-header"
+                    onClick={() => setIsMoreInfoExpanded(prev => !prev)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
+                        <Info size={13} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span className="clp-section-title">More Information &amp; Lost</span>
+                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                          Status: {moreInfoData.status || "Draft"}
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isMoreInfoExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                    </div>
+                  </div>
+                  {isMoreInfoExpanded && (
+                    <div className="clp-section-body" style={{ padding: '20px' }}>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                        {/* Sub-section 1: Lost Reasons & Competitors */}
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                            <div className="clp-section-number-badge">01</div>
+                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Lost Reasons &amp; Competitors</span>
+                          </div>
+                          <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Lost Reasons</span></label>
+                              <textarea name="lost_reasons" className="clp-textarea" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={3} placeholder="" />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Competitors</span></label>
+                              <textarea name="competitors" className="clp-textarea" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={3} placeholder="" />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Status <span className="clp-required-star">*</span></span></label>
+                              <input type="text" name="status" className="clp-input" value={moreInfoData.status || "Draft"} readOnly style={{ background: 'var(--lp-bg-input)', opacity: 0.85, cursor: 'not-allowed' }} />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Opportunity</span></label>
+                              <SearchableSelect
+                                className="clp-input"
+                                value={moreInfoData.opportunity}
+                                onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
+                                options={opportunityList.map((opp) => ({
+                                  value: opp.id,
+                                  label: opp.series || opp.title || opp.name || `Opportunity #${opp.id}`
+                                }))}
+                                placeholder="Search Opportunity..."
+                                isReadOnly={header.docstatus > 0}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Sub-section 2: Additional Info */}
+                        <div style={{ paddingTop: '16px', borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                            <div className="clp-section-number-badge">02</div>
+                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Additional Info</span>
+                          </div>
+                          <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Territory</span></label>
+                              <input type="text" name="territory" className="clp-input" value={moreInfoData.territory} onChange={handleMoreInfoChange} placeholder="" />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label"><span>Supplier Quotation</span></label>
+                              <input type="text" name="supplier_quotation" className="clp-input" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} placeholder="" />
+                            </div>
+                          </div>
+                        </div>
+                      </fieldset>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Connections Accordion Card */}
+                <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
+                  <div
+                    className="clp-section-header"
+                    onClick={() => setIsConnectionsExpanded(prev => !prev)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge" style={{ background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}>
+                        <LinkIcon size={13} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span className="clp-section-title">Connections</span>
+                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                          Linked Customer, Opportunity &amp; Sales Order
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                    </div>
+                  </div>
+                  {isConnectionsExpanded && (
+                    <div className="clp-section-body clp-connections-body" style={{ padding: '16px 20px' }}>
+                      <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                        {/* Customer Connection */}
+                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <User size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Customer / Lead</div>
+                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{partyDisplay}</div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="clp-connection-btn"
+                            onClick={() => navigate('/customers')}
+                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            View
+                          </button>
+                        </div>
+
+                        {/* Opportunity Connection */}
+                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <TrendingUp size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Opportunity</div>
+                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{moreInfoData.opportunity || 'None linked'}</div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="clp-connection-btn"
+                            onClick={() => navigate('/opportunity')}
+                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            View
+                          </button>
+                        </div>
+
+                        {/* Sales Order Creation Shortcut */}
+                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <ShoppingCart size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Sales Order</div>
+                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>Convert to Order</div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="clp-connection-btn"
+                            onClick={handleCreateSalesOrderQuick}
+                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            + Create
+                          </button>
                         </div>
                       </div>
                     </div>
+                  )}
+                </div>
+              </div>
+            </div>
 
-                    {/* Additional Discount Section */}
-                    <div className="form-section-card" style={{ marginTop: 24 }}>
-                      <div
-                        className="section-title-wrapper"
-                        style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
-                        onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
-                      >
-                        <div className="section-number">6</div>
-                        <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
-                        <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                        </span>
+            {/* RIGHT COLUMN: Live Summary Sidebar & Record Utilities */}
+            <aside className="clp-live-summary-sidebar">
+              {/* Header */}
+              <div className="clp-summary-header">
+                <div className="clp-summary-header-left">
+                  <Sparkles size={16} className="clp-summary-sparkle-icon" />
+                  <span>Live Summary</span>
+                </div>
+                <span className="clp-summary-doctype-badge">Quotation</span>
+              </div>
+
+              {/* 4 Action Buttons: Call, Email, Edit, Delete (Matching Lead/Opportunity design) */}
+              <div className="clp-summary-actions-grid">
+                <a
+                  href={partyPhone ? `tel:${partyPhone}` : undefined}
+                  className="clp-summary-action-btn"
+                  title={partyPhone ? `Call: ${partyPhone}` : "No phone number configured"}
+                  style={{ pointerEvents: partyPhone ? "auto" : "none", opacity: partyPhone ? 1 : 0.45 }}
+                  onClick={(e) => !partyPhone && e.preventDefault()}
+                >
+                  <span className="clp-summary-action-icon call"><Phone size={15} /></span>
+                  <span className="clp-summary-action-label">Call</span>
+                </a>
+                <button
+                  type="button"
+                  className="clp-summary-action-btn"
+                  title={partyEmail ? `Email: ${partyEmail}` : "No email address configured"}
+                  style={{ opacity: partyEmail ? 1 : 0.45 }}
+                  onClick={() => {
+                    if (partyEmail) {
+                      window.location.href = `mailto:${partyEmail}`;
+                    } else {
+                      alert("No email address configured for this record.");
+                    }
+                  }}
+                >
+                  <span className="clp-summary-action-icon email"><Mail size={15} /></span>
+                  <span className="clp-summary-action-label">Email</span>
+                </button>
+                <button
+                  type="button"
+                  className="clp-summary-action-btn"
+                  title="Edit Quotation Details"
+                  onClick={() => setActiveTab("Details")}
+                >
+                  <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                  <span className="clp-summary-action-label">Edit</span>
+                </button>
+                <button
+                  type="button"
+                  className="clp-summary-action-btn"
+                  title="Delete Quotation"
+                  onClick={handleDeleteQuotation}
+                >
+                  <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                  <span className="clp-summary-action-label">Delete</span>
+                </button>
+              </div>
+
+              {/* Identity Header */}
+              <div className="clp-summary-identity-header" style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'center', gap: '11px', borderBottom: '1px solid var(--lp-border-subtle, #EEF1F6)', background: 'var(--lp-bg-card, #ffffff)' }}>
+                <div style={{ position: 'relative', flexShrink: 0 }}>
+                  <div className="clp-summary-avatar" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(0, 168, 120, 0.15)', color: '#00A878', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {(getSelectedPartyName()?.[0] || header.series?.[0] || 'Q').toUpperCase()}
+                  </div>
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary, #0f172a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {getSelectedPartyName() || header.series}
+                  </h3>
+                  <span className="clp-summary-identity-sub" style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {header.series} • {quotationTo} ({header.order_type || 'Sales'})
+                  </span>
+                </div>
+              </div>
+
+              {/* Accordion Sections List */}
+              <div className="clp-summary-accordion-list">
+
+                {/* 1. Financial & Totals Card */}
+                <div className={`clp-summary-section-box ${openSummarySections.financial ? "is-active-step" : ""}`}>
+                  <div className="clp-summary-section-header" onClick={() => toggleSummarySection("financial")}>
+                    <div className="clp-summary-section-title-wrap">
+                      {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <DollarSign size={13} color="var(--lp-accent-primary, #2563eb)" />
+                      <span>Financial &amp; Totals</span>
+                    </div>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                      {header.currency || companyCurrency || '$'}
+                    </span>
+                  </div>
+                  {openSummarySections.financial && (
+                    <div className="clp-summary-section-body">
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Total Quantity</span>
+                        <span className="clp-summary-field-val">{items.reduce((s, it) => s + (parseFloat(it.qty) || 0), 0)}</span>
                       </div>
-
-                      {showAdditionalDiscount && (
-                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                          <div className="form-group">
-                            <label>Apply Additional Discount On</label>
-                            <select
-                              name="apply_additional_discount_on"
-                              value={header.apply_additional_discount_on || 'Grand Total'}
-                              onChange={handleHeaderChange}
-                            >
-                              <option value="Grand Total">Grand Total</option>
-                              <option value="Net Total">Net Total</option>
-                            </select>
-                          </div>
-                          <div className="form-group">
-                            <label>Additional Discount Percentage</label>
-                            <input
-                              type="number"
-                              name="additional_discount_percentage"
-                              value={header.additional_discount_percentage || ''}
-                              onChange={handleHeaderChange}
-                              placeholder="0.00"
-                            />
-                          </div>
-
-                          <div className="form-group">
-                            <label>Coupon Code</label>
-                            <input
-                              type="text"
-                              name="coupon_code"
-                              value={header.coupon_code || ''}
-                              onChange={handleHeaderChange}
-                            />
-                          </div>
-                          <div className="form-group">
-                            <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
-                            <input
-                              type="number"
-                              name="additional_discount_amount"
-                              value={header.additional_discount_amount || ''}
-                              onChange={handleHeaderChange}
-                              placeholder="0.00"
-                            />
-                          </div>
-
-                          <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
-                            <label>Referral Sales Partner</label>
-                            <input
-                              type="text"
-                              name="referral_sales_partner"
-                              value={header.referral_sales_partner || ''}
-                              onChange={handleHeaderChange}
-                            />
-                          </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Net Total</span>
+                        <span className="clp-summary-field-val">{header.currency || ''} {parseFloat(totals.net_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Taxes &amp; Charges</span>
+                        <span className="clp-summary-field-val">{header.currency || ''} {parseFloat(totals.total_taxes_and_charges || totals.total_taxes || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      {totals.discount_amount > 0 && (
+                        <div className="clp-summary-field-row">
+                          <span className="clp-summary-field-label">Discount {header.additional_discount_percentage ? `(${header.additional_discount_percentage}%)` : ''}</span>
+                          <span className="clp-summary-field-val" style={{ color: '#10b981' }}>- {header.currency || ''} {parseFloat(totals.discount_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      )}
+                      <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)', paddingTop: '6px', marginTop: '2px' }}>
+                        <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--lp-text-primary)' }}>Grand Total</span>
+                        <span className="clp-summary-field-val" style={{ color: 'var(--lp-accent-primary, #2563eb)', fontWeight: 800, fontSize: '13px' }}>{grandTotalDisplay}</span>
+                      </div>
+                      {totals.rounded_total !== undefined && totals.rounded_total !== null && totals.rounded_total !== totals.grand_total && (
+                        <div className="clp-summary-field-row">
+                          <span className="clp-summary-field-label">Rounded Total</span>
+                          <span className="clp-summary-field-val">{header.currency || ''} {parseFloat(totals.rounded_total).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      )}
+                      {totals.in_words && (
+                        <div style={{ marginTop: '2px', fontSize: '10px', color: 'var(--lp-text-muted)', fontStyle: 'italic', lineHeight: 1.3 }}>
+                          {totals.in_words}
                         </div>
                       )}
                     </div>
-                  </>
-                )}
+                  )}
+                </div>
 
-                {/* ========== ADDRESS TAB ========== */}
-                {activeTab === 'Address' && (
-                  <>
-                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                      <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
-                        <div className="section-title-wrapper">
-                          <div className="section-number">1</div>
-                          <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                        </div>
-                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                {/* 2. Quotation & Party Details */}
+                <div className={`clp-summary-section-box ${openSummarySections.details ? "is-active-step" : ""}`}>
+                  <div className="clp-summary-section-header" onClick={() => toggleSummarySection("details")}>
+                    <div className="clp-summary-section-title-wrap">
+                      {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <FileText size={13} color="var(--lp-accent-primary, #2563eb)" />
+                      <span>Quotation &amp; Party Details</span>
+                    </div>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      {header.status || 'Draft'}
+                    </span>
+                  </div>
+                  {openSummarySections.details && (
+                    <div className="clp-summary-section-body">
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Naming Series</span>
+                        <span className="clp-summary-field-val">{header.series || '--'}</span>
                       </div>
-                    </fieldset>
-                  </>
-                )}
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Quotation To</span>
+                        <span className="clp-summary-field-val">{quotationTo}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">{quotationTo} Name</span>
+                        <span className="clp-summary-field-val">{getSelectedPartyName() || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Date</span>
+                        <span className="clp-summary-field-val">{header.date || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Valid Till</span>
+                        <span className="clp-summary-field-val">{header.valid_till || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Order Type</span>
+                        <span className="clp-summary-field-val">{header.order_type || 'Sales'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Price List</span>
+                        <span className="clp-summary-field-val">{header.price_list || '--'}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
-                {/* ========== TERMS TAB ========== */}
-                {activeTab === 'Terms' && (
-                  <>
-                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                      <div className="form-section-card">
-                        <SectionHeader number={1} title="Payment Terms" />
-                        <div className="two-column-grid">
-                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPaymentTermsMenu(false), 200)}>
-                            <label>Payment Terms Template</label>
-                            <input
-                              type="text"
-                              value={(showPaymentTermsMenu ? paymentTermsSearch : termsData.payment_terms_template) || ''}
-                              onChange={(e) => { setPaymentTermsSearch(e.target.value); setShowPaymentTermsMenu(true); }}
-                              onFocus={() => setShowPaymentTermsMenu(true)}
-                              placeholder="Search Template..."
-                            />
-                            {showPaymentTermsMenu && (
-                              <div className="custom-dropdown-menu">
-                                {paymentTermsTemplateList
-                                  .filter((pt) => (pt.template_name || pt.name || '').toLowerCase().includes(paymentTermsSearch.toLowerCase()))
-                                  .map((pt) => {
-                                    const displayName = pt.template_name || pt.name;
-                                    return (
-                                      <div key={pt.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                        handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
-                                        setPaymentTermsSearch(''); setShowPaymentTermsMenu(false);
-                                      }}>
-                                        {displayName}
-                                      </div>
-                                    );
-                                  })}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/create-payment-terms-template'); setShowPaymentTermsMenu(false); }}>+ Create a new Template</div>
-                                <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedPaymentTermsSearch(true); setShowPaymentTermsMenu(false); }}>Advanced Search</div>
+                {/* 3. Items & Pricing Summary */}
+                <div className={`clp-summary-section-box ${openSummarySections.items ? "is-active-step" : ""}`}>
+                  <div className="clp-summary-section-header" onClick={() => toggleSummarySection("items")}>
+                    <div className="clp-summary-section-title-wrap">
+                      {openSummarySections.items ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <Package size={13} color="var(--lp-accent-primary, #2563eb)" />
+                      <span>Items &amp; Pricing</span>
+                    </div>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      {items.filter(it => it.item_code || it.item_name).length} items
+                    </span>
+                  </div>
+                  {openSummarySections.items && (
+                    <div className="clp-summary-section-body">
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Configured Items</span>
+                        <span className="clp-summary-field-val">{items.filter(it => it.item_code || it.item_name).length}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Items Net Total</span>
+                        <span className="clp-summary-field-val">{header.currency || ''} {parseFloat(totals.net_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      {items.filter(it => it.item_code || it.item_name).length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginTop: '4px', maxHeight: '160px', overflowY: 'auto' }}>
+                          {items.filter(it => it.item_code || it.item_name).map((it, idx) => (
+                            <div key={idx} style={{ padding: '5px 7px', borderRadius: '5px', background: 'var(--lp-bg-card-secondary, #f8fafc)', border: '1px solid var(--lp-border-subtle, #f1f5f9)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }} title={it.item_name || it.item_code}>
+                                  {it.item_code || it.item_name}
+                                </span>
+                                <span>{header.currency || ''} {parseFloat(it.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                               </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div style={{ marginTop: 20 }}>
-                          <PaymentScheduleTable
-                            payment_schedule={paymentSchedules}
-                            setPaymentSchedule={setPaymentSchedules}
-                            paymentTermsList={paymentTermsList}
-                          />
-                        </div>
-                      </div>
-
-                      <TermsandCondition
-                        tcName={termsData.terms}
-                        onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
-                        tcDetails={termsData.term_details}
-                        onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
-                        termsList={termsList}
-                        isReadOnly={false}
-                      />
-                    </fieldset>
-                  </>
-                )}
-
-                {/* ========== MORE INFO TAB ========== */}
-                {activeTab === 'More Info' && (
-                  <>
-                    <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                      <div className="form-section-card">
-                        <SectionHeader number={1} title="Lost Reasons & Competitors" />
-                        <div className="two-column-grid">
-                          <div className="form-group">
-                            <label>Lost Reasons</label>
-                            <textarea name="lost_reasons" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={2} />
-                          </div>
-                          <div className="form-group">
-                            <label>Competitors</label>
-                            <textarea name="competitors" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={2} />
-                          </div>
-                          <div className="form-group">
-                            <label>Status <span className="required-star">*</span></label>
-                            <input type="text" name="status" value={moreInfoData.status || "Draft"} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
-                          </div>
-                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowOpportunityMenu(false), 200)}>
-                            <label>Opportunity</label>
-                            <input
-                              type="text"
-                              name="opportunity"
-                              value={(showOpportunityMenu ? opportunitySearch : (opportunityList.find(o => String(o.id) === String(moreInfoData.opportunity))?.series || moreInfoData.opportunity)) || ''}
-                              onChange={(e) => {
-                                setOpportunitySearch(e.target.value);
-                                setShowOpportunityMenu(true);
-                              }}
-                              onFocus={() => setShowOpportunityMenu(true)}
-                              placeholder="Search Opportunity..."
-                            />
-                            {showOpportunityMenu && (
-                              <div className="custom-dropdown-menu">
-                                {opportunityList
-                                  .filter((opp) => (opp.series || opp.title || opp.name || '').toLowerCase().includes(opportunitySearch.toLowerCase()))
-                                  .map((opp) => {
-                                    const displayName = opp.series || opp.title || opp.name;
-                                    return (
-                                      <div key={opp.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                        handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: opp.id } });
-                                        setOpportunitySearch('');
-                                        setShowOpportunityMenu(false);
-                                      }}>
-                                        {displayName}
-                                      </div>
-                                    );
-                                  })}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                <span>{it.qty || 0} {it.uom || 'Unit'} × {header.currency || ''} {parseFloat(it.rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                               </div>
-                            )}
-                          </div>
+                            </div>
+                          ))}
                         </div>
-                      </div>
+                      )}
+                    </div>
+                  )}
+                </div>
 
-                      <div className="form-section-card">
-                        <SectionHeader number={2} title="Additional Info" />
-                        <div className="two-column-grid">
-                          <div className="form-group">
-                            <label>Territory</label>
-                            <input type="text" name="territory" value={moreInfoData.territory} onChange={handleMoreInfoChange} />
-                          </div>
-                          <div className="form-group">
-                            <label>Supplier Quotation</label>
-                            <input type="text" name="supplier_quotation" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} />
-                          </div>
+                {/* 4. Addresses & Terms */}
+                <div className={`clp-summary-section-box ${openSummarySections.addresses_terms ? "is-active-step" : ""}`}>
+                  <div className="clp-summary-section-header" onClick={() => toggleSummarySection("addresses_terms")}>
+                    <div className="clp-summary-section-title-wrap">
+                      {openSummarySections.addresses_terms ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <MapPin size={13} color="var(--lp-accent-primary, #2563eb)" />
+                      <span>Addresses &amp; Terms</span>
+                    </div>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      {addresses.length} addr
+                    </span>
+                  </div>
+                  {openSummarySections.addresses_terms && (
+                    <div className="clp-summary-section-body">
+                      {/* Addresses summary */}
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Global Addresses</span>
+                        <span className="clp-summary-field-val">{addresses.length} configured</span>
+                      </div>
+                      {addresses.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '6px' }}>
+                          {addresses.map((addr, idx) => (
+                            <div key={idx} style={{ padding: '4px 6px', borderRadius: '5px', background: 'var(--lp-bg-card-secondary, #f8fafc)', border: '1px solid var(--lp-border-subtle, #f1f5f9)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '130px' }} title={addr.address_title}>
+                                  {addr.address_title || `Address #${idx + 1}`}
+                                </span>
+                                <span style={{ fontSize: '9px', color: 'var(--lp-accent-primary)', fontWeight: 700, textTransform: 'uppercase' }}>
+                                  {addr.address_type || 'Office'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '10px', color: 'var(--lp-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '1px' }}>
+                                {[addr.city, addr.country].filter(Boolean).join(', ') || 'No location details'}
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      </div>
-                    </fieldset>
-                  </>
-                )}
+                      )}
 
-              </form>
-            </div>
+                      {/* Terms summary */}
+                      <div style={{ borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)', paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div className="clp-summary-field-row">
+                          <span className="clp-summary-field-label">Payment Terms</span>
+                          <span className="clp-summary-field-val">{termsData.payment_terms_template || '--'}</span>
+                        </div>
+                        <div className="clp-summary-field-row">
+                          <span className="clp-summary-field-label">Schedules</span>
+                          <span className="clp-summary-field-val">{paymentSchedules.length} configured</span>
+                        </div>
+                        {paymentSchedules.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            {paymentSchedules.map((ps, idx) => (
+                              <div key={idx} style={{ padding: '4px 6px', borderRadius: '5px', background: 'var(--lp-bg-card-secondary, #f8fafc)', border: '1px solid var(--lp-border-subtle, #f1f5f9)', fontSize: '10.5px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '120px' }}>
+                                    {ps.payment_term || `Schedule #${idx + 1}`}
+                                  </span>
+                                  <span>{header.currency || ''} {parseFloat(ps.payment_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 5. More Information */}
+                <div className={`clp-summary-section-box ${openSummarySections.more_info ? "is-active-step" : ""}`}>
+                  <div className="clp-summary-section-header" onClick={() => toggleSummarySection("more_info")}>
+                    <div className="clp-summary-section-title-wrap">
+                      {openSummarySections.more_info ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      <Info size={13} color="var(--lp-accent-primary, #2563eb)" />
+                      <span>More Information</span>
+                    </div>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      {moreInfoData.status || header.status || 'Draft'}
+                    </span>
+                  </div>
+                  {openSummarySections.more_info && (
+                    <div className="clp-summary-section-body">
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Status</span>
+                        <span className="clp-summary-field-val">{header.status || 'Draft'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Opportunity</span>
+                        <span className="clp-summary-field-val">{moreInfoData.opportunity || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Territory</span>
+                        <span className="clp-summary-field-val">{moreInfoData.territory || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Supplier Quotation</span>
+                        <span className="clp-summary-field-val">{moreInfoData.supplier_quotation || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Source</span>
+                        <span className="clp-summary-field-val">{moreInfoData.source || '--'}</span>
+                      </div>
+                      <div className="clp-summary-field-row">
+                        <span className="clp-summary-field-label">Campaign</span>
+                        <span className="clp-summary-field-val">{moreInfoData.campaign || '--'}</span>
+                      </div>
+                      {header.status === 'Lost' && moreInfoData.lost_reasons && (
+                        <div className="clp-summary-field-row" style={{ color: '#ef4444' }}>
+                          <span className="clp-summary-field-label" style={{ color: '#ef4444' }}>Lost Reason</span>
+                          <span className="clp-summary-field-val" style={{ color: '#ef4444' }}>{moreInfoData.lost_reasons}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Record Sidebar utilities (Assigned To, Tags, Share, Attachments) */}
+                <div style={{ marginTop: '6px' }}>
+                  <RecordSidebar
+                    doctype="quotations"
+                    docId={id}
+                    assignedTo={header.assigned_to || ""}
+                    onAssignedTo={(email) => setHeader(prev => ({ ...prev, assigned_to: email }))}
+                    ownerOptions={ownerOptions}
+                    tags={header.tags || ""}
+                    onTagsChange={(newTags) => setHeader(prev => ({ ...prev, tags: newTags }))}
+                    onShareClick={() => setShowShareModal(true)}
+                    sharedWith={[]}
+                    onAddToDoClick={() => setShowAddToDoModal(true)}
+                  />
+                </div>
+              </div>
+            </aside>
           </div>
-        </div>
+        </main>
       </div>
 
-      {/* Lost Modal */}
+      {/* Modals & Portals */}
+
+      {/* Modern Mark as Lost Modal (Dark & Light Theme) */}
       {showLostModal && (
-        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: 'white', borderRadius: 24, width: 500, maxWidth: '90%', padding: 24 }}>
-            <h3 style={{ marginTop: 0, marginBottom: 16 }}>Mark as Lost</h3>
-            <div className="form-group" style={{ marginBottom: 12 }}>
-              <label>Reason <span className="required-star">*</span></label>
-              <select value={lostPayload.lost_reasons} onChange={(e) => setLostPayload({ ...lostPayload, lost_reasons: e.target.value })}>
-                <option value="">-- Select Reason --</option>
-                <option value="Price too high">Price too high</option>
-                <option value="Bought from competitor">Bought from competitor</option>
-                <option value="No response">No response</option>
-                <option value="Project cancelled">Project cancelled</option>
-                <option value="Other">Other</option>
-              </select>
+        <div className="clp-modal-overlay" onClick={() => setShowLostModal(false)}>
+          <div className="clp-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="clp-modal-header">
+              <div className="clp-modal-header-left">
+                <div className="clp-modal-icon-badge danger">
+                  <AlertCircle size={20} />
+                </div>
+                <div>
+                  <h3 className="clp-modal-title">Mark as Lost</h3>
+                  <div className="clp-modal-subtitle">Record why this quotation was not converted</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="clp-modal-close-btn"
+                onClick={() => setShowLostModal(false)}
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <div className="form-group" style={{ marginBottom: 12 }}>
-              <label>Competitor</label>
-              <input type="text" value={lostPayload.competitors} onChange={(e) => setLostPayload({ ...lostPayload, competitors: e.target.value })} />
+
+            <div className="clp-modal-body">
+              <div className="clp-modal-field">
+                <label className="clp-modal-label">
+                  Reason <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <select
+                  className="clp-modal-select"
+                  value={lostPayload.lost_reasons}
+                  onChange={(e) => setLostPayload({ ...lostPayload, lost_reasons: e.target.value })}
+                  required
+                >
+                  <option value="">-- Select Reason --</option>
+                  <option value="Price too high">Price too high</option>
+                  <option value="Bought from competitor">Bought from competitor</option>
+                  <option value="No response">No response</option>
+                  <option value="Project cancelled">Project cancelled</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div className="clp-modal-field">
+                <label className="clp-modal-label">Competitor</label>
+                <input
+                  type="text"
+                  className="clp-modal-input"
+                  placeholder="Competitor name (if applicable)"
+                  value={lostPayload.competitors}
+                  onChange={(e) => setLostPayload({ ...lostPayload, competitors: e.target.value })}
+                />
+              </div>
+
+              <div className="clp-modal-field">
+                <label className="clp-modal-label">Detailed Reason</label>
+                <textarea
+                  className="clp-modal-textarea"
+                  placeholder="Provide additional details or customer feedback..."
+                  value={lostPayload.detailed_reason}
+                  onChange={(e) => setLostPayload({ ...lostPayload, detailed_reason: e.target.value })}
+                  rows={3}
+                />
+              </div>
             </div>
-            <div className="form-group" style={{ marginBottom: 16 }}>
-              <label>Detailed Reason</label>
-              <textarea value={lostPayload.detailed_reason} onChange={(e) => setLostPayload({ ...lostPayload, detailed_reason: e.target.value })} rows={3} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-              <button type="button" className="btn-light-sm" onClick={() => setShowLostModal(false)}>Close</button>
-              <button type="button" className="btn-success" style={{ background: '#dc2626' }} onClick={handleLostSubmit}>Confirm Lost</button>
+
+            <div className="clp-modal-footer">
+              <button
+                type="button"
+                className="clp-modal-btn-cancel"
+                onClick={() => setShowLostModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="clp-modal-btn-danger"
+                onClick={handleLostSubmit}
+              >
+                Confirm Lost
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Advanced Search Modals Context */}
+      {/* Modern Select Currency Modal */}
       {showAdvancedSearch && (
-        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: 'white', borderRadius: 24, width: 500, maxWidth: '90%', padding: 24 }}>
-            <h3 style={{ marginBottom: 16 }}>Select Currency</h3>
-            <input type="text" placeholder="Search..." value={modalSearchTerm} onChange={(e) => setModalSearchTerm(e.target.value)} style={{ width: '100%', padding: 10, marginBottom: 16, borderRadius: 12, border: '1px solid #dee2e6' }} />
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {currencyList.filter(c => (c.currency_name || c.name || '').toLowerCase().includes(modalSearchTerm.toLowerCase())).map(curr => (
-                <div key={curr.id} style={{ padding: 10, cursor: 'pointer', borderBottom: '1px solid #eee' }} onClick={() => { handleHeaderChange({ target: { name: 'currency', value: curr.currency_name || curr.name } }); setShowAdvancedSearch(false); }}>
-                  {curr.currency_name || curr.name}
+        <div className="clp-modal-overlay" onClick={() => setShowAdvancedSearch(false)}>
+          <div className="clp-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="clp-modal-header">
+              <div className="clp-modal-header-left">
+                <div className="clp-modal-icon-badge primary">
+                  <Coins size={20} />
                 </div>
-              ))}
+                <div>
+                  <h3 className="clp-modal-title">Select Currency</h3>
+                  <div className="clp-modal-subtitle">Choose transaction currency</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="clp-modal-close-btn"
+                onClick={() => setShowAdvancedSearch(false)}
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <button className="btn-light-sm" style={{ marginTop: 16 }} onClick={() => setShowAdvancedSearch(false)}>Close</button>
+
+            <div className="clp-modal-body">
+              <input
+                type="text"
+                className="clp-modal-input"
+                placeholder="Search currency..."
+                value={modalSearchTerm}
+                onChange={(e) => setModalSearchTerm(e.target.value)}
+                autoFocus
+              />
+              <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {currencyList
+                  .filter(c => (c.currency_name || c.name || '').toLowerCase().includes(modalSearchTerm.toLowerCase()))
+                  .map(curr => (
+                    <div
+                      key={curr.id}
+                      className="clp-modal-list-item"
+                      onClick={() => {
+                        handleHeaderChange({ target: { name: 'currency', value: curr.currency_name || curr.name } });
+                        setShowAdvancedSearch(false);
+                      }}
+                    >
+                      {curr.currency_name || curr.name}
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="clp-modal-footer">
+              <button
+                type="button"
+                className="clp-modal-btn-cancel"
+                onClick={() => setShowAdvancedSearch(false)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
 
+      {/* Modern Select Price List Modal */}
       {showAdvancedPriceListSearch && (
-        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: 'white', borderRadius: 24, width: 500, maxWidth: '90%', padding: 24 }}>
-            <h3 style={{ marginBottom: 16 }}>Select Price List</h3>
-            <input type="text" placeholder="Search..." value={modalPriceListSearchTerm} onChange={(e) => setModalPriceListSearchTerm(e.target.value)} style={{ width: '100%', padding: 10, marginBottom: 16, borderRadius: 12, border: '1px solid #dee2e6' }} />
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {priceListOptions.filter(pl => (pl.price_list_name || pl.name || '').toLowerCase().includes(modalPriceListSearchTerm.toLowerCase())).map(pl => (
-                <div key={pl.id} style={{ padding: 10, cursor: 'pointer', borderBottom: '1px solid #eee' }} onClick={() => { handleHeaderChange({ target: { name: 'price_list', value: pl.price_list_name || pl.name } }); setShowAdvancedPriceListSearch(false); }}>
-                  {pl.price_list_name || pl.name}
+        <div className="clp-modal-overlay" onClick={() => setShowAdvancedPriceListSearch(false)}>
+          <div className="clp-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="clp-modal-header">
+              <div className="clp-modal-header-left">
+                <div className="clp-modal-icon-badge primary">
+                  <DollarSign size={20} />
                 </div>
-              ))}
+                <div>
+                  <h3 className="clp-modal-title">Select Price List</h3>
+                  <div className="clp-modal-subtitle">Choose pricing template</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="clp-modal-close-btn"
+                onClick={() => setShowAdvancedPriceListSearch(false)}
+                title="Close"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <button className="btn-light-sm" style={{ marginTop: 16 }} onClick={() => setShowAdvancedPriceListSearch(false)}>Close</button>
+
+            <div className="clp-modal-body">
+              <input
+                type="text"
+                className="clp-modal-input"
+                placeholder="Search price list..."
+                value={modalPriceListSearchTerm}
+                onChange={(e) => setModalPriceListSearchTerm(e.target.value)}
+                autoFocus
+              />
+              <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {priceListOptions
+                  .filter(pl => (pl.price_list_name || pl.name || '').toLowerCase().includes(modalPriceListSearchTerm.toLowerCase()))
+                  .map(pl => (
+                    <div
+                      key={pl.id}
+                      className="clp-modal-list-item"
+                      onClick={() => {
+                        handleHeaderChange({ target: { name: 'price_list', value: pl.price_list_name || pl.name } });
+                        setShowAdvancedPriceListSearch(false);
+                      }}
+                    >
+                      {pl.price_list_name || pl.name}
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="clp-modal-footer">
+              <button
+                type="button"
+                className="clp-modal-btn-cancel"
+                onClick={() => setShowAdvancedPriceListSearch(false)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -66,15 +66,16 @@ export default function TermsandCondition({
 
   return (
     <div>
-      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>
+      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 13.5, fontWeight: 700, color: "var(--clp-text-primary, var(--lp-text-primary, #1e293b))", marginBottom: 10 }}>
         Terms &amp; Conditions
       </p>
-      
-      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+
+      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 12 }}>
+        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "var(--clp-text-secondary, var(--lp-text-secondary, #64748b))", fontWeight: 500, marginBottom: 4, display: "block" }}>
           Terms
         </label>
         <SearchableSelect
+          className="clp-input"
           value={tcName || ""}
           options={termsList.map((term) => ({ value: term.title, label: term.title }))}
           onChange={(val) => {
@@ -101,13 +102,14 @@ export default function TermsandCondition({
       </div>
 
       <div className="so-fg">
-        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
+        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "var(--clp-text-secondary, var(--lp-text-secondary, #64748b))", fontWeight: 500, marginBottom: 4, display: "block" }}>
           Terms and Conditions Details
         </label>
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
-          <select 
-            style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
-            onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} 
+        <div className="tc-toolbar" style={{ border: "1px solid var(--clp-border, var(--lp-border, #cbd5e1))", borderRadius: "7px 7px 0 0", background: "var(--clp-card-subtle, var(--lp-bg-card, #f8fafc))", padding: "4px 8px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid var(--clp-border-subtle, var(--lp-border-subtle, #e2e8f0))" }}>
+          <select
+            className="tc-select"
+            style={{ height: 26, fontSize: 12, border: "1px solid var(--clp-border, var(--lp-border, #e2e8f0))", borderRadius: 4, background: "var(--clp-input-bg, var(--lp-bg-input, #fff))", color: "var(--clp-text-primary, var(--lp-text-primary, #475569))", padding: "0 6px", cursor: "pointer", outline: "none" }}
+            onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }}
             defaultValue="p"
             disabled={isReadOnly}
           >
@@ -116,7 +118,7 @@ export default function TermsandCondition({
             <option value="h2">Heading 2</option>
             <option value="h3">Heading 3</option>
           </select>
-          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+          <div style={{ width: 1, height: 18, background: "var(--clp-border-subtle, var(--lp-border-subtle, #e2e8f0))", margin: "0 4px" }} />
           {[
             { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
             { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
@@ -126,11 +128,11 @@ export default function TermsandCondition({
             <button key={cmd} type="button" title={title}
               onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
               disabled={isReadOnly}
-              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
+              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "var(--clp-primary-tint, var(--lp-accent-soft, #e0f2fe))" : "transparent", color: tcActiveFormats[cmd] ? "var(--clp-primary, var(--lp-accent-primary, #0284c7))" : "var(--clp-text-secondary, var(--lp-text-secondary, #475569))", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
               {icon}
             </button>
           ))}
-          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+          <div style={{ width: 1, height: 18, background: "var(--clp-border-subtle, var(--lp-border-subtle, #e2e8f0))", margin: "0 4px" }} />
           {[
             { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
             { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
@@ -138,11 +140,11 @@ export default function TermsandCondition({
             <button key={cmd} type="button" title={title}
               onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
               disabled={isReadOnly}
-              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "var(--clp-text-secondary, var(--lp-text-secondary, #475569))", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {icon}
             </button>
           ))}
-          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+          <div style={{ width: 1, height: 18, background: "var(--clp-border-subtle, var(--lp-border-subtle, #e2e8f0))", margin: "0 4px" }} />
           {[
             { cmd: "outdent", icon: "←", title: "Outdent" },
             { cmd: "indent", icon: "→", title: "Indent" },
@@ -150,11 +152,11 @@ export default function TermsandCondition({
             <button key={cmd} type="button" title={title}
               onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
               disabled={isReadOnly}
-              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "var(--clp-text-secondary, var(--lp-text-secondary, #475569))", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {icon}
             </button>
           ))}
-          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+          <div style={{ width: 1, height: 18, background: "var(--clp-border-subtle, var(--lp-border-subtle, #e2e8f0))", margin: "0 4px" }} />
           {[
             { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
             { cmd: "justifyCenter", icon: "↔", title: "Center" },
@@ -163,29 +165,43 @@ export default function TermsandCondition({
             <button key={cmd} type="button" title={title}
               onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
               disabled={isReadOnly}
-              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "var(--clp-text-secondary, var(--lp-text-secondary, #475569))", cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {icon}
             </button>
           ))}
         </div>
         <div
           ref={tcEditorRef}
-          contentEditable={!isReadOnly} 
+          className="tc-editor"
+          contentEditable={!isReadOnly}
           suppressContentEditableWarning
           onInput={e => onTcDetailsChange(e.currentTarget.innerHTML)}
           onKeyUp={updateTcFormats}
           onMouseUp={updateTcFormats}
-          style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: isReadOnly ? "#f8fafc" : "#ffffff", outline: "none", lineHeight: 1.7, cursor: isReadOnly ? "default" : "text" }}
-          onFocus={e => { 
+          style={{
+            minHeight: 110,
+            border: "1px solid var(--clp-border, var(--lp-border, #cbd5e1))",
+            borderTop: "none",
+            borderRadius: "0 0 7px 7px",
+            padding: "10px 12px",
+            fontSize: 13,
+            fontFamily: "'DM Sans', sans-serif",
+            color: "var(--clp-text-primary, var(--lp-text-primary, #1e293b))",
+            background: isReadOnly ? "var(--clp-card-subtle, var(--lp-bg-input, #f8fafc))" : "var(--clp-input-bg, var(--lp-bg-input, #ffffff))",
+            outline: "none",
+            lineHeight: 1.6,
+            cursor: isReadOnly ? "default" : "text"
+          }}
+          onFocus={e => {
             if (!isReadOnly) {
-              e.currentTarget.style.borderColor = "#099268"; 
-              e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; 
+              e.currentTarget.style.borderColor = "var(--clp-primary, var(--lp-accent-primary, #099268))";
+              e.currentTarget.style.boxShadow = "0 0 0 3px var(--clp-primary-glow, rgba(9,146,104,0.08))";
             }
           }}
-          onBlur={e => { 
+          onBlur={e => {
             if (!isReadOnly) {
-              e.currentTarget.style.borderColor = "#cbd5e1"; 
-              e.currentTarget.style.boxShadow = "none"; 
+              e.currentTarget.style.borderColor = "var(--clp-border, var(--lp-border, #cbd5e1))";
+              e.currentTarget.style.boxShadow = "none";
             }
           }}
         />
