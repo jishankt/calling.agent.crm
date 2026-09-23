@@ -236,7 +236,6 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                         
                     if not is_uuid:
                         try:
-                            from sqlalchemy import text
                             query = f'SELECT id FROM "{fk_info["table"]}" WHERE "{fk_info["name_col"]}" = :val'
                             params = {'val': value}
                             if fk_info['has_company']:
@@ -454,20 +453,46 @@ def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db),
             # If field is 'id' but the value is a string (like 'SAL-2026...'), swap field to series/name
             actual_field = f.field
             if actual_field == 'id':
-                try:
-                    int(f.value)
-                except ValueError:
+                needs_fallback = False
+                if valid_columns and 'id' in valid_columns:
                     try:
-                        import uuid
-                        uuid.UUID(str(f.value))
+                        int(f.value)
                     except ValueError:
-                        if valid_columns:
-                            if 'series' in valid_columns:
-                                actual_field = 'series'
-                            elif 'name' in valid_columns:
-                                actual_field = 'name'
+                        try:
+                            import uuid
+                            uuid.UUID(str(f.value))
+                        except ValueError:
+                            needs_fallback = True
+                else:
+                    needs_fallback = True
 
-            if f.operator == "Equals":
+                if needs_fallback:
+                    if model_class:
+                        from sqlalchemy.inspection import inspect as sa_inspect
+                        pk_name = sa_inspect(model_class).primary_key[0].name
+                        if pk_name != 'id':
+                            actual_field = pk_name
+                        else:
+                            if valid_columns and 'series' in valid_columns:
+                                actual_field = 'series'
+                            elif valid_columns and 'name' in valid_columns:
+                                actual_field = 'name'
+                    else:
+                        if valid_columns and 'series' in valid_columns:
+                            actual_field = 'series'
+                        elif valid_columns and 'name' in valid_columns:
+                            actual_field = 'name'
+
+            if actual_field == 'series' and f.operator == "Equals" and (".YYYY." in str(f.value) or ".MM." in str(f.value) or "#" in str(f.value) or ".YY." in str(f.value)):
+                like_val = str(f.value)
+                import re
+                like_val = re.sub(r'\.(YYYY|MM|DD|YY|M)\.', '%', like_val)
+                like_val = re.sub(r'\.#+', '%', like_val)
+                like_val = re.sub(r'#+', '%', like_val)
+                like_val = re.sub(r'%+', '%', like_val)
+                where_clauses.append(f'"{actual_field}" ILIKE :{param_name}')
+                params[param_name] = like_val
+            elif f.operator == "Equals":
                 where_clauses.append(f'"{actual_field}" = :{param_name}')
                 params[param_name] = f.value
             elif f.operator == "Not Equals":
@@ -521,7 +546,6 @@ def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db),
         if where_clauses:
             query_str += " WHERE " + " AND ".join(where_clauses)
             
-    from sqlalchemy import text
     try:
         count = db.execute(text(query_str), params).scalar()
         return {"count": count}
@@ -572,20 +596,46 @@ def export_template(payload: ExportTemplateRequest, db: Session = Depends(get_db
                 
                 actual_field = f.field
                 if actual_field == 'id':
-                    try:
-                        int(f.value)
-                    except ValueError:
+                    needs_fallback = False
+                    if valid_columns and 'id' in valid_columns:
                         try:
-                            import uuid
-                            uuid.UUID(str(f.value))
+                            int(f.value)
                         except ValueError:
-                            if valid_columns:
-                                if 'series' in valid_columns:
-                                    actual_field = 'series'
-                                elif 'name' in valid_columns:
-                                    actual_field = 'name'
+                            try:
+                                import uuid
+                                uuid.UUID(str(f.value))
+                            except ValueError:
+                                needs_fallback = True
+                    else:
+                        needs_fallback = True
 
-                if f.operator == "Equals":
+                    if needs_fallback:
+                        if model_class:
+                            from sqlalchemy.inspection import inspect as sa_inspect
+                            pk_name = sa_inspect(model_class).primary_key[0].name
+                            if pk_name != 'id':
+                                actual_field = pk_name
+                            else:
+                                if valid_columns and 'series' in valid_columns:
+                                    actual_field = 'series'
+                                elif valid_columns and 'name' in valid_columns:
+                                    actual_field = 'name'
+                        else:
+                            if valid_columns and 'series' in valid_columns:
+                                actual_field = 'series'
+                            elif valid_columns and 'name' in valid_columns:
+                                actual_field = 'name'
+
+                if actual_field == 'series' and f.operator == "Equals" and (".YYYY." in str(f.value) or ".MM." in str(f.value) or "#" in str(f.value) or ".YY." in str(f.value)):
+                    like_val = str(f.value)
+                    import re
+                    like_val = re.sub(r'\.(YYYY|MM|DD|YY|M)\.', '%', like_val)
+                    like_val = re.sub(r'\.#+', '%', like_val)
+                    like_val = re.sub(r'#+', '%', like_val)
+                    like_val = re.sub(r'%+', '%', like_val)
+                    where_clauses.append(f'"{actual_field}" ILIKE :{param_name}')
+                    params[param_name] = like_val
+                elif f.operator == "Equals":
                     where_clauses.append(f'"{actual_field}" = :{param_name}')
                     params[param_name] = f.value
                 elif f.operator == "Not Equals":
@@ -629,8 +679,59 @@ def export_template(payload: ExportTemplateRequest, db: Session = Depends(get_db
             rows = result.fetchall()
             if rows:
                 df = pd.DataFrame([dict(row._mapping) for row in rows])
+                
+                # Fetch schema to resolve Link fields to their labels instead of UUIDs
+                from app.api.doctype_schema import get_doctype_schema
+                try:
+                    schema = get_doctype_schema(payload.document_type, db)
+                except:
+                    schema = None
+                    
+                if schema and "fields" in schema:
+                    for field in schema["fields"]:
+                        if field["fieldtype"] == "Link" and field["fieldname"] in payload.fields and field["fieldname"] in df.columns:
+                            try:
+                                linked_doctype = field.get("options")
+                                if linked_doctype:
+                                    linked_table = _get_table_name_from_doctype(linked_doctype)
+                                    # Fallback for uom_master because _get_table_name_from_doctype makes it uom_masters
+                                    if linked_table == "uom_masters":
+                                        linked_table = "uom_master"
+                                        
+                                    if linked_table:
+                                        unique_ids = df[field["fieldname"]].dropna().unique().tolist()
+                                        if unique_ids:
+                                            placeholders = ", ".join(f":id_{i}" for i in range(len(unique_ids)))
+                                            params_dict = {f"id_{i}": uid for i, uid in enumerate(unique_ids)}
+                                            
+                                            engine = db.get_bind()
+                                            from sqlalchemy import inspect
+                                            cols = [c['name'] for c in inspect(engine).get_columns(linked_table)]
+                                            id_col = 'id' if 'id' in cols else cols[0]
+                                            
+                                            label_col = id_col
+                                            if 'name' in cols:
+                                                label_col = 'name'
+                                            elif 'uom_name' in cols:
+                                                label_col = 'uom_name'
+                                            elif 'item_code' in cols:
+                                                label_col = 'item_code'
+                                            elif 'customer_name' in cols:
+                                                label_col = 'customer_name'
+                                            elif 'series' in cols:
+                                                label_col = 'series'
+                                                
+                                            query = text(f'SELECT "{id_col}", "{label_col}" FROM "{linked_table}" WHERE "{id_col}" IN ({placeholders})')
+                                            label_rows = db.execute(query, params_dict).fetchall()
+                                            
+                                            mapping = {str(row[0]): row[1] for row in label_rows}
+                                            df[field["fieldname"]] = df[field["fieldname"]].astype(str).map(mapping).fillna(df[field["fieldname"]])
+                            except Exception as e:
+                                import logging
+                                logging.getLogger(__name__).error(f"Failed to resolve Link fields for export on {field.get('fieldname')}: {e}")
             else:
                 df = pd.DataFrame(columns=result.keys())
+
             
             # Filter to only requested fields if they exist in the DB
             available_fields = [f for f in payload.fields if f in df.columns]

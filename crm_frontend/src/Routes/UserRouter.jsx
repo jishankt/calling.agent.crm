@@ -399,6 +399,11 @@ function ItemGroupCreateRouteWrapper() {
   return <ItemGroupCreate isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
 
+const UOMModalWrapper = () => {
+  const navigate = useNavigate();
+  return <UOMModal isOpen={true} onClose={() => navigate(-1)} onSuccess={() => navigate(-1)} />;
+};
+
 function UserRouter() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -508,7 +513,7 @@ function UserRouter() {
         <Route path="/quotations" element={<QuotationList />} />
         <Route path="/quotations/:id" element={<QuotationDetail />} />
         <Route path="/uom" element={<UOMList />} />
-        <Route path="/uom/new" element={<UOMModal />} />
+        <Route path="/uom/new" element={<UOMModalWrapper />} />
         <Route path="/uom/:id" element={<UOMDetail />} />
         <Route path="/uom/conversions" element={<UOMConversion />} />
         <Route path="/uom/items/:itemId" element={<ItemUOMConversion />} />

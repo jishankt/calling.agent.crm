@@ -1,0 +1,7 @@
+item_name,item_group_id,stock_uom_id,item_code
+item,books,kilogram,item
+item4,books,box,item4
+test,books,box,test
+item2,books,kilogram,item2
+item3,books,box,item3
+Samsung,books,box,Samsung

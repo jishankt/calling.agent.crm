@@ -6,7 +6,9 @@
 const endpointExceptions = {
     'mode of payment': 'mode-of-payment',
     'address': 'addresses',
-    'item group': 'items/groups',
+    'item group': 'items/groups/',
+    'item master': 'items',
+    'uom master': 'uom',
 };
 
 // Mapping of exceptions for frontend routing paths
@@ -16,8 +18,11 @@ const routeExceptions = {
     'user': '/users/create',
     'supplier': '/create-supplier',
     'lead': '/lead/new',
-    'item': '/item/new',
-    'mode of payment': '/mode-of-payment/new'
+    'item': '/items/new',
+    'item master': '/items/new',
+    'item group': '/items/groups/new',
+    'mode of payment': '/mode-of-payment/new',
+    'uom master': '/uom/new',
 };
 
 /**
@@ -40,14 +45,18 @@ export const formatDoctypeName = (rawName) => {
 export const getDoctypeEndpoint = (doctype) => {
     if (!doctype) return '';
     const lowerDoctype = doctype.toLowerCase().replace(/_/g, ' ');
-    if (endpointExceptions[lowerDoctype]) {
-        return endpointExceptions[lowerDoctype];
-    }
     
     // De-pluralize first to ensure standard behavior
     let base = lowerDoctype;
     if (base.endsWith('ies')) base = base.slice(0, -3) + 'y';
     else if (base.endsWith('s') && !base.endsWith('ss')) base = base.slice(0, -1);
+
+    if (endpointExceptions[base]) {
+        return endpointExceptions[base];
+    }
+    if (endpointExceptions[lowerDoctype]) {
+        return endpointExceptions[lowerDoctype];
+    }
 
     // Standard pluralization
     let slug = base.replace(/\s+/g, '-');
@@ -69,6 +78,7 @@ export const getDoctypeLabel = (item, doctype) => {
     // Standard specific fields that often serve as names
     if (item.name) return item.name;
     if (item.title) return item.title;
+    if (item.series) return item.series;
 
     // Dynamically look for any key ending in `_name` (e.g. territory_name, customer_name, mode_name)
     const nameKey = Object.keys(item).find(key => key.endsWith('_name') || key.endsWith('Name'));
@@ -77,7 +87,6 @@ export const getDoctypeLabel = (item, doctype) => {
     }
 
     // Fallbacks
-    if (item.series) return item.series;
     if (item.id) return item.id;
     
     return '';
@@ -114,6 +123,7 @@ export const getDoctypeFromFieldname = (fieldname) => {
     if (fieldname === 'supplier') return 'Supplier';
     if (fieldname === 'company') return 'Company';
     if (fieldname === 'item_code') return 'Item';
+    if (fieldname === 'item_name') return 'Item Master';
     if (fieldname === 'project') return 'Project';
     if (fieldname === 'cost_center') return 'Cost Center';
     if (fieldname === 'warehouse') return 'Warehouse';
@@ -126,6 +136,7 @@ export const getDoctypeFromFieldname = (fieldname) => {
     if (fieldname === 'sales_taxes_template') return 'Sales Taxes Template';
     if (fieldname === 'purchase_taxes_template') return 'Purchase Taxes Template';
     if (fieldname === 'customer_group') return 'Customer Group';
+    if (fieldname === 'item_group') return 'Item Group';
     if (fieldname === 'industry') return 'Industry';
     if (fieldname === 'market_segment') return 'Market Segment';
     if (fieldname === 'payment_term') return 'Payment Term';

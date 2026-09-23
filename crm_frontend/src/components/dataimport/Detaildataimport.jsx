@@ -67,7 +67,7 @@ const DetailDataImport = () => {
           file_type: exportFileType,
           export_type: exportType,
           fields: selectedFields,
-          ...(exportType === 'Filtered Records' ? { filters: exportFilters.map(f => ({ ...f, value: String(f.value) })) } : {})
+          ...(exportType === 'Filtered Records' ? { filters: exportFilters.filter(f => f.value !== '').map(f => ({ ...f, value: String(f.value) })) } : {})
         };
         const res = await axios.post(`${API_BASE_URL}/data-imports/count-records`, payload, {
           headers: { Authorization: `Bearer ${token}` }
@@ -104,11 +104,22 @@ const DetailDataImport = () => {
 
   const fetchOptionsForDocType = async (doctype, fieldname) => {
     if (fieldOptions[fieldname]) return; // already fetched
-    const path = getDoctypeEndpoint(doctype);
-    if (!path) return;
-
+    
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+
+      if (fieldname === 'series') {
+        const res = await axios.get(`${API_BASE_URL}/naming-series-setup/${doctype}`, { headers: { Authorization: `Bearer ${token}` } });
+        const seriesStr = res.data.series_list || "";
+        const seriesArray = seriesStr.split('\n').map(s => s.trim()).filter(s => s !== "");
+        const options = seriesArray.map(s => ({ value: s, label: s }));
+        setFieldOptions(prev => ({ ...prev, [fieldname]: options }));
+        return;
+      }
+
+      const path = getDoctypeEndpoint(doctype);
+      if (!path) return;
+
       const res = await axios.get(`${API_BASE_URL}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
       let data = res.data;
       if (data && data.items) data = data.items;
@@ -122,8 +133,19 @@ const DetailDataImport = () => {
         if (doctype === 'Address') {
           lbl = item.address_title ? `${item.address_title} - ${item.address_type || ''}\n${item.country || ''}`.trim() : lbl;
         }
+        
+        // If the user is specifically filtering a code field (like item_code), show the actual code!
+        if (fieldname && fieldname.endsWith('_code') && item[fieldname]) {
+            lbl = item[fieldname];
+        }
+        
+        let val = item.id || item.item_code || item.customer_code || item.supplier_code || item.name || item.series || lbl;
+        if (fieldname && (fieldname.endsWith('_name') || fieldname.endsWith('Name'))) {
+            val = item[fieldname] || lbl;
+        }
+
         return {
-          value: getDoctypeLabel(item, doctype) || item.id,
+          value: val,
           label: lbl || item.id
         };
       });
@@ -147,7 +169,7 @@ const DetailDataImport = () => {
         forcedLink = getDoctypeFromFieldname(value);
       }
       
-      if (value === 'id' || value === 'name') {
+      if (value === 'id' || value === 'name' || value === 'series') {
         fetchOptionsForDocType(formData.document_type, value);
       } else if (forcedLink) {
         fetchOptionsForDocType(forcedLink, value);
@@ -235,6 +257,30 @@ const DetailDataImport = () => {
     fetchDoctypes();
     if (id) fetchImportDetails();
   }, [id]);
+
+  // Automatically fetch dropdown options for restored filters when returning from creation pages
+  useEffect(() => {
+    if (exportFilters.length > 0 && doctypeFields.length > 0 && formData.document_type) {
+      exportFilters.forEach(filter => {
+        const value = filter.field;
+        if (!value) return;
+        
+        const fieldMeta = doctypeFields.find(f => f.fieldname === value);
+        let forcedLink = null;
+        if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
+          forcedLink = fieldMeta.options;
+        } else {
+          forcedLink = getDoctypeFromFieldname(value);
+        }
+        
+        if (value === 'id' || value === 'name' || value === 'series') {
+          fetchOptionsForDocType(formData.document_type, value);
+        } else if (forcedLink) {
+          fetchOptionsForDocType(forcedLink, value);
+        }
+      });
+    }
+  }, [exportFilters, doctypeFields, formData.document_type]);
 
   const handleSave = async () => {
     try {
@@ -376,7 +422,7 @@ const DetailDataImport = () => {
         file_type: exportFileType,
         export_type: exportType,
         fields: selectedFields,
-        ...(exportType === 'Filtered Records' ? { filters: exportFilters.map(f => ({ ...f, value: String(f.value) })) } : {})
+        ...(exportType === 'Filtered Records' ? { filters: exportFilters.filter(f => f.value !== '').map(f => ({ ...f, value: String(f.value) })) } : {})
       };
 
       const response = await axios.post(`${API_BASE_URL}/data-imports/export-template`, payload, {
@@ -852,8 +898,9 @@ const DetailDataImport = () => {
                         forcedLink = getDoctypeFromFieldname(filter.field);
                       }
 
-                      const isIdField = filter.field === 'id' || filter.field === 'name';
-                      const rawLinkOption = isIdField ? formData.document_type : forcedLink;
+                      const isSeriesField = filter.field === 'series';
+                      const isSelfLinkField = filter.field === 'name';
+                      const rawLinkOption = (isSelfLinkField || isSeriesField) ? formData.document_type : forcedLink;
                       const linkOptions = formatDoctypeName(rawLinkOption);
 
                       if (linkOptions) {
@@ -863,10 +910,10 @@ const DetailDataImport = () => {
                               value={filter.value}
                               options={fieldOptions[filter.field] || []}
                               onChange={(val) => handleFilterChange(index, 'value', val)}
-                              placeholder={`Select ${linkOptions}`}
+                              placeholder={`Select ${isSeriesField ? 'Series' : linkOptions}`}
                               className="clp-input"
-                              onCreateNew={linkOptions === 'Currency' ? undefined : () => {
-                                const targetRoute = getDoctypeRoute(linkOptions);
+                              onCreateNew={(linkOptions === 'Currency' || filter.field === 'id') ? undefined : () => {
+                                const targetRoute = isSeriesField ? '/naming-series' : getDoctypeRoute(linkOptions);
                                 
                                 // Preserve modal state before navigating
                                 sessionStorage.setItem('dataImportModalState', JSON.stringify({
@@ -947,6 +994,21 @@ const DetailDataImport = () => {
                             <option value="0">Draft</option>
                             <option value="1">Submitted</option>
                             <option value="2">Cancelled</option>
+                          </select>
+                        );
+                      }
+
+                      if (fieldMeta && fieldMeta.fieldtype === 'Check') {
+                        return (
+                          <select
+                            className="clp-input"
+                            style={{ flex: '1 1 0%', minWidth: 0 }}
+                            value={filter.value}
+                            onChange={(e) => handleFilterChange(index, 'value', e.target.value)}
+                          >
+                            <option value="">Select Value</option>
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
                           </select>
                         );
                       }
