@@ -310,8 +310,17 @@ const DetailsPurchaseReceipt = () => {
         });
 
         let tTaxes = 0;
+        let tTaxesAdded = 0;
+        let tTaxesDeducted = 0;
+        
         taxes.forEach(t => {
-            tTaxes += Number(t.amount || 0);
+            const amt = Number(t.amount || 0);
+            tTaxes += amt;
+            if (amt > 0) {
+                tTaxesAdded += amt;
+            } else if (amt < 0) {
+                tTaxesDeducted += Math.abs(amt);
+            }
         });
 
         let grandTotal = tSubtotal + tTaxes;
@@ -322,6 +331,8 @@ const DetailsPurchaseReceipt = () => {
                 Number(prev.total_quantity) === tQty &&
                 Number(prev.total) === tSubtotal &&
                 Number(prev.total_taxes_and_charges) === tTaxes &&
+                Number(prev.taxes_and_charges_added) === tTaxesAdded &&
+                Number(prev.taxes_and_charges_deducted) === tTaxesDeducted &&
                 Number(prev.grand_total) === grandTotal &&
                 Number(prev.base_amount) === newBaseAmount
             ) {
@@ -332,6 +343,8 @@ const DetailsPurchaseReceipt = () => {
                 total_quantity: tQty,
                 total: tSubtotal,
                 total_taxes_and_charges: tTaxes,
+                taxes_and_charges_added: tTaxesAdded,
+                taxes_and_charges_deducted: tTaxesDeducted,
                 grand_total: grandTotal,
                 base_amount: newBaseAmount.toFixed(2)
             };
@@ -1301,15 +1314,15 @@ const DetailsPurchaseReceipt = () => {
                                                 <div className="so-fg" style={{ width: "50%", gap: "16px" }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
-                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${(form.taxes_and_charges_added || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc", textAlign: "right" }} />
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
-                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${(form.taxes_and_charges_deducted || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc", textAlign: "right" }} />
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
-                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${(form.total_taxes_and_charges || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc", textAlign: "right" }} />
                                                     </div>
                                                 </div>
                                             </div>

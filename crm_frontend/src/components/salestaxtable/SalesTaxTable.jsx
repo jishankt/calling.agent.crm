@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import AccountModal from '../accounts/AccountModal';
 import { Bold } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -34,7 +34,7 @@ export const fetchAndApplyTaxTemplate = async (templateName, templateList, setTa
 
                 setTaxesCallback(data.taxes.map(tax => {
                     let rate = Number(tax.tax_rate) || 0;
-                    
+
                     if (rate === 0 && tax.account_head && accountsList.length > 0) {
                         const acc = accountsList.find(a => (a.account_name || a.accountName || a.name || a.id) === tax.account_head);
                         if (acc && acc.tax_rate != null) {
@@ -264,15 +264,15 @@ const SalesTaxTable = ({
             fetch(`${API_BASE_URL}/accounts`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
-            .then(res => res.ok ? res.json() : [])
-            .then(data => {
-                if (Array.isArray(data)) {
-                    setLocalAccounts(data);
-                } else if (data && Array.isArray(data.data)) {
-                    setLocalAccounts(data.data);
-                }
-            })
-            .catch(err => console.error("Error fetching accounts:", err));
+                .then(res => res.ok ? res.json() : [])
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        setLocalAccounts(data);
+                    } else if (data && Array.isArray(data.data)) {
+                        setLocalAccounts(data.data);
+                    }
+                })
+                .catch(err => console.error("Error fetching accounts:", err));
         }
     }, [accounts.length]);
 
@@ -362,7 +362,7 @@ const SalesTaxTable = ({
     const _onAddRow = () => {
         if (handleAddRow && setTaxes) {
             const lastRow = taxes.length > 0 ? taxes[taxes.length - 1] : emptyTax || { type: 'Actual', account_head: '', tax_rate: 0 };
-            handleAddRow(setTaxes, { 
+            handleAddRow(setTaxes, {
                 ...(emptyTax || {}),
                 id: Date.now() + Math.random(),
                 type: '',

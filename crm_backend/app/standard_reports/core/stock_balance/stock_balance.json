@@ -1,0 +1,141 @@
+{
+    "report_name": "Stock Balance",
+    "ref_doctype": "Item",
+    "module": "Core",
+    "is_standard": "Yes",
+    "columns": [
+        {
+            "label": "Item Code",
+            "fieldname": "item_code",
+            "fieldtype": "Data",
+            "width": "auto"
+        },
+        {
+            "label": "Item Name",
+            "fieldname": "item_name",
+            "fieldtype": "Data",
+            "width": "auto"
+        },
+        {
+            "label": "Item Group",
+            "fieldname": "item_group",
+            "fieldtype": "Data",
+            "width": "auto"
+        },
+        {
+            "label": "Warehouse",
+            "fieldname": "warehouse",
+            "fieldtype": "Data",
+            "width": "auto"
+        },
+        {
+            "label": "Stock UOM",
+            "fieldname": "stock_uom",
+            "fieldtype": "Data",
+            "width": "auto"
+        },
+        {
+            "label": "Balance Qty",
+            "fieldname": "balance_qty",
+            "fieldtype": "Float",
+            "width": "auto"
+        },
+        {
+            "label": "Balance Value",
+            "fieldname": "balance_value",
+            "fieldtype": "Currency",
+            "width": "auto"
+        },
+        {
+            "label": "Opening Qty",
+            "fieldname": "opening_qty",
+            "fieldtype": "Float",
+            "width": "auto"
+        },
+        {
+            "label": "Opening Value",
+            "fieldname": "opening_value",
+            "fieldtype": "Currency",
+            "width": "auto"
+        },
+        {
+            "label": "In Qty",
+            "fieldname": "in_qty",
+            "fieldtype": "Float",
+            "width": "auto"
+        },
+        {
+            "label": "In Value",
+            "fieldname": "in_value",
+            "fieldtype": "Currency",
+            "width": "auto"
+        },
+        {
+            "label": "Out Qty",
+            "fieldname": "out_qty",
+            "fieldtype": "Float",
+            "width": "auto"
+        },
+        {
+            "label": "Out Value",
+            "fieldname": "out_value",
+            "fieldtype": "Currency",
+            "width": "auto"
+        },
+        {
+            "label": "Valuation Rate",
+            "fieldname": "valuation_rate",
+            "fieldtype": "Currency",
+            "width": "auto"
+        },
+        {
+            "label": "Reserved Qty",
+            "fieldname": "reserved_qty",
+            "fieldtype": "Float",
+            "width": "auto"
+        },
+        {
+            "label": "Company",
+            "fieldname": "company",
+            "fieldtype": "Data",
+            "width": "auto"
+        }
+    ],
+    "filters": [
+        {
+            "label": "From Date",
+            "fieldname": "from_date",
+            "fieldtype": "Date",
+            "options": "",
+            "mandatory": false
+        },
+        {
+            "label": "To Date",
+            "fieldname": "to_date",
+            "fieldtype": "Date",
+            "options": "",
+            "mandatory": false
+        },
+        {
+            "label": "Item",
+            "fieldname": "item",
+            "fieldtype": "Link",
+            "options": "Item",
+            "mandatory": false
+        },
+        {
+            "label": "Item Group",
+            "fieldname": "item_group",
+            "fieldtype": "Link",
+            "options": "Item Group",
+            "mandatory": false
+        },
+        {
+            "label": "Warehouse",
+            "fieldname": "warehouse",
+            "fieldtype": "Link",
+            "options": "Warehouse",
+            "mandatory": false
+        }
+    ]
+}

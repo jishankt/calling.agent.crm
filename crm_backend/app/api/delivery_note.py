@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import get_db
 from app.api.naming_series import make_autoname
+from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 
 router = APIRouter()
 
@@ -227,6 +228,26 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         _delete_children(db, note_id)
         db.flush()
         _add_children(db, note_id, note)
+
+        is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"
+
+        if is_submitting and note.set_source_warehouse:
+            for item in note.items:
+                qty_mult = 1 if note.is_return else -1
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=note.set_source_warehouse,
+                    posting_date=note.date,
+                    posting_time=note.posting_time,
+                    voucher_type="Delivery Note",
+                    voucher_no=db_note.series,
+                    actual_qty=float(item.qty) * qty_mult,
+                    incoming_rate=float(item.rate or 0)
+                )
+
+        if is_cancelling:
+            cancel_stock_ledger_entries(db, "Delivery Note", db_note.series)
 
         if is_submitting and getattr(db_note, "amended_from", None):
             import re

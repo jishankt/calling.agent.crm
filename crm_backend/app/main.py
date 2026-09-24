@@ -112,6 +112,7 @@ from app.api import exchange_rate
 from app.api import custom_dashboard
 from app.api import email_account
 from app.api import data_import
+from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -481,7 +482,9 @@ app.include_router(exchange_rate.router)
 app.include_router(custom_dashboard.router)
 app.include_router(email_account.router, prefix="/api")
 app.include_router(data_import.router)
-
+app.include_router(stock_entry.router, prefix="/api/stock-entries", tags=["Stock Entry"])
+app.include_router(stock_entry_type.router, prefix="/api/stock-entry-type", tags=["Stock Entry Type"])
+app.include_router(stock_ledger.router, prefix="/api/stock-ledger", tags=["Stock Ledger"])
 
 create_all_tables_in_all_schemas()
 

@@ -729,6 +729,50 @@ const css = `
     padding-top: 10px;
   }
 
+  html[data-theme="light"] .quotation-card,
+  [data-theme="light"] .quotation-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+  }
+
+  html[data-theme="light"] .quotation-card:hover,
+  [data-theme="light"] .quotation-card:hover {
+    background: #ffffff !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  html[data-theme="light"] .qtn-card-title h3,
+  [data-theme="light"] .qtn-card-title h3 {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .qtn-card-title p,
+  [data-theme="light"] .qtn-card-title p {
+    color: #64748b !important;
+  }
+
+  html[data-theme="light"] .qtn-card-amount,
+  [data-theme="light"] .qtn-card-amount {
+    color: #0284c7 !important;
+  }
+
+  html[data-theme="light"] .qtn-card-details,
+  [data-theme="light"] .qtn-card-details {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  html[data-theme="light"] .qtn-detail-value,
+  [data-theme="light"] .qtn-detail-value {
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .qtn-card-footer,
+  [data-theme="light"] .qtn-card-footer {
+    border-top: 1px solid #f1f5f9 !important;
+  }
+
   /* Kanban View */
   .kanban-board {
     display: flex;
@@ -1425,13 +1469,13 @@ const QuotationList = () => {
         try {
           const custData = await customersRes.json();
           customers = Array.isArray(custData) ? custData : (custData.data || custData.customers || []);
-        } catch (_) {}
+        } catch (_) { }
       }
       if (leadsRes && leadsRes.ok) {
         try {
           const leadData = await leadsRes.json();
           leads = Array.isArray(leadData) ? leadData : (leadData.data || leadData.leads || []);
-        } catch (_) {}
+        } catch (_) { }
       }
 
       const raw = data.data || data;
@@ -1643,7 +1687,7 @@ const QuotationList = () => {
               </div>
 
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                {selectedQuotations.length > 0 && (
+                {selectedQuotations.length > 0 && viewMode === 'table' && (
                   <button
                     className="btn-primary-pill"
                     style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
@@ -1875,50 +1919,110 @@ const QuotationList = () => {
           )}
 
           {viewMode === 'card' && (
-            <div className="card-grid">
-              {paginatedQuotations.map((quotation) => (
-                <div key={quotation.id} className="quotation-card" onClick={() => handleQuotationClick(quotation)}>
-                  <div className="qtn-card-header">
-                    <div className="qtn-card-title">
-                      <h3>{quotation.customer}</h3>
-                      <p>{quotation.series} · {quotation.company}</p>
-                    </div>
-                    <div className="qtn-card-amount">{quotation.grandTotal}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+              <div className="card-grid">
+                {paginatedQuotations.length === 0 ? (
+                  <div className="empty-state-container" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center' }}>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                    <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>No quotations found</h4>
+                    <p className="empty-state-subtitle" style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Try adjusting your filters or search criteria.</p>
                   </div>
-                  <div className="qtn-card-details">
-                    <div className="qtn-detail-item">
-                      <div className="qtn-detail-label">Status</div>
-                      <div className="qtn-detail-value">
-                        <span className={`status-badge ${getStatusClass(quotation.status)}`}>{quotation.status}</span>
+                ) : (
+                  paginatedQuotations.map((quotation) => (
+                    <div key={quotation.id} className="quotation-card" onClick={() => handleQuotationClick(quotation)}>
+                      <div className="qtn-card-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                          <div className="qtn-avatar" style={{ flexShrink: 0 }}>{quotation.initials}</div>
+                          <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
+                            <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{quotation.customer}</h3>
+                            <p style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{quotation.series} · {quotation.company}</p>
+                          </div>
+                        </div>
+                        <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: '8px' }}>{quotation.grandTotal}</div>
+                      </div>
+                      <div className="qtn-card-details">
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Status</div>
+                          <div className="qtn-detail-value">
+                            <span className={`status-badge ${getStatusClass(quotation.status)}`}>{quotation.status}</span>
+                          </div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Date</div>
+                          <div className="qtn-detail-value">{quotation.date}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Company</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{quotation.company}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Quotation To</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{quotation.quotationTo}</div>
+                        </div>
+                      </div>
+                      <div className="qtn-card-footer">
+                        <span className="series-badge">{quotation.series}</span>
+                        <button
+                          type="button"
+                          className="trash-btn"
+                          onClick={(e) => handleDeleteQuotation(quotation.id, e)}
+                          title="Delete Quotation"
+                          disabled={deleteLoading}
+                        >
+                          <TrashIcon />
+                        </button>
                       </div>
                     </div>
-                    <div className="qtn-detail-item">
-                      <div className="qtn-detail-label">Date</div>
-                      <div className="qtn-detail-value">{quotation.date}</div>
-                    </div>
-                    <div className="qtn-detail-item">
-                      <div className="qtn-detail-label">Company</div>
-                      <div className="qtn-detail-value">{quotation.company}</div>
-                    </div>
-                    <div className="qtn-detail-item">
-                      <div className="qtn-detail-label">Quotation To</div>
-                      <div className="qtn-detail-value">{quotation.quotationTo}</div>
-                    </div>
-                  </div>
-                  <div className="qtn-card-footer">
-                    <span className="series-badge">{quotation.series}</span>
-                    <button
-                      type="button"
-                      className="trash-btn"
-                      onClick={(e) => handleDeleteQuotation(quotation.id, e)}
-                      title="Delete Quotation"
-                      disabled={deleteLoading}
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
+                  ))
+                )}
+              </div>
+
+              {/* Card View Pagination */}
+              {totalPages > 1 && (
+                <div className="pagination" style={{ marginTop: '12px' }}>
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter(page => {
+                      if (totalPages <= 5) return true;
+                      if (page === 1 || page === totalPages) return true;
+                      return Math.abs(page - currentPage) <= 1;
+                    })
+                    .reduce((acc, page, idx, arr) => {
+                      if (idx > 0 && page - arr[idx - 1] > 1) {
+                        acc.push(`ellipsis-${page}`);
+                      }
+                      acc.push(page);
+                      return acc;
+                    }, [])
+                    .map(item => {
+                      if (typeof item === 'string') {
+                        return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                      }
+                      return (
+                        <button
+                          key={item}
+                          className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(item)}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </button>
                 </div>
-              ))}
+              )}
             </div>
           )}
 
@@ -1931,17 +2035,23 @@ const QuotationList = () => {
                     <span className="column-count">{statusQuotations.length}</span>
                   </div>
                   <div className="column-cards">
-                    {statusQuotations.map(quotation => (
-                      <div key={quotation.id} className="kanban-card" onClick={() => handleQuotationClick(quotation)}>
-                        <div className="kanban-card-title">{quotation.customer}</div>
-                        <div className="kanban-card-company">{quotation.company}</div>
-                        <div className="kanban-card-value">{quotation.grandTotal}</div>
-                        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
-                          <span>{quotation.date}</span>
-                          <span className="series-badge">{quotation.series}</span>
-                        </div>
+                    {statusQuotations.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '24px 12px', color: '#64748b', fontSize: '12px' }}>
+                        No quotations
                       </div>
-                    ))}
+                    ) : (
+                      statusQuotations.map(quotation => (
+                        <div key={quotation.id} className="kanban-card" onClick={() => handleQuotationClick(quotation)}>
+                          <div className="kanban-card-title">{quotation.customer}</div>
+                          <div className="kanban-card-company">{quotation.company}</div>
+                          <div className="kanban-card-value">{quotation.grandTotal}</div>
+                          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+                            <span>{quotation.date}</span>
+                            <span className="series-badge">{quotation.series}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               ))}

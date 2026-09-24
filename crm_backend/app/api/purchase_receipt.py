@@ -4,6 +4,7 @@ from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
 from app.api.naming_series import make_autoname
+from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 
 router = APIRouter()
 
@@ -151,6 +152,7 @@ def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate,
             raise HTTPException(status_code=404, detail="Purchase Receipt not found")
 
         is_submitting = order.status == "Submitted" and db_order.status == "Draft"
+        is_cancelling = order.status == "Cancelled" and db_order.status == "Submitted"
 
         # Update main fields
         for field, value in order.dict(exclude={"items", "taxes", "payment_schedule", "series", "amended_from", "addresses"}).items():
@@ -188,6 +190,21 @@ def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate,
         db.query(models.PurchaseReceiptItem).filter(models.PurchaseReceiptItem.purchase_receipt_id == order_id).delete()
         for item in order.items:
             db.add(models.PurchaseReceiptItem(purchase_receipt_id=order_id, **item.dict()))
+            if is_submitting and order.set_target_warehouse:
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=order.set_target_warehouse,
+                    posting_date=order.date,
+                    posting_time=order.posting_time,
+                    voucher_type="Purchase Receipt",
+                    voucher_no=db_order.series,
+                    actual_qty=float(item.qty or 0),
+                    incoming_rate=float(item.rate or 0)
+                )
+
+        if is_cancelling:
+            cancel_stock_ledger_entries(db, "Purchase Receipt", db_order.series)
 
         db.query(models.PurchaseReceiptTax).filter(models.PurchaseReceiptTax.purchase_receipt_id == order_id).delete()
         for tax in order.taxes:

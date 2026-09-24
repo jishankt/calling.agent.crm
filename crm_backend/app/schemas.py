@@ -5733,3 +5733,76 @@ class ExportTemplateRequest(BaseModel):
     export_type: str  # "All Records", "5 Records", "Blank Template", "Filtered Records"
     fields: List[str]
     filters: Optional[List[ExportFilter]] = None
+
+class StockEntryItemBase(BaseModel):
+    item_code: str
+    qty: float = 0.0
+    uom: Optional[str] = None
+    source_warehouse_id: Optional[str] = None
+    target_warehouse_id: Optional[str] = None
+    valuation_rate: float = 0.0
+    amount: float = 0.0
+    cost_center: Optional[str] = None
+
+class StockEntryItemCreate(StockEntryItemBase):
+    pass
+
+class StockEntryItemResponse(StockEntryItemBase):
+    id: str
+    stock_entry_id: str
+    
+    class Config:
+        from_attributes = True
+
+class StockEntryBase(BaseModel):
+    series: Optional[str] = None
+    entry_type: str
+    posting_date: date
+    posting_time: Optional[str] = None
+    edit_posting_date_and_time: Optional[bool] = False
+    company: Optional[str] = None
+    status: Optional[str] = "Draft"
+    update_stock: Optional[bool] = False
+    is_opening: Optional[bool] = False
+    inspection_required: Optional[bool] = False
+    work_order: Optional[str] = None
+    purchase_order: Optional[str] = None
+    subcontracting_order: Optional[str] = None
+    remarks: Optional[str] = None
+    project: Optional[str] = None
+    cost_center: Optional[str] = None
+    add_to_transit: Optional[bool] = False
+
+class StockEntryCreate(StockEntryBase):
+    items: List[StockEntryItemCreate]
+
+class StockEntryUpdate(StockEntryBase):
+    items: Optional[List[StockEntryItemCreate]] = None
+
+class StockEntryResponse(StockEntryBase):
+    id: str
+    created_by: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    items: List[StockEntryItemResponse] = []
+
+    class Config:
+        from_attributes = True
+
+class StockEntryTypeBase(BaseModel):
+    name: str
+    purpose: str
+
+class StockEntryTypeCreate(StockEntryTypeBase):
+    pass
+
+class StockEntryTypeResponse(StockEntryTypeBase):
+    id: str
+    
+    class Config:
+        from_attributes = True
+
+
+
+class StockEntryTypeUpdate(StockEntryTypeBase):
+    pass

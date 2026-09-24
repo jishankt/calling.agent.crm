@@ -112,6 +112,9 @@ import DetailsBankAccountSubtype from '../components/bankAccountSubtype/DetailsB
 import ListEmployee from '../components/employee/ListEmployee';
 import DetailsEmployee from '../components/employee/DetailsEmployee';
 
+import StockEntryList from '../components/StockEntry/StockEntryList';
+import CreateStockEntry from '../components/StockEntry/CreateStockEntry';
+
 /**
  * ComponentRegistry maps DocType names (from the Database) to React Components.
  * This allows the Dynamic Router to know which page to load when a user visits /app/:module/:doctype
@@ -142,6 +145,11 @@ export const ComponentRegistry = {
     "Uom": UOMList,
     "Warehouse": WarehouseList,
     "ItemAttribute": ItemAttributeList,
+    "StockEntry": StockEntryList,
+    "StockEntryItem": StockEntryList,
+    "StockEntryType": StockEntryList,
+    "WorkOrder": StockEntryList,
+    "SubcontractingOrder": StockEntryList,
     
     "Supplier": SupplierList,
     "SupplierGroup": SupplierGroupList,
@@ -208,6 +216,7 @@ export const ComponentRegistry = {
     "UomForm": UOMDetail,
     "WarehouseForm": WarehouseDetail,
     "ItemAttributeForm": ItemAttributeDetail,
+    "StockEntryForm": CreateStockEntry,
     
     "SupplierForm": SupplierDeatails,
     "SupplierGroupForm": SupplierGroupDetailsPage,

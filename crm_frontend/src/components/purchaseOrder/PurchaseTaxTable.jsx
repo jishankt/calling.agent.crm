@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import AccountModal from '../accounts/AccountModal';
 import { Bold } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -264,15 +264,15 @@ const PurchaseTaxTable = ({
             fetch(`${API_BASE_URL}/accounts`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
-            .then(res => res.ok ? res.json() : [])
-            .then(data => {
-                if (Array.isArray(data)) {
-                    setLocalAccounts(data);
-                } else if (data && Array.isArray(data.data)) {
-                    setLocalAccounts(data.data);
-                }
-            })
-            .catch(err => console.error("Error fetching accounts:", err));
+                .then(res => res.ok ? res.json() : [])
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        setLocalAccounts(data);
+                    } else if (data && Array.isArray(data.data)) {
+                        setLocalAccounts(data.data);
+                    }
+                })
+                .catch(err => console.error("Error fetching accounts:", err));
         }
     }, [accounts.length]);
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Save, RefreshCw, AlertCircle, ChevronDown } from 'lucide-react';
 import "./NamingSeries.css"
 
@@ -24,7 +24,8 @@ function NamingSeries() {
     "Delivery Trip",
     "Sales Invoice",
     "Payment Entry",
-    "Journal Entry"
+    "Journal Entry",
+    "Stock Entry"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes

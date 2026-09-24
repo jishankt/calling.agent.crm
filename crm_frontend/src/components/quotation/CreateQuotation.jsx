@@ -1149,7 +1149,7 @@ const pageCss = `
   }
 
   .clp-section-body {
-    padding: 14px 18px 16px;
+    padding: 13px 18px;
     box-sizing: border-box;
     width: 100%;
   }
@@ -1234,30 +1234,30 @@ const pageCss = `
   /* ── RESPONSIVE 2-COLUMN & 3-COLUMN FIELD GRID ── */
   .clp-grid-2 {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 16px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
   @media (max-width: 420px) {
-    .clp-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 8px; }
+    .clp-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 8px; }
   }
 
   .clp-grid-3 {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 16px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
   @media (max-width: 1279px) and (min-width: 480px) {
-    .clp-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .clp-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 12px; }
   }
   @media (max-width: 479px) {
     .clp-grid-3 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 8px 8px;
     }
   }
@@ -1290,6 +1290,13 @@ const pageCss = `
     margin-bottom: 0;
   }
   .clp-required-star { color: #EF4444; font-weight: 700; margin-left: 1px; }
+
+  .clp-label .clp-label-compact-text {
+    display: none;
+  }
+  .clp-label .clp-label-full-text {
+    display: inline-block;
+  }
 
   .clp-input,
   .clp-select,
@@ -1500,17 +1507,17 @@ const pageCss = `
   /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
   .currency-dropdown-trigger {
     width: 100%;
-    height: 38px;
+    height: 32px;
     border: 1px solid var(--clp-input-border);
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--clp-card-subtle);
     color: var(--clp-text-primary);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 0 10px;
     cursor: pointer;
     user-select: none;
     transition: all 0.15s ease;
@@ -1647,10 +1654,10 @@ const pageCss = `
   .clp-switch-track {
     position: relative;
     display: inline-block;
-    width: 44px;
-    height: 24px;
+    width: 36px;
+    height: 20px;
     background: #CBD5E1;
-    border-radius: 24px;
+    border-radius: 20px;
     transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     flex-shrink: 0;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -1659,8 +1666,8 @@ const pageCss = `
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
     background: #FFFFFF;
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -1671,7 +1678,7 @@ const pageCss = `
     box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
   }
   .clp-switch-track.is-on .clp-switch-thumb {
-    transform: translateX(20px);
+    transform: translateX(16px);
   }
   .clp-toggle-switch:hover .clp-switch-track.is-off {
     background: #94A3B8;
@@ -1705,10 +1712,10 @@ const pageCss = `
 
   /* ON / OFF Badge status tag */
   .clp-switch-badge {
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
+    padding: 1px 5px;
+    border-radius: 4px;
     letter-spacing: 0.03em;
     transition: all 0.2s ease;
     text-transform: uppercase;
@@ -1784,6 +1791,12 @@ const pageCss = `
     .clp-grid-2, .clp-grid-3 {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 8px 8px !important;
+    }
+    .clp-label .clp-label-full-text {
+      display: none !important;
+    }
+    .clp-label .clp-label-compact-text {
+      display: inline-block !important;
     }
     .clp-label {
       font-size: 11px !important;
@@ -1966,8 +1979,85 @@ const pageCss = `
       font-size: 11px !important;
       padding: 0 6px !important;
     }
+    .currency-dropdown-trigger {
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+    }
   }
 `;
+
+const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+
+/* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES OPPORTUNITY DESIGN) ── */
+function SearchableCurrencyDropdown({ options = [], value, onChange, disabled = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const normalizedOptions = Array.isArray(options)
+    ? options.map(c => typeof c === 'string' ? c : (c.currency_name || c.name || '')).filter(Boolean)
+    : [];
+
+  const allCurrencies = Array.from(new Set([...normalizedOptions, ...DEFAULT_CURRENCY_CODES]));
+
+  const filteredOptions = allCurrencies.filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '100%', height: '32px', flexShrink: 0 }}>
+      <div
+        className={`currency-dropdown-trigger ${disabled ? 'disabled' : ''}`}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        style={disabled ? { opacity: 0.7, cursor: 'not-allowed', background: 'var(--clp-card-subtle)' } : {}}
+      >
+        <span>{value || 'INR'}</span>
+        <ChevronDown size={14} style={{ opacity: 0.7 }} />
+      </div>
+      {isOpen && !disabled && (
+        <div className="currency-dropdown-menu">
+          <input
+            type="text"
+            placeholder="Search currency..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="currency-dropdown-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((curr) => (
+              <div
+                key={curr}
+                className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(curr);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                <span>{curr}</span>
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px 10px', fontSize: '11px', color: 'var(--clp-text-muted)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -2407,7 +2497,7 @@ const CreateQuotation = () => {
       const response = await axios.get(`${API_BASE_URL}/currencies`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || response.data?.currencies || []);
       setCurrencyList(list);
     } catch (error) {
       console.error('Error fetching currencies:', error);
@@ -3811,8 +3901,8 @@ const CreateQuotation = () => {
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">02</div>
                         <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Currency &amp; Price List</h2>
-                          <p className="clp-section-desc">Quotation currency, multi-currency exchange rates and pricing</p>
+                          <h2 className="clp-section-title">Currency &amp; Exchange Rate</h2>
+                          <p className="clp-section-desc">Quotation currency and multi-currency exchange rates</p>
                         </div>
                       </div>
                     </div>
@@ -3822,12 +3912,10 @@ const CreateQuotation = () => {
                         {/* Currency */}
                         <div className="clp-form-group">
                           <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
-                          <SearchableSelect
-                            className="clp-input"
+                          <SearchableCurrencyDropdown
+                            options={currencyList}
                             value={header.currency}
                             onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                            options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
-                            placeholder="Search Currency..."
                           />
                         </div>
 
@@ -3862,18 +3950,6 @@ const CreateQuotation = () => {
                             </div>
                           </>
                         )}
-
-                        {/* Price List */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Price List</label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={header.price_list}
-                            onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
-                            options={priceListOptions.map(p => ({ value: p.price_list_name || p.name, label: p.price_list_name || p.name }))}
-                            placeholder="Search Price List..."
-                          />
-                        </div>
 
                         {/* Scan Barcode */}
                         <div className="clp-form-group">
@@ -4093,32 +4169,44 @@ const CreateQuotation = () => {
                               className="clp-input"
                               readOnly
                               value={totals.grand_total.toFixed(2)}
-                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 700, fontSize: '15px', color: 'var(--clp-primary)' }}
+                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 700, fontSize: '13px', color: 'var(--clp-primary)' }}
                             />
                           </div>
 
-                          <div className="clp-form-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', paddingTop: '18px' }}>
-                            <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '10px', userSelect: 'none' }}>
-                              <input
-                                type="checkbox"
-                                name="disable_rounded_total"
-                                checked={!!header.disable_rounded_total}
-                                onChange={handleHeaderChange}
-                                style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
-                              />
-                              <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
-                                <span className="clp-switch-thumb" />
-                              </span>
-                              <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
-                                Disable Rounded Total
-                              </span>
-                              <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
-                                {header.disable_rounded_total ? 'ON' : 'OFF'}
-                              </span>
-                            </label>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Rounding</label>
+                            <div
+                              className="clp-input"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                cursor: 'pointer',
+                                padding: '0 10px'
+                              }}
+                            >
+                              <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
+                                <input
+                                  type="checkbox"
+                                  name="disable_rounded_total"
+                                  checked={!!header.disable_rounded_total}
+                                  onChange={handleHeaderChange}
+                                  style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                />
+                                <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
+                                  <span className="clp-switch-thumb" />
+                                </span>
+                                <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
+                                  <span className="clp-label-full-text">Disable Rounded Total</span>
+                                  <span className="clp-label-compact-text">Disable Rounded</span>
+                                </span>
+                                <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
+                                  {header.disable_rounded_total ? 'ON' : 'OFF'}
+                                </span>
+                              </label>
+                            </div>
                           </div>
 
-                          <div className="clp-form-group col-span-2">
+                          <div className="clp-form-group" style={{ gridColumn: '1 / -1' }}>
                             <label className="clp-label">In Words ({header.currency || companyCurrency})</label>
                             <input
                               type="text"

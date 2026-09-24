@@ -1969,6 +1969,13 @@ export const PAGES = [
   { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard", "custom dashboard"] },
   { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart", "dashboard chart"] },
   { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card", "number card", "kpi"] },
+  { title: "Data Import", path: "/data-import", icon: "DI", keywords: ["data", "import", "data import"] },
+  { title: "Stock Balance", path: "/reports/view/Stock%20Balance", icon: "SB", keywords: ["stock balance", "report", "stock", "inventory"] },
+  { title: "Stock Entries", path: "/stock-entries", icon: "SE", keywords: ["stock entry", "stock", "entry"] },
+  { title: "Work Orders", path: "/work-orders", icon: "WO", keywords: ["work order", "manufacturing", "production"] },
+  { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
+  { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
+  { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -2059,6 +2066,10 @@ const getPages = () => [
   { title: "Custom Dashboards", path: "/custom-dashboards", icon: "CD", keywords: ["custom", "dashboard"] },
   { title: "Dashboard Charts", path: "/dashboard-charts", icon: "DC", keywords: ["dashboard", "chart"] },
   { title: "Number Cards", path: "/number-cards", icon: "NC", keywords: ["number", "card"] },
+  { title: "Work Orders", path: "/work-orders", icon: "WO", keywords: ["work order", "manufacturing", "production"] },
+  { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
+  { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
+  { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -2245,7 +2256,23 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/leave-block-lists/") && pathname !== "/leave-block-lists" && pathname !== "/leave-block-lists/new") return "Leave Block List Details";
   if (pathname.includes("/project-types/") && pathname !== "/project-types" && pathname !== "/project-types/new") return "Project Type Details";
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
-  if (pathname.includes("/reports/") && pathname !== "/reports" && pathname !== "/reports/new") return "Report Details";
+  if (pathname.includes("/reports/") && pathname !== "/reports" && pathname !== "/reports/new" && !pathname.includes("/reports/view/")) return "Report Details";
+
+  if (pathname === "/reports/view/Stock%20Balance") return "Stock Balance";
+  if (pathname === "/reports/view/Purchase%20Register") return "Purchase Register";
+  if (pathname === "/reports/view/Sales%20Register") return "Sales Register";
+  if (pathname === "/work-orders") return "Work Orders";
+  if (pathname === "/work-orders/new") return "Create Work Order";
+  if (pathname.includes("/work-orders/") && pathname !== "/work-orders" && pathname !== "/work-orders/new") return "Work Order Details";
+  if (pathname === "/subcontracting-orders") return "Subcontracting Orders";
+  if (pathname === "/subcontracting-orders/new") return "Create Subcontracting Order";
+  if (pathname.includes("/subcontracting-orders/") && pathname !== "/subcontracting-orders" && pathname !== "/subcontracting-orders/new") return "Subcontracting Order Details";
+  if (pathname === "/stock-entry-types") return "Stock Entry Types";
+  if (pathname === "/stock-entry-types/new") return "Create Stock Entry Type";
+  if (pathname.includes("/stock-entry-types/") && pathname !== "/stock-entry-types" && pathname !== "/stock-entry-types/new") return "Stock Entry Type Details";
+  
+  if (pathname === "/stock-ledger") return "Stock Ledger";
+  if (pathname.includes("/stock-ledger/") && pathname !== "/stock-ledger") return "Stock Ledger Details";
 
   return "";
 };
@@ -2355,6 +2382,14 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Number Card": { title: "Number Cards", path: "/number-cards" },
     "Data Import Details": { title: "Data Import", path: "/data-import" },
     "Create Data Import": { title: "Data Import", path: "/data-import" },
+    [`${a('Stock Entry')} Details`]: { title: pluralize(a('Stock Entry')), path: "/stock-entries" },
+    ["Create " + a('Stock Entry')]: { title: pluralize(a('Stock Entry')), path: "/stock-entries" },
+    "Work Order Details": { title: "Work Orders", path: "/work-orders" },
+    "Create Work Order": { title: "Work Orders", path: "/work-orders" },
+    "Subcontracting Order Details": { title: "Subcontracting Orders", path: "/subcontracting-orders" },
+    "Create Subcontracting Order": { title: "Subcontracting Orders", path: "/subcontracting-orders" },
+    "Stock Entry Type Details": { title: "Stock Entry Types", path: "/stock-entry-types" },
+    "Create Stock Entry Type": { title: "Stock Entry Types", path: "/stock-entry-types" },
   };
   return map[pageTitle] || null;
 };

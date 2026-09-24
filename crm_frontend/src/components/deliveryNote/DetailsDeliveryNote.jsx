@@ -79,7 +79,7 @@ const DetailsDeliveryNote = () => {
             shipping_address_name: "",
             dispatch_address_name: "",
             customer_gstin: "",
-            company_address_name: "Kepler Tech LLC-Billing-1",
+            company_address_name: "",
             company_contact_person: "",
             company_trn: "",
             company_address_display: "",

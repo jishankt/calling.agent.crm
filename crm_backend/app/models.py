@@ -4506,3 +4506,106 @@ class RoleFieldPermission(Base):
         UniqueConstraint("role_name", "doctype", "field_name", name="_role_doctype_field_uc"),
     )
 
+class StockEntryType(Base):
+    __tablename__ = "stock_entry_types"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, unique=True, nullable=False)
+    purpose = Column(String, nullable=False) # Material Receipt, Material Issue, Material Transfer
+
+
+
+class StockEntry(Base):
+    __tablename__ = "stock_entries"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    series = Column(String, nullable=True)
+    entry_type = Column(String, nullable=False) # Material Receipt, Material Issue, Material Transfer
+    posting_date = Column(Date, nullable=False)
+    posting_time = Column(String, nullable=True)
+    edit_posting_date_and_time = Column(Boolean, default=False)
+    company = Column(String, nullable=True)
+    status = Column(String, default="Draft") # Draft, Submitted, Cancelled
+    update_stock = Column(Boolean, default=False)
+    is_opening = Column(Boolean, default=False)
+    inspection_required = Column(Boolean, default=False)
+    work_order = Column(String, nullable=True)
+    purchase_order = Column(String, nullable=True)
+    subcontracting_order = Column(String, nullable=True)
+    remarks = Column(Text, nullable=True)
+    project = Column(String, nullable=True)
+    cost_center = Column(String, nullable=True)
+    add_to_transit = Column(Boolean, default=False)
+    
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    items = relationship("StockEntryItem", back_populates="stock_entry")
+
+class StockEntryItem(Base):
+    __tablename__ = "stock_entry_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    stock_entry_id = Column(String, ForeignKey("stock_entries.id", ondelete="CASCADE"), nullable=False)
+    
+    item_code = Column(String, nullable=False)
+    qty = Column(Numeric(15, 4), default=0.0)
+    uom = Column(String, nullable=True)
+    source_warehouse_id = Column(String, nullable=True)
+    target_warehouse_id = Column(String, nullable=True)
+    valuation_rate = Column(Numeric(15, 4), default=0.0)
+    amount = Column(Numeric(15, 2), default=0.0)
+    cost_center = Column(String, nullable=True)
+
+    stock_entry = relationship("StockEntry", back_populates="items")
+
+
+class WorkOrder(Base):
+    __tablename__ = "work_orders"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, unique=True, nullable=False)
+    status = Column(String, default="Draft")
+    item_code = Column(String, nullable=True)
+    qty = Column(Numeric(15, 4), default=0.0)
+
+class SubcontractingOrder(Base):
+    __tablename__ = "subcontracting_orders"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, unique=True, nullable=False)
+    status = Column(String, default="Draft")
+    supplier = Column(String, nullable=True)
+
+class StockLedgerEntry(Base):
+    __tablename__ = "stock_ledger_entries"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    item_code = Column(String, nullable=False, index=True)
+    warehouse = Column(String, nullable=False, index=True)
+    posting_date = Column(Date, nullable=False, index=True)
+    posting_time = Column(String, nullable=True)
+    voucher_type = Column(String, nullable=False, index=True)
+    voucher_no = Column(String, nullable=False, index=True)
+    
+    actual_qty = Column(Numeric(15, 4), default=0.0)
+    qty_after_transaction = Column(Numeric(15, 4), default=0.0)
+    incoming_rate = Column(Numeric(15, 4), default=0.0)
+    stock_value = Column(Numeric(15, 2), default=0.0)
+    stock_value_difference = Column(Numeric(15, 2), default=0.0)
+    
+    company = Column(String, nullable=True)
+    is_cancelled = Column(Boolean, default=False)
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class StockBalance(Base):
+    __tablename__ = "stock_balances"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    item_code = Column(String, nullable=False, index=True)
+    warehouse = Column(String, nullable=False, index=True)
+    actual_qty = Column(Numeric(15, 4), default=0.0)
+    company = Column(String, nullable=True)
+    last_updated = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())

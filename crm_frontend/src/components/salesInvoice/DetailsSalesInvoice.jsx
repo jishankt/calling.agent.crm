@@ -266,10 +266,10 @@ const DetailsSalesInvoice = () => {
                     shipping_address_name: shippingAddress ? (shippingAddress.address_title || shippingAddress.name || shippingAddress.id) : prev.shipping_address_name,
                     dispatch_address_name: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.dispatch_address_name,
                     customer_gstin: selectedCustomerObj.tax_registration_no || prev.customer_gstin || "",
-                    company_address_name: prev.company_address_name || "Kepler Tech LLC-Billing-1",
-                    company_contact_person: prev.company_contact_person || "Default Admin",
-                    company_trn: prev.company_trn || "123456789012345",
-                    company_address_display: prev.company_address_display || "Office No 1 Al Awar Building D79 Bur Dubai\nUnited Arab Emirates\nPhone: +971 4 323 1008\nEmail: info@keplertech.ae",
+                    company_address_name: prev.company_address_name || "",
+                    company_contact_person: prev.company_contact_person || "",
+                    company_trn: prev.company_trn || "",
+                    company_address_display: prev.company_address_display || "",
                     price_list: prev.price_list || selectedCustomerObj.price_list || ""
                 }));
 

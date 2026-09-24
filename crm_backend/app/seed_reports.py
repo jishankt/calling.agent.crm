@@ -16,6 +16,24 @@ REPORTS_DATA = [
         "is_standard": "Yes",
         "module": "Buying",
         "doc_status": "Active"
+    },
+    {
+        "report_name": "Stock Balance",
+        "report_type": "Report Builder",
+        "ref_doctype": "Item",
+        "reference_report": None,
+        "is_standard": "Yes",
+        "module": "Core",
+        "doc_status": "Active"
+    },
+    {
+        "report_name": "Stock Ledger",
+        "report_type": "Report Builder",
+        "ref_doctype": "Stock Ledger Entry",
+        "reference_report": None,
+        "is_standard": "Yes",
+        "module": "Core",
+        "doc_status": "Active"
     }
 ]
 

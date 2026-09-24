@@ -95,6 +95,78 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   );
 }
 
+const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+
+/* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES OPPORTUNITY DESIGN) ── */
+function SearchableCurrencyDropdown({ options = [], value, onChange, disabled = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const normalizedOptions = Array.isArray(options)
+    ? options.map(c => typeof c === 'string' ? c : (c.currency_name || c.name || '')).filter(Boolean)
+    : [];
+
+  const allCurrencies = Array.from(new Set([...normalizedOptions, ...DEFAULT_CURRENCY_CODES]));
+
+  const filteredOptions = allCurrencies.filter(opt =>
+    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '100%', height: '32px', flexShrink: 0 }}>
+      <div
+        className={`currency-dropdown-trigger ${disabled ? 'disabled' : ''}`}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        style={disabled ? { opacity: 0.7, cursor: 'not-allowed', background: 'var(--clp-input-bg, var(--lp-bg-input, #0D131A))' } : {}}
+      >
+        <span>{value || 'INR'}</span>
+        <ChevronDown size={14} style={{ opacity: 0.7 }} />
+      </div>
+      {isOpen && !disabled && (
+        <div className="currency-dropdown-menu">
+          <input
+            type="text"
+            placeholder="Search currency..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="currency-dropdown-search-input"
+            autoFocus
+          />
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((curr) => (
+              <div
+                key={curr}
+                className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(curr);
+                  setIsOpen(false);
+                  setSearchTerm('');
+                }}
+              >
+                <span>{curr}</span>
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '8px 10px', fontSize: '11px', color: 'var(--clp-text-muted)' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const SectionHeader = ({ number, title }) => (
   <div className="section-title-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
     <div className="clp-section-number-badge" style={{
@@ -119,6 +191,22 @@ const QuotationDetail = () => {
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
+
+  // ---------- Tab 1 (Quotation Details) Section Cards Expand / Collapse State ----------
+  const [expandedBoxes, setExpandedBoxes] = useState({
+    main_info: true,
+    currency_price: true,
+    items: true,
+    taxes: true,
+    totals: true,
+  });
+
+  const toggleBox = (boxKey) => {
+    setExpandedBoxes(prev => ({
+      ...prev,
+      [boxKey]: !prev[boxKey]
+    }));
+  };
 
   // ---------- Live Summary Accordion State (Single-expand mode: only one open at a time) ----------
   const [openSummarySections, setOpenSummarySections] = useState({
@@ -678,7 +766,7 @@ const QuotationDetail = () => {
       const response = await axios.get(`${API_BASE_URL}/currencies`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || response.data?.currencies || []);
       setCurrencyList(list);
     } catch (error) {
       console.error('Error fetching currencies:', error);
@@ -2380,48 +2468,44 @@ const QuotationDetail = () => {
     .clp-stepper-bar {
       max-width: 100% !important;
       width: 100% !important;
-      overflow-x: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      white-space: nowrap !important;
-      scrollbar-width: none !important;
       display: flex !important;
       flex-wrap: nowrap !important;
       gap: 8px !important;
-      padding: 4px 2px 8px !important;
+      padding: 4px 0 8px !important;
     }
     .clp-stepper-bar::-webkit-scrollbar {
       display: none !important;
     }
     .clp-step-item {
-      flex: 0 0 auto !important;
-      min-width: max-content !important;
-      width: auto !important;
+      flex: 1 1 0px !important;
+      min-width: 0 !important;
       box-sizing: border-box !important;
       padding: 7px 12px !important;
+      justify-content: center !important;
     }
     .clp-step-info {
-      flex: 0 0 auto !important;
-      width: auto !important;
-      overflow: visible !important;
+      flex: 0 1 auto !important;
+      overflow: hidden !important;
     }
     .clp-step-title {
       white-space: nowrap !important;
       display: inline-block !important;
-      text-overflow: clip !important;
-      overflow: visible !important;
+      text-overflow: ellipsis !important;
+      overflow: hidden !important;
     }
   }
 
   @media (max-width: 767px) {
     .clp-stepper-bar {
       gap: 8px !important;
-      padding: 4px 2px 8px !important;
+      padding: 4px 0 8px !important;
     }
     .clp-step-item {
-      flex: 0 0 auto !important;
-      min-width: max-content !important;
-      padding: 7px 12px !important;
+      flex: 1 1 0px !important;
+      min-width: 0 !important;
+      padding: 7px 8px !important;
       min-height: 38px !important;
+      justify-content: center !important;
     }
   }
 
@@ -2431,26 +2515,13 @@ const QuotationDetail = () => {
       padding: 4px 0 8px !important;
     }
     .clp-step-item {
-      flex: 0 0 auto !important;
-      min-width: max-content !important;
-      padding: 7px 11px !important;
-      min-height: 38px !important;
-      gap: 6px !important;
-    }
-  }
-
-  @media (max-width: 429px) {
-    .clp-stepper-bar {
-      gap: 6px !important;
-      padding: 4px 0 8px !important;
-    }
-    .clp-step-item {
-      flex: 0 0 auto !important;
-      min-width: max-content !important;
-      padding: 6px 10px !important;
+      flex: 1 1 0px !important;
+      min-width: 0 !important;
+      padding: 6px 8px !important;
       min-height: 34px !important;
       gap: 6px !important;
       border-radius: 8px !important;
+      justify-content: center !important;
     }
     .clp-step-badge {
       width: 18px !important;
@@ -2468,10 +2539,13 @@ const QuotationDetail = () => {
       padding: 3px 0 6px !important;
     }
     .clp-step-item {
-      padding: 5px 8px !important;
+      flex: 1 1 0px !important;
+      min-width: 0 !important;
+      padding: 5px 6px !important;
       min-height: 32px !important;
-      gap: 5px !important;
+      gap: 4px !important;
       border-radius: 7px !important;
+      justify-content: center !important;
     }
     .clp-step-badge {
       width: 17px !important;
@@ -2484,8 +2558,8 @@ const QuotationDetail = () => {
   }
 
   .clp-step-item {
-    flex: 1 1 auto;
-    min-width: fit-content;
+    flex: 1 1 0px;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2990,7 +3064,7 @@ const QuotationDetail = () => {
     border-color: var(--lp-accent-primary, #00A878);
   }
   .clp-section-header {
-    padding: 12px 20px;
+    padding: 10px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3057,7 +3131,7 @@ const QuotationDetail = () => {
     word-break: break-word;
   }
   .clp-section-body {
-    padding: 20px 22px;
+    padding: 13px 18px;
   }
   @media (max-width: 767px) {
     .clp-section-header {
@@ -3161,18 +3235,47 @@ const QuotationDetail = () => {
 
   .details-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 16px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
+  .details-grid-2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
   @media (max-width: 1279px) and (min-width: 768px) {
-    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 16px; }
   }
   @media (max-width: 767px) and (min-width: 600px) {
-    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 14px; }
   }
+
+  /* Box 05 Responsive Flow */
+  .clp-box05-net-total { order: 1; }
+  .clp-box05-total-taxes { order: 2; }
+  .clp-box05-grand-total { order: 3; }
+  .clp-box05-rounding { order: 4; }
+  .clp-box05-in-words { order: 5; grid-column: 1 / -1 !important; }
+
+  .clp-box05-partner { grid-column: span 1; }
+  .clp-box05-save-btn { display: flex; }
+
+  @media (max-width: 1279px) {
+    .clp-box05-rounding { order: 4 !important; }
+    .clp-box05-in-words { order: 5 !important; grid-column: 1 / -1 !important; }
+    .clp-box05-partner { grid-column: 1 / -1 !important; }
+    .clp-box05-save-btn { display: none !important; }
+  }
+  @media (max-width: 480px) {
+    .clp-box05-rounding .clp-label span {
+      font-size: 11px !important;
+    }
+    .clp-box05-rounding .clp-switch-badge {
+      display: none !important;
+    }
+  }
+
   @media (max-width: 599px) {
     .clp-section-body {
       padding: 10px 10px !important;
@@ -3335,13 +3438,13 @@ const QuotationDetail = () => {
   .clp-form-group {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
   .clp-label {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--lp-text-secondary, #475569);
     letter-spacing: 0.01em;
@@ -3353,13 +3456,13 @@ const QuotationDetail = () => {
   .clp-required-star { color: #ef4444; margin-left: 3px; font-weight: 600; }
 
   .clp-input, .clp-select {
-    height: 38px;
-    padding: 0 12px;
+    height: 32px;
+    padding: 0 10px;
     border: 1px solid var(--lp-border-input, #cbd5e1);
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--lp-bg-input, #ffffff);
     color: var(--lp-text-primary, #0f172a);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     font-family: inherit;
     outline: none;
@@ -3368,13 +3471,13 @@ const QuotationDetail = () => {
     box-sizing: border-box;
   }
   .clp-textarea {
-    min-height: 72px;
-    padding: 8px 12px;
+    min-height: 56px;
+    padding: 6px 10px;
     border: 1px solid var(--lp-border-input, #cbd5e1);
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--lp-bg-input, #ffffff);
     color: var(--lp-text-primary, #0f172a);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     font-family: inherit;
     outline: none;
@@ -3914,17 +4017,17 @@ const QuotationDetail = () => {
   /* ── CURRENCY DROPDOWN (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
   .currency-dropdown-trigger {
     width: 100%;
-    height: 38px;
+    height: 32px;
     border: 1px solid var(--clp-input-border, var(--lp-border, #293646));
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--clp-card-subtle, var(--lp-bg-card, #151D27));
     color: var(--clp-text-primary, var(--lp-text-primary, #F1F5F9));
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 0 10px;
     cursor: pointer;
     user-select: none;
     transition: all 0.15s ease;
@@ -3970,6 +4073,13 @@ const QuotationDetail = () => {
   .currency-dropdown-item:hover, .currency-dropdown-item.is-selected {
     background: var(--clp-primary-tint, rgba(0, 168, 120, 0.18));
     color: var(--clp-primary, #00A878);
+  }
+  @media (max-width: 429px) {
+    .currency-dropdown-trigger {
+      height: 32px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+    }
   }
 
   /* ── PARTY / CUSTOM DROPDOWN LIST ── */
@@ -4036,10 +4146,10 @@ const QuotationDetail = () => {
   .clp-switch-track {
     position: relative;
     display: inline-block;
-    width: 44px;
-    height: 24px;
+    width: 36px;
+    height: 20px;
     background: #CBD5E1;
-    border-radius: 24px;
+    border-radius: 20px;
     transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     flex-shrink: 0;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -4048,8 +4158,8 @@ const QuotationDetail = () => {
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
     background: #FFFFFF;
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -4060,7 +4170,7 @@ const QuotationDetail = () => {
     box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
   }
   .clp-switch-track.is-on .clp-switch-thumb {
-    transform: translateX(20px);
+    transform: translateX(16px);
   }
   .clp-toggle-switch:hover .clp-switch-track.is-off {
     background: #94A3B8;
@@ -4799,14 +4909,11 @@ const QuotationDetail = () => {
             {/* LEFT COLUMN: Stepper + Accordions */}
             <div className="clp-form-column">
 
-              {/* Stepper Bar (Tabs: 5 steps) */}
+              {/* Stepper Bar (Tabs: 2 steps as per owner design) */}
               <div className="clp-stepper-bar">
                 {[
                   { key: "Details", num: "01", label: "Quotation Details" },
-                  { key: "Currency", num: "02", label: "Currency" },
-                  { key: "Items", num: "03", label: "Item Details" },
-                  { key: "Taxes", num: "04", label: "Taxes & Charges" },
-                  { key: "Totals", num: "05", label: "Total & Discount" },
+                  { key: "MoreInfo", num: "02", label: "More Information" },
                 ].map(step => {
                   const isActive = activeTab === step.key;
                   return (
@@ -4829,904 +4936,869 @@ const QuotationDetail = () => {
               {/* Form wrapper */}
               <form id="quotationForm" onSubmit={handleUpdate}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {/* STEP 01: Main Information (Quotation Details) */}
+                  {/* TAB 01: Quotation Details (Main Information, Currency, Items, Taxes, Totals) */}
                   {activeTab === 'Details' && (
-                    <div id="quotation-sec-01" className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">01</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">[ 01 ] Main Information</h2>
-                            <p className="clp-section-desc">Enter details for Main Information</p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="clp-section-body">
-                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                          <div className="details-grid">
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Naming Series<span className="clp-required-star">*</span></span></label>
-                              <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
-                                <input
-                                  type="text"
-                                  value={header.series}
-                                  readOnly
-                                  className="clp-input"
-                                  style={{ background: 'var(--lp-bg-input)', opacity: 0.8, cursor: 'not-allowed' }}
-                                  title="Auto-generated quotation ID"
-                                />
-                              </ClickToCopy>
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Quotation To<span className="clp-required-star">*</span></span></label>
-                              <select
-                                className="clp-select"
-                                value={quotationTo}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setQuotationTo(val);
-                                  setSelectedParty('');
-                                  setPartySearch('');
-                                  setAddresses([]);
-                                  userSwitchedPartyType.current = true;
-                                  setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
-                                }}
-                              >
-                                <option value="Customer">Customer</option>
-                                <option value="Lead">Lead</option>
-                              </select>
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>{quotationTo} Name<span className="clp-required-star">*</span></span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={selectedParty || header.customer}
-                                onChange={(val) => {
-                                  setSelectedParty(val);
-                                  setHeader(prev => ({ ...prev, customer: val }));
-                                }}
-                                options={partyList.map(p => {
-                                  const label = p.customer_name || p.full_name || (p.first_name ? `${p.first_name} ${p.last_name || ''}`.trim() : '') || p.lead_name || p.name || `ID #${p.id}`;
-                                  return { value: p.id, label };
-                                })}
-                                placeholder={`Select ${quotationTo}...`}
-                                onCreateNew={() => {
-                                  if (quotationTo === 'Customer') setShowCustomerModal(true);
-                                  else setShowLeadModal(true);
-                                }}
-                                createNewText={`+ Create a new ${quotationTo}`}
-                                isReadOnly={header.docstatus > 0 || header.status === 'Cancelled'}
-                              />
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Date<span className="clp-required-star">*</span></span></label>
-                              <input
-                                type="date"
-                                name="date"
-                                className="clp-input"
-                                value={header.date}
-                                onChange={handleHeaderChange}
-                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                              />
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Order Type<span className="clp-required-star">*</span></span></label>
-                              <select
-                                name="order_type"
-                                className="clp-select"
-                                value={header.order_type}
-                                onChange={handleHeaderChange}
-                              >
-                                <option value="Sales">Sales</option>
-                                <option value="Maintenance">Maintenance</option>
-                                <option value="Shopping Cart">Shopping Cart</option>
-                              </select>
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Valid Till</span></label>
-                              <input
-                                type="date"
-                                name="valid_till"
-                                className="clp-input"
-                                value={header.valid_till}
-                                onChange={handleHeaderChange}
-                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                                min={new Date().toISOString().split('T')[0]}
-                              />
-                            </div>
-                          </div>
-                        </fieldset>
-                      </div>
-                      <div className="clp-section-footer">
-                        <div></div>
-                        <button
-                          type="button"
-                          className="clp-btn-nav clp-btn-nav-primary"
-                          onClick={() => setActiveTab("Currency")}
+                    <>
+                      <div id="quotation-sec-01" className={`clp-section-card ${!expandedBoxes.main_info ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => toggleBox('main_info')}
+                          style={{ cursor: 'pointer' }}
                         >
-                          Next
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 02: Currency & Price List */}
-                  {activeTab === 'Currency' && (
-                    <div id="quotation-sec-02" className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">02</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">[ 02 ] Currency</h2>
-                            <p className="clp-section-desc">Configure currency and exchange rates</p>
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">01</div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">[ 01 ] Main Information</h2>
+                              <p className="clp-section-desc">Enter details for Main Information</p>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {expandedBoxes.main_info ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                           </div>
                         </div>
-                      </div>
+                        {expandedBoxes.main_info && (
+                          <div className="clp-section-body">
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                              <div className="details-grid details-grid-2col">
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Naming Series<span className="clp-required-star">*</span></span></label>
+                                  <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                                    <input
+                                      type="text"
+                                      value={header.series}
+                                      readOnly
+                                      className="clp-input"
+                                      style={{ background: 'var(--lp-bg-input)', opacity: 0.8, cursor: 'not-allowed' }}
+                                      title="Auto-generated quotation ID"
+                                    />
+                                  </ClickToCopy>
+                                </div>
 
-                      <div className="clp-section-body">
-                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                          <div className="details-grid">
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Currency<span className="clp-required-star">*</span></span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={header.currency}
-                                onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                                options={currencyList.map(c => {
-                                  const val = typeof c === 'string' ? c : (c.currency_name || c.name || '');
-                                  const sym = typeof c === 'object' && c.symbol ? ` (${c.symbol})` : '';
-                                  return { value: val, label: `${val}${sym}` };
-                                })}
-                                placeholder="Search Currency..."
-                                isReadOnly={header.docstatus > 0}
-                              />
-                            </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Quotation To<span className="clp-required-star">*</span></span></label>
+                                  <select
+                                    className="clp-select"
+                                    value={quotationTo}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setQuotationTo(val);
+                                      setSelectedParty('');
+                                      setPartySearch('');
+                                      setAddresses([]);
+                                      userSwitchedPartyType.current = true;
+                                      setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
+                                    }}
+                                  >
+                                    <option value="Customer">Customer</option>
+                                    <option value="Lead">Lead</option>
+                                  </select>
+                                </div>
 
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Price List</span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={header.price_list}
-                                onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
-                                options={priceListOptions.map(p => ({
-                                  value: p.price_list_name || p.name,
-                                  label: p.price_list_name || p.name
-                                }))}
-                                placeholder="Search Price List..."
-                                onCreateNew={() => setShowAdvancedPriceListSearch(true)}
-                                isReadOnly={header.docstatus > 0}
-                              />
-                            </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>{quotationTo} Name<span className="clp-required-star">*</span></span></label>
+                                  <SearchableSelect
+                                    className="clp-input"
+                                    value={selectedParty || header.customer}
+                                    onChange={(val) => {
+                                      setSelectedParty(val);
+                                      setHeader(prev => ({ ...prev, customer: val }));
+                                    }}
+                                    options={partyList.map(p => {
+                                      const label = p.customer_name || p.full_name || (p.first_name ? `${p.first_name} ${p.last_name || ''}`.trim() : '') || p.lead_name || p.name || `ID #${p.id}`;
+                                      return { value: p.id, label };
+                                    })}
+                                    placeholder={`Select ${quotationTo}...`}
+                                    onCreateNew={() => {
+                                      if (quotationTo === 'Customer') setShowCustomerModal(true);
+                                      else setShowLeadModal(true);
+                                    }}
+                                    createNewText={`+ Create a new ${quotationTo}`}
+                                    isReadOnly={header.docstatus > 0 || header.status === 'Cancelled'}
+                                  />
+                                </div>
 
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Exchange Rate<span className="clp-required-star">*</span></span></label>
-                              <input
-                                type="number"
-                                name="exchange_rate"
-                                className="clp-input"
-                                value={header.exchange_rate ?? ''}
-                                onChange={handleHeaderChange}
-                                step="any"
-                                min="0"
-                                placeholder="1.0"
-                              />
-                            </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Date<span className="clp-required-star">*</span></span></label>
+                                  <input
+                                    type="date"
+                                    name="date"
+                                    className="clp-input"
+                                    value={header.date}
+                                    onChange={handleHeaderChange}
+                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                  />
+                                </div>
 
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Base Currency</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={companyCurrency || ''}
-                                style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed' }}
-                              />
-                            </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Order Type<span className="clp-required-star">*</span></span></label>
+                                  <select
+                                    name="order_type"
+                                    className="clp-select"
+                                    value={header.order_type}
+                                    onChange={handleHeaderChange}
+                                  >
+                                    <option value="Sales">Sales</option>
+                                    <option value="Maintenance">Maintenance</option>
+                                    <option value="Shopping Cart">Shopping Cart</option>
+                                  </select>
+                                </div>
 
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Base Amount ({companyCurrency})</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={parseFloat(totals.base_amount || 0).toFixed(2)}
-                                style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed', fontWeight: 600 }}
-                              />
-                            </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Valid Till</span></label>
+                                  <input
+                                    type="date"
+                                    name="valid_till"
+                                    className="clp-input"
+                                    value={header.valid_till}
+                                    onChange={handleHeaderChange}
+                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                    min={new Date().toISOString().split('T')[0]}
+                                  />
+                                </div>
+                              </div>
+                            </fieldset>
                           </div>
-                        </fieldset>
+                        )}
                       </div>
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn-nav"
-                          onClick={() => setActiveTab("Details")}
+
+                      {/* STEP 02: Currency & Price List */}
+                      <div id="quotation-sec-02" className={`clp-section-card ${!expandedBoxes.currency_price ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => toggleBox('currency_price')}
+                          style={{ cursor: 'pointer' }}
                         >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn-nav clp-btn-nav-primary"
-                          onClick={() => setActiveTab("Items")}
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">02</div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">[ 02 ] Currency &amp; Exchange Rate</h2>
+                              <p className="clp-section-desc">Configure currency and exchange rates</p>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {expandedBoxes.currency_price ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+
+                        {expandedBoxes.currency_price && (
+                          <div className="clp-section-body">
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                              <div className="details-grid">
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Currency<span className="clp-required-star">*</span></span></label>
+                                  <SearchableCurrencyDropdown
+                                    options={currencyList}
+                                    value={header.currency}
+                                    onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                                    disabled={header.docstatus > 0}
+                                  />
+                                </div>
+
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Exchange Rate<span className="clp-required-star">*</span></span></label>
+                                  <input
+                                    type="number"
+                                    name="exchange_rate"
+                                    className="clp-input"
+                                    value={header.exchange_rate ?? ''}
+                                    onChange={handleHeaderChange}
+                                    step="any"
+                                    min="0"
+                                    placeholder="1.0"
+                                  />
+                                </div>
+
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Base Currency</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={companyCurrency || ''}
+                                    style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed' }}
+                                  />
+                                </div>
+
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Base Amount ({companyCurrency})</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={parseFloat(totals.base_amount || 0).toFixed(2)}
+                                    style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed', fontWeight: 600 }}
+                                  />
+                                </div>
+                              </div>
+                            </fieldset>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* STEP 03: Item Details */}
+                      <div id="quotation-sec-03" className={`clp-section-card ${!expandedBoxes.items ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => toggleBox('items')}
+                          style={{ cursor: 'pointer' }}
                         >
-                          Next
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 03: Item Details */}
-                  {activeTab === 'Items' && (
-                    <div id="quotation-sec-03" className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">03</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">[ 03 ] Item Details</h2>
-                            <p className="clp-section-desc">Manage line items and quantities</p>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
-                        </div>
-                      </div>
-                      <div className="clp-section-body clp-section-body-items">
-                        <ItemTable
-                          items={items}
-                          setItems={setItems}
-                          currency={header.currency || ""}
-                          sectionNumber={3}
-                          hideHeader={true}
-                          isReadOnly={header.docstatus > 0}
-                          onCreateNewItem={(index) => {
-                            setPendingItemRowIndex(index);
-                            setShowItemModal(true);
-                          }}
-                        />
-                      </div>
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn-nav"
-                          onClick={() => setActiveTab("Currency")}
-                        >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn-nav clp-btn-nav-primary"
-                          onClick={() => setActiveTab("Taxes")}
-                        >
-                          Next
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 04: Taxes and Charges */}
-                  {activeTab === 'Taxes' && (
-                    <div id="quotation-sec-04" className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">04</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">[ 04 ] Taxes &amp; Charges</h2>
-                            <p className="clp-section-desc">Configure tax categories and charges</p>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{taxes.length} {taxes.length === 1 ? 'tax' : 'taxes'} applied</span>
-                        </div>
-                      </div>
-                      <div className="clp-section-body">
-                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                          <div className="details-grid" style={{ marginBottom: '16px' }}>
-                            {/* Tax Category */}
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Tax Category</span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={header.tax_category}
-                                onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
-                                options={taxCategoryList.map((cat) => ({
-                                  value: cat.title || cat.name,
-                                  label: cat.title || cat.name
-                                }))}
-                                placeholder="Search Tax Category..."
-                                onCreateNew={() => navigate('/tax-category')}
-                                createNewText="+ Create a new Tax Category"
-                                isReadOnly={header.docstatus > 0}
-                              />
-                            </div>
-
-                            {/* Shipping Rule */}
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Shipping Rule</span></label>
-                              <input
-                                type="text"
-                                name="shipping_rule"
-                                className="clp-input"
-                                value={header.shipping_rule}
-                                onChange={handleHeaderChange}
-                                placeholder="e.g. Free Shipping"
-                              />
-                            </div>
-
-                            {/* Incoterm */}
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Incoterm</span></label>
-                              <select
-                                name="incoterm"
-                                className="clp-select"
-                                value={header.incoterm || ''}
-                                onChange={handleHeaderChange}
-                              >
-                                <option value="">Select Incoterm</option>
-                                <option value="EXW">EXW - Ex Works</option>
-                                <option value="FCA">FCA - Free Carrier</option>
-                                <option value="CPT">CPT - Carriage Paid To</option>
-                                <option value="CIP">CIP - Carriage and Insurance Paid to</option>
-                                <option value="DAT">DAT - Delivered at Terminal</option>
-                                <option value="DAP">DAP - Delivered at Place</option>
-                                <option value="DDP">DDP - Delivered Duty Paid</option>
-                                <option value="FAS">FAS - Free Alongside Ship</option>
-                                <option value="FOB">FOB - Free on Board</option>
-                                <option value="CFR">CFR - Cost and Freight</option>
-                                <option value="CIF">CIF - Cost, Insurance and Freight</option>
-                              </select>
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">03</div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">[ 03 ] Item Details</h2>
+                              <p className="clp-section-desc">Manage line items and quantities</p>
                             </div>
                           </div>
-
-                          {/* Sales Taxes and Charges Template */}
-                          <div style={{ marginBottom: '16px' }}>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Sales Taxes and Charges Template</span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={header.tax_template}
-                                onChange={async (val) => {
-                                  handleHeaderChange({ target: { name: 'tax_template', value: val } });
-                                  try {
-                                    const tmpl = salesTaxTemplateList.find(t => (t.title || t.name) === val);
-                                    const fetchedRows = await fetchAndApplyTaxTemplate(tmpl?.id || val);
-                                    if (fetchedRows && fetchedRows.length > 0) {
-                                      setTaxes(fetchedRows);
-                                    }
-                                  } catch (err) {
-                                    console.error("Failed to load tax template rows", err);
-                                  }
-                                }}
-                                options={salesTaxTemplateList.map((tmpl) => ({
-                                  value: tmpl.title || tmpl.name,
-                                  label: tmpl.title || tmpl.name
-                                }))}
-                                placeholder="Search Template..."
-                                onCreateNew={() => navigate('/sales-taxes-and-charges-template')}
-                                createNewText="+ Create a new Template"
-                                isReadOnly={header.docstatus > 0}
-                              />
-                            </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+                            {expandedBoxes.items ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                           </div>
-
-                          {/* Taxes Table */}
-                          <div style={{ marginTop: '16px' }}>
-                            <SalesTaxTable
-                              taxRows={taxes}
-                              companyCurrency={companyCurrency}
-                              onAddRow={() => {
-                                setTaxes([...taxes, {
-                                  charge_type: 'On Net Total',
-                                  row_id: '',
-                                  account_head: '',
-                                  rate: 0,
-                                  tax_amount: 0,
-                                  total: 0,
-                                  description: ''
-                                }]);
-                              }}
-                              onUpdateRow={(idx, updatedRow) => {
-                                const newTaxes = [...taxes];
-                                newTaxes[idx] = updatedRow;
-                                setTaxes(newTaxes);
-                              }}
-                              onDeleteRow={(idx) => {
-                                if (taxes.length > 1) {
-                                  const newTaxes = [...taxes];
-                                  newTaxes.splice(idx, 1);
-                                  setTaxes(newTaxes);
-                                }
-                              }}
-                              subtotal={totals.net_total || 0}
-                              totalQuantity={totals.total_qty || 0}
-                              totalTaxes={totals.total_taxes.toFixed(2)}
+                        </div>
+                        {expandedBoxes.items && (
+                          <div className="clp-section-body clp-section-body-items">
+                            <ItemTable
+                              items={items}
+                              setItems={setItems}
+                              currency={header.currency || ""}
+                              sectionNumber={3}
+                              hideHeader={true}
                               isReadOnly={header.docstatus > 0}
+                              onCreateNewItem={(index) => {
+                                setPendingItemRowIndex(index);
+                                setShowItemModal(true);
+                              }}
                             />
                           </div>
-                        </fieldset>
+                        )}
                       </div>
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn-nav"
-                          onClick={() => setActiveTab("Items")}
-                        >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn-nav clp-btn-nav-primary"
-                          onClick={() => setActiveTab("Totals")}
-                        >
-                          Next
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
 
-                  {/* STEP 05: Total & Additional Discount (Combined) */}
-                  {activeTab === 'Totals' && (
-                    <div id="quotation-sec-05" className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">05</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">[ 05 ] Total &amp; Additional Discount</h2>
-                            <p className="clp-section-desc">Review totals and additional discount</p>
+                      {/* STEP 04: Taxes and Charges */}
+                      <div id="quotation-sec-04" className={`clp-section-card ${!expandedBoxes.taxes ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => toggleBox('taxes')}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">04</div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">[ 04 ] Taxes &amp; Charges</h2>
+                              <p className="clp-section-desc">Configure tax categories and charges</p>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{taxes.length} {taxes.length === 1 ? 'tax' : 'taxes'} applied</span>
+                            {expandedBoxes.taxes ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                           </div>
                         </div>
+                        {expandedBoxes.taxes && (
+                          <div className="clp-section-body">
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                              <div className="details-grid" style={{ marginBottom: '16px' }}>
+                                {/* Tax Category */}
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Tax Category</span></label>
+                                  <SearchableSelect
+                                    className="clp-input"
+                                    value={header.tax_category}
+                                    onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
+                                    options={taxCategoryList.map((cat) => ({
+                                      value: cat.title || cat.name,
+                                      label: cat.title || cat.name
+                                    }))}
+                                    placeholder="Search Tax Category..."
+                                    onCreateNew={() => navigate('/tax-category')}
+                                    createNewText="+ Create a new Tax Category"
+                                    isReadOnly={header.docstatus > 0}
+                                  />
+                                </div>
+
+                                {/* Shipping Rule */}
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Shipping Rule</span></label>
+                                  <input
+                                    type="text"
+                                    name="shipping_rule"
+                                    className="clp-input"
+                                    value={header.shipping_rule}
+                                    onChange={handleHeaderChange}
+                                    placeholder="e.g. Free Shipping"
+                                  />
+                                </div>
+
+                                {/* Incoterm */}
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Incoterm</span></label>
+                                  <select
+                                    name="incoterm"
+                                    className="clp-select"
+                                    value={header.incoterm || ''}
+                                    onChange={handleHeaderChange}
+                                  >
+                                    <option value="">Select Incoterm</option>
+                                    <option value="EXW">EXW - Ex Works</option>
+                                    <option value="FCA">FCA - Free Carrier</option>
+                                    <option value="CPT">CPT - Carriage Paid To</option>
+                                    <option value="CIP">CIP - Carriage and Insurance Paid to</option>
+                                    <option value="DAT">DAT - Delivered at Terminal</option>
+                                    <option value="DAP">DAP - Delivered at Place</option>
+                                    <option value="DDP">DDP - Delivered Duty Paid</option>
+                                    <option value="FAS">FAS - Free Alongside Ship</option>
+                                    <option value="FOB">FOB - Free on Board</option>
+                                    <option value="CFR">CFR - Cost and Freight</option>
+                                    <option value="CIF">CIF - Cost, Insurance and Freight</option>
+                                  </select>
+                                </div>
+
+                                {/* Sales Taxes and Charges Template */}
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Sales Taxes and Charges Template</span></label>
+                                  <SearchableSelect
+                                    className="clp-input"
+                                    value={header.tax_template}
+                                    onChange={async (val) => {
+                                      handleHeaderChange({ target: { name: 'tax_template', value: val } });
+                                      try {
+                                        const tmpl = salesTaxTemplateList.find(t => (t.title || t.name) === val);
+                                        const fetchedRows = await fetchAndApplyTaxTemplate(tmpl?.id || val);
+                                        if (fetchedRows && fetchedRows.length > 0) {
+                                          setTaxes(fetchedRows);
+                                        }
+                                      } catch (err) {
+                                        console.error("Failed to load tax template rows", err);
+                                      }
+                                    }}
+                                    options={salesTaxTemplateList.map((tmpl) => ({
+                                      value: tmpl.title || tmpl.name,
+                                      label: tmpl.title || tmpl.name
+                                    }))}
+                                    placeholder="Search Template..."
+                                    onCreateNew={() => navigate('/sales-taxes-and-charges-template')}
+                                    createNewText="+ Create a new Template"
+                                    isReadOnly={header.docstatus > 0}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Taxes Table */}
+                              <div style={{ marginTop: '16px' }}>
+                                <SalesTaxTable
+                                  taxRows={taxes}
+                                  companyCurrency={companyCurrency}
+                                  onAddRow={() => {
+                                    setTaxes([...taxes, {
+                                      charge_type: 'On Net Total',
+                                      row_id: '',
+                                      account_head: '',
+                                      rate: 0,
+                                      tax_amount: 0,
+                                      total: 0,
+                                      description: ''
+                                    }]);
+                                  }}
+                                  onUpdateRow={(idx, updatedRow) => {
+                                    const newTaxes = [...taxes];
+                                    newTaxes[idx] = updatedRow;
+                                    setTaxes(newTaxes);
+                                  }}
+                                  onDeleteRow={(idx) => {
+                                    if (taxes.length > 1) {
+                                      const newTaxes = [...taxes];
+                                      newTaxes.splice(idx, 1);
+                                      setTaxes(newTaxes);
+                                    }
+                                  }}
+                                  subtotal={totals.net_total || 0}
+                                  totalQuantity={totals.total_qty || 0}
+                                  totalTaxes={totals.total_taxes.toFixed(2)}
+                                  isReadOnly={header.docstatus > 0}
+                                />
+                              </div>
+                            </fieldset>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="clp-section-body">
-                        <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                          {/* Totals Grid */}
-                          <div className="details-grid">
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Net Total ({header.currency || companyCurrency})</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={parseFloat(totals.net_total || 0).toFixed(2)}
-                                style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
-                              />
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Total Taxes ({header.currency || companyCurrency})</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={parseFloat(totals.total_taxes || 0).toFixed(2)}
-                                style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
-                              />
-                            </div>
-
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Grand Total ({header.currency || companyCurrency})</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={parseFloat(totals.grand_total || 0).toFixed(2)}
-                                style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '15px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
-                              />
-                            </div>
-
-                            <div className="clp-form-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', paddingTop: '20px' }}>
-                              <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '10px', userSelect: 'none' }}>
-                                <input
-                                  type="checkbox"
-                                  name="disable_rounded_total"
-                                  checked={!!header.disable_rounded_total}
-                                  onChange={handleHeaderChange}
-                                  style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
-                                />
-                                <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
-                                  <span className="clp-switch-thumb" />
-                                </span>
-                                <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
-                                  <span>Disable Rounded Total</span>
-                                </span>
-                                <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`}>
-                                  {header.disable_rounded_total ? 'ON' : 'OFF'}
-                                </span>
-                              </label>
-                            </div>
-
-                            <div className="clp-form-group" style={{ gridColumn: '1 / -1' }}>
-                              <label className="clp-label"><span>In Words ({header.currency || companyCurrency})</span></label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                readOnly
-                                value={totals.in_words || ''}
-                                style={{ background: 'var(--lp-bg-input)', color: 'var(--lp-text-secondary)', cursor: 'not-allowed' }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Sub-section: Additional Discount */}
-                          <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--lp-border)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                              <Percent size={15} color="var(--lp-accent-primary, #2563eb)" />
-                              <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Additional Discount</span>
-                            </div>
-                            <div className="details-grid">
-                              <div className="clp-form-group">
-                                <label className="clp-label"><span>Apply Discount On</span></label>
-                                <select
-                                  name="apply_additional_discount_on"
-                                  className="clp-select"
-                                  value={header.apply_additional_discount_on || 'Grand Total'}
-                                  onChange={handleHeaderChange}
-                                >
-                                  <option value="Grand Total">Grand Total</option>
-                                  <option value="Net Total">Net Total</option>
-                                </select>
-                              </div>
-
-                              <div className="clp-form-group">
-                                <label className="clp-label"><span>Additional Discount %</span></label>
-                                <input
-                                  type="number"
-                                  name="additional_discount_percentage"
-                                  className="clp-input"
-                                  value={header.additional_discount_percentage || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="0.00"
-                                />
-                              </div>
-
-                              <div className="clp-form-group">
-                                <label className="clp-label"><span>Coupon Code</span></label>
-                                <input
-                                  type="text"
-                                  name="coupon_code"
-                                  className="clp-input"
-                                  value={header.coupon_code || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="COUPON2026"
-                                />
-                              </div>
-
-                              <div className="clp-form-group">
-                                <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
-                                <input
-                                  type="number"
-                                  name="additional_discount_amount"
-                                  className="clp-input"
-                                  value={header.additional_discount_amount || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="0.00"
-                                />
-                              </div>
-
-                              <div className="clp-form-group">
-                                <label className="clp-label"><span>Referral Sales Partner</span></label>
-                                <input
-                                  type="text"
-                                  name="referral_sales_partner"
-                                  className="clp-input"
-                                  value={header.referral_sales_partner || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="Partner Name"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        </fieldset>
-                      </div>
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn-nav"
-                          onClick={() => setActiveTab("Taxes")}
+                      {/* STEP 05: Total & Additional Discount (Combined) */}
+                      <div id="quotation-sec-05" className={`clp-section-card ${!expandedBoxes.totals ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => toggleBox('totals')}
+                          style={{ cursor: 'pointer' }}
                         >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
-                        {header.docstatus === 0 && (
-                          <button
-                            type="button"
-                            className="clp-btn-nav clp-btn-nav-primary"
-                            onClick={handleUpdate}
-                          >
-                            <Check size={16} strokeWidth={2.5} />
-                            {isSmallScreen ? "Save" : "Save Changes"}
-                          </button>
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">05</div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">[ 05 ] Total &amp; Additional Discount</h2>
+                              <p className="clp-section-desc">Review totals and additional discount</p>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {expandedBoxes.totals ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+
+                        {expandedBoxes.totals && (
+                          <div className="clp-section-body" style={{ padding: '13px 18px' }}>
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                              {/* Row 1 & 2: Totals Grid */}
+                              <div className="details-grid">
+                                <div className="clp-form-group clp-box05-net-total">
+                                  <label className="clp-label"><span>Net Total ({header.currency || companyCurrency})</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={parseFloat(totals.net_total || 0).toFixed(2)}
+                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                                  />
+                                </div>
+
+                                <div className="clp-form-group clp-box05-total-taxes">
+                                  <label className="clp-label"><span>Total Taxes ({header.currency || companyCurrency})</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={parseFloat(totals.total_taxes || 0).toFixed(2)}
+                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                                  />
+                                </div>
+
+                                <div className="clp-form-group clp-box05-grand-total">
+                                  <label className="clp-label"><span>Grand Total ({header.currency || companyCurrency})</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={parseFloat(totals.grand_total || 0).toFixed(2)}
+                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '13px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
+                                  />
+                                </div>
+
+                                {/* Disable Rounded Total (beside Grand Total on Row 2) */}
+                                <div className="clp-form-group clp-box05-rounding">
+                                  <label className="clp-label"><span>Rounding</span></label>
+                                  <div
+                                    className="clp-input"
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      cursor: 'pointer',
+                                      padding: '0 10px'
+                                    }}
+                                  >
+                                    <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
+                                      <input
+                                        type="checkbox"
+                                        name="disable_rounded_total"
+                                        checked={!!header.disable_rounded_total}
+                                        onChange={handleHeaderChange}
+                                        style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                      />
+                                      <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
+                                        <span className="clp-switch-thumb" />
+                                      </span>
+                                      <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
+                                        <span className="clp-label-full-text">Disable Rounded Total</span>
+                                        <span className="clp-label-compact-text">Disable Rounded</span>
+                                      </span>
+                                      <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
+                                        {header.disable_rounded_total ? 'ON' : 'OFF'}
+                                      </span>
+                                    </label>
+                                  </div>
+                                </div>
+
+                                {/* In Words (Row 3, spans full width 2 columns) */}
+                                <div className="clp-form-group clp-box05-in-words" style={{ gridColumn: '1 / -1' }}>
+                                  <label className="clp-label"><span>In Words ({header.currency || companyCurrency})</span></label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    readOnly
+                                    value={totals.in_words || ''}
+                                    style={{ background: 'var(--lp-bg-input)', color: 'var(--lp-text-secondary)', cursor: 'not-allowed' }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Sub-section: Additional Discount - Compact */}
+                              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed var(--lp-border, rgba(0,0,0,0.12))' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                                  <Percent size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Additional Discount</span>
+                                </div>
+                                <div className="details-grid">
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Apply Discount On</span></label>
+                                    <select
+                                      name="apply_additional_discount_on"
+                                      className="clp-select"
+                                      value={header.apply_additional_discount_on || 'Grand Total'}
+                                      onChange={handleHeaderChange}
+                                    >
+                                      <option value="Grand Total">Grand Total</option>
+                                      <option value="Net Total">Net Total</option>
+                                    </select>
+                                  </div>
+
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Additional Discount %</span></label>
+                                    <input
+                                      type="number"
+                                      name="additional_discount_percentage"
+                                      className="clp-input"
+                                      value={header.additional_discount_percentage || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="0.00"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
+                                    <input
+                                      type="number"
+                                      name="additional_discount_amount"
+                                      className="clp-input"
+                                      value={header.additional_discount_amount || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="0.00"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Coupon Code</span></label>
+                                    <input
+                                      type="text"
+                                      name="coupon_code"
+                                      className="clp-input"
+                                      value={header.coupon_code || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="COUPON2026"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group clp-box05-partner">
+                                    <label className="clp-label"><span>Referral Sales Partner</span></label>
+                                    <input
+                                      type="text"
+                                      name="referral_sales_partner"
+                                      className="clp-input"
+                                      value={header.referral_sales_partner || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="Partner Name"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group clp-box05-save-btn" style={{ flexDirection: 'column', justifyContent: 'flex-end' }}>
+                                    <label className="clp-label" style={{ visibility: 'hidden', height: 0, margin: 0 }}><span>Action</span></label>
+                                    {header.docstatus === 0 && (
+                                      <button
+                                        type="button"
+                                        className="clp-btn-nav clp-btn-nav-primary"
+                                        onClick={handleUpdate}
+                                        style={{
+                                          width: '100%',
+                                          height: '32px',
+                                          fontSize: '12px',
+                                          justifyContent: 'center',
+                                          borderRadius: '6px',
+                                          fontWeight: 600,
+                                          boxShadow: '0 1px 3px rgba(37,99,235,0.18)'
+                                        }}
+                                      >
+                                        <Check size={15} strokeWidth={2.5} />
+                                        Save Changes
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </fieldset>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  {/* TAB 02: More Information (Global Addresses, Terms, More Info & Lost, Connections) */}
+                  {activeTab === 'MoreInfo' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+
+                      {/* 1. Global Addresses Accordion Card */}
+                      <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => setIsAddressesExpanded(prev => !prev)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
+                              <MapPin size={13} />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span className="clp-section-title">Global Addresses</span>
+                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                                {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+                        {isAddressesExpanded && (
+                          <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={header.docstatus > 0} />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 2. Terms & Conditions Accordion Card */}
+                      <div className={`clp-section-card ${!isPaymentTermsExpanded ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => setIsPaymentTermsExpanded(prev => !prev)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
+                              <FileText size={13} />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span className="clp-section-title">Terms &amp; Conditions</span>
+                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                                {paymentSchedules.length} {paymentSchedules.length === 1 ? 'schedule' : 'schedules'} configured
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {isPaymentTermsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+                        {isPaymentTermsExpanded && (
+                          <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                              <div className="details-grid" style={{ marginBottom: '16px' }}>
+                                <div className="clp-form-group">
+                                  <label className="clp-label"><span>Payment Terms Template</span></label>
+                                  <SearchableSelect
+                                    className="clp-input"
+                                    value={termsData.payment_terms_template}
+                                    onChange={(val) => handleTermsChange({ target: { name: 'payment_terms_template', value: val } })}
+                                    options={paymentTermsTemplateList.map((pt) => ({
+                                      value: pt.template_name || pt.name,
+                                      label: pt.template_name || pt.name
+                                    }))}
+                                    placeholder="Search Payment Terms Template..."
+                                    onCreateNew={() => navigate('/create-payment-terms-template')}
+                                    createNewText="+ Create a new Template"
+                                    isReadOnly={header.docstatus > 0}
+                                  />
+                                </div>
+                              </div>
+
+                              <PaymentScheduleTable
+                                payment_schedule={paymentSchedules}
+                                setPaymentSchedule={setPaymentSchedules}
+                                paymentTermsList={paymentTermsList}
+                                isReadOnly={header.docstatus > 0}
+                              />
+
+                              <div style={{ marginTop: '20px' }}>
+                                <TermsandCondition
+                                  tcName={termsData.terms}
+                                  onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
+                                  tcDetails={termsData.term_details}
+                                  onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
+                                  termsList={termsList}
+                                  isReadOnly={header.docstatus > 0}
+                                />
+                              </div>
+                            </fieldset>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. More Information & Lost Accordion Card */}
+                      <div className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => setIsMoreInfoExpanded(prev => !prev)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
+                              <Info size={13} />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span className="clp-section-title">More Information &amp; Lost</span>
+                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                                Status: {moreInfoData.status || "Draft"}
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {isMoreInfoExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+                        {isMoreInfoExpanded && (
+                          <div className="clp-section-body" style={{ padding: '20px' }}>
+                            <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                              {/* Sub-section 1: Lost Reasons & Competitors */}
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                                  <div className="clp-section-number-badge">01</div>
+                                  <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Lost Reasons &amp; Competitors</span>
+                                </div>
+                                <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Lost Reasons</span></label>
+                                    <textarea name="lost_reasons" className="clp-textarea" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={3} placeholder="" />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Competitors</span></label>
+                                    <textarea name="competitors" className="clp-textarea" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={3} placeholder="" />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Status <span className="clp-required-star">*</span></span></label>
+                                    <input type="text" name="status" className="clp-input" value={moreInfoData.status || "Draft"} readOnly style={{ background: 'var(--lp-bg-input)', opacity: 0.85, cursor: 'not-allowed' }} />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Opportunity</span></label>
+                                    <SearchableSelect
+                                      className="clp-input"
+                                      value={moreInfoData.opportunity}
+                                      onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
+                                      options={opportunityList.map((opp) => ({
+                                        value: opp.id,
+                                        label: opp.series || opp.title || opp.name || `Opportunity #${opp.id}`
+                                      }))}
+                                      placeholder="Search Opportunity..."
+                                      isReadOnly={header.docstatus > 0}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Sub-section 2: Additional Info */}
+                              <div style={{ paddingTop: '16px', borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+                                  <div className="clp-section-number-badge">02</div>
+                                  <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Additional Info</span>
+                                </div>
+                                <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Territory</span></label>
+                                    <input type="text" name="territory" className="clp-input" value={moreInfoData.territory} onChange={handleMoreInfoChange} placeholder="" />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>Supplier Quotation</span></label>
+                                    <input type="text" name="supplier_quotation" className="clp-input" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} placeholder="" />
+                                  </div>
+                                </div>
+                              </div>
+                            </fieldset>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4. Connections Accordion Card */}
+                      <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
+                        <div
+                          className="clp-section-header"
+                          onClick={() => setIsConnectionsExpanded(prev => !prev)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge" style={{ background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}>
+                              <LinkIcon size={13} />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span className="clp-section-title">Connections</span>
+                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                                Linked Customer, Opportunity &amp; Sales Order
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                          </div>
+                        </div>
+                        {isConnectionsExpanded && (
+                          <div className="clp-section-body clp-connections-body" style={{ padding: '16px 20px' }}>
+                            <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                              {/* Customer Connection */}
+                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <User size={16} />
+                                  </div>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Customer / Lead</div>
+                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{partyDisplay}</div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="clp-connection-btn"
+                                  onClick={() => navigate('/customers')}
+                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  View
+                                </button>
+                              </div>
+
+                              {/* Opportunity Connection */}
+                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <TrendingUp size={16} />
+                                  </div>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Opportunity</div>
+                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{moreInfoData.opportunity || 'None linked'}</div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="clp-connection-btn"
+                                  onClick={() => navigate('/opportunity')}
+                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  View
+                                </button>
+                              </div>
+
+                              {/* Sales Order Creation Shortcut */}
+                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <ShoppingCart size={16} />
+                                  </div>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Sales Order</div>
+                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>Convert to Order</div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="clp-connection-btn"
+                                  onClick={handleCreateSalesOrderQuick}
+                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                  + Create
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         )}
                       </div>
                     </div>
                   )}
                 </div>
               </form>
-
-              {/* ── STACKED BOTTOM ACCORDIONS (Opportunity Style: Addresses, Terms, More Info, Connections) ── */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
-
-                {/* 1. Global Addresses Accordion Card */}
-                <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsAddressesExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
-                        <MapPin size={13} />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="clp-section-title">Global Addresses</span>
-                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                          {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
-                  {isAddressesExpanded && (
-                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
-                      <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={header.docstatus > 0} />
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. Terms & Conditions Accordion Card */}
-                <div className={`clp-section-card ${!isPaymentTermsExpanded ? 'is-collapsed' : ''}`}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsPaymentTermsExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
-                        <FileText size={13} />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="clp-section-title">Terms &amp; Conditions</span>
-                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                          {paymentSchedules.length} {paymentSchedules.length === 1 ? 'schedule' : 'schedules'} configured
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isPaymentTermsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
-                  {isPaymentTermsExpanded && (
-                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                        <div className="details-grid" style={{ marginBottom: '16px' }}>
-                          <div className="clp-form-group">
-                            <label className="clp-label"><span>Payment Terms Template</span></label>
-                            <SearchableSelect
-                              className="clp-input"
-                              value={termsData.payment_terms_template}
-                              onChange={(val) => handleTermsChange({ target: { name: 'payment_terms_template', value: val } })}
-                              options={paymentTermsTemplateList.map((pt) => ({
-                                value: pt.template_name || pt.name,
-                                label: pt.template_name || pt.name
-                              }))}
-                              placeholder="Search Payment Terms Template..."
-                              onCreateNew={() => navigate('/create-payment-terms-template')}
-                              createNewText="+ Create a new Template"
-                              isReadOnly={header.docstatus > 0}
-                            />
-                          </div>
-                        </div>
-
-                        <PaymentScheduleTable
-                          payment_schedule={paymentSchedules}
-                          setPaymentSchedule={setPaymentSchedules}
-                          paymentTermsList={paymentTermsList}
-                          isReadOnly={header.docstatus > 0}
-                        />
-
-                        <div style={{ marginTop: '20px' }}>
-                          <TermsandCondition
-                            tcName={termsData.terms}
-                            onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
-                            tcDetails={termsData.term_details}
-                            onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
-                            termsList={termsList}
-                            isReadOnly={header.docstatus > 0}
-                          />
-                        </div>
-                      </fieldset>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. More Information & Lost Accordion Card */}
-                <div className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsMoreInfoExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
-                        <Info size={13} />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="clp-section-title">More Information &amp; Lost</span>
-                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                          Status: {moreInfoData.status || "Draft"}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isMoreInfoExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
-                  {isMoreInfoExpanded && (
-                    <div className="clp-section-body" style={{ padding: '20px' }}>
-                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                        {/* Sub-section 1: Lost Reasons & Competitors */}
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                            <div className="clp-section-number-badge">01</div>
-                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Lost Reasons &amp; Competitors</span>
-                          </div>
-                          <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Lost Reasons</span></label>
-                              <textarea name="lost_reasons" className="clp-textarea" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={3} placeholder="" />
-                            </div>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Competitors</span></label>
-                              <textarea name="competitors" className="clp-textarea" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={3} placeholder="" />
-                            </div>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Status <span className="clp-required-star">*</span></span></label>
-                              <input type="text" name="status" className="clp-input" value={moreInfoData.status || "Draft"} readOnly style={{ background: 'var(--lp-bg-input)', opacity: 0.85, cursor: 'not-allowed' }} />
-                            </div>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Opportunity</span></label>
-                              <SearchableSelect
-                                className="clp-input"
-                                value={moreInfoData.opportunity}
-                                onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
-                                options={opportunityList.map((opp) => ({
-                                  value: opp.id,
-                                  label: opp.series || opp.title || opp.name || `Opportunity #${opp.id}`
-                                }))}
-                                placeholder="Search Opportunity..."
-                                isReadOnly={header.docstatus > 0}
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Sub-section 2: Additional Info */}
-                        <div style={{ paddingTop: '16px', borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                            <div className="clp-section-number-badge">02</div>
-                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Additional Info</span>
-                          </div>
-                          <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Territory</span></label>
-                              <input type="text" name="territory" className="clp-input" value={moreInfoData.territory} onChange={handleMoreInfoChange} placeholder="" />
-                            </div>
-                            <div className="clp-form-group">
-                              <label className="clp-label"><span>Supplier Quotation</span></label>
-                              <input type="text" name="supplier_quotation" className="clp-input" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} placeholder="" />
-                            </div>
-                          </div>
-                        </div>
-                      </fieldset>
-                    </div>
-                  )}
-                </div>
-
-                {/* 4. Connections Accordion Card */}
-                <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsConnectionsExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge" style={{ background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}>
-                        <LinkIcon size={13} />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="clp-section-title">Connections</span>
-                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                          Linked Customer, Opportunity &amp; Sales Order
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
-                  {isConnectionsExpanded && (
-                    <div className="clp-section-body clp-connections-body" style={{ padding: '16px 20px' }}>
-                      <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                        {/* Customer Connection */}
-                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              <User size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Customer / Lead</div>
-                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{partyDisplay}</div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="clp-connection-btn"
-                            onClick={() => navigate('/customers')}
-                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            View
-                          </button>
-                        </div>
-
-                        {/* Opportunity Connection */}
-                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              <TrendingUp size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Opportunity</div>
-                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{moreInfoData.opportunity || 'None linked'}</div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="clp-connection-btn"
-                            onClick={() => navigate('/opportunity')}
-                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            View
-                          </button>
-                        </div>
-
-                        {/* Sales Order Creation Shortcut */}
-                        <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                            <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              <ShoppingCart size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Sales Order</div>
-                              <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>Convert to Order</div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="clp-connection-btn"
-                            onClick={handleCreateSalesOrderQuick}
-                            style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            + Create
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
             </div>
 
             {/* RIGHT COLUMN: Live Summary Sidebar & Record Utilities */}

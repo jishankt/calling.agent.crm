@@ -106,6 +106,16 @@ import NewMarketSegmentPage from '../components/marketSegments/NewMarketSegmentP
 import OpportunityTypeModal from '../components/opportunity/OpportunityTypeModal'
 import SalesStageModal from '../components/salesStage/SalesStageModal'
 
+import StockEntryList from '../components/StockEntry/StockEntryList'
+import CreateStockEntry from '../components/StockEntry/CreateStockEntry'
+import StockEntryDetails from '../components/StockEntry/StockEntryDetails'
+import ListStockLedger from '../components/StockLedger/ListStockLedger'
+import DetailStockLedger from '../components/StockLedger/DetailStockLedger'
+import WorkOrderModal from '../components/StockEntry/WorkOrderModal'
+import SubcontractingOrderModal from '../components/StockEntry/SubcontractingOrderModal'
+import StockEntryTypeModal from '../components/StockEntry/StockEntryTypeModal'
+
+
 
 import ItemModal from '../components/item/ItemModal'
 import ItemGroupCreate from '../components/item/ItemGroupCreate'
@@ -437,6 +447,17 @@ function UserRouter() {
         <Route path="/opportunities/new" element={<CreateOpportunityPage />} />
         <Route path="/opportunity" element={<OpportunitiesListScreen />} />
         <Route path="/opportunity/:id" element={<DetailOpportunityPage />} />
+        <Route path="/stock-entries" element={<StockEntryList />} />
+        <Route path="/stock-entries/new" element={<CreateStockEntry />} />
+        <Route path="/stock-entries/:id" element={<StockEntryDetails />} />
+        
+        <Route path="/stock-ledger" element={<ListStockLedger />} />
+        <Route path="/app/stock-ledger/:id" element={<DetailStockLedger />} />
+        <Route path="/stock-ledger/:id" element={<DetailStockLedger />} />
+        <Route path="/work-orders/new" element={<WorkOrderModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/subcontracting-orders/new" element={<SubcontractingOrderModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/stock-entry-types/new" element={<StockEntryTypeModal isOpen={true} onClose={() => window.history.back()} />} />
+
         <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />

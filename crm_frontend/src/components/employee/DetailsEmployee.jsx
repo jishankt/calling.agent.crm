@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -100,7 +100,7 @@ const DetailsEmployee = () => {
     salutation: "",
     status: "Active",
     user_id: "",
-    company: "KEPLER TECH LLC",
+    company: "",
     department: "",
     employment_type: "",
     designation: "",
