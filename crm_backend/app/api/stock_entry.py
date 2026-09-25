@@ -127,8 +127,13 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     se_type = db.query(StockEntryType).filter(StockEntryType.name == db_entry.entry_type).first()
     purpose = se_type.purpose if se_type else db_entry.entry_type # fallback to old logic just in case
 
-    # Validations
+    # Validations and Purpose-based cleanup
     for item in db_entry.items:
+        if purpose in ["Material Receipt"]:
+            item.source_warehouse_id = None
+        elif purpose in ["Material Issue", "Material Consumption for Manufacture"]:
+            item.target_warehouse_id = None
+            
         if item.qty <= 0:
             raise HTTPException(status_code=400, detail=f"Quantity for item {item.item_code} must be greater than zero")
         
