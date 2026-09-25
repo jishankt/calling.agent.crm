@@ -5,11 +5,18 @@ import { FileText, Package, Trash2, Calendar, Clock, Check, X, Save, Plus } from
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
 import StockEntryTypeModal from "./StockEntryTypeModal";
+import WarehouseModal from "../warehouse/WarehouseModal";
 
 const css = `\n
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; }
+
+  .se-page, .se-page input, .se-page button, .se-page select, .se-page textarea, .se-page table {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
 
   /* Fix SearchableSelect inline styles */
   .se-page .so-select-wrapper input {
@@ -244,17 +251,29 @@ const css = `\n
 
 export default function CreateStockEntry() {
     const navigate = useNavigate();
-    const [formData, setFormData] = useState({
-        series: "MAT-STE-.YYYY.-",
-        entry_type: "Material Receipt",
-        posting_date: new Date().toISOString().split('T')[0],
-        posting_time: new Date().toLocaleTimeString('en-GB', { hour12: false }),
-        edit_posting_date_and_time: false,
-        inspection_required: false,
-        from_bom: false,
-        project: "",
-        remarks: "",
-        items: []
+    const [formData, setFormData] = useState(() => {
+        const saved = sessionStorage.getItem('seFormData');
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error("Failed to parse saved form data", e);
+            }
+        }
+        return {
+            series: "",
+            entry_type: "",
+            posting_date: new Date().toISOString().split('T')[0],
+            posting_time: new Date().toLocaleTimeString('en-GB', { hour12: false }),
+            edit_posting_date_and_time: false,
+            inspection_required: false,
+            from_bom: false,
+            project: "",
+            remarks: "",
+            default_source_warehouse: "",
+            default_target_warehouse: "",
+            items: []
+        };
     });
 
     const [items, setItems] = useState([]);
@@ -262,6 +281,7 @@ export default function CreateStockEntry() {
     const [stockEntryTypes, setStockEntryTypes] = useState([]);
     const [projects, setProjects] = useState([]);
     const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+
     const [activeTab, setActiveTab] = useState("Details");
     const [workOrders, setWorkOrders] = useState([]);
     const [purchaseOrders, setPurchaseOrders] = useState([]);
@@ -269,6 +289,7 @@ export default function CreateStockEntry() {
     const [isWorkOrderModalOpen, setIsWorkOrderModalOpen] = useState(false);
     const [isSubcontractingOrderModalOpen, setIsSubcontractingOrderModalOpen] = useState(false);
     const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
+    const [editingRowIndex, setEditingRowIndex] = useState(null);
 
     useEffect(() => {
         fetchItems();
@@ -276,6 +297,36 @@ export default function CreateStockEntry() {
         fetchStockEntryTypes();
         fetchNamingSeries();
         fetchProjects();
+
+        const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+        const targetField = sessionStorage.getItem('seTargetWarehouseField');
+        if (newWarehouse && targetField) {
+            try {
+                const wh = JSON.parse(newWarehouse);
+                const whValue = wh.warehouse_name || wh.name || wh.id;
+                setFormData(prev => {
+                    const newData = { ...prev };
+                    if (targetField === 'default_source') {
+                        newData.default_source_warehouse = whValue;
+                        newData.items = newData.items.map(i => ({ ...i, source_warehouse_id: whValue }));
+                    } else if (targetField === 'default_target') {
+                        newData.default_target_warehouse = whValue;
+                        newData.items = newData.items.map(i => ({ ...i, target_warehouse_id: whValue }));
+                    } else if (targetField.startsWith('item_source_')) {
+                        const idx = parseInt(targetField.replace('item_source_', ''), 10);
+                        if (newData.items[idx]) newData.items[idx].source_warehouse_id = whValue;
+                    } else if (targetField.startsWith('item_target_')) {
+                        const idx = parseInt(targetField.replace('item_target_', ''), 10);
+                        if (newData.items[idx]) newData.items[idx].target_warehouse_id = whValue;
+                    }
+                    return newData;
+                });
+            } catch (e) {
+                console.error("Failed to parse newlyCreatedWarehouse", e);
+            }
+            sessionStorage.removeItem('newlyCreatedWarehouse');
+            sessionStorage.removeItem('seTargetWarehouseField');
+        }
     }, []);
 
     const fetchNamingSeries = async () => {
@@ -341,7 +392,16 @@ export default function CreateStockEntry() {
                 { name: "Manufacture", purpose: "Manufacture" },
                 { name: "Repack", purpose: "Repack" },
                 { name: "Send to Subcontractor", purpose: "Send to Subcontractor" },
-                { name: "Disassemble", purpose: "Disassemble" }
+                { name: "Disassemble", purpose: "Disassemble" },
+                { name: "Material Request", purpose: "Material Request" },
+                { name: "Stock Bundling", purpose: "Stock Bundling" },
+                { name: "Stock Unbuilding", purpose: "Stock Unbuilding" },
+                { name: "Stock Reconciliation", purpose: "Stock Reconciliation" },
+                { name: "Opening Stock", purpose: "Opening Stock" },
+                { name: "Customer Return", purpose: "Customer Return" },
+                { name: "Supplier Return", purpose: "Supplier Return" },
+                { name: "Transit Transfer", purpose: "Transit Transfer" },
+                { name: "Return from Subcontractor", purpose: "Return from Subcontractor" }
             ];
             // Merge defaults with fetched, prioritizing fetched if name conflicts
             const fetchedNames = new Set(fetched.map(t => t.name));
@@ -366,9 +426,25 @@ export default function CreateStockEntry() {
         } catch (e) { console.error(e); }
     };
 
+    const handleCreateWarehouse = (targetField) => {
+        sessionStorage.setItem('seFormData', JSON.stringify(formData));
+        sessionStorage.setItem('warehouseModalIsOpen', 'true');
+        sessionStorage.setItem('seTargetWarehouseField', targetField);
+        navigate("/warehouses", { state: { returnUrl: location.pathname } });
+    };
+
     const handleInputChange = (e) => {
         const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
         setFormData({ ...formData, [e.target.name]: value });
+    };
+
+    const handleDefaultWarehouseChange = (e) => {
+        const { name, value } = e.target;
+        const newItems = formData.items.map(item => ({
+            ...item,
+            [name === 'default_source_warehouse' ? 'source_warehouse_id' : 'target_warehouse_id']: value
+        }));
+        setFormData({ ...formData, [name]: value, items: newItems });
     };
 
     const addRow = () => {
@@ -376,12 +452,29 @@ export default function CreateStockEntry() {
             ...formData,
             items: [...formData.items, {
                 item_code: "",
-                qty: 1,
-                uom: "Nos",
+                item_name: "",
+                qty: "",
+                uom: "",
                 source_warehouse_id: "",
                 target_warehouse_id: "",
-                valuation_rate: 0,
-                amount: 0
+                basic_rate: "",
+                basic_amount: "",
+                additional_cost: "",
+                valuation_rate: "",
+                amount: "",
+                barcode: "",
+                is_finished_item: false,
+                is_scrap_item: false,
+                description: "",
+                retain_sample: false,
+                stock_uom: "",
+                conversion_factor: "",
+                allow_zero_valuation_rate: false,
+                serial_and_batch_bundle: "",
+                use_serial_no_batch_fields: false,
+                difference_account: "",
+                cost_center: "",
+                project: ""
             }]
         });
     };
@@ -399,7 +492,8 @@ export default function CreateStockEntry() {
         if (field === 'item_code') {
             const selectedItem = items.find(i => i.item_code === value);
             if (selectedItem) {
-                newItems[index].uom = selectedItem.stock_uom_name || selectedItem.stock_uom_id || "Nos";
+                newItems[index].item_name = selectedItem.item_name || selectedItem.name || "";
+                newItems[index].uom = selectedItem.stock_uom_name || selectedItem.stock_uom_id || "";
                 newItems[index].valuation_rate = selectedItem.valuation_rate || 0;
                 newItems[index].amount = newItems[index].qty * newItems[index].valuation_rate;
             }
@@ -427,6 +521,7 @@ export default function CreateStockEntry() {
             });
             if (res.ok) {
                 const data = await res.json();
+                sessionStorage.removeItem('seFormData');
                 navigate(`/stock-entries/${data.id}`);
             } else {
                 const err = await res.json();
@@ -458,6 +553,7 @@ export default function CreateStockEntry() {
                     setIsTypeModalOpen(false);
                 }}
             />
+
 
             <style dangerouslySetInnerHTML={{ __html: css }} />
             <div className="se-page">
@@ -551,22 +647,64 @@ export default function CreateStockEntry() {
                                     </div>
                                 </div>
 
-                                {showBomInfo && (
-                                    <div style={{ borderTop: '1px solid var(--se-border)' }}>
-                                        <details open style={{ borderBottom: 'none' }}>
-                                            <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                BOM Info
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                            </summary>
-                                            <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                                <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                                                    <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                    <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>From BOM</label>
-                                                </div>
+                                <div style={{ borderTop: '1px solid var(--se-border)' }}>
+                                    <details open style={{ borderBottom: 'none' }}>
+                                        <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            BOM Info
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
+                                        </summary>
+                                        <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                            <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
+                                                <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
+                                                <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>From BOM</label>
                                             </div>
-                                        </details>
-                                    </div>
-                                )}
+                                        </div>
+                                    </details>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)' }}>
+                                    <details open style={{ borderBottom: 'none' }}>
+                                        <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            Default Warehouse
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
+                                        </summary>
+                                        <div style={{ padding: '0 24px 24px 24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                            {showSourceWarehouse && (
+                                                <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Default Source Warehouse</label>
+                                                    <div style={{ position: 'relative' }}>
+                                                        <SearchableSelect
+                                                            value={formData.default_source_warehouse}
+                                                            onChange={(val) => handleDefaultWarehouseChange({ target: { name: 'default_source_warehouse', value: val } })}
+                                                            options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                                            placeholder="Select Source Warehouse"
+                                                            onCreateNew={() => handleCreateWarehouse('default_source')}
+                                                            createNewText="+ Create a new Warehouse"
+                                                        />
+                                                    </div>
+                                                    <span style={{ fontSize: '11px', color: 'var(--se-text-muted)', marginTop: '4px' }}>Sets 'Source Warehouse' in each row of the items table.</span>
+                                                </div>
+                                            )}
+
+                                            {showTargetWarehouse && (
+                                                <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Default Target Warehouse</label>
+                                                    <div style={{ position: 'relative' }}>
+                                                        <SearchableSelect
+                                                            value={formData.default_target_warehouse}
+                                                            onChange={(val) => handleDefaultWarehouseChange({ target: { name: 'default_target_warehouse', value: val } })}
+                                                            options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                                            placeholder="Select Target Warehouse"
+                                                            onCreateNew={() => handleCreateWarehouse('default_target')}
+                                                            createNewText="+ Create a new Warehouse"
+                                                        />
+                                                    </div>
+                                                    <span style={{ fontSize: '11px', color: 'var(--se-text-muted)', marginTop: '4px' }}>Sets 'Target Warehouse' in each row of the items table.</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </details>
+                                </div>
 
                                 {/* Items Divider */}
                                 <div style={{ padding: '16px 24px', borderTop: '1px solid var(--se-border)', borderBottom: '1px solid var(--se-border)', background: 'var(--se-card-header-bg)' }}>
@@ -579,80 +717,78 @@ export default function CreateStockEntry() {
                                         <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                                             <thead>
                                                 <tr style={{ background: 'var(--se-card-subtle)', borderBottom: '1px solid var(--se-border)' }}>
+                                                    <th style={{ padding: '12px 16px', textAlign: 'center', width: '40px', borderRight: '1px solid var(--se-border)' }}>
+                                                        <input type="checkbox" style={{ width: '14px', height: '14px', cursor: 'pointer', borderRadius: '3px' }} />
+                                                    </th>
                                                     <th style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--se-text-secondary)', fontWeight: 600, width: '50px', borderRight: '1px solid var(--se-border)' }}>No.</th>
-                                                    {showSourceWarehouse && <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, borderRight: '1px solid var(--se-border)' }}>Source Warehouse</th>}
-                                                    {showTargetWarehouse && <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, borderRight: '1px solid var(--se-border)' }}>Target Warehouse</th>}
+                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, borderRight: '1px solid var(--se-border)' }}>Source Warehouse</th>
+                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, borderRight: '1px solid var(--se-border)' }}>Target Warehouse</th>
                                                     <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, borderRight: '1px solid var(--se-border)' }}>Item Code <span style={{ color: '#ef4444' }}>*</span></th>
-                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, width: '90px', borderRight: '1px solid var(--se-border)' }}>UOM</th>
                                                     <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, width: '130px', borderRight: '1px solid var(--se-border)' }}>Qty <span style={{ color: '#ef4444' }}>*</span></th>
-                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, width: '150px', borderRight: '1px solid var(--se-border)' }}>Basic Rate</th>
-                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, width: '150px', borderRight: '1px solid var(--se-border)' }}>Amount</th>
-                                                    <th style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--se-text-secondary)', fontWeight: 600, width: '50px' }}></th>
+                                                    <th style={{ padding: '12px 16px', textAlign: 'left', color: 'var(--se-text-secondary)', fontWeight: 600, width: '200px', borderRight: '1px solid var(--se-border)' }}>Basic Rate (as per Stock U...)</th>
+                                                    <th style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--se-text-secondary)', fontWeight: 600, width: '50px' }}>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                                    </th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {formData.items.length === 0 ? (
                                                     <tr>
-                                                        <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: 'var(--se-text-muted)' }}>
+                                                        <td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: 'var(--se-text-muted)' }}>
                                                             No items added yet. Click "Add Row" below.
                                                         </td>
                                                     </tr>
                                                 ) : (
                                                     formData.items.map((item, idx) => (
-                                                        <tr key={idx} style={{ borderBottom: idx === formData.items.length - 1 ? 'none' : '1px solid var(--se-border)', background: 'var(--se-card-bg)', transition: 'background 0.2s ease' }}>
-                                                            <td style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--se-text-secondary)', fontWeight: 500, borderRight: '1px solid var(--se-border)' }}>{idx + 1}</td>
-                                                            {showSourceWarehouse && (
+                                                        <React.Fragment key={idx}>
+                                                            <tr style={{ borderBottom: idx === formData.items.length - 1 && editingRowIndex !== idx ? 'none' : '1px solid var(--se-border)', background: 'var(--se-card-bg)', transition: 'background 0.2s ease' }}>
+                                                                <td style={{ padding: '12px 16px', textAlign: 'center', borderRight: '1px solid var(--se-border)' }}>
+                                                                    <input type="checkbox" style={{ width: '14px', height: '14px', cursor: 'pointer', borderRadius: '3px' }} />
+                                                                </td>
+                                                                <td style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--se-text-secondary)', fontWeight: 500, borderRight: '1px solid var(--se-border)' }}>{idx + 1}</td>
                                                                 <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
                                                                     <SearchableSelect
                                                                         value={item.source_warehouse_id}
                                                                         onChange={(val) => handleItemChange(idx, "source_warehouse_id", val)}
                                                                         options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name }))}
-                                                                        placeholder="Select Source"
-                                                                        onCreateNew={() => navigate('/warehouses/new')}
-                                                                        createNewText="+ Create"
+                                                                        placeholder=""
+                                                                        onCreateNew={() => handleCreateWarehouse(`item_source_${idx}`)}
+                                                                        createNewText="+ Create a new Warehouse"
                                                                     />
                                                                 </td>
-                                                            )}
-                                                            {showTargetWarehouse && (
                                                                 <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
                                                                     <SearchableSelect
                                                                         value={item.target_warehouse_id}
                                                                         onChange={(val) => handleItemChange(idx, "target_warehouse_id", val)}
                                                                         options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name }))}
-                                                                        placeholder="Select Target"
-                                                                        onCreateNew={() => navigate('/warehouses/new')}
+                                                                        placeholder=""
+                                                                        onCreateNew={() => handleCreateWarehouse(`item_target_${idx}`)}
+                                                                        createNewText="+ Create a new Warehouse"
+                                                                    />
+                                                                </td>
+                                                                <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
+                                                                    <SearchableSelect
+                                                                        value={item.item_code}
+                                                                        onChange={(val) => handleItemChange(idx, "item_code", val)}
+                                                                        options={items.map(i => ({ value: i.item_code, label: i.item_code }))}
+                                                                        placeholder=""
+                                                                        onCreateNew={() => navigate('/create-item')}
                                                                         createNewText="+ Create"
                                                                     />
                                                                 </td>
-                                                            )}
-                                                            <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
-                                                                <SearchableSelect
-                                                                    value={item.item_code}
-                                                                    onChange={(val) => handleItemChange(idx, "item_code", val)}
-                                                                    options={items.map(i => ({ value: i.item_code, label: i.item_code }))}
-                                                                    placeholder="Select Item"
-                                                                    onCreateNew={() => navigate('/create-item')}
-                                                                    createNewText="+ Create"
-                                                                />
-                                                            </td>
-                                                            <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
-                                                                <input type="text" className="se-input" value={item.uom || ''} readOnly style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-bg)', color: 'var(--se-text-secondary)', fontSize: '13px', width: '100%', cursor: 'not-allowed' }} />
-                                                            </td>
-                                                            <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
-                                                                <input type="number" className="se-input" value={item.qty} onChange={(e) => handleItemChange(idx, "qty", parseFloat(e.target.value))} style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px', width: '100%' }} />
-                                                            </td>
-                                                            <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
-                                                                <input type="number" className="se-input" value={item.valuation_rate} onChange={(e) => handleItemChange(idx, "valuation_rate", parseFloat(e.target.value))} style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px', width: '100%' }} />
-                                                            </td>
-                                                            <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
-                                                                <input type="number" className="se-input" value={item.amount} readOnly style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-bg)', color: 'var(--se-text-secondary)', fontSize: '13px', width: '100%', cursor: 'not-allowed' }} />
-                                                            </td>
-                                                            <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                                                                <button onClick={() => removeRow(idx)} style={{ color: "#ef4444", background: "none", border: "none", cursor: "pointer", padding: "4px", display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} title="Delete Row">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
-                                                                </button>
-                                                            </td>
-                                                        </tr>
+                                                                <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
+                                                                    <input type="number" className="se-input" value={item.qty || ''} onChange={(e) => handleItemChange(idx, "qty", e.target.value === "" ? "" : parseFloat(e.target.value))} style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px', width: '100%' }} />
+                                                                </td>
+                                                                <td style={{ padding: '12px 16px', borderRight: '1px solid var(--se-border)' }}>
+                                                                    <input type="number" className="se-input" value={item.valuation_rate || ''} onChange={(e) => handleItemChange(idx, "valuation_rate", e.target.value === "" ? "" : parseFloat(e.target.value))} style={{ padding: '0 12px', height: '32px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px', width: '100%' }} />
+                                                                </td>
+                                                                <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                                                                    <button onClick={() => setEditingRowIndex(editingRowIndex === idx ? null : idx)} style={{ color: "var(--se-text-secondary)", background: "none", border: "none", cursor: "pointer", padding: "4px", display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} title="Edit Row">
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        </React.Fragment>
                                                     ))
                                                 )}
                                             </tbody>
@@ -738,6 +874,169 @@ export default function CreateStockEntry() {
                         )}
                     </div>
                 </main>
+
+                {/* Editing Row Modal */}
+                {editingRowIndex !== null && formData.items[editingRowIndex] && (
+                    <div onClick={() => setEditingRowIndex(null)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+                        <div onClick={(e) => e.stopPropagation()} style={{ background: '#ffffff', width: '100%', maxWidth: '800px', maxHeight: '90vh', borderRadius: '8px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                            <div style={{ padding: '24px 24px 16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff' }}>
+                                <span style={{ fontSize: '16px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Editing Row #{editingRowIndex + 1}</span>
+                                <button onClick={() => setEditingRowIndex(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--se-text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                </button>
+                            </div>
+                            <div style={{ padding: '0 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '24px', flex: 1 }}>
+                                <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '50%' }}>
+                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Barcode</label>
+                                    <input type="text" className="se-input" value={formData.items[editingRowIndex].barcode || ''} onChange={(e) => handleItemChange(editingRowIndex, "barcode", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: '#e0f2fe', color: 'var(--se-text-primary)', fontSize: '13.5px' }} />
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Source Warehouse</label>
+                                        <SearchableSelect value={formData.items[editingRowIndex].source_warehouse_id} onChange={(val) => handleItemChange(editingRowIndex, "source_warehouse_id", val)} options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name }))} onCreateNew={() => handleCreateWarehouse(`item_source_${editingRowIndex}`)} createNewText="+ Create a new Warehouse" />
+                                    </div>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Target Warehouse</label>
+                                        <SearchableSelect value={formData.items[editingRowIndex].target_warehouse_id} onChange={(val) => handleItemChange(editingRowIndex, "target_warehouse_id", val)} options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name }))} onCreateNew={() => handleCreateWarehouse(`item_target_${editingRowIndex}`)} createNewText="+ Create a new Warehouse" />
+                                    </div>
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Item Code <span style={{ color: '#ef4444' }}>*</span></label>
+                                            <SearchableSelect value={formData.items[editingRowIndex].item_code} onChange={(val) => handleItemChange(editingRowIndex, "item_code", val)} options={items.map(i => ({ value: i.item_code, label: i.item_code }))} />
+                                        </div>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Item Name</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].item_name || ''} readOnly style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-bg)', color: 'var(--se-text-secondary)', cursor: 'not-allowed' }} />
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '28px' }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
+                                            <input type="checkbox" checked={formData.items[editingRowIndex].is_finished_item || false} onChange={(e) => handleItemChange(editingRowIndex, "is_finished_item", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Is Finished Item
+                                        </label>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
+                                            <input type="checkbox" checked={formData.items[editingRowIndex].is_scrap_item || false} onChange={(e) => handleItemChange(editingRowIndex, "is_scrap_item", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Is Scrap Item
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Description</label>
+                                        <textarea className="se-input" value={formData.items[editingRowIndex].description || ''} onChange={(e) => handleItemChange(editingRowIndex, "description", e.target.value)} style={{ padding: '8px 12px', height: '60px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px', resize: 'vertical' }} />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Quantity</h4>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Qty <span style={{ color: '#ef4444' }}>*</span></label>
+                                            <input type="number" className="se-input" value={formData.items[editingRowIndex].qty || ''} onChange={(e) => handleItemChange(editingRowIndex, "qty", e.target.value === "" ? "" : parseFloat(e.target.value))} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>UOM <span style={{ color: '#ef4444' }}>*</span></label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].uom || ''} onChange={(e) => handleItemChange(editingRowIndex, "uom", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
+                                                <input type="checkbox" checked={formData.items[editingRowIndex].retain_sample || false} onChange={(e) => handleItemChange(editingRowIndex, "retain_sample", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Retain Sample
+                                            </label>
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Stock UOM</label>
+                                                <input type="text" className="se-input" value={formData.items[editingRowIndex].stock_uom || ''} onChange={(e) => handleItemChange(editingRowIndex, "stock_uom", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                            </div>
+                                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Conversion Factor <span style={{ color: '#ef4444' }}>*</span></label>
+                                                <input type="number" className="se-input" value={formData.items[editingRowIndex].conversion_factor || ''} onChange={(e) => handleItemChange(editingRowIndex, "conversion_factor", e.target.value === "" ? "" : parseFloat(e.target.value))} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
+                                    <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Rates</h4>
+
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '24px' }}>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Basic Rate (as per Stock UOM)</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].basic_rate || ''} onChange={(e) => handleItemChange(editingRowIndex, "basic_rate", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Basic Amount</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].basic_amount || ''} onChange={(e) => handleItemChange(editingRowIndex, "basic_amount", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Additional Cost</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].additional_cost || ''} onChange={(e) => handleItemChange(editingRowIndex, "additional_cost", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Amount</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].amount || ''} onChange={(e) => handleItemChange(editingRowIndex, "amount", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Valuation Rate</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].valuation_rate || ''} onChange={(e) => handleItemChange(editingRowIndex, "valuation_rate", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                        <div></div>
+                                    </div>
+
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
+                                        <input type="checkbox" checked={formData.items[editingRowIndex].allow_zero_valuation_rate || false} onChange={(e) => handleItemChange(editingRowIndex, "allow_zero_valuation_rate", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Allow Zero Valuation Rate
+                                    </label>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
+                                    <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Serial No / Batch</h4>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                            <button className="se-btn se-btn-ghost" style={{ width: 'fit-content', background: 'var(--se-primary-tint)', color: 'var(--se-primary)', border: 'none' }}>Add Serial / Batch No</button>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
+                                                <input type="checkbox" checked={formData.items[editingRowIndex].use_serial_no_batch_fields || false} onChange={(e) => handleItemChange(editingRowIndex, "use_serial_no_batch_fields", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Use Serial No / Batch Fields
+                                            </label>
+                                        </div>
+                                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Serial and Batch Bundle</label>
+                                            <input type="text" className="se-input" value={formData.items[editingRowIndex].serial_and_batch_bundle || ''} onChange={(e) => handleItemChange(editingRowIndex, "serial_and_batch_bundle", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
+                                    <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Accounting</h4>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '50%' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Difference Account</label>
+                                        <input type="text" className="se-input" value={formData.items[editingRowIndex].difference_account || ''} onChange={(e) => handleItemChange(editingRowIndex, "difference_account", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                    </div>
+                                </div>
+
+                                <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
+                                    <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Accounting Dimensions</h4>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '50%', marginBottom: '16px' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Cost Center</label>
+                                        <input type="text" className="se-input" value={formData.items[editingRowIndex].cost_center || ''} onChange={(e) => handleItemChange(editingRowIndex, "cost_center", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                    </div>
+                                    <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '50%' }}>
+                                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Project</label>
+                                        <input type="text" className="se-input" value={formData.items[editingRowIndex].project || ''} onChange={(e) => handleItemChange(editingRowIndex, "project", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
+                                    </div>
+                                </div>
+                            </div>
+                            <div style={{ padding: '16px 24px 24px 24px', background: '#ffffff', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                                <button onClick={() => { removeRow(editingRowIndex); setEditingRowIndex(null); }} style={{ background: '#fff', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '4px', padding: '8px 16px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>Delete Row</button>
+                                <button onClick={() => setEditingRowIndex(null)} style={{ background: '#0f172a', color: '#fff', border: 'none', borderRadius: '4px', padding: '8px 16px', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>Save</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
             </div>
         </>
     );

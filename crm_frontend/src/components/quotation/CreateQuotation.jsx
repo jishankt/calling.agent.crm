@@ -20,7 +20,7 @@ import SearchableSelect from '../common/SearchableSelect';
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import { getExchangeRate } from '../../services/exchangeRateService';
 import {
-  Calendar as CalendarIcon, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Calendar as CalendarIcon, Check, ChevronDown, ChevronUp,
   Building, MapPin, Phone, Mail, FileText, Sparkles, Plus, Edit3, Trash2,
   Info, User, Globe, Tag, DollarSign, Layers, Shield, Hash, ExternalLink,
   Save, Clock, Briefcase, X, CreditCard, Percent, ArrowRight, RefreshCw,
@@ -1244,6 +1244,75 @@ const pageCss = `
     .clp-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 8px; }
   }
 
+  /* Box 05 & ItemTable Footer: Large and Medium Screens (>= 768px): Label on Left, Input on Right, Amount at Right End */
+  @media (min-width: 768px) {
+    .clp-box05-horizontal-field,
+    .so-footer-total-field {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+    }
+    .clp-box05-horizontal-field .clp-label,
+    .so-footer-total-field .so-label {
+      flex: 0 0 135px !important;
+      width: 135px !important;
+      min-width: 135px !important;
+      margin-bottom: 0 !important;
+      white-space: nowrap !important;
+    }
+    .clp-discount-col2 .clp-label {
+      flex: 0 0 215px !important;
+      width: 215px !important;
+      min-width: 215px !important;
+      max-width: 215px !important;
+    }
+    .clp-box05-horizontal-field .clp-input,
+    .clp-box05-horizontal-field .clp-select,
+    .so-footer-total-field .so-input {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      height: 32px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+    }
+    .clp-box05-horizontal-field .clp-input-amount {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums !important;
+      padding-right: 12px !important;
+    }
+  }
+
+  /* Box 05 & ItemTable Footer: Small Screens (< 768px): Reverted to previous layout (Label on Top, Input Below, Left-aligned) */
+  @media (max-width: 767px) {
+    .clp-box05-horizontal-field,
+    .so-footer-total-field {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 3px !important;
+    }
+    .clp-box05-horizontal-field .clp-label,
+    .so-footer-total-field .so-label {
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: none !important;
+      margin-bottom: 0 !important;
+      white-space: normal !important;
+    }
+    .clp-box05-horizontal-field .clp-input,
+    .clp-box05-horizontal-field .clp-select,
+    .so-footer-total-field .so-input {
+      width: 100% !important;
+      flex: none !important;
+    }
+    .clp-box05-horizontal-field .clp-input-amount {
+      text-align: left !important;
+      padding-right: 10px !important;
+    }
+  }
+
   .clp-grid-3 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -2069,38 +2138,11 @@ const CreateQuotation = () => {
   const companyCurrency = useCompanyCurrency();
 
   // ---------- Tab State ----------
-  const [activeStep, setActiveStep] = useState('details');
   const [activeTab, setActiveTab] = useState('Details');
   const [collapsedSections, setCollapsedSections] = useState({});
 
   const toggleSectionCollapse = (key) => {
     setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const STEP_CONFIG = [
-    { id: 'details', num: 1, title: 'Details', desc: 'Party, series & date' },
-    { id: 'items', num: 2, title: 'Items', desc: 'Products & pricing' },
-    { id: 'taxes', num: 3, title: 'Taxes', desc: 'Tax category & charges' },
-    { id: 'totals', num: 4, title: 'Totals', desc: 'Grand total & discounts' },
-    { id: 'address', num: 5, title: 'Address', desc: 'Global mapped addresses' },
-    { id: 'terms', num: 6, title: 'Terms & Schedule', desc: 'Payment terms & conditions' },
-    { id: 'more_info', num: 7, title: 'More Info', desc: 'Opportunity & metadata' },
-  ];
-
-  const handleNextStep = () => {
-    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
-    if (curIdx < STEP_CONFIG.length - 1) {
-      setActiveStep(STEP_CONFIG[curIdx + 1].id);
-      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handlePrevStep = () => {
-    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
-    if (curIdx > 0) {
-      setActiveStep(STEP_CONFIG[curIdx - 1].id);
-      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
-    }
   };
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -3685,887 +3727,707 @@ const CreateQuotation = () => {
         <main className="clp-workspace">
           <div className="clp-container">
 
-            {/* ── 5-STEP HORIZONTAL PROGRESS BAR ── */}
-            <div className="clp-stepper-bar">
-              {STEP_CONFIG.map(step => {
-                const isActive = activeStep === step.id;
-                const hasText = (val) => typeof val === 'string' && val.trim() !== '';
-                let complete = false;
-
-                if (step.id === 'details') {
-                  complete = Boolean(
-                    selectedParty &&
-                    hasText(header.valid_till) &&
-                    hasText(header.date) &&
-                    hasText(header.series) &&
-                    hasText(header.order_type) &&
-                    hasText(header.currency)
-                  );
-                } else if (step.id === 'items') {
-                  complete = items && items.some(i => hasText(i.item_code) && (parseFloat(i.qty) > 0 || Number(i.qty) > 0));
-                } else if (step.id === 'taxes') {
-                  complete = Boolean(hasText(header.tax_category) || hasText(header.tax_template) || (taxes && taxes.length > 0) || totals.net_total > 0);
-                } else if (step.id === 'totals') {
-                  complete = Boolean(totals.grand_total > 0 || totals.net_total > 0 || (items && items.some(i => parseFloat(i.qty) > 0)));
-                } else if (step.id === 'address') {
-                  complete = Boolean(addresses && addresses.length > 0);
-                } else if (step.id === 'terms') {
-                  complete = Boolean(
-                    hasText(termsData.payment_terms_template) ||
-                    hasText(termsData.terms) ||
-                    hasText(termsData.term_details) ||
-                    (paymentSchedules && paymentSchedules.length > 0)
-                  );
-                } else if (step.id === 'more_info') {
-                  const hasMoreInfoData = Boolean(
-                    hasText(moreInfoData.opportunity) ||
-                    hasText(moreInfoData.lost_reasons) ||
-                    hasText(moreInfoData.competitors) ||
-                    hasText(moreInfoData.source) ||
-                    hasText(moreInfoData.campaign) ||
-                    hasText(moreInfoData.territory)
-                  );
-                  const mandatoryStepsComplete = Boolean(
-                    selectedParty &&
-                    hasText(header.valid_till) &&
-                    items && items.some(i => hasText(i.item_code) && (parseFloat(i.qty) > 0 || Number(i.qty) > 0)) &&
-                    addresses && addresses.length > 0
-                  );
-                  complete = hasMoreInfoData || mandatoryStepsComplete;
-                }
-
-                return (
-                  <div
-                    key={step.id}
-                    className={`clp-step-item ${isActive ? 'active' : ''} ${complete ? 'completed' : ''}`}
-                    onClick={() => {
-                      setActiveStep(step.id);
-                      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                  >
-                    <div className="clp-step-badge">
-                      {complete ? <Check size={14} /> : step.num}
-                    </div>
-                    <div className="clp-step-info">
-                      <span className="clp-step-title">{step.title}</span>
-                      <span className="clp-step-desc">{step.desc}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
             {/* ── 2-COLUMN WORKSPACE: FORM COLUMN + LIVE SUMMARY SIDEBAR ── */}
             <div className="clp-main-content-layout">
 
               {/* FORM AREA */}
               <div className="clp-form-column">
 
-                {/* ═════════ STEP 1: DETAILS ═════════ */}
-                {activeStep === 'details' && (
-                  <section className="clp-section-card">
-                    {/* Main Information Section Header */}
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Main Information</h2>
-                          <p className="clp-section-desc">Series, Customer/Lead identification, order type &amp; dates</p>
-                        </div>
+                {/* ═════════ SECTION 1: DETAILS ═════════ */}
+                <section className="clp-section-card">
+                  {/* Main Information Section Header */}
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">01</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Main Information</h2>
+                        <p className="clp-section-desc">Series, Customer/Lead identification, order type &amp; dates</p>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="clp-section-body">
-                      <div className="clp-grid-3">
-                        {/* Naming Series */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Naming Series <span className="clp-required-star">*</span></label>
-                          <select name="series" value={header.series} onChange={handleHeaderChange} className="clp-select">
-                            {namingSeriesOptions.length > 0 ? (
-                              namingSeriesOptions.map(option => (
-                                <option key={option} value={option}>{option}</option>
-                              ))
-                            ) : (
-                              <option value="SAL-QTN-.YYYY.-.#####">SAL-QTN-.YYYY.-.#####</option>
-                            )}
-                          </select>
-                        </div>
-
-                        {/* Quotation To */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Quotation To <span className="clp-required-star">*</span></label>
-                          <select
-                            className="clp-select"
-                            value={quotationTo}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setQuotationTo(val);
-                              setSelectedParty('');
-                              setPartySearch('');
-                              setAddresses([]);
-                              userSwitchedPartyType.current = true;
-                              hasPrefilledAddresses.current = false;
-                              setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
-                            }}
-                          >
-                            <option value="Customer">Customer</option>
-                            <option value="Lead">Lead</option>
-                          </select>
-                        </div>
-
-                        {/* Party Name */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">{quotationTo} Name <span className="clp-required-star">*</span></label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={selectedParty}
-                            onChange={(val) => {
-                              setSelectedParty(val);
-                              const partyObj = partyList.find(p => String(p.id) === String(val));
-                              setHeader(prev => ({
-                                ...prev,
-                                customer: val,
-                                ...(partyObj?.currency ? { currency: partyObj.currency } : {})
-                              }));
-                              if (partyObj?.currency) {
-                                fetchExchangeRate(partyObj.currency);
-                              }
-                              setPartySearch('');
-                              hasPrefilledAddresses.current = false;
-                            }}
-                            options={partyList.map((party) => {
-                              const displayName = party.customer_name || party.full_name || (party.first_name ? `${party.first_name} ${party.last_name || ''}`.trim() : '') || party.lead_name || party.name || '';
-                              return {
-                                value: party.id,
-                                label: displayName
-                              };
-                            })}
-                            placeholder={`Search ${quotationTo}...`}
-                            onCreateNew={() => {
-                              if (quotationTo === 'Customer') {
-                                sessionStorage.setItem('fromQuotation', 'true');
-                                sessionStorage.setItem('quotationReturnPath', window.location.pathname);
-                                sessionStorage.setItem('openCreateCustomerModal', 'true');
-                                navigate('/customers');
-                              } else {
-                                window.open('/lead/new', '_blank');
-                              }
-                            }}
-                            createNewText={`+ Create a new ${quotationTo}`}
-                          />
-                        </div>
-
-                        {/* Date */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Date <span className="clp-required-star">*</span></label>
-                          <input
-                            type="date"
-                            name="date"
-                            className="clp-input"
-                            value={header.date}
-                            onChange={handleHeaderChange}
-                            onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                          />
-                        </div>
-
-                        {/* Order Type */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Order Type <span className="clp-required-star">*</span></label>
-                          <select name="order_type" value={header.order_type} onChange={handleHeaderChange} className="clp-select">
-                            <option value="Sales">Sales</option>
-                            <option value="Maintenance">Maintenance</option>
-                          </select>
-                        </div>
-
-                        {/* Valid Till */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Valid Till <span className="clp-required-star">*</span></label>
-                          <input
-                            type="date"
-                            name="valid_till"
-                            className="clp-input"
-                            value={header.valid_till}
-                            onChange={handleHeaderChange}
-                            onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                            min={new Date().toISOString().split('T')[0]}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Currency Section Header */}
-                    <div
-                      className="clp-section-header"
-                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Currency &amp; Exchange Rate</h2>
-                          <p className="clp-section-desc">Quotation currency and multi-currency exchange rates</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-3">
-                        {/* Currency */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
-                          <SearchableCurrencyDropdown
-                            options={currencyList}
-                            value={header.currency}
-                            onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                          />
-                        </div>
-
-                        {/* Exchange Rate if different */}
-                        {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                          <>
-                            <div className="clp-form-group">
-                              <label className="clp-label">Exchange Rate <span className="clp-required-star">*</span></label>
-                              <input
-                                type="number"
-                                name="exchange_rate"
-                                className="clp-input"
-                                value={header.exchange_rate ?? ''}
-                                onChange={handleHeaderChange}
-                                step="any"
-                                placeholder="1.000000000"
-                              />
-                              <span style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
-                                1 {header.currency} = {header.exchange_rate || 0} {companyCurrency}
-                              </span>
-                            </div>
-                            <div className="clp-form-group">
-                              <label className="clp-label">Base Currency</label>
-                              <input
-                                type="text"
-                                name="base_currency"
-                                className="clp-input"
-                                value={header.base_currency || ''}
-                                readOnly
-                                style={{ background: 'var(--clp-card-subtle)' }}
-                              />
-                            </div>
-                          </>
-                        )}
-
-                        {/* Scan Barcode */}
-                        <div className="clp-form-group">
-                          <label className="clp-label">Scan Barcode</label>
-                          <input
-                            type="text"
-                            name="scan_barcode"
-                            className="clp-input"
-                            value={header.scan_barcode}
-                            onChange={handleHeaderChange}
-                            placeholder="Scan barcode..."
-                          />
-                        </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-3">
+                      {/* Naming Series */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Naming Series <span className="clp-required-star">*</span></label>
+                        <select name="series" value={header.series} onChange={handleHeaderChange} className="clp-select">
+                          {namingSeriesOptions.length > 0 ? (
+                            namingSeriesOptions.map(option => (
+                              <option key={option} value={option}>{option}</option>
+                            ))
+                          ) : (
+                            <option value="SAL-QTN-.YYYY.-.#####">SAL-QTN-.YYYY.-.#####</option>
+                          )}
+                        </select>
                       </div>
 
-                      {/* Footer */}
-                      <div className="clp-section-footer" style={{ marginTop: '12px' }}>
-                        <div />
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleNextStep}
+                      {/* Quotation To */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Quotation To <span className="clp-required-star">*</span></label>
+                        <select
+                          className="clp-select"
+                          value={quotationTo}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setQuotationTo(val);
+                            setSelectedParty('');
+                            setPartySearch('');
+                            setAddresses([]);
+                            userSwitchedPartyType.current = true;
+                            hasPrefilledAddresses.current = false;
+                            setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
+                          }}
                         >
-                          Next <ChevronRight size={14} />
-                        </button>
+                          <option value="Customer">Customer</option>
+                          <option value="Lead">Lead</option>
+                        </select>
+                      </div>
+
+                      {/* Party Name */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">{quotationTo} Name <span className="clp-required-star">*</span></label>
+                        <SearchableSelect
+                          className="clp-input"
+                          value={selectedParty}
+                          onChange={(val) => {
+                            setSelectedParty(val);
+                            const partyObj = partyList.find(p => String(p.id) === String(val));
+                            setHeader(prev => ({
+                              ...prev,
+                              customer: val,
+                              ...(partyObj?.currency ? { currency: partyObj.currency } : {})
+                            }));
+                            if (partyObj?.currency) {
+                              fetchExchangeRate(partyObj.currency);
+                            }
+                            setPartySearch('');
+                            hasPrefilledAddresses.current = false;
+                          }}
+                          options={partyList.map((party) => {
+                            const displayName = party.customer_name || party.full_name || (party.first_name ? `${party.first_name} ${party.last_name || ''}`.trim() : '') || party.lead_name || party.name || '';
+                            return {
+                              value: party.id,
+                              label: displayName
+                            };
+                          })}
+                          placeholder={`Search ${quotationTo}...`}
+                          onCreateNew={() => {
+                            if (quotationTo === 'Customer') {
+                              sessionStorage.setItem('fromQuotation', 'true');
+                              sessionStorage.setItem('quotationReturnPath', window.location.pathname);
+                              sessionStorage.setItem('openCreateCustomerModal', 'true');
+                              navigate('/customers');
+                            } else {
+                              window.open('/lead/new', '_blank');
+                            }
+                          }}
+                          createNewText={`+ Create a new ${quotationTo}`}
+                        />
+                      </div>
+
+                      {/* Date */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Date <span className="clp-required-star">*</span></label>
+                        <input
+                          type="date"
+                          name="date"
+                          className="clp-input"
+                          value={header.date}
+                          onChange={handleHeaderChange}
+                          onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                        />
+                      </div>
+
+                      {/* Order Type */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Order Type <span className="clp-required-star">*</span></label>
+                        <select name="order_type" value={header.order_type} onChange={handleHeaderChange} className="clp-select">
+                          <option value="Sales">Sales</option>
+                          <option value="Maintenance">Maintenance</option>
+                        </select>
+                      </div>
+
+                      {/* Valid Till */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Valid Till <span className="clp-required-star">*</span></label>
+                        <input
+                          type="date"
+                          name="valid_till"
+                          className="clp-input"
+                          value={header.valid_till}
+                          onChange={handleHeaderChange}
+                          onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                          min={new Date().toISOString().split('T')[0]}
+                        />
                       </div>
                     </div>
-                  </section>
-                )}
+                  </div>
 
-                {/* ═════════ STEP 2: ITEMS ═════════ */}
-                {activeStep === 'items' && (
-                  <ItemTable
-                    items={items}
-                    setItems={setItems}
-                    currency={header.currency || ""}
-                    sectionNumber={1}
+                  {/* Currency Section Header */}
+                  <div
+                    className="clp-section-header"
+                    style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
                   >
-                    {/* Step Navigation Footer inside card */}
-                    <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Currency &amp; Exchange Rate</h2>
+                        <p className="clp-section-desc">Quotation currency and multi-currency exchange rates</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-3">
+                      {/* Currency */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
+                        <SearchableCurrencyDropdown
+                          options={currencyList}
+                          value={header.currency}
+                          onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                        />
+                      </div>
+
+                      {/* Exchange Rate if different */}
+                      {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                        <>
+                          <div className="clp-form-group clp-box05-horizontal-field">
+                            <label className="clp-label">Exchange Rate <span className="clp-required-star">*</span></label>
+                            <input
+                              type="number"
+                              name="exchange_rate"
+                              className="clp-input clp-input-amount"
+                              value={header.exchange_rate ?? ''}
+                              onChange={handleHeaderChange}
+                              step="any"
+                              placeholder="1.000000000"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Base Currency</label>
+                            <input
+                              type="text"
+                              name="base_currency"
+                              className="clp-input"
+                              value={header.base_currency || ''}
+                              readOnly
+                              style={{ background: 'var(--clp-card-subtle)' }}
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      {/* Scan Barcode */}
+                      <div className="clp-form-group">
+                        <label className="clp-label">Scan Barcode</label>
+                        <input
+                          type="text"
+                          name="scan_barcode"
+                          className="clp-input"
+                          value={header.scan_barcode}
+                          onChange={handleHeaderChange}
+                          placeholder="Scan barcode..."
+                        />
+                      </div>
+                    </div>
+
+                  </div>
+                </section>
+
+                {/* ═════════ SECTION 2: ITEMS ═════════ */}
+                <ItemTable
+                  items={items}
+                  setItems={setItems}
+                  currency={header.currency || ""}
+                  sectionNumber={3}
+                />
+
+                {/* ═════════ SECTION 3: TAXES ═════════ */}
+                <section className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">04</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Taxes and Charges</h2>
+                        <p className="clp-section-desc">Tax category, shipping rules, tax templates and calculation table</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-3">
+                      <div className="clp-form-group">
+                        <label className="clp-label">Tax Category</label>
+                        <SearchableSelect
+                          className="clp-input"
+                          value={header.tax_category}
+                          onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
+                          options={taxCategoryList.map(tc => ({ value: tc.tax_category_name || tc.name || tc.title, label: tc.tax_category_name || tc.name || tc.title }))}
+                          placeholder="Search Tax Category..."
+                          onCreateNew={() => {
+                            navigate('/create-tax-category', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                          }}
+                          createNewText="+ Create a new Tax Category"
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Shipping Rule</label>
+                        <input
+                          type="text"
+                          name="shipping_rule"
+                          className="clp-input"
+                          value={header.shipping_rule}
+                          onChange={handleHeaderChange}
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Incoterm</label>
+                        <input
+                          type="text"
+                          name="incoterm"
+                          className="clp-input"
+                          value={header.incoterm}
+                          onChange={handleHeaderChange}
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Sales Taxes Template</label>
+                        <SearchableSelect
+                          className="clp-input"
+                          value={header.tax_template}
+                          onChange={(val) => handleHeaderChange({ target: { name: 'tax_template', value: val } })}
+                          options={salesTaxTemplateList.map(st => ({ value: st.title || st.name, label: st.title || st.name }))}
+                          placeholder="Search Template..."
+                          onCreateNew={() => {
+                            navigate('/sales-taxes-templates/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                          }}
+                          createNewText="+ Create a new Template"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Tax Table */}
+                    <div style={{ marginTop: '16px' }}>
+                      <label className="clp-label" style={{ marginBottom: '8px' }}>Sales Taxes &amp; Charges Table</label>
+                      <SalesTaxTable
+                        taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
+                        accounts={accountsList}
+                        navigate={navigate}
+                        onTableChange={(id, field, value) => {
+                          const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
+                          if (idx !== -1) handleTaxChange(idx, field, value);
+                        }}
+                        onAddRow={addTaxRow}
+                        onRemoveRow={(id) => {
+                          const idx = taxes.findIndex(t => t.id === id);
+                          if (idx !== -1) {
+                            const newTaxes = [...taxes];
+                            newTaxes.splice(idx, 1);
+                            setTaxes(newTaxes);
+                          }
+                        }}
+                        subtotal={totals.net_total || 0}
+                        totalQuantity={totals.total_qty || 0}
+                        totalTaxes={totals.total_taxes.toFixed(2)}
+                        isReadOnly={false}
+                      />
+                    </div>
+
+                  </div>
+                </section>
+
+                {/* ═════════ SECTION 4: TOTALS ═════════ */}
+                <section className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">05</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Quotation Totals</h2>
+                        <p className="clp-section-desc">Grand total, rounded options, and in-words verification</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group clp-box05-horizontal-field">
+                        <label className="clp-label">Net Total ({header.currency || companyCurrency})</label>
+                        <input
+                          type="text"
+                          className="clp-input clp-input-amount"
+                          readOnly
+                          value={totals.net_total.toFixed(2)}
+                          style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
+                        />
+                      </div>
+
+                      <div className="clp-form-group clp-box05-horizontal-field">
+                        <label className="clp-label">Total Taxes ({header.currency || companyCurrency})</label>
+                        <input
+                          type="text"
+                          className="clp-input clp-input-amount"
+                          readOnly
+                          value={totals.total_taxes.toFixed(2)}
+                          style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
+                        />
+                      </div>
+
+                      <div className="clp-form-group clp-box05-horizontal-field">
+                        <label className="clp-label">Grand Total ({header.currency || companyCurrency})</label>
+                        <input
+                          type="text"
+                          className="clp-input clp-input-amount"
+                          readOnly
+                          value={totals.grand_total.toFixed(2)}
+                          style={{ background: 'var(--clp-card-subtle)', fontWeight: 700, fontSize: '13px', color: 'var(--clp-primary)' }}
+                        />
+                      </div>
+
+                      <div className="clp-form-group clp-box05-horizontal-field">
+                        <label className="clp-label">Rounding</label>
+                        <div
+                          className="clp-input"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            cursor: 'pointer',
+                            padding: '0 10px'
+                          }}
+                        >
+                          <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
+                            <input
+                              type="checkbox"
+                              name="disable_rounded_total"
+                              checked={!!header.disable_rounded_total}
+                              onChange={handleHeaderChange}
+                              style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                            />
+                            <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
+                              <span className="clp-switch-thumb" />
+                            </span>
+                            <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
+                              <span className="clp-label-full-text">Disable Rounded Total</span>
+                              <span className="clp-label-compact-text">Disable Rounded</span>
+                            </span>
+                            <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
+                              {header.disable_rounded_total ? 'ON' : 'OFF'}
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="clp-form-group clp-box05-horizontal-field" style={{ gridColumn: '1 / -1' }}>
+                        <label className="clp-label">In Words ({header.currency || companyCurrency})</label>
+                        <input
+                          type="text"
+                          className="clp-input"
+                          readOnly
+                          value={totals.in_words}
+                          style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)' }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Additional Discount collapsible trigger */}
+                    <div style={{ marginTop: '16px', borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '12px' }}>
                       <button
                         type="button"
                         className="clp-btn clp-btn-ghost"
-                        onClick={handlePrevStep}
+                        onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
+                        style={{ width: '100%', justifyContent: 'space-between' }}
                       >
-                        <ChevronLeft size={14} /> Previous
+                        <span>Additional Discount Options</span>
+                        {showAdditionalDiscount ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </button>
+
+                      {showAdditionalDiscount && (
+                        <div className="clp-grid-2 clp-discount-grid" style={{ marginTop: '12px' }}>
+                          <div className="clp-form-group clp-box05-horizontal-field">
+                            <label className="clp-label">Apply Discount On</label>
+                            <select
+                              name="apply_additional_discount_on"
+                              className="clp-select"
+                              value={header.apply_additional_discount_on || 'Grand Total'}
+                              onChange={handleHeaderChange}
+                            >
+                              <option value="Grand Total">Grand Total</option>
+                              <option value="Net Total">Net Total</option>
+                            </select>
+                          </div>
+                          <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
+                            <label className="clp-label">Coupon Code</label>
+                            <input
+                              type="text"
+                              name="coupon_code"
+                              className="clp-input"
+                              value={header.coupon_code || ''}
+                              onChange={handleHeaderChange}
+                            />
+                          </div>
+                          <div className="clp-form-group clp-box05-horizontal-field">
+                            <label className="clp-label">Discount Percentage (%)</label>
+                            <input
+                              type="number"
+                              name="additional_discount_percentage"
+                              className="clp-input clp-input-amount"
+                              value={header.additional_discount_percentage || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+                          <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
+                            <label className="clp-label">Discount Amount ({header.currency || companyCurrency})</label>
+                            <input
+                              type="number"
+                              name="additional_discount_amount"
+                              className="clp-input clp-input-amount"
+                              value={header.additional_discount_amount || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+                          <div className="clp-form-group clp-box05-horizontal-field">
+                            <label className="clp-label">Referral Sales Partner</label>
+                            <input
+                              type="text"
+                              name="referral_sales_partner"
+                              className="clp-input"
+                              value={header.referral_sales_partner || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="Partner Name"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                </section>
+
+                {/* ═════════ SECTION 5: ADDRESS ═════════ */}
+                <section className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">06</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Dynamic Mapped Office &amp; Billing Locations</h2>
+                        <p className="clp-section-desc">Configure billing and shipping addresses linked to this quotation</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+
+                  </div>
+                </section>
+
+                {/* ═════════ SECTION 6: TERMS & CONDITIONS ═════════ */}
+                <section className="clp-section-card">
+                  {/* Header 1: Payment Terms & Schedule */}
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">07</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Payment Terms &amp; Schedule</h2>
+                        <p className="clp-section-desc">Select payment terms template and schedule portions</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group">
+                        <label className="clp-label">Payment Terms Template</label>
+                        <SearchableSelect
+                          className="clp-input"
+                          value={termsData.payment_terms_template}
+                          onChange={(val) => {
+                            handleTermsChange({ target: { name: 'payment_terms_template', value: val } });
+                            if (val) applyPaymentTermsTemplate(val, paymentTermsTemplateList);
+                          }}
+                          options={paymentTermsTemplateList.map(pt => ({ value: pt.template_name || pt.name, label: pt.template_name || pt.name }))}
+                          placeholder="Search Template..."
+                          onCreateNew={() => {
+                            navigate('/create-payment-terms-template', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                          }}
+                          createNewText="+ Create a new Template"
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: '10px' }}>
+                      <PaymentScheduleTable
+                        payment_schedule={paymentSchedules}
+                        setPaymentSchedule={setPaymentSchedules}
+                        paymentTermsList={paymentTermsList}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Header 2: Terms & Conditions Details */}
+                  <div
+                    className="clp-section-header"
+                    style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
+                  >
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Terms &amp; Conditions Details</h2>
+                        <p className="clp-section-desc">Commercial contract clauses and customer agreements</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <TermsandCondition
+                      tcName={termsData.terms}
+                      onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
+                      tcDetails={termsData.term_details}
+                      onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
+                      termsList={termsList}
+                      isReadOnly={false}
+                    />
+
+                  </div>
+                </section>
+
+                {/* ═════════ SECTION 7: MORE INFO ═════════ */}
+                <section className="clp-section-card">
+                  {/* Header 1: Lost Reasons & Competitors */}
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div className="clp-section-number-badge">08</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">
+                          Lost Reasons &amp; Competitors
+                        </h2>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group">
+                        <label className="clp-label">Lost Reasons</label>
+                        <textarea
+                          name="lost_reasons"
+                          className="clp-input"
+                          style={{ height: '70px', padding: '8px 12px' }}
+                          value={moreInfoData.lost_reasons}
+                          onChange={handleMoreInfoChange}
+                          rows={2}
+                          placeholder=""
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Competitors</label>
+                        <textarea
+                          name="competitors"
+                          className="clp-input"
+                          style={{ height: '70px', padding: '8px 12px' }}
+                          value={moreInfoData.competitors}
+                          onChange={handleMoreInfoChange}
+                          rows={2}
+                          placeholder=""
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Status <span className="clp-required-star">*</span></label>
+                        <input
+                          type="text"
+                          name="status"
+                          value="Draft"
+                          readOnly
+                          className="clp-input"
+                          style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)', fontWeight: 600 }}
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Opportunity</label>
+                        <SearchableSelect
+                          className="clp-input"
+                          value={moreInfoData.opportunity}
+                          onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
+                          options={opportunityList.map((opp) => ({
+                            value: opp.id,
+                            label: opp.series || opp.title || opp.name || String(opp.id)
+                          }))}
+                          placeholder="Search Opportunity..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Header 2: Additional Info */}
+                  <div
+                    className="clp-section-header"
+                    style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
+                  >
+                    <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div className="clp-section-number-badge">09</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">
+                          Additional Info
+                        </h2>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group">
+                        <label className="clp-label">Territory</label>
+                        <input
+                          type="text"
+                          name="territory"
+                          className="clp-input"
+                          value={moreInfoData.territory}
+                          onChange={handleMoreInfoChange}
+                          placeholder=""
+                        />
+                      </div>
+
+                      <div className="clp-form-group">
+                        <label className="clp-label">Supplier Quotation</label>
+                        <input
+                          type="text"
+                          name="supplier_quotation"
+                          className="clp-input"
+                          value={moreInfoData.supplier_quotation}
+                          onChange={handleMoreInfoChange}
+                          placeholder=""
+                        />
+                      </div>
+                    </div>
+
+                    {/* Save Quotation Footer */}
+                    <div className="clp-section-footer" style={{ marginTop: '20px', justifyContent: 'flex-end' }}>
                       <button
                         type="button"
-                        className="clp-btn clp-btn-primary"
-                        onClick={handleNextStep}
+                        className="primary-btn-3d clp-save-btn-compact clp-bottom-save-btn"
+                        onClick={handleSubmit}
                       >
-                        Next <ChevronRight size={14} />
+                        <div className="button-outer">
+                          <div className="button-inner">
+                            <span>
+                              <Check size={14} strokeWidth={2.5} />
+                              Save Quotation
+                            </span>
+                          </div>
+                        </div>
                       </button>
                     </div>
-                  </ItemTable>
-                )}
-
-                {/* ═════════ STEP 3: TAXES ═════════ */}
-                {activeStep === 'taxes' && (
-                  <section className="clp-section-card">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Taxes and Charges</h2>
-                          <p className="clp-section-desc">Tax category, shipping rules, tax templates and calculation table</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-3">
-                        <div className="clp-form-group">
-                          <label className="clp-label">Tax Category</label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={header.tax_category}
-                            onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
-                            options={taxCategoryList.map(tc => ({ value: tc.tax_category_name || tc.name || tc.title, label: tc.tax_category_name || tc.name || tc.title }))}
-                            placeholder="Search Tax Category..."
-                            onCreateNew={() => {
-                              navigate('/create-tax-category', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
-                            }}
-                            createNewText="+ Create a new Tax Category"
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Shipping Rule</label>
-                          <input
-                            type="text"
-                            name="shipping_rule"
-                            className="clp-input"
-                            value={header.shipping_rule}
-                            onChange={handleHeaderChange}
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Incoterm</label>
-                          <input
-                            type="text"
-                            name="incoterm"
-                            className="clp-input"
-                            value={header.incoterm}
-                            onChange={handleHeaderChange}
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Sales Taxes Template</label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={header.tax_template}
-                            onChange={(val) => handleHeaderChange({ target: { name: 'tax_template', value: val } })}
-                            options={salesTaxTemplateList.map(st => ({ value: st.title || st.name, label: st.title || st.name }))}
-                            placeholder="Search Template..."
-                            onCreateNew={() => {
-                              navigate('/sales-taxes-templates/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
-                            }}
-                            createNewText="+ Create a new Template"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Tax Table */}
-                      <div style={{ marginTop: '16px' }}>
-                        <label className="clp-label" style={{ marginBottom: '8px' }}>Sales Taxes &amp; Charges Table</label>
-                        <SalesTaxTable
-                          taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
-                          accounts={accountsList}
-                          navigate={navigate}
-                          onTableChange={(id, field, value) => {
-                            const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
-                            if (idx !== -1) handleTaxChange(idx, field, value);
-                          }}
-                          onAddRow={addTaxRow}
-                          onRemoveRow={(id) => {
-                            const idx = taxes.findIndex(t => t.id === id);
-                            if (idx !== -1) {
-                              const newTaxes = [...taxes];
-                              newTaxes.splice(idx, 1);
-                              setTaxes(newTaxes);
-                            }
-                          }}
-                          subtotal={totals.net_total || 0}
-                          totalQuantity={totals.total_qty || 0}
-                          totalTaxes={totals.total_taxes.toFixed(2)}
-                          isReadOnly={false}
-                        />
-                      </div>
-
-                      {/* Step Navigation Footer */}
-                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-ghost"
-                          onClick={handlePrevStep}
-                        >
-                          <ChevronLeft size={14} /> Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleNextStep}
-                        >
-                          Next <ChevronRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                {/* ═════════ STEP 4: TOTALS ═════════ */}
-                {activeStep === 'totals' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <section className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">01</div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">Quotation Totals</h2>
-                            <p className="clp-section-desc">Grand total, rounded options, and in-words verification</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="clp-section-body">
-                        <div className="clp-grid-2">
-                          <div className="clp-form-group">
-                            <label className="clp-label">Net Total ({header.currency || companyCurrency})</label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              readOnly
-                              value={totals.net_total.toFixed(2)}
-                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
-                            />
-                          </div>
-
-                          <div className="clp-form-group">
-                            <label className="clp-label">Total Taxes ({header.currency || companyCurrency})</label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              readOnly
-                              value={totals.total_taxes.toFixed(2)}
-                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 600 }}
-                            />
-                          </div>
-
-                          <div className="clp-form-group">
-                            <label className="clp-label">Grand Total ({header.currency || companyCurrency})</label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              readOnly
-                              value={totals.grand_total.toFixed(2)}
-                              style={{ background: 'var(--clp-card-subtle)', fontWeight: 700, fontSize: '13px', color: 'var(--clp-primary)' }}
-                            />
-                          </div>
-
-                          <div className="clp-form-group">
-                            <label className="clp-label">Rounding</label>
-                            <div
-                              className="clp-input"
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                cursor: 'pointer',
-                                padding: '0 10px'
-                              }}
-                            >
-                              <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
-                                <input
-                                  type="checkbox"
-                                  name="disable_rounded_total"
-                                  checked={!!header.disable_rounded_total}
-                                  onChange={handleHeaderChange}
-                                  style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
-                                />
-                                <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
-                                  <span className="clp-switch-thumb" />
-                                </span>
-                                <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
-                                  <span className="clp-label-full-text">Disable Rounded Total</span>
-                                  <span className="clp-label-compact-text">Disable Rounded</span>
-                                </span>
-                                <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
-                                  {header.disable_rounded_total ? 'ON' : 'OFF'}
-                                </span>
-                              </label>
-                            </div>
-                          </div>
-
-                          <div className="clp-form-group" style={{ gridColumn: '1 / -1' }}>
-                            <label className="clp-label">In Words ({header.currency || companyCurrency})</label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              readOnly
-                              value={totals.in_words}
-                              style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)' }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Additional Discount collapsible trigger */}
-                        <div style={{ marginTop: '16px', borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '12px' }}>
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-ghost"
-                            onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
-                            style={{ width: '100%', justifyContent: 'space-between' }}
-                          >
-                            <span>Additional Discount Options</span>
-                            {showAdditionalDiscount ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                          </button>
-
-                          {showAdditionalDiscount && (
-                            <div className="clp-grid-2" style={{ marginTop: '12px' }}>
-                              <div className="clp-form-group">
-                                <label className="clp-label">Apply Discount On</label>
-                                <select
-                                  name="apply_additional_discount_on"
-                                  className="clp-select"
-                                  value={header.apply_additional_discount_on || 'Grand Total'}
-                                  onChange={handleHeaderChange}
-                                >
-                                  <option value="Grand Total">Grand Total</option>
-                                  <option value="Net Total">Net Total</option>
-                                </select>
-                              </div>
-                              <div className="clp-form-group">
-                                <label className="clp-label">Discount Percentage (%)</label>
-                                <input
-                                  type="number"
-                                  name="additional_discount_percentage"
-                                  className="clp-input"
-                                  value={header.additional_discount_percentage || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="0.00"
-                                />
-                              </div>
-                              <div className="clp-form-group">
-                                <label className="clp-label">Coupon Code</label>
-                                <input
-                                  type="text"
-                                  name="coupon_code"
-                                  className="clp-input"
-                                  value={header.coupon_code || ''}
-                                  onChange={handleHeaderChange}
-                                />
-                              </div>
-                              <div className="clp-form-group">
-                                <label className="clp-label">Discount Amount ({header.currency || companyCurrency})</label>
-                                <input
-                                  type="number"
-                                  name="additional_discount_amount"
-                                  className="clp-input"
-                                  value={header.additional_discount_amount || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="0.00"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Step Navigation Footer */}
-                        <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-ghost"
-                            onClick={handlePrevStep}
-                          >
-                            <ChevronLeft size={14} /> Previous
-                          </button>
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handleNextStep}
-                          >
-                            Next <ChevronRight size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    </section>
                   </div>
-                )}
-
-                {/* ═════════ STEP 4: ADDRESS ═════════ */}
-                {activeStep === 'address' && (
-                  <section className="clp-section-card">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Dynamic Mapped Office &amp; Billing Locations</h2>
-                          <p className="clp-section-desc">Configure billing and shipping addresses linked to this quotation</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-
-                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-ghost"
-                          onClick={handlePrevStep}
-                        >
-                          <ChevronLeft size={14} /> Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleNextStep}
-                        >
-                          Next <ChevronRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                {/* ═════════ STEP 5: TERMS & CONDITIONS ═════════ */}
-                {activeStep === 'terms' && (
-                  <section className="clp-section-card">
-                    {/* Header 1: Payment Terms & Schedule */}
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Payment Terms &amp; Schedule</h2>
-                          <p className="clp-section-desc">Select payment terms template and schedule portions</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-2">
-                        <div className="clp-form-group">
-                          <label className="clp-label">Payment Terms Template</label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={termsData.payment_terms_template}
-                            onChange={(val) => {
-                              handleTermsChange({ target: { name: 'payment_terms_template', value: val } });
-                              if (val) applyPaymentTermsTemplate(val, paymentTermsTemplateList);
-                            }}
-                            options={paymentTermsTemplateList.map(pt => ({ value: pt.template_name || pt.name, label: pt.template_name || pt.name }))}
-                            placeholder="Search Template..."
-                            onCreateNew={() => {
-                              navigate('/create-payment-terms-template', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
-                            }}
-                            createNewText="+ Create a new Template"
-                          />
-                        </div>
-                      </div>
-
-                      <div style={{ marginTop: '10px' }}>
-                        <PaymentScheduleTable
-                          payment_schedule={paymentSchedules}
-                          setPaymentSchedule={setPaymentSchedules}
-                          paymentTermsList={paymentTermsList}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Header 2: Terms & Conditions Details */}
-                    <div
-                      className="clp-section-header"
-                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">Terms &amp; Conditions Details</h2>
-                          <p className="clp-section-desc">Commercial contract clauses and customer agreements</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <TermsandCondition
-                        tcName={termsData.terms}
-                        onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
-                        tcDetails={termsData.term_details}
-                        onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
-                        termsList={termsList}
-                        isReadOnly={false}
-                      />
-
-                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-ghost"
-                          onClick={handlePrevStep}
-                        >
-                          <ChevronLeft size={14} /> Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleNextStep}
-                        >
-                          Next <ChevronRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                {/* ═════════ STEP 7: MORE INFO ═════════ */}
-                {activeStep === 'more_info' && (
-                  <section className="clp-section-card">
-                    {/* Header 1: Lost Reasons & Competitors */}
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">
-                            Lost Reasons &amp; Competitors
-                          </h2>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-2">
-                        <div className="clp-form-group">
-                          <label className="clp-label">Lost Reasons</label>
-                          <textarea
-                            name="lost_reasons"
-                            className="clp-input"
-                            style={{ height: '70px', padding: '8px 12px' }}
-                            value={moreInfoData.lost_reasons}
-                            onChange={handleMoreInfoChange}
-                            rows={2}
-                            placeholder=""
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Competitors</label>
-                          <textarea
-                            name="competitors"
-                            className="clp-input"
-                            style={{ height: '70px', padding: '8px 12px' }}
-                            value={moreInfoData.competitors}
-                            onChange={handleMoreInfoChange}
-                            rows={2}
-                            placeholder=""
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Status <span className="clp-required-star">*</span></label>
-                          <input
-                            type="text"
-                            name="status"
-                            value="Draft"
-                            readOnly
-                            className="clp-input"
-                            style={{ background: 'var(--clp-card-subtle)', color: 'var(--clp-text-secondary)', fontWeight: 600 }}
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Opportunity</label>
-                          <SearchableSelect
-                            className="clp-input"
-                            value={moreInfoData.opportunity}
-                            onChange={(val) => handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: val } })}
-                            options={opportunityList.map((opp) => ({
-                              value: opp.id,
-                              label: opp.series || opp.title || opp.name || String(opp.id)
-                            }))}
-                            placeholder="Search Opportunity..."
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Header 2: Additional Info */}
-                    <div
-                      className="clp-section-header"
-                      style={{ borderTop: '1px solid var(--clp-border-subtle)', borderRadius: 0 }}
-                    >
-                      <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">
-                            Additional Info
-                          </h2>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-2">
-                        <div className="clp-form-group">
-                          <label className="clp-label">Territory</label>
-                          <input
-                            type="text"
-                            name="territory"
-                            className="clp-input"
-                            value={moreInfoData.territory}
-                            onChange={handleMoreInfoChange}
-                            placeholder=""
-                          />
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">Supplier Quotation</label>
-                          <input
-                            type="text"
-                            name="supplier_quotation"
-                            className="clp-input"
-                            value={moreInfoData.supplier_quotation}
-                            onChange={handleMoreInfoChange}
-                            placeholder=""
-                          />
-                        </div>
-                      </div>
-
-                      {/* Step Navigation Footer inside card */}
-                      <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-ghost"
-                          onClick={handlePrevStep}
-                        >
-                          <ChevronLeft size={14} /> Previous
-                        </button>
-                        <button
-                          type="button"
-                          className="primary-btn-3d clp-save-btn-compact clp-bottom-save-btn"
-                          onClick={handleSubmit}
-                        >
-                          <div className="button-outer">
-                            <div className="button-inner">
-                              <span>
-                                <Check size={14} strokeWidth={2.5} />
-                                Save Quotation
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                )}
+                </section>
 
               </div>
 

@@ -22,34 +22,34 @@ const TrialBlocker = ({ children }) => {
           const today = new Date();
           const diffTime = trialEndsAt - today;
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-          
+
           if (decoded.trial_starts_at) {
-              const trialStartsAt = new Date(decoded.trial_starts_at);
-              trialStartsAt.setHours(0, 0, 0, 0);
-              const todayDate = new Date();
-              todayDate.setHours(0, 0, 0, 0);
-              if (todayDate < trialStartsAt) {
-                  setIsFuture(true);
-                  setFutureStartDate(trialStartsAt.toLocaleDateString());
-                  return; // Don't check for expiration if it hasn't even started
-              }
+            const trialStartsAt = new Date(decoded.trial_starts_at);
+            trialStartsAt.setHours(0, 0, 0, 0);
+            const todayDate = new Date();
+            todayDate.setHours(0, 0, 0, 0);
+            if (todayDate < trialStartsAt) {
+              setIsFuture(true);
+              setFutureStartDate(trialStartsAt.toLocaleDateString());
+              return; // Don't check for expiration if it hasn't even started
+            }
           }
 
           if (diffDays <= 0) {
             setIsExpired(true);
             const email = decoded.email || decoded.sub;
             setUserEmail(email);
-            
+
             // Check if there is already a pending request
             if (email) {
-                fetch(`${API_BASE_URL}/trial-extension-status?email=${encodeURIComponent(email)}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.status === 'pending') {
-                            setIsPending(true);
-                        }
-                    })
-                    .catch(err => console.error("Error checking pending status", err));
+              fetch(`${API_BASE_URL}/trial-extension-status?email=${encodeURIComponent(email)}`)
+                .then(res => res.json())
+                .then(data => {
+                  if (data.status === 'pending') {
+                    setIsPending(true);
+                  }
+                })
+                .catch(err => console.error("Error checking pending status", err));
             }
           }
         }
@@ -58,6 +58,42 @@ const TrialBlocker = ({ children }) => {
       }
     }
   }, []);
+
+  useEffect(() => {
+    let interval;
+    if (isPending && userEmail) {
+      interval = setInterval(async () => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/trial-extension-status?email=${encodeURIComponent(userEmail)}`);
+          const data = await res.json();
+          if (data.status === 'none') {
+            clearInterval(interval);
+            // It has been approved (or rejected, but typically means handled). Get fresh token.
+            const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+            const refreshRes = await fetch(`${API_BASE_URL}/refresh-trial-token`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (refreshRes.ok) {
+              const refreshData = await refreshRes.json();
+              if (refreshData.access_token) {
+                localStorage.setItem("token", refreshData.access_token);
+                localStorage.setItem("access_token", refreshData.access_token);
+                window.location.href = "/dashboard";
+              }
+            } else {
+              // If token refresh fails, just force reload and let standard check happen
+              window.location.reload();
+            }
+          }
+        } catch (err) {
+          console.error("Polling error", err);
+        }
+      }, 5000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isPending, userEmail]);
 
   if (isExpired) {
     return (
@@ -180,22 +216,22 @@ const TrialBlocker = ({ children }) => {
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
             </div>
-            
+
             <h2 className="trial-title">
               Free Trial Expired
             </h2>
-            
+
             <p className="trial-desc">
-              Your 14-day free trial of the CRM has come to an end. 
+              Your 14-day free trial of the CRM has come to an end.
               To continue accessing your dashboard and data, please upgrade your plan.
             </p>
-            
+
             <div style={{ marginBottom: "24px", textAlign: "left" }}>
               <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#475569", marginBottom: "6px" }}>
                 Request Extension (Days)
               </label>
-              <input 
-                type="number" 
+              <input
+                type="number"
                 value={requestedDays}
                 onChange={(e) => setRequestedDays(e.target.value)}
                 min="1"
@@ -209,59 +245,59 @@ const TrialBlocker = ({ children }) => {
                 }}
               />
             </div>
-            
+
             <div className="trial-btn-group">
-              <button 
+              <button
                 className="trial-btn btn-logout"
                 onClick={() => {
                   localStorage.removeItem("token");
                   localStorage.removeItem("access_token");
                   window.location.href = "/login";
                 }}>
-                Log Out
+                Go to Login Page
               </button>
-              
-              <button 
+
+              <button
                 className="trial-btn btn-extension"
                 disabled={isSubmitting || isPending}
                 style={{
-                    background: isPending ? "#f59e0b" : "",
-                    color: isPending ? "white" : "",
-                    cursor: isPending ? "not-allowed" : "pointer",
+                  background: isPending ? "#f59e0b" : "",
+                  color: isPending ? "white" : "",
+                  cursor: isPending ? "not-allowed" : "pointer",
                 }}
                 onClick={async () => {
-                   setIsSubmitting(true);
-                   try {
-                     const response = await fetch(`${API_BASE_URL}/request-trial-extension`, {
-                       method: "POST",
-                       headers: {
-                         "Content-Type": "application/json"
-                       },
-                       body: JSON.stringify({ email: userEmail, requested_days: parseInt(requestedDays) })
-                     });
-                     if (response.ok) {
-                       setIsPending(true);
-                     } else {
-                       const data = await response.json();
-                       if (data.detail && data.detail.toLowerCase().includes("pending")) {
-                         setIsPending(true);
-                       } else {
-                         alert(data.detail || "Failed to send request. Please try again later.");
-                       }
-                     }
-                   } catch (err) {
-                     alert("An error occurred. Please try again.");
-                   } finally {
-                     setIsSubmitting(false);
-                   }
+                  setIsSubmitting(true);
+                  try {
+                    const response = await fetch(`${API_BASE_URL}/request-trial-extension`, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json"
+                      },
+                      body: JSON.stringify({ email: userEmail, requested_days: parseInt(requestedDays) })
+                    });
+                    if (response.ok) {
+                      setIsPending(true);
+                    } else {
+                      const data = await response.json();
+                      if (data.detail && data.detail.toLowerCase().includes("pending")) {
+                        setIsPending(true);
+                      } else {
+                        alert(data.detail || "Failed to send request. Please try again later.");
+                      }
+                    }
+                  } catch (err) {
+                    alert("An error occurred. Please try again.");
+                  } finally {
+                    setIsSubmitting(false);
+                  }
                 }}>
                 {isSubmitting ? "Sending..." : isPending ? "Waiting for Approval" : "Request Extension"}
               </button>
-              
-              <button 
+
+              <button
                 className="trial-btn btn-upgrade"
                 onClick={() => {
-                   alert("Billing page coming soon!");
+                  alert("Billing page coming soon!");
                 }}>
                 Upgrade Now
               </button>
@@ -302,10 +338,10 @@ const TrialBlocker = ({ children }) => {
             <h2 className="tb-title">Trial Starting Soon</h2>
             <p className="tb-text">
               Your trial extension has been approved and is scheduled to begin on <strong>{futureStartDate}</strong>.
-              <br/><br/>
+              <br /><br />
               Please check back on that date to continue using KyleCRM.
             </p>
-            <button 
+            <button
               onClick={() => {
                 localStorage.removeItem("token");
                 localStorage.removeItem("access_token");

@@ -1,11 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { ArrowLeft, Check } from "lucide-react";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; }
+
+  .clp-page, .clp-page input, .clp-page button, .clp-page select, .clp-page textarea, .clp-page table {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
 
   /* ── ROOT SCOPE DESIGN TOKENS ── */
   .clp-page {
@@ -1401,6 +1408,12 @@ const css = `
     width: 100%;
     box-sizing: border-box;
   }
+  
+  div.clp-input {
+    display: flex;
+    align-items: center;
+  }
+
 
   .clp-input:hover,
   .clp-select:hover,
@@ -1924,73 +1937,7 @@ const css = `
     color: var(--clp-primary);
   }
 
-  /* ------ CUSTOM OVERRIDES FOR STOCK ENTRY ------ */
-  .clp-section {
-    background: var(--clp-card-bg);
-    border: 1px solid var(--clp-border);
-    border-radius: 12px;
-    margin-bottom: 24px;
-    overflow: hidden;
-    transition: all 0.2s ease;
-  }
-  .clp-section-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--clp-text);
-    margin: 0;
-    letter-spacing: -0.01em;
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--clp-border);
-    background: var(--clp-card-header-bg);
-  }
-  .clp-field-group {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 24px;
-    padding: 24px;
-  }
-  .clp-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  /* Header styling */
-  .clp-header {
-    min-height: 60px;
-    background: var(--clp-header-bg);
-    border-bottom: 1px solid var(--clp-border);
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .clp-header-left {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .clp-header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .clp-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--clp-text);
-    margin: 0;
-  }
-  .clp-subtitle {
-    font-size: 0.85rem;
-    color: var(--clp-text-muted);
-    margin: 0;
-  }
-  
-  /* Fix the outer container that was incorrectly set to grid */
-  .clp-content > .clp-form-grid {
-    display: block !important;
-  }
+  /* ------ CUSTOM OVERRIDES REMOVED TO USE LEAD PAGE DESIGN ------ */
   
   /* Items table spacing */
   .items-table th, .items-table td {
@@ -2083,113 +2030,151 @@ export default function StockEntryDetails() {
         <>
             <style>{css}</style>
             <div className="clp-page">
-                <div className="clp-header">
+                <header className="clp-header">
                     <div className="clp-header-left">
-                        <h1 className="clp-title">{entry.id}</h1>
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
-                            <span style={{
-                                background: entry.status === 'Draft' ? '#f1f5f9' : entry.status === 'Submitted' ? '#dbeafe' : '#fee2e2',
-                                color: entry.status === 'Draft' ? '#475569' : entry.status === 'Submitted' ? '#3b82f6' : '#ef4444',
-                                padding: '4px 10px',
-                                borderRadius: '20px',
-                                fontSize: '12px',
-                                fontWeight: 600
-                            }}>{entry.status}</span>
+                        <button type="button" className="uiverse-back-btn" onClick={() => navigate("/stock-entries")}>
+                            <div className="green-box">
+                                <ArrowLeft className="back-arrow-icon" />
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">{entry.id}</h1>
+                                <span className="clp-status-pill">
+                                    <span className="clp-status-dot" style={{ background: entry.status === 'Draft' ? '#F59E0B' : entry.status === 'Submitted' ? '#3B82F6' : '#EF4444' }} />
+                                    {entry.status}
+                                </span>
+                            </div>
                         </div>
                     </div>
-                    <div className="clp-header-right">
-                        <button className="clp-btn-secondary" onClick={() => navigate("/stock-entries")}>Back to List</button>
+                    <div className="clp-header-actions">
                         {entry.status === "Draft" && (
-                            <button className="clp-btn-primary" onClick={handleSubmit}>Submit</button>
+                            <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Check size={13} strokeWidth={2.5} />
+                                            Submit
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
                         )}
                         {entry.status === "Submitted" && (
-                            <button className="clp-btn-secondary" style={{ color: 'var(--clp-danger)', borderColor: 'var(--clp-danger)' }} onClick={handleCancel}>Cancel Entry</button>
+                            <button type="button" className="clp-btn clp-btn-ghost" style={{ color: 'var(--clp-danger, #ef4444)' }} onClick={handleCancel}>
+                                Cancel Entry
+                            </button>
                         )}
                     </div>
-                </div>
+                </header>
 
-                <div className="clp-content">
-                    <div className="clp-form-grid">
+                <main className="clp-workspace">
+                    <div className="clp-container">
+                        <div className="clp-form-column">
 
-                        <div className="clp-section">
-                            <h2 className="clp-section-title">General Details</h2>
-                            <div className="clp-field-group">
-                                <div className="clp-field">
-                                    <label className="clp-label">Series</label>
-                                    <div className="clp-input" style={{ background: 'var(--clp-bg-secondary)' }}>{entry.series || "Not Set"}</div>
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">General Details</h2>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="clp-field">
-                                    <label className="clp-label">Entry Type</label>
-                                    <div className="clp-input" style={{ background: 'var(--clp-bg-secondary)' }}>{entry.entry_type}</div>
+                                <div className="clp-section-body">
+                                    <div className="clp-grid-3">
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Series</label>
+                                            <div className="clp-input" style={{ background: 'var(--clp-card-subtle)' }}>{entry.series || "Not Set"}</div>
+                                        </div>
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Entry Type</label>
+                                            <div className="clp-input" style={{ background: 'var(--clp-card-subtle)' }}>{entry.entry_type}</div>
+                                        </div>
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Remarks</label>
+                                            <div className="clp-input" style={{ background: 'var(--clp-card-subtle)' }}>{entry.remarks || "-"}</div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="clp-field">
-                                    <label className="clp-label">Remarks</label>
-                                    <div className="clp-input" style={{ background: 'var(--clp-bg-secondary)' }}>{entry.remarks || "-"}</div>
-                                </div>
-                            </div>
-                        </div>
+                            </section>
 
-                        <div className="clp-section">
-                            <h2 className="clp-section-title">Posting Info</h2>
-                            <div className="clp-field-group">
-                                <div className="clp-field">
-                                    <label className="clp-label">Posting Date</label>
-                                    <div className="clp-input" style={{ background: 'var(--clp-bg-secondary)' }}>{entry.posting_date}</div>
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Posting Info</h2>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="clp-field">
-                                    <label className="clp-label">Created By</label>
-                                    <div className="clp-input" style={{ background: 'var(--clp-bg-secondary)' }}>{entry.created_by || "-"}</div>
+                                <div className="clp-section-body">
+                                    <div className="clp-grid-3">
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Posting Date</label>
+                                            <div className="clp-input" style={{ background: 'var(--clp-card-subtle)' }}>{entry.posting_date}</div>
+                                        </div>
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Created By</label>
+                                            <div className="clp-input" style={{ background: 'var(--clp-card-subtle)' }}>{entry.created_by || "-"}</div>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            </section>
 
-                    </div>
-
-                    <div className="clp-section" style={{ marginTop: '24px' }}>
-                        <h2 className="clp-section-title">Items</h2>
-                        <div className="clp-field-group">
-                            <div style={{ overflow: 'visible', width: '100%' }}>
-                                <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                                    <thead>
-                                        <tr style={{ background: 'var(--clp-bg-secondary)', borderBottom: '1px solid var(--clp-border)' }}>
-                                            <th style={{ padding: '12px', textAlign: 'center', color: 'var(--clp-text-muted)', width: '40px' }}>No.</th>
-                                            {showSourceWarehouse && <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Source Warehouse</th>}
-                                            {showTargetWarehouse && <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Target Warehouse</th>}
-                                            <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Item Code</th>
-                                            <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '80px' }}>UOM</th>
-                                            <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '100px' }}>Qty</th>
-                                            <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '120px' }}>Basic Rate</th>
-                                            <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '120px' }}>Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {entry.items.map((item, idx) => (
-                                            <tr key={idx} style={{ borderBottom: '1px solid var(--clp-border)' }}>
-                                                <td style={{ padding: '12px', textAlign: 'center', color: 'var(--clp-text-muted)' }}>{idx + 1}</td>
-                                                {showSourceWarehouse && (
-                                                    <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{warehouses[item.source_warehouse_id] || item.source_warehouse_id || "-"}</td>
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Items</h2>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
+                                    <div style={{ overflowX: 'auto', width: '100%' }}>
+                                        <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                                            <thead>
+                                                <tr style={{ background: 'var(--clp-card-subtle)', borderBottom: '1px solid var(--clp-border)' }}>
+                                                    <th style={{ padding: '12px', textAlign: 'center', color: 'var(--clp-text-muted)', width: '40px' }}>No.</th>
+                                                    {showSourceWarehouse && <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Source Warehouse</th>}
+                                                    {showTargetWarehouse && <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Target Warehouse</th>}
+                                                    <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)' }}>Item Code</th>
+                                                    <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '80px' }}>UOM</th>
+                                                    <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '100px' }}>Qty</th>
+                                                    <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '120px' }}>Basic Rate</th>
+                                                    <th style={{ padding: '12px', textAlign: 'left', color: 'var(--clp-text-muted)', width: '120px' }}>Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {entry.items.map((item, idx) => (
+                                                    <tr key={idx} style={{ borderBottom: '1px solid var(--clp-border)' }}>
+                                                        <td style={{ padding: '12px', textAlign: 'center', color: 'var(--clp-text-muted)' }}>{idx + 1}</td>
+                                                        {showSourceWarehouse && (
+                                                            <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{warehouses[item.source_warehouse_id] || item.source_warehouse_id || "-"}</td>
+                                                        )}
+                                                        {showTargetWarehouse && (
+                                                            <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{warehouses[item.target_warehouse_id] || item.target_warehouse_id || "-"}</td>
+                                                        )}
+                                                        <td style={{ padding: '12px', color: 'var(--clp-text-primary)', fontWeight: 500 }}>{item.item_code}</td>
+                                                        <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{item.uom || "-"}</td>
+                                                        <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{item.qty}</td>
+                                                        <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{item.valuation_rate}</td>
+                                                        <td style={{ padding: '12px', color: 'var(--clp-text-primary)' }}>{item.amount}</td>
+                                                    </tr>
+                                                ))}
+                                                {entry.items.length === 0 && (
+                                                    <tr>
+                                                        <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: 'var(--clp-text-muted)' }}>No items found in this entry</td>
+                                                    </tr>
                                                 )}
-                                                {showTargetWarehouse && (
-                                                    <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{warehouses[item.target_warehouse_id] || item.target_warehouse_id || "-"}</td>
-                                                )}
-                                                <td style={{ padding: '12px', color: 'var(--clp-text)', fontWeight: 500 }}>{item.item_code}</td>
-                                                <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{item.uom || "-"}</td>
-                                                <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{item.qty}</td>
-                                                <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{item.valuation_rate}</td>
-                                                <td style={{ padding: '12px', color: 'var(--clp-text)' }}>{item.amount}</td>
-                                            </tr>
-                                        ))}
-                                        {entry.items.length === 0 && (
-                                            <tr>
-                                                <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: 'var(--clp-text-muted)' }}>No items found in this entry</td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </section>
+
                         </div>
                     </div>
-                </div>
+                </main>
             </div>
         </>
     );

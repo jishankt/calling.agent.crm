@@ -880,6 +880,48 @@ def get_trial_extension_status(email: str, db: Session = Depends(get_db)):
     return {"status": "none"}
 
 
+@router.get("/api/refresh-trial-token")
+async def refresh_trial_token(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from datetime import datetime, timezone, timedelta
+    
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    
+    trial_starts_at_str = None
+    if user.trial_ends_at:
+        from app.models import TrialExtensionRequest
+        latest_ext = db.query(TrialExtensionRequest).filter(
+            TrialExtensionRequest.user_id == user.id,
+            TrialExtensionRequest.status == "approved"
+        ).order_by(TrialExtensionRequest.updated_at.desc()).first()
+        
+        if latest_ext:
+            start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
+            trial_starts_at_str = start_dt.isoformat()
+        else:
+            trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
+
+    to_encode = {
+        "sub": user.email,
+        "email": user.email,        
+        "role": user.role,
+        "user_id": user.id,
+        "company_name": user.company_name,
+        "company_id": user.company_id,
+        "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
+        "trial_starts_at": trial_starts_at_str,
+        "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
+        "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google"),
+        "exp": expire
+    }
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    
+    return {"access_token": encoded_jwt, "token_type": "bearer"}
+
+
 @router.post("/api/reset-password")
 async def reset_password(data: schemas.ResetPassword, db: Session = Depends(get_db)):
     # pyrefly: ignore [missing-import]

@@ -4541,7 +4541,7 @@ class StockEntry(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
-    items = relationship("StockEntryItem", back_populates="stock_entry")
+    items = relationship("StockEntryItem", back_populates="stock_entry", cascade="all, delete-orphan")
 
 class StockEntryItem(Base):
     __tablename__ = "stock_entry_items"

@@ -353,13 +353,72 @@ const DetailDataImport = () => {
       });
       setFormData(res.data);
 
+      const timeTakenStr = res.data.time_taken || "";
+      const timeTakenLower = timeTakenStr.toLowerCase();
+
+      // Check for specific backend errors and show custom alerts
+      if (timeTakenLower.includes('failed') || timeTakenLower.includes('error')) {
+        const nullMatch = timeTakenStr.match(/null value in column "(.*?)"/i);
+        if (timeTakenLower.includes('not-null constraint') || nullMatch) {
+          let colName = nullMatch ? nullMatch[1] : "";
+          // Try to find a friendly name from mapping
+          if (colName) {
+            for (const targetField of Object.values(fieldMapping)) {
+              if (targetField.includes(`(${colName})`)) {
+                colName = targetField.split('(')[0].trim();
+                break;
+              }
+            }
+          }
+          alert(`Missing some required field${colName ? `: ${colName}` : ''}`);
+          return;
+        }
+        
+        // When UUID parsing fails because the name wasn't resolved to an ID
+        if (
+          timeTakenLower.includes('invalid input syntax for type uuid') || 
+          timeTakenLower.includes('foreign key constraint')
+        ) {
+          let failedDetail = "A mapped related record";
+          
+          const uuidMatch = timeTakenStr.match(/type uuid: "(.*?)"/i) || timeTakenStr.match(/type uuid: '(.*?)'/i);
+          const fkMatch = timeTakenStr.match(/Key \((.*?)\)=/i) || timeTakenStr.match(/foreign key constraint "(.*?)"/i);
+          
+          if (uuidMatch && uuidMatch[1]) {
+            failedDetail = `Record with name '${uuidMatch[1]}'`;
+          } else if (fkMatch && fkMatch[1]) {
+            let col = fkMatch[1].replace(/_fkey$/, '');
+            for (const targetField of Object.values(fieldMapping)) {
+              if (targetField.includes(`(${col})`) || targetField.includes(col)) {
+                failedDetail = targetField.split('(')[0].trim();
+                break;
+              }
+            }
+            if (failedDetail === "A mapped related record") failedDetail = col;
+          } else {
+             // Fallback to searching mapping for any matches in the error string if it's very short
+             for (const targetField of Object.values(fieldMapping)) {
+                if (targetField !== "-- Ignore Column --") {
+                   const dbFieldMatch = targetField.match(/\((.*?)\)/);
+                   if (dbFieldMatch && timeTakenLower.includes(`"${dbFieldMatch[1].toLowerCase()}"`)) {
+                      failedDetail = targetField.split('(')[0].trim();
+                   }
+                }
+             }
+          }
+          
+          alert(`${failedDetail} is not existing with that name`);
+          return;
+        }
+      }
+
       let statusMsg = '';
       if (res.data.status === 'Failed') {
-        statusMsg = `\nError: ${res.data.time_taken}`;
-      } else if (res.data.time_taken && res.data.time_taken.includes('skipped - duplicate')) {
-        statusMsg = `\nNotice: Data already existing. ${res.data.time_taken}`;
-      } else if (res.data.time_taken) {
-        statusMsg = `\nTime Taken: ${res.data.time_taken}`;
+        statusMsg = `\nError: ${timeTakenStr}`;
+      } else if (timeTakenStr.includes('skipped - duplicate')) {
+        statusMsg = `\nNotice: Data already existing. ${timeTakenStr}`;
+      } else if (timeTakenStr) {
+        statusMsg = `\nTime Taken: ${timeTakenStr}`;
       }
 
       alert(`Import Processed! Status: ${res.data.status}${statusMsg}`);

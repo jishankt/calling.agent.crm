@@ -470,7 +470,7 @@ const SearchableSelect = ({
     <div
       className={
         className
-          ? `${className}-wrapper`
+          ? className.split(" ").map(c => `${c}-wrapper`).join(" ")
           : ""
       }
       style={{

@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -343,7 +343,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
     const [warehousesData, setWarehousesData] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [accountsData, setAccountsData] = useState([]);
-    
+
     // Modal states
     const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
     const [showCreateWarehouseTypeModal, setShowCreateWarehouseTypeModal] = useState(false);
@@ -380,7 +380,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
     useEffect(() => {
         const shouldReturn = sessionStorage.getItem('returnToWarehouseModal');
         const savedFormData = sessionStorage.getItem('warehouseModalFormData');
-        
+
         if (shouldReturn === 'true' && savedFormData && isOpen) {
             try {
                 setFormData(JSON.parse(savedFormData));
@@ -639,7 +639,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 sessionStorage.removeItem('warehouseModalFormData');
                 sessionStorage.removeItem('navigatingFromWarehouseModal');
                 sessionStorage.removeItem('returnToWarehouseModal');
-                
+
                 if (!isEditing) {
                     sessionStorage.setItem('newlyCreatedWarehouse', payload.warehouse_name);
                 }

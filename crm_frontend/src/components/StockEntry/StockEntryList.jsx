@@ -4,13 +4,18 @@ import { API_BASE_URL } from "../../config";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
+  .app-container, .app-container input, .app-container button, .app-container select, .app-container textarea, .app-container table {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
   .app-container {
     display: flex;
     height: calc(100vh - 72px);
     background: #0b0e17;
     color: #f8fafc;
     overflow: hidden;
-    font-family: 'Inter', sans-serif;
   }
 
   /* Main Layout */
@@ -1412,6 +1417,27 @@ export default function StockEntryList() {
         }
     };
 
+    const handleDelete = async (id) => {
+        if (window.confirm("Are you sure you want to delete this stock entry?")) {
+            try {
+                const token = localStorage.getItem("token");
+                const res = await fetch(`${API_BASE_URL}/stock-entries/${id}`, {
+                    method: "DELETE",
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    fetchEntries();
+                } else {
+                    const errorData = await res.json();
+                    alert(`Failed to delete: ${errorData.detail || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error("Failed to delete stock entry", error);
+                alert("Failed to delete stock entry.");
+            }
+        }
+    };
+
     const getStatusBadgeStyle = (status) => {
         switch (status) {
             case "Draft": return { background: '#f1f5f9', color: '#475569' };
@@ -1482,6 +1508,7 @@ export default function StockEntryList() {
                                         <th>Entry Type</th>
                                         <th>Posting Date</th>
                                         <th>Status</th>
+                                        <th style={{ width: '80px', textAlign: 'center' }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1505,11 +1532,26 @@ export default function StockEntryList() {
                                                         {entry.status}
                                                     </span>
                                                 </td>
+                                                <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                                                    <button 
+                                                        onClick={() => handleDelete(entry.id)} 
+                                                        style={{ 
+                                                            background: 'transparent', border: 'none', color: '#ef4444', 
+                                                            cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                        }}
+                                                        title="Delete Entry"
+                                                    >
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                        </svg>
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan="4">
+                                            <td colSpan="5">
                                                 <div style={{ textAlign: 'center', padding: '40px' }}>
                                                     <h3 className="empty-state-title">No stock entries found</h3>
                                                     <p className="empty-state-subtitle">Adjust your search filters or create a new entry.</p>

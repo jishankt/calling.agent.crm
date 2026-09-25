@@ -526,11 +526,24 @@ const QuotationDetail = () => {
 
   const [isLoading, setIsLoading] = useState(true);
 
+  const isUuid = (val) => typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+  const getPartyDisplayName = (party) => {
+    if (!party) return '';
+    if (typeof party === 'string') {
+      return isUuid(party) ? '' : party;
+    }
+    const fullName = party.full_name || (party.first_name ? `${party.first_name} ${party.last_name || ''}`.trim() : '');
+    return party.customer_name || fullName || party.lead_name || party.name || party.organization_name || party.company_name || '';
+  };
+
   // Helper to fetch display name of selected customer/lead
   const getSelectedPartyName = () => {
-    const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-    if (!partyObj) return selectedParty || '';
-    return partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || selectedParty || '';
+    const partyObj = partyList.find(p => String(p.id).toLowerCase() === String(selectedParty).toLowerCase());
+    if (partyObj) {
+      return getPartyDisplayName(partyObj) || (isUuid(selectedParty) ? `${quotationTo || 'Party'}` : selectedParty);
+    }
+    return isUuid(selectedParty) ? '' : (selectedParty || '');
   };
 
   const currentHash = JSON.stringify({ header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, selectedParty });
@@ -597,16 +610,16 @@ const QuotationDetail = () => {
         axios.get(`${API_BASE_URL}${partyEndpoint}`, {
           headers: { Authorization: `Bearer ${token}` },
         }).then(r => {
-          const list = r.data;
+          const list = Array.isArray(r.data) ? r.data : (r.data?.data || []);
           setPartyList(list);
 
           const selectedId = data.customer || data.lead;
-          if (selectedId && !list.find(p => String(p.id) === String(selectedId))) {
+          if (selectedId && !list.find(p => String(p.id).toLowerCase() === String(selectedId).toLowerCase())) {
             axios.get(`${API_BASE_URL}${partyEndpoint}/${selectedId}`, {
               headers: { Authorization: `Bearer ${token}` },
             }).then(specificPartyRes => {
               setPartyList(prev => {
-                if (!prev.find(p => String(p.id) === String(specificPartyRes.data.id))) {
+                if (!prev.find(p => String(p.id).toLowerCase() === String(specificPartyRes.data.id).toLowerCase())) {
                   return [...prev, specificPartyRes.data];
                 }
                 return prev;
@@ -742,12 +755,12 @@ const QuotationDetail = () => {
       const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
       setPartyList(list);
 
-      if (selectedParty && !list.find(p => String(p.id) === String(selectedParty))) {
+      if (selectedParty && !list.find(p => String(p.id).toLowerCase() === String(selectedParty).toLowerCase())) {
         axios.get(`${API_BASE_URL}${endpoint}/${selectedParty}`, {
           headers: { Authorization: `Bearer ${token}` },
         }).then(specificPartyRes => {
           setPartyList(prev => {
-            if (!prev.find(p => String(p.id) === String(specificPartyRes.data.id))) {
+            if (!prev.find(p => String(p.id).toLowerCase() === String(specificPartyRes.data.id).toLowerCase())) {
               return [...prev, specificPartyRes.data];
             }
             return prev;
@@ -3258,14 +3271,86 @@ const QuotationDetail = () => {
   .clp-box05-rounding { order: 4; }
   .clp-box05-in-words { order: 5; grid-column: 1 / -1 !important; }
 
+  /* Box 05 & ItemTable Footer: Large and Medium Screens (>= 768px): Label on Left, Input on Right, Amount at Right End */
+  @media (min-width: 768px) {
+    .clp-box05-horizontal-field,
+    .so-footer-total-field {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+    }
+    .clp-box05-horizontal-field .clp-label,
+    .so-footer-total-field .so-label {
+      flex: 0 0 135px !important;
+      width: 135px !important;
+      min-width: 135px !important;
+      margin-bottom: 0 !important;
+      white-space: nowrap !important;
+    }
+    .clp-discount-col2 .clp-label {
+      flex: 0 0 215px !important;
+      width: 215px !important;
+      min-width: 215px !important;
+      max-width: 215px !important;
+    }
+    .clp-box05-horizontal-field .clp-input,
+    .clp-box05-horizontal-field .clp-select,
+    .so-footer-total-field .so-input {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      height: 32px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+    }
+    .clp-box05-horizontal-field .clp-input-amount,
+    .clp-box05-net-total .clp-input,
+    .clp-box05-total-taxes .clp-input,
+    .clp-box05-grand-total .clp-input {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums !important;
+      padding-right: 12px !important;
+    }
+  }
+
+  /* Box 05 & ItemTable Footer: Small Screens (< 768px): Reverted to previous layout (Label on Top, Input Below, Left-aligned) */
+  @media (max-width: 767px) {
+    .clp-box05-horizontal-field,
+    .so-footer-total-field {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 3px !important;
+    }
+    .clp-box05-horizontal-field .clp-label,
+    .so-footer-total-field .so-label {
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: none !important;
+      margin-bottom: 0 !important;
+      white-space: normal !important;
+    }
+    .clp-box05-horizontal-field .clp-input,
+    .clp-box05-horizontal-field .clp-select,
+    .so-footer-total-field .so-input {
+      width: 100% !important;
+      flex: none !important;
+    }
+    .clp-box05-horizontal-field .clp-input-amount,
+    .clp-box05-net-total .clp-input,
+    .clp-box05-total-taxes .clp-input,
+    .clp-box05-grand-total .clp-input {
+      text-align: left !important;
+      padding-right: 10px !important;
+    }
+  }
+
   .clp-box05-partner { grid-column: span 1; }
-  .clp-box05-save-btn { display: flex; }
 
   @media (max-width: 1279px) {
     .clp-box05-rounding { order: 4 !important; }
     .clp-box05-in-words { order: 5 !important; grid-column: 1 / -1 !important; }
-    .clp-box05-partner { grid-column: 1 / -1 !important; }
-    .clp-box05-save-btn { display: none !important; }
   }
   @media (max-width: 480px) {
     .clp-box05-rounding .clp-label span {
@@ -4496,9 +4581,12 @@ const QuotationDetail = () => {
 `;
 
 
-  const partyDisplay = selectedParty ? (partyList.find(p => String(p.id) === String(selectedParty))?.customer_name || partyList.find(p => String(p.id) === String(selectedParty))?.lead_name || selectedParty) : 'Not Specified';
-  const selectedPartyObj = partyList.find(p => String(p.id) === String(selectedParty));
-  const partyPhone = selectedPartyObj?.mobile_no || selectedPartyObj?.phone || selectedPartyObj?.phone_no || '';
+  const selectedPartyObj = partyList.find(p => String(p.id).toLowerCase() === String(selectedParty).toLowerCase());
+  const resolvedPartyName = getPartyDisplayName(selectedPartyObj);
+  const partyDisplay = selectedParty
+    ? (resolvedPartyName || (isUuid(selectedParty) ? `${quotationTo || 'Party'}` : selectedParty))
+    : 'Not Specified';
+  const partyPhone = selectedPartyObj?.mobile_no || selectedPartyObj?.phone || selectedPartyObj?.phone_no || selectedPartyObj?.primary_contact_number || '';
   const partyEmail = selectedPartyObj?.email_id || selectedPartyObj?.email || '';
   const grandTotalDisplay = (header.currency || '') + ' ' + (parseFloat(totals.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
@@ -4540,17 +4628,19 @@ const QuotationDetail = () => {
                 width: "30px", height: "30px", borderRadius: "8px",
                 background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
                 color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
-                fontWeight: 700, fontSize: "11px", flexShrink: 0
+                fontWeight: 700, fontSize: "13px", flexShrink: 0
               }}>
-                QTN
+                {((partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series || 'Q').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'Q').toUpperCase()}
               </div>
               <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
-                <span className="clp-lead-name" title={header.series} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {header.series}
+                <span className="clp-lead-name" title={partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series}
                 </span>
-                <span className="clp-lead-subtitle" style={{ fontSize: "12px", color: "var(--lp-text-muted)", paddingLeft: "8px", borderLeft: "1px solid var(--lp-border)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {partyDisplay}
-                </span>
+                {partyDisplay && partyDisplay !== 'Not Specified' && header.series && (
+                  <span className="clp-lead-subtitle" title={header.series} style={{ fontSize: "12px", color: "var(--lp-text-muted)", paddingLeft: "8px", borderLeft: "1px solid var(--lp-border)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {header.series}
+                  </span>
+                )}
                 <span className={`badge badge-${header.status === 'Submitted' ? 'submitted' : header.status === 'Ordered' ? 'ordered' : header.status === 'Cancelled' ? 'cancelled' : header.status === 'Lost' ? 'lost' : 'draft'}`}>
                   {header.status || 'Draft'}
                 </span>
@@ -5004,7 +5094,7 @@ const QuotationDetail = () => {
                                       setHeader(prev => ({ ...prev, customer: val }));
                                     }}
                                     options={partyList.map(p => {
-                                      const label = p.customer_name || p.full_name || (p.first_name ? `${p.first_name} ${p.last_name || ''}`.trim() : '') || p.lead_name || p.name || `ID #${p.id}`;
+                                      const label = getPartyDisplayName(p) || `ID #${p.id}`;
                                       return { value: p.id, label };
                                     })}
                                     placeholder={`Select ${quotationTo}...`}
@@ -5084,6 +5174,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-body">
                             <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                               <div className="details-grid">
+                                {/* Row 1: Currency & Base Currency */}
                                 <div className="clp-form-group">
                                   <label className="clp-label"><span>Currency<span className="clp-required-star">*</span></span></label>
                                   <SearchableCurrencyDropdown
@@ -5091,20 +5182,6 @@ const QuotationDetail = () => {
                                     value={header.currency}
                                     onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
                                     disabled={header.docstatus > 0}
-                                  />
-                                </div>
-
-                                <div className="clp-form-group">
-                                  <label className="clp-label"><span>Exchange Rate<span className="clp-required-star">*</span></span></label>
-                                  <input
-                                    type="number"
-                                    name="exchange_rate"
-                                    className="clp-input"
-                                    value={header.exchange_rate ?? ''}
-                                    onChange={handleHeaderChange}
-                                    step="any"
-                                    min="0"
-                                    placeholder="1.0"
                                   />
                                 </div>
 
@@ -5119,11 +5196,26 @@ const QuotationDetail = () => {
                                   />
                                 </div>
 
-                                <div className="clp-form-group">
+                                {/* Row 2: Exchange Rate & Base Amount */}
+                                <div className="clp-form-group clp-box05-horizontal-field">
+                                  <label className="clp-label"><span>Exchange Rate<span className="clp-required-star">*</span></span></label>
+                                  <input
+                                    type="number"
+                                    name="exchange_rate"
+                                    className="clp-input clp-input-amount"
+                                    value={header.exchange_rate ?? ''}
+                                    onChange={handleHeaderChange}
+                                    step="any"
+                                    min="0"
+                                    placeholder="1.0"
+                                  />
+                                </div>
+
+                                <div className="clp-form-group clp-box05-horizontal-field">
                                   <label className="clp-label"><span>Base Amount ({companyCurrency})</span></label>
                                   <input
                                     type="text"
-                                    className="clp-input"
+                                    className="clp-input clp-input-amount"
                                     readOnly
                                     value={parseFloat(totals.base_amount || 0).toFixed(2)}
                                     style={{ background: 'var(--lp-bg-input)', cursor: 'not-allowed', fontWeight: 600 }}
@@ -5343,33 +5435,33 @@ const QuotationDetail = () => {
                             <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                               {/* Row 1 & 2: Totals Grid */}
                               <div className="details-grid">
-                                <div className="clp-form-group clp-box05-net-total">
+                                <div className="clp-form-group clp-box05-net-total clp-box05-horizontal-field">
                                   <label className="clp-label"><span>Net Total ({header.currency || companyCurrency})</span></label>
                                   <input
                                     type="text"
-                                    className="clp-input"
+                                    className="clp-input clp-input-amount"
                                     readOnly
                                     value={parseFloat(totals.net_total || 0).toFixed(2)}
                                     style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
                                   />
                                 </div>
 
-                                <div className="clp-form-group clp-box05-total-taxes">
+                                <div className="clp-form-group clp-box05-total-taxes clp-box05-horizontal-field">
                                   <label className="clp-label"><span>Total Taxes ({header.currency || companyCurrency})</span></label>
                                   <input
                                     type="text"
-                                    className="clp-input"
+                                    className="clp-input clp-input-amount"
                                     readOnly
                                     value={parseFloat(totals.total_taxes || 0).toFixed(2)}
                                     style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
                                   />
                                 </div>
 
-                                <div className="clp-form-group clp-box05-grand-total">
+                                <div className="clp-form-group clp-box05-grand-total clp-box05-horizontal-field">
                                   <label className="clp-label"><span>Grand Total ({header.currency || companyCurrency})</span></label>
                                   <input
                                     type="text"
-                                    className="clp-input"
+                                    className="clp-input clp-input-amount"
                                     readOnly
                                     value={parseFloat(totals.grand_total || 0).toFixed(2)}
                                     style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '13px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
@@ -5377,7 +5469,7 @@ const QuotationDetail = () => {
                                 </div>
 
                                 {/* Disable Rounded Total (beside Grand Total on Row 2) */}
-                                <div className="clp-form-group clp-box05-rounding">
+                                <div className="clp-form-group clp-box05-rounding clp-box05-horizontal-field">
                                   <label className="clp-label"><span>Rounding</span></label>
                                   <div
                                     className="clp-input"
@@ -5411,7 +5503,7 @@ const QuotationDetail = () => {
                                 </div>
 
                                 {/* In Words (Row 3, spans full width 2 columns) */}
-                                <div className="clp-form-group clp-box05-in-words" style={{ gridColumn: '1 / -1' }}>
+                                <div className="clp-form-group clp-box05-in-words clp-box05-horizontal-field" style={{ gridColumn: '1 / -1' }}>
                                   <label className="clp-label"><span>In Words ({header.currency || companyCurrency})</span></label>
                                   <input
                                     type="text"
@@ -5429,8 +5521,8 @@ const QuotationDetail = () => {
                                   <Percent size={13} color="var(--lp-accent-primary, #2563eb)" />
                                   <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Additional Discount</span>
                                 </div>
-                                <div className="details-grid">
-                                  <div className="clp-form-group">
+                                <div className="details-grid clp-discount-grid">
+                                  <div className="clp-form-group clp-box05-horizontal-field">
                                     <label className="clp-label"><span>Apply Discount On</span></label>
                                     <select
                                       name="apply_additional_discount_on"
@@ -5443,31 +5535,7 @@ const QuotationDetail = () => {
                                     </select>
                                   </div>
 
-                                  <div className="clp-form-group">
-                                    <label className="clp-label"><span>Additional Discount %</span></label>
-                                    <input
-                                      type="number"
-                                      name="additional_discount_percentage"
-                                      className="clp-input"
-                                      value={header.additional_discount_percentage || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="0.00"
-                                    />
-                                  </div>
-
-                                  <div className="clp-form-group">
-                                    <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
-                                    <input
-                                      type="number"
-                                      name="additional_discount_amount"
-                                      className="clp-input"
-                                      value={header.additional_discount_amount || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="0.00"
-                                    />
-                                  </div>
-
-                                  <div className="clp-form-group">
+                                  <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
                                     <label className="clp-label"><span>Coupon Code</span></label>
                                     <input
                                       type="text"
@@ -5479,7 +5547,31 @@ const QuotationDetail = () => {
                                     />
                                   </div>
 
-                                  <div className="clp-form-group clp-box05-partner">
+                                  <div className="clp-form-group clp-box05-horizontal-field">
+                                    <label className="clp-label"><span>Additional Discount %</span></label>
+                                    <input
+                                      type="number"
+                                      name="additional_discount_percentage"
+                                      className="clp-input clp-input-amount"
+                                      value={header.additional_discount_percentage || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="0.00"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
+                                    <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
+                                    <input
+                                      type="number"
+                                      name="additional_discount_amount"
+                                      className="clp-input clp-input-amount"
+                                      value={header.additional_discount_amount || ''}
+                                      onChange={handleHeaderChange}
+                                      placeholder="0.00"
+                                    />
+                                  </div>
+
+                                  <div className="clp-form-group clp-box05-partner clp-box05-horizontal-field">
                                     <label className="clp-label"><span>Referral Sales Partner</span></label>
                                     <input
                                       type="text"
@@ -5489,29 +5581,6 @@ const QuotationDetail = () => {
                                       onChange={handleHeaderChange}
                                       placeholder="Partner Name"
                                     />
-                                  </div>
-
-                                  <div className="clp-form-group clp-box05-save-btn" style={{ flexDirection: 'column', justifyContent: 'flex-end' }}>
-                                    <label className="clp-label" style={{ visibility: 'hidden', height: 0, margin: 0 }}><span>Action</span></label>
-                                    {header.docstatus === 0 && (
-                                      <button
-                                        type="button"
-                                        className="clp-btn-nav clp-btn-nav-primary"
-                                        onClick={handleUpdate}
-                                        style={{
-                                          width: '100%',
-                                          height: '32px',
-                                          fontSize: '12px',
-                                          justifyContent: 'center',
-                                          borderRadius: '6px',
-                                          fontWeight: 600,
-                                          boxShadow: '0 1px 3px rgba(37,99,235,0.18)'
-                                        }}
-                                      >
-                                        <Check size={15} strokeWidth={2.5} />
-                                        Save Changes
-                                      </button>
-                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -5743,7 +5812,7 @@ const QuotationDetail = () => {
                                 <button
                                   type="button"
                                   className="clp-connection-btn"
-                                  onClick={() => navigate('/customers')}
+                                  onClick={() => navigate(quotationTo === 'Lead' ? '/leads' : '/customers')}
                                   style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
                                 >
                                   View

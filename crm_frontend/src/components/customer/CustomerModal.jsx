@@ -8,8 +8,11 @@ import {
   Hash, CreditCard, Award, Briefcase, Shield,
   MapPin, Home, CheckCircle2, Zap, FileText,
   Upload, Calendar, AlertCircle, Trash2, Plus,
-  Edit2, Save, Eye, Download, ChevronDown, ChevronUp
+  Edit2, Save, Eye, Download, ChevronDown, ChevronUp,
+  SlidersHorizontal, Settings, MoreVertical, Check,
+  ChevronLeft, ChevronRight, ExternalLink, Info
 } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
@@ -30,7 +33,82 @@ import SalesStageModal from "../salesStage/SalesStageModal";
 import PriceListModal from "../priceList/PriceListModal";
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+
+  /* ── ROOT SCOPE DESIGN TOKENS (Light + Dark Support) ── */
+  .clp-page, .customer-modal-overlay, .customer-modal {
+    /* Default: Light Theme */
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #FFFFFF;
+    --clp-card-hover: #F8FAFC;
+    --clp-card-subtle: #F1F5F9;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-border-focus: #2563EB;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-primary-tint-hover: #DBEAFE;
+    --clp-primary-glow: rgba(37, 99, 235, 0.25);
+    --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --clp-card-elevated-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --clp-stepper-bg: #FFFFFF;
+    --clp-stepper-border: #E2E8F0;
+    --clp-stepper-item-bg: #F8FAFC;
+    --clp-stepper-item-active-bg: #EFF6FF;
+    --clp-btn-ghost-bg: #F1F5F9;
+    --clp-btn-ghost-text: #334155;
+    --clp-btn-ghost-hover: #E2E8F0;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* ── DARK THEME OVERRIDES (Emerald green strictly preserved) ── */
+  html[data-theme="dark"] .clp-page,
+  [data-theme="dark"] .clp-page,
+  html[data-theme="dark"] .customer-modal-overlay,
+  [data-theme="dark"] .customer-modal-overlay,
+  html[data-theme="dark"] .customer-modal,
+  [data-theme="dark"] .customer-modal {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #0D151F;
+    --clp-input-border: #2A3B4E;
+    --clp-input-hover: #3E546E;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.22);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #008F66;
+    --clp-primary-tint: rgba(0, 168, 120, 0.12);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.20);
+    --clp-primary-glow: rgba(0, 168, 120, 0.30);
+    --clp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
+    --clp-stepper-bg: #0D141D;
+    --clp-stepper-border: #263445;
+    --clp-stepper-item-bg: #111A24;
+    --clp-stepper-item-active-bg: rgba(0, 168, 120, 0.14);
+    --clp-btn-ghost-bg: #182330;
+    --clp-btn-ghost-text: #CBD5E1;
+    --clp-btn-ghost-hover: #223042;
+  }
 
   .customer-modal-overlay {
     position: fixed;
@@ -38,561 +116,1232 @@ const modalCss = `
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 14, 30, 0.55);
+    background: var(--clp-bg);
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
+    justify-content: stretch;
     z-index: 1000;
-    backdrop-filter: blur(5px);
+    overflow: hidden;
   }
 
-  .customer-modal {
-    background: #f4f5fa;
-    width: 100vw;
-    height: 100%;
+  .customer-modal-overlay.is-page {
+    top: 0;
+    position: relative;
+    height: 100vh;
+    z-index: 1;
+  }
+
+  .clp-page, .customer-modal.clp-page {
+    width: 100%;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    font-family: 'DM Sans', sans-serif;
-    animation: customerSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-x: hidden;
+    background: var(--clp-bg);
+    color: var(--clp-text-primary);
+    font-family: var(--clp-font-family);
+    box-sizing: border-box;
   }
 
-  @keyframes customerSlide {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .customer-header {
-    height: 68px;
-    padding: 0 32px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #fff;
+  /* ── STICKY TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--clp-header-bg);
+    border-bottom: 1px solid var(--clp-border);
+    padding: 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    z-index: 10;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
   }
 
-  .customer-header-left {
+  .clp-header-left {
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
-  .customer-header-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #099268, #0a6b50);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .customer-header-icon svg {
-    width: 18px;
-    height: 18px;
-    stroke: #fff;
-    stroke-width: 2;
-  }
-
-  .customer-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #1c1b2e;
-    margin: 0;
-  }
-
-  .customer-subtitle {
-    font-size: 12px;
-    color: #9b98b8;
-    margin-left: 8px;
-    font-weight: 400;
-  }
-
-  .customer-close {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    background: #f5f4fb;
-    border: 1px solid #e4e2f0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 20px;
-    color: #7a788e;
-    transition: all 0.15s;
-  }
-
-  .customer-close:hover {
-    background: #edeaf8;
-    color: #1c1b2e;
-    border-color: #c0bde0;
-  }
-
-  .customer-body {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: visible;
-    padding: 28px 32px;
-    background: #f4f5fa;
-  }
-
-  .customer-body::-webkit-scrollbar {
-    width: 6px;
-  }
-  .customer-body::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .customer-body::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
-  }
-
-  .customer-card {
-    background: #fff;
-    border: 1px solid #e9ecf2;
-    border-radius: 16px;
-    overflow: visible;
-    margin-bottom: 24px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+  /* Proportional Uiverse Go Back Button */
+  .uiverse-back-btn {
     position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
   }
-  .customer-card:focus-within {
+  .uiverse-back-btn:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px var(--clp-primary-glow);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: var(--clp-primary);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
     z-index: 10;
   }
-
-  .customer-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 24px;
-    border-bottom: 2px solid #f1f5f9;
-    background: #fefefe;
-    cursor: pointer;
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: var(--clp-primary);
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    z-index: 11;
+    transition: color 0.3s ease;
     user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
   }
 
-  .customer-card-header-left {
+  .clp-title-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
-  .customer-card-number {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #099268;
-    color: #fff;
+  .clp-title {
     font-family: 'Sora', sans-serif;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
+    color: var(--clp-text-primary);
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    border: 1px solid var(--clp-border);
+  }
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--clp-primary);
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .clp-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+  .clp-btn-ghost {
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-btn-ghost-text);
+    border-color: var(--clp-border);
+  }
+  .clp-btn-ghost:hover {
+    background: var(--clp-btn-ghost-hover);
+    color: var(--clp-text-primary);
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    padding: 0 16px;
+    height: 32px;
+    border-radius: inherit;
+    background-image: linear-gradient(135deg, #10B981 0%, #00A878 50%, #008F66 100%);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.35);
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner {
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
+  }
+  .primary-btn-3d .button-inner span {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .save-text-desktop {
+    display: inline !important;
+  }
+  .save-text-mobile {
+    display: none !important;
   }
 
-  .customer-card-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f172a;
+  .clp-more-menu-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px solid var(--clp-border);
+    color: var(--clp-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clp-more-menu-btn:hover {
+    background: var(--clp-card-hover);
+    color: var(--clp-text-primary);
   }
 
-  .customer-card-badge {
-    font-size: 11px;
-    color: #099268;
-    background: #ecfdf5;
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-weight: 600;
+  .clp-more-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    z-index: 100;
+    min-width: 160px;
+    padding: 4px 0;
   }
 
-  .customer-card-body {
-    padding: 24px;
-    overflow: visible;
-    transition: all 0.3s ease;
+  .clp-more-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .clp-more-dropdown-item:hover {
+    background: var(--clp-card-hover);
+    color: var(--clp-primary);
   }
 
-  .customer-card-body.collapsed {
+  .cfm-close-icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--clp-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .cfm-close-icon-btn:hover {
+    background: var(--clp-card-hover);
+    color: var(--clp-text-primary);
+  }
+
+  /* ── STEPPER BAR (Styled like Quotation) ── */
+  .clp-stepper-bar {
+    width: 100%;
+    max-width: 100%;
+    background: transparent;
+    padding: 6px 8px 8px 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex-shrink: 0;
+  }
+  .clp-stepper-bar::-webkit-scrollbar {
     display: none;
   }
 
-  .customer-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    overflow: visible;
-  }
-
-  .customer-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    overflow: visible;
-    position: relative;
-  }
-
-  .customer-group-full {
-    grid-column: span 3;
-  }
-
-  .customer-group-half {
-    grid-column: span 2;
-  }
-
-  .customer-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .customer-label-required::after {
-    content: ' *';
-    color: #ef4444;
-  }
-
-  .customer-input,
-  .customer-select,
-  .customer-textarea {
-    height: 46px;
-    padding: 0 18px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    font-size: 15px;
-    font-family: 'DM Sans', sans-serif;
-    color: #1e293b;
-    background: #fff;
-    outline: none;
-    transition: all 0.2s;
-    width: 100%;
-  }
-
-  .customer-textarea {
-    height: auto;
-    padding: 12px 18px;
-    resize: vertical;
-    min-height: 80px;
-  }
-
-  .customer-input:focus,
-  .customer-select:focus,
-  .customer-textarea:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-  }
-
-  .customer-select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 16px center;
-    padding-right: 42px;
-    cursor: pointer;
-  }
-
-  .customer-checkbox-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 8px;
-  }
-
-  .customer-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    padding: 8px 12px;
-    background: #faf9fd;
-    border-radius: 10px;
-    border: 1.5px solid #e2e8f0;
-    transition: all 0.15s;
-  }
-
-  .customer-checkbox:hover {
-    background: #f5f4fb;
-    border-color: #099268;
-  }
-
-  .customer-checkbox input {
-    width: 16px;
-    height: 16px;
-    accent-color: #099268;
-    cursor: pointer;
-  }
-
-  .customer-checkbox span {
-    font-size: 13px;
-    font-weight: 500;
-    color: #2d2a44;
-  }
-
-  .child-table-container {
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-  }
-
-  .child-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .child-table th {
-    padding: 12px 16px;
-    background: #f8fafc;
-    text-align: left;
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .child-table td {
-    padding: 12px 16px;
-    font-size: 13px;
-    color: #1c1b2e;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .child-table tr:last-child td {
-    border-bottom: none;
-  }
-
-  .child-table-actions {
-    display: flex;
-    gap: 8px;
-  }
-
-  .child-btn {
-    padding: 4px 8px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    transition: all 0.15s;
-    color: #94a3b8;
-  }
-
-  .child-btn:hover {
-    background: #f1f5f9;
-    color: #099268;
-  }
-
-  .child-btn-delete:hover {
-    background: #fef2f2;
-    color: #e11d48;
-  }
-
-  .add-row-btn {
-    margin-top: 16px;
-    padding: 10px 18px;
-    background: #ffffff;
-    border: 1.5px dashed #099268;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #099268;
-    cursor: pointer;
+  .clp-step-item, .clp-stepper-item {
+    flex: 1 1 0;
+    min-width: 120px;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--clp-border, #E2E8F0);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-step-item,
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-stepper-item,
+  html[data-theme="dark"] .clp-stepper-item {
+    background: var(--clp-card-bg, #111A24);
+    border-color: var(--clp-border, #263445);
+  }
+  .clp-step-item:hover, .clp-stepper-item:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+  }
+  .clp-step-item.active, .clp-stepper-item.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+  }
+  [data-theme="dark"] .clp-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-stepper-item.active,
+  html[data-theme="dark"] .clp-stepper-item.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg, #111A24);
+    border-color: #00A878;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.25);
+  }
+  .clp-step-item.completed, .clp-stepper-item.completed {
+    background: #ffffff;
+    border-color: #e2e8f0;
+  }
+  .clp-step-item.completed.active, .clp-stepper-item.completed.active {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+  [data-theme="dark"] .clp-step-item.completed,
+  html[data-theme="dark"] .clp-step-item.completed,
+  [data-theme="dark"] .clp-stepper-item.completed,
+  html[data-theme="dark"] .clp-stepper-item.completed {
+    background: var(--clp-card-bg);
+    border-color: var(--clp-border);
+  }
+  [data-theme="dark"] .clp-step-item.completed.active,
+  html[data-theme="dark"] .clp-step-item.completed.active,
+  [data-theme="dark"] .clp-stepper-item.completed.active,
+  html[data-theme="dark"] .clp-stepper-item.completed.active {
+    background: linear-gradient(rgba(0, 168, 120, 0.14), rgba(0, 168, 120, 0.14)), var(--clp-card-bg);
+    border-color: #00A878;
+  }
+
+  .clp-step-badge, .clp-stepper-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     transition: all 0.2s ease;
   }
-
-  .add-row-btn:hover {
-    background: #ecfdf5;
-    border-color: #087f5b;
-    color: #087f5b;
-    transform: translateY(-1px);
+  [data-theme="dark"] .clp-step-badge,
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-stepper-dot,
+  html[data-theme="dark"] .clp-stepper-dot {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  .clp-step-item.active .clp-step-badge,
+  .clp-step-item.completed .clp-step-badge,
+  .clp-stepper-item.active .clp-stepper-dot,
+  .clp-stepper-item.completed .clp-stepper-dot {
+    background: #2563eb;
+    color: #FFFFFF;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.completed .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item.completed .clp-step-badge,
+  [data-theme="dark"] .clp-stepper-item.active .clp-stepper-dot,
+  html[data-theme="dark"] .clp-stepper-item.active .clp-stepper-dot,
+  [data-theme="dark"] .clp-stepper-item.completed .clp-stepper-dot,
+  html[data-theme="dark"] .clp-stepper-item.completed .clp-stepper-dot {
+    background: #00A878;
+    color: #FFFFFF;
   }
 
-  .customer-footer {
-    padding: 18px 32px;
-    border-top: 1px solid #e2e8f0;
-    background: #fff;
+  .clp-step-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .clp-step-title, .clp-stepper-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary, #0F172A);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-step-item.active .clp-step-title,
+  .clp-stepper-item.active .clp-stepper-label {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-stepper-item.active .clp-stepper-label,
+  html[data-theme="dark"] .clp-stepper-item.active .clp-stepper-label {
+    color: #34d399;
+  }
+
+  /* Section Number Badge (01, 02 style matching Screenshot 1) */
+  .clp-section-number-badge,
+  .customer-card-number {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .customer-card-number,
+  html[data-theme="dark"] .customer-card-number {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  /* Section Footer Navigation */
+  .clp-section-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    flex-shrink: 0;
+    padding-top: 14px;
+    margin-top: 20px;
+    border-top: 1px solid var(--clp-border-subtle, #E2E8F0);
+    background: transparent;
+    box-sizing: border-box;
+    gap: 10px;
+    width: 100%;
   }
-
-  .customer-footer-hint {
-    font-size: 14px;
-    color: #64748b;
-    font-weight: 500;
-  }
-
-  .customer-footer-hint span {
-    color: #ef4444;
-  }
-
-  .customer-footer-actions {
-    display: flex;
-    gap: 14px;
-  }
-
-  .customer-btn {
-    height: 46px;
-    padding: 0 32px;
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
+  .clp-section-footer .clp-btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-    font-family: 'DM Sans', sans-serif;
-    border: none;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  /* Previous Button (matches Next button: Full Solid Blue in Light Theme, Full Solid Green in Dark Theme) */
+  .clp-section-footer .clp-btn-ghost {
+    background: #2563EB;
+    border: 1px solid #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    font-weight: 600;
+  }
+  .clp-section-footer .clp-btn-ghost:hover {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  }
+  [data-theme="dark"] .clp-section-footer .clp-btn-ghost,
+  html[data-theme="dark"] .clp-section-footer .clp-btn-ghost {
+    background: #00A878;
+    border: 1px solid #00A878;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.3);
+    font-weight: 600;
+  }
+  [data-theme="dark"] .clp-section-footer .clp-btn-ghost:hover,
+  html[data-theme="dark"] .clp-section-footer .clp-btn-ghost:hover {
+    background: #008F66;
+    border-color: #008F66;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(0, 168, 120, 0.4);
   }
 
-  .customer-btn-secondary {
-    background: #fff;
-    border: 1.5px solid #e2e8f0;
-    color: #475569;
+  /* Next / Submit Button (Primary) - Blue in Light Theme, Green in Dark Theme */
+  .clp-section-footer .clp-btn-primary {
+    background: #2563EB;
+    border: 1px solid #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
   }
-
-  .customer-btn-secondary:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
+  .clp-section-footer .clp-btn-primary:hover:not(:disabled) {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
   }
-
-  .customer-btn-primary {
-    background: #099268;
-    color: #fff;
-    font-family: 'Sora', sans-serif;
-    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
+  [data-theme="dark"] .clp-section-footer .clp-btn-primary,
+  html[data-theme="dark"] .clp-section-footer .clp-btn-primary {
+    background: #00A878;
+    border: 1px solid #00A878;
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.3);
   }
-
-  .customer-btn-primary:hover:not(:disabled) {
-    background: #087f5b;
-    transform: translateY(-1px);
+  [data-theme="dark"] .clp-section-footer .clp-btn-primary:hover:not(:disabled),
+  html[data-theme="dark"] .clp-section-footer .clp-btn-primary:hover:not(:disabled) {
+    background: #008F66;
+    border-color: #008F66;
+    box-shadow: 0 4px 12px rgba(0, 168, 120, 0.4);
   }
-
-  .customer-btn-primary:disabled {
+  .clp-section-footer .clp-btn-primary:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
 
-  .customer-spinner {
-    width: 18px;
-    height: 18px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
+  /* ── MAIN WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 32px;
+    background: var(--clp-bg);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+  .clp-workspace::-webkit-scrollbar {
+    width: 6px;
+  }
+  .clp-workspace::-webkit-scrollbar-thumb {
+    background: var(--clp-input-border);
+    border-radius: 10px;
   }
 
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: visible;
   }
 
-  .error-banner {
-    background: #fef2f2;
-    color: #991b1b;
-    padding: 14px 18px;
+  /* ── CARDS ── */
+  .clp-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
     border-radius: 12px;
-    border-left: 4px solid #ef4444;
-    margin-bottom: 24px;
+    box-shadow: var(--clp-card-shadow);
+    overflow: visible;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--clp-border);
+    background: var(--clp-card-header-bg);
+    cursor: pointer;
+    user-select: none;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+  }
+  .clp-card-header-left {
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
   }
-
-  .searchable-wrapper {
-    position: relative;
-    width: 100%;
+  .clp-card-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--clp-primary);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
-
-  .dropdown-list {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    z-index: 10000;
-    max-height: 280px;
-    overflow-y: auto;
-    margin-top: 4px;
+  .clp-card-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
   }
-
-  .dropdown-item {
-    padding: 12px 18px;
+  .clp-card-subtitle {
+    font-size: 12px;
+    color: var(--clp-text-muted);
+    font-weight: 400;
+    margin-top: 1px;
+  }
+  .clp-card-toggle-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-border);
+    background: var(--clp-card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--clp-text-muted);
     cursor: pointer;
-    font-size: 14px;
-    border-bottom: 1px solid #f1f5f9;
     transition: all 0.15s;
   }
+  .clp-card-toggle-btn:hover {
+    background: var(--clp-card-hover);
+    color: var(--clp-text-primary);
+  }
 
-  .dropdown-item:hover {
-    background: #f8fafc;
-    color: #099268;
+  .clp-card-body {
+    padding: 20px;
+    overflow: visible;
+  }
+  .clp-card-body.collapsed {
+    display: none;
+  }
+
+  /* ── 2-COLUMN FORM GRID ── */
+  .clp-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
+  }
+  .clp-grid-full {
+    grid-column: 1 / -1;
+  }
+
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
+  }
+
+  .clp-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--clp-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .clp-required {
+    color: #ef4444;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+  /* Suppress duplicate mandatory asterisks from global or inherited CSS ::after */
+  .clp-page .customer-label-required::after,
+  .customer-modal .customer-label-required::after,
+  .clp-label::after,
+  .customer-label::after {
+    content: none !important;
+  }
+
+  .clp-input, .clp-select, .customer-input, .customer-select, .so-select {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--clp-text-primary);
+    background: var(--clp-input-bg);
+    border: 1px solid var(--clp-input-border);
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-input:focus, .clp-select:focus, .customer-input:focus, .customer-select:focus, .so-select:focus, .clp-textarea:focus, .customer-textarea:focus {
+    border-color: var(--clp-border-focus);
+    box-shadow: 0 0 0 2px var(--clp-input-focus-ring);
+  }
+
+  .clp-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+    cursor: pointer;
+  }
+
+  .clp-textarea {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--clp-text-primary);
+    background: var(--clp-input-bg);
+    border: 1px solid var(--clp-input-border);
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+
+  /* ── MODERN ON/OFF SWITCH ── */
+  .clp-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 4px;
+  }
+  .clp-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .clp-switch-slider {
+    position: relative;
+    width: 38px;
+    height: 20px;
+    background-color: var(--clp-input-border);
+    border-radius: 20px;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+  }
+  .clp-switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  .clp-switch input:checked + .clp-switch-slider {
+    background-color: var(--clp-primary);
+  }
+  .clp-switch input:checked + .clp-switch-slider::before {
+    transform: translateX(18px);
+  }
+  .clp-switch-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--clp-text-primary);
+  }
+
+  /* ── CHILD TABLES ── */
+  .child-table-container {
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--clp-card-bg);
+    margin-top: 8px;
+  }
+  .child-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .child-table th {
+    padding: 9px 12px;
+    background: var(--clp-card-subtle);
+    color: var(--clp-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--clp-border);
+    text-align: left;
+  }
+  .child-table td {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    color: var(--clp-text-primary);
+    border-bottom: 1px solid var(--clp-border-subtle);
+  }
+  .child-table tr:last-child td {
+    border-bottom: none;
+  }
+  .child-table-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .child-btn {
+    padding: 3px 6px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--clp-text-muted);
+    transition: all 0.15s;
+  }
+  .child-btn:hover {
+    background: var(--clp-card-hover);
+    color: var(--clp-primary);
+  }
+  .child-btn-delete:hover {
+    background: #fef2f2;
+    color: #ef4444;
+  }
+
+  .add-row-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px dashed var(--clp-primary);
+    color: var(--clp-primary);
+    background: var(--clp-primary-tint);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 10px;
+  }
+  .add-row-btn:hover {
+    background: var(--clp-primary-tint-hover);
+  }
+
+  /* ── STICKY BOTTOM FOOTER ── */
+  .clp-footer {
+    min-height: 52px;
+    height: 52px;
+    background: var(--clp-header-bg);
+    border-top: 1px solid var(--clp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-footer-hint {
+    font-size: 12px;
+    color: var(--clp-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .clp-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── ERROR BANNER ── */
+  .error-banner {
+    background: #fef2f2;
+    color: #991b1b;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left: 4px solid #ef4444;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   .sub-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    background: rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1100;
+    z-index: 2000;
     backdrop-filter: blur(4px);
   }
 
+  /* ── RESPONSIVE MEDIA QUERIES ── */
   @media (max-width: 1024px) {
-    .customer-grid {
-      grid-template-columns: 1fr 1fr;
+    .clp-header {
+      padding: 0 16px;
     }
-    .customer-group-full {
-      grid-column: span 2;
+    .clp-stepper-bar {
+      padding: 6px 8px 8px 8px;
+    }
+    .clp-workspace {
+      padding: 16px;
+    }
+    .clp-form-grid-2 {
+      gap: 12px 16px;
+    }
+    .clp-footer {
+      padding: 0 16px;
     }
   }
 
   @media (max-width: 768px) {
-    .customer-header {
-      padding: 0 20px;
+    .clp-header {
+      height: 48px;
+      padding: 0 10px;
+      gap: 8px;
     }
-    .customer-body {
-      padding: 20px;
+    .clp-header-left {
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
     }
-    .customer-footer {
-      padding: 16px 20px;
-      flex-direction: column-reverse;
+    .clp-title-row {
+      gap: 6px;
+      min-width: 0;
     }
-    .customer-footer-actions {
-      width: 100%;
+    .clp-title {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .customer-btn {
-      flex: 1;
-      justify-content: center;
+    .clp-status-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+    .clp-header-actions {
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .clp-header-actions .clp-desktop-only {
+      display: none !important;
+    }
+    .save-text-desktop {
+      display: none !important;
+    }
+    .save-text-mobile {
+      display: inline !important;
+    }
+    .uiverse-back-btn {
+      width: 32px !important;
+      padding-right: 0 !important;
+      justify-content: center !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: none !important;
+    }
+    .uiverse-back-btn:hover .green-box {
+      width: 24px !important;
+    }
+
+    /* Horizontal scrollable full-label stepper chips without clipping or truncated text */
+    .clp-stepper-bar {
+      padding: 6px 8px 8px 8px;
+      height: auto;
+      min-height: 40px;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .clp-step-item, .clp-stepper-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      width: auto !important;
+      padding: 6px 12px !important;
+      gap: 6px !important;
+      border-radius: 8px !important;
+    }
+    .clp-step-info {
+      overflow: visible !important;
+      min-width: 0 !important;
+    }
+    .clp-step-title, .clp-stepper-label {
+      font-size: 12px !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+    .clp-step-badge, .clp-stepper-dot {
+      width: 20px !important;
+      height: 20px !important;
+      font-size: 10.5px !important;
+    }
+
+    .clp-workspace {
+      padding: 10px 8px;
+    }
+    .clp-card {
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .clp-card-header {
+      padding: 10px 12px;
+    }
+    .clp-card-body {
+      padding: 12px 10px;
+    }
+    .clp-card-title {
+      font-size: 13.5px;
+    }
+    .clp-card-subtitle {
+      font-size: 11px;
+    }
+
+    /* Small Screen Input Fields - Compact, sleek & refined */
+    .clp-input,
+    .customer-input,
+    .clp-select,
+    .customer-select,
+    .so-select,
+    .so-input {
+      height: 33px !important;
+      min-height: 33px !important;
+      padding: 0 10px !important;
+      border-radius: 6px !important;
+      font-size: 12px !important;
+      line-height: 31px !important;
+    }
+    .clp-input::placeholder,
+    .customer-input::placeholder,
+    .so-select::placeholder,
+    .so-input::placeholder,
+    .clp-textarea::placeholder,
+    .customer-textarea::placeholder {
+      font-size: 11.5px !important;
+      color: var(--clp-text-muted, #94a3b8) !important;
+    }
+    .clp-select,
+    .customer-select {
+      background-position: right 8px center !important;
+      padding-right: 28px !important;
+      background-size: 12px !important;
+    }
+    .clp-textarea,
+    .customer-textarea {
+      font-size: 12px !important;
+      padding: 6px 10px !important;
+      min-height: 56px !important;
+      border-radius: 6px !important;
+    }
+    input[type="date"].clp-input,
+    input[type="date"].customer-input {
+      font-size: 11.5px !important;
+      padding: 0 8px !important;
+    }
+
+    /* Small Screen Labels - Crisp, clean and well-proportioned */
+    .clp-label,
+    .customer-label {
+      font-size: 10.5px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.35px !important;
+      color: var(--clp-text-secondary, #475569) !important;
+      gap: 3px !important;
+      margin-bottom: 1px !important;
+    }
+    .clp-required {
+      font-size: 11px !important;
+      margin-left: 1px !important;
+    }
+
+    /* Small Screen Form group & grid spacing - Tighter and more unified */
+    .clp-form-group,
+    .customer-group {
+      gap: 3px !important;
+    }
+    .clp-form-grid-2,
     .customer-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr !important;
+      gap: 10px !important;
     }
-    .customer-group-full,
-    .customer-group-half {
-      grid-column: span 1;
+    .clp-grid-full {
+      grid-column: 1 / -1;
+    }
+    .child-table-container {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Helper and hint texts inside cards on mobile */
+    .card-hint,
+    .customer-card-body p,
+    .clp-card-body p,
+    .clp-section-body p {
+      font-size: 11.5px !important;
+      line-height: 1.35 !important;
+      margin-bottom: 8px !important;
+    }
+
+    /* Section footer navigation buttons on mobile */
+    .clp-section-footer {
+      padding-top: 12px;
+      margin-top: 14px;
+      gap: 8px;
+    }
+    .clp-section-footer .clp-btn {
+      flex: 1 1 0;
+      height: 35px !important;
+      min-height: 35px !important;
+      font-size: 12.5px !important;
+      padding: 0 12px !important;
+      border-radius: 6px !important;
+    }
+
+    .clp-footer {
+      height: 50px;
+      padding: 0 10px;
+    }
+    .clp-footer-hint {
+      display: none;
+    }
+    .clp-footer-actions {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .primary-btn-3d .button-inner {
+      padding: 0 12px;
+      height: 32px;
+    }
+    .primary-btn-3d .button-inner span {
+      font-size: 12px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .clp-header {
+      padding: 0 6px;
+      gap: 4px;
+    }
+    .clp-header-left {
+      gap: 6px;
+    }
+    .clp-title {
+      font-size: 13.5px;
+    }
+    .clp-status-pill {
+      display: none;
     }
   }
 `;
-
-
 
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
@@ -641,7 +1390,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             <input
               autoFocus
               type="text"
-              className="customer-input"
+              className="customer-input clp-input"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
               placeholder="Examples: Tech%, %Corp, %Solutions%"
@@ -682,21 +1431,31 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 }
 
 // Section component for collapsible sections
-function CollapsibleSection({ number, title, badge, children, defaultExpanded = true }) {
+function CollapsibleSection({ id, number, title, subtitle, badge, children, defaultExpanded = true, footer }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
-    <div className="customer-card">
-      <div className="customer-card-header" onClick={() => setExpanded(!expanded)}>
-        <div className="customer-card-header-left">
-          <div className="customer-card-number">{number}</div>
-          <div className="customer-card-title">{title}</div>
-          {badge && <span className="customer-card-badge">{badge}</span>}
+    <div className="clp-card customer-card" id={id}>
+      <div className="clp-card-header customer-card-header" onClick={() => setExpanded(!expanded)}>
+        <div className="clp-card-header-left customer-card-header-left">
+          {number && (
+            <div className="clp-section-number-badge customer-card-number">
+              {String(number).padStart(2, '0')}
+            </div>
+          )}
+          <div>
+            <div className="clp-card-title customer-card-title">{title}</div>
+            {subtitle && <div className="clp-card-subtitle">{subtitle}</div>}
+          </div>
+          {badge && <span className="clp-card-badge customer-card-badge" style={{ borderRadius: '20px', padding: '2px 8px', width: 'auto', height: 'auto', fontSize: '11px' }}>{badge}</span>}
         </div>
-        {expanded ? <ChevronUp size={18} color="#64748b" /> : <ChevronDown size={18} color="#64748b" />}
+        <button type="button" className="clp-card-toggle-btn" aria-label="Toggle section">
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
       </div>
-      <div className={`customer-card-body ${expanded ? '' : 'collapsed'}`}>
+      <div className={`clp-card-body customer-card-body ${expanded ? '' : 'collapsed'}`}>
         {children}
+        {footer}
       </div>
     </div>
   );
@@ -747,6 +1506,61 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [linkedAddressesData, setLinkedAddressesData] = useState(initState.addresses || []);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(false);
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreMenuRef = useRef(null);
+  const [activeStep, setActiveStep] = useState('sec-1');
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const activeEl = document.querySelector('.clp-step-item.active');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [activeStep]);
+
+  const handleStepClick = (id) => {
+    setActiveStep(id);
+    document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const scrollToSection = handleStepClick;
+
+  const STEP_CONFIG = [
+    { id: 'sec-1', label: 'Organization', number: 1 },
+    { id: 'sec-2', label: 'Address & Contact', number: 2 },
+    { id: 'sec-4', label: 'Tax & Legal', number: 3 },
+    { id: 'sec-5', label: 'Financial', number: 4 },
+    { id: 'sec-6', label: 'CRM & Sales', number: 5 },
+    { id: 'sec-7', label: 'Documents & KYC', number: 6 },
+    { id: 'sec-8', label: 'Internal Controls', number: 7 }
+  ];
+
+  const handleNextStep = () => {
+    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
+    if (curIdx < STEP_CONFIG.length - 1) {
+      setActiveStep(STEP_CONFIG[curIdx + 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handlePrevStep = () => {
+    const curIdx = STEP_CONFIG.findIndex(s => s.id === activeStep);
+    if (curIdx > 0) {
+      setActiveStep(STEP_CONFIG[curIdx - 1].id);
+      document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   // URL Helper Functions
   const openSubModal = (modalName) => {
@@ -989,7 +1803,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         // If your API returns just the list, use data.
         // If it returns a paginated structure { data: [...] }, use data.data
         let addresses = Array.isArray(data) ? data : (data.data || []);
-        
+
         // Use initState instead of initialData to ensure location.state is merged
         if (initState?.addresses?.length) {
           const existingIds = new Set(addresses.map(a => a.id));
@@ -2004,85 +2818,188 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   }
 `;
 
-  const pageContainerStyle = isPage ? {
-    padding: "20px",
-    background: "#f8fafc",
-    minHeight: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "flex-start"
-  } : {};
 
-  const pageContentStyle = isPage ? {
-    background: "#fff",
-    width: "100%",
-    maxWidth: "1200px",
-    borderRadius: "8px",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    display: "flex",
-    flexDirection: "column",
-    overflow: "visible"
-  } : {};
 
-  return (
-    <>
-      <style>{modalCss}</style>
-      <style>{addFormStyles}</style>
-      <div
-        className={isPage ? "" : "customer-modal-overlay"}
-        style={pageContainerStyle}
-        onClick={isPage ? undefined : handleMainClose}
-      >
-        <div
-          className={isPage ? "" : "customer-modal"}
-          style={pageContentStyle}
-          onClick={isPage ? undefined : e => e.stopPropagation()}
-        >
-          <div className="customer-header">
-            <div className="customer-header-left">
-              <div className="customer-header-icon">
-                <Building2 size={18} />
-              </div>
-              <h2 className="customer-title">
-                {editingCustomer ? `Edit ${getDoctypeAlias('Customer')}` : `Create New ${getDoctypeAlias('Customer')}`}
-                <span className="customer-subtitle">— Complete customer profile</span>
-              </h2>
+  const pageModalContent = (
+    <div className={`clp-page ${isPage ? '' : 'customer-modal-page-dialog'}`}>
+      {/* ── 1. COMPACT 48px TOP HEADER ── */}
+      <header className="clp-header">
+        <div className="clp-header-left">
+          <button
+            type="button"
+            className="uiverse-back-btn"
+            onClick={handleMainClose}
+            title="Go Back"
+          >
+            <div className="green-box">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+              </svg>
             </div>
-            <button className="customer-close" onClick={handleMainClose}>—</button>
-          </div>
+            <span className="btn-label">Go Back</span>
+          </button>
 
-          <div className="customer-body">
-            {error && (
-              <div className="error-banner">
-                <AlertCircle size={18} color="#e74c3c" />
-                <div style={{ fontSize: '13px', color: '#b02020', flex: 1 }}>
-                  {typeof error === 'string' ? error : JSON.stringify(error)}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div className="clp-title-row">
+              <h1 className="clp-title">
+                {editingCustomer ? `Edit ${getDoctypeAlias('Customer')}` : `New ${getDoctypeAlias('Customer')}`}
+              </h1>
+              <span className="clp-status-pill">
+                <span className="clp-status-dot" />
+                {editingCustomer ? 'Active' : 'Draft'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="clp-header-actions">
+          <button
+            type="button"
+            className="clp-btn clp-btn-ghost clp-desktop-only"
+            onClick={handleMainClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="primary-btn-3d clp-save-btn-compact"
+            onClick={handleSubmit}
+            disabled={saving}
+          >
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>
+                  <Check size={13} strokeWidth={2.5} />
+                  <span className="save-text-desktop">{saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}</span>
+                  <span className="save-text-mobile">{saving ? '...' : 'Save'}</span>
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* 3-Dots Action Menu */}
+          <div style={{ position: 'relative' }} ref={moreMenuRef}>
+            <button
+              type="button"
+              className="clp-more-menu-btn"
+              onClick={() => setShowMoreMenu(!showMoreMenu)}
+              title="More Options"
+            >
+              <MoreVertical size={14} />
+            </button>
+            {showMoreMenu && (
+              <div className="clp-more-dropdown-menu">
+                <div
+                  className="clp-more-dropdown-item"
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    setShowCustomizeModal(true);
+                  }}
+                >
+                  <Settings size={14} />
+                  <span>Customize Form</span>
                 </div>
-                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
               </div>
             )}
+          </div>
 
-            {/* Section 1: Organization Information */}
-            <CollapsibleSection number="1" title="Organization Information" defaultExpanded={true}>
-              <div className="customer-grid">
-                <div className="customer-group customer-group-full">
-                  <label className="customer-label customer-label-required">
+          {!isPage && (
+            <button
+              type="button"
+              className="customer-close"
+              onClick={handleMainClose}
+              style={{ marginLeft: 4 }}
+              title="Close"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* ── MAIN SCROLLABLE WORKSPACE ── */}
+      <main className="clp-workspace customer-body">
+        <div className="clp-container">
+          {/* ── 7-STEP HORIZONTAL PROGRESS BAR (Styled like Quotation) ── */}
+          <div className="clp-stepper-bar">
+            {STEP_CONFIG.map(step => {
+              const isActive = activeStep === step.id;
+              let complete = false;
+              if (step.id === 'sec-1') complete = Boolean(formData.customer_name?.trim() && formData.customer_group && formData.territory);
+              else if (step.id === 'sec-2') complete = Boolean(formData.primary_address_id || formData.primary_contact_name || formData.email_id || formData.mobile_no || (linkedContactsData && linkedContactsData.length > 0) || (linkedAddressesData && linkedAddressesData.length > 0));
+              else if (step.id === 'sec-4') complete = Boolean(formData.tax_registration_no || formData.tax_category || formData.trade_license_no);
+              else if (step.id === 'sec-5') complete = Boolean(formData.currency || formData.credit_limit || formData.price_list || formData.payment_terms_template);
+              else if (step.id === 'sec-6') complete = Boolean(formData.lead_source || formData.sales_person || formData.sales_stage || formData.notes);
+              else if (step.id === 'sec-7') complete = Boolean(formData.documents && formData.documents.length > 0);
+              else if (step.id === 'sec-8') complete = Boolean(formData.disabled || formData.is_frozen || formData.notes);
+
+              return (
+                <div
+                  key={step.id}
+                  className={`clp-step-item ${isActive ? 'active' : ''} ${complete ? 'completed' : ''}`}
+                  onClick={() => handleStepClick(step.id)}
+                >
+                  <div className="clp-step-badge">
+                    {complete ? <Check size={12} strokeWidth={2.5} /> : step.number}
+                  </div>
+                  <div className="clp-step-info">
+                    <span className="clp-step-title">{step.label}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {error && (
+            <div className="error-banner">
+              <AlertCircle size={18} color="#e74c3c" />
+              <div style={{ fontSize: '13px', color: '#b02020', flex: 1 }}>
+                {typeof error === 'string' ? error : JSON.stringify(error)}
+              </div>
+              <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
+            </div>
+          )}
+
+          {/* Section 1: Organization Information */}
+          {activeStep === 'sec-1' && (
+            <CollapsibleSection
+              id="sec-1"
+              number="1"
+              title="Organization Information"
+              subtitle="Primary company / individual details"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <div />
+                  <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              }
+            >
+              <div className="clp-form-grid-2 customer-grid">
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">
                     {formData.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}
+                    <span className="clp-required">*</span>
                   </label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.customer_name}
                     onChange={e => handleChange("customer_name", e.target.value)}
-                    placeholder="Enter customer/organization name"
+                    placeholder="Enter customer / organization name"
                     autoFocus
                   />
                 </div>
 
-                <div className="customer-group">
-                  <label className="customer-label customer-label-required">Customer Type</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">
+                    Customer Type
+                    <span className="clp-required">*</span>
+                  </label>
                   <select
-                    className="customer-select"
+                    className="clp-select customer-select"
                     value={formData.customer_type}
                     onChange={(e) => handleChange("customer_type", e.target.value)}
                   >
@@ -2092,57 +3009,65 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   </select>
                 </div>
 
-                <SearchableSelect
-                  options={meta.customer_groups}
-                  value={formData.customer_group}
-                  onChange={(val) => handleChange("customer_group", val)}
-                  placeholder="Select customer group..."
-                  entityName="Customer Group"
-                  onCreateNew={() => openSubModal('new-customer-group')}
-                  onAdvancedSearch={() => openAdvSearch("customer_group")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.customer_group && customerGroupsData.length > 0) {
-                      const found = customerGroupsData.find(g => g.group_name === formData.customer_group);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/customer-groups/${found.id}`);
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">
+                    Customer Group
+                    <span className="clp-required">*</span>
+                  </label>
+                  <SearchableSelect
+                    options={meta.customer_groups}
+                    value={formData.customer_group}
+                    onChange={(val) => handleChange("customer_group", val)}
+                    placeholder="Select customer group..."
+                    entityName="Customer Group"
+                    onCreateNew={() => openSubModal('new-customer-group')}
+                    onAdvancedSearch={() => openAdvSearch("customer_group")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.customer_group && customerGroupsData.length > 0) {
+                        const found = customerGroupsData.find(g => g.group_name === formData.customer_group);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/customer-groups/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Customer Group"
-                  required={true}
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <SearchableSelect
-                  options={meta.territories}
-                  value={formData.territory}
-                  onChange={(val) => handleChange("territory", val)}
-                  placeholder="Select territory..."
-                  entityName="Territory"
-                  onCreateNew={() => openSubModal('new-territory')}
-                  onAdvancedSearch={() => openAdvSearch("territory")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.territory && territoriesData.length > 0) {
-                      const found = territoriesData.find(t => t.territory_name === formData.territory);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/territories/${found.id}`);
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">
+                    Territory
+                    <span className="clp-required">*</span>
+                  </label>
+                  <SearchableSelect
+                    options={meta.territories}
+                    value={formData.territory}
+                    onChange={(val) => handleChange("territory", val)}
+                    placeholder="Select territory..."
+                    entityName="Territory"
+                    onCreateNew={() => openSubModal('new-territory')}
+                    onAdvancedSearch={() => openAdvSearch("territory")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.territory && territoriesData.length > 0) {
+                        const found = territoriesData.find(t => t.territory_name === formData.territory);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/territories/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Territory"
-                  required={true}
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Customer Since</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Customer Since</label>
                   <input
                     type="date"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.customer_since}
                     onChange={e => handleChange("customer_since", e.target.value)}
                     onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
@@ -2150,353 +3075,427 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               </div>
             </CollapsibleSection>
+          )}
 
-            {/* Section 2: Contact Details */}
-            <CollapsibleSection number="2" title="Address" defaultExpanded={true}>
-              <div style={{ marginBottom: '16px' }}>
-                <p style={{ fontSize: '14px', color: '#475569', marginBottom: '16px' }}>
-                  Select, to make the customer searchable with these fields
-                </p>
-              </div>
+          {/* Section 2: Address & Contact */}
+          {activeStep === 'sec-2' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <CollapsibleSection id="sec-2" number="1" title="Address" subtitle="Select or link primary customer address" defaultExpanded={true}>
+                <div style={{ marginBottom: '12px' }}>
+                  <p style={{ fontSize: '12.5px', color: 'var(--clp-text-muted)', margin: 0 }}>
+                    Select primary address to make the customer searchable with these fields
+                  </p>
+                </div>
 
-              <div className="customer-grid">
-                {/* Customer Primary Address - Linked Doctype */}
-                <div className="customer-group">
-                  <label className="customer-label">Customer Primary Address</label>
-                  <SearchableSelect
-                    options={linkedAddressesData.map(a =>
-                      `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
-                    )}
-                    // FIX: Ensure the value exactly matches the generated option format
-                    value={formData.primary_address_id ?
-                      (() => {
-                        const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
-                        return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` : "";
-                      })() : ""}
-                    onChange={(val) => {
-                      // FIX: Match the exact string to avoid splitting errors
-                      const address = linkedAddressesData.find(a =>
-                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
-                      );
-                      if (address) {
-                        handleChange("primary_address_id", address.id);
-                        handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
-                      }
-                    }}
-                    placeholder="Select address..."
-                    entityName="Address"
-                    onCreateNew={() => openSubModal('new-address')}
-                    onAdvancedSearch={() => openAdvSearch("address")}
-                    canNavigate={true}
-                    onNavigateToDetail={() => {
-                      if (formData.primary_address_id) {
-                        // FIX: Added saveModalState before navigating
-                        saveModalState();
-                        navigate(`/addresses/${formData.primary_address_id}`);
-                      }
-                    }}
-                    loading={loadingAddresses}
-                    className="customer-input"
-                  />
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                    Reselect, if the chosen address is edited after save
+                <div className="clp-form-grid-2 customer-grid">
+                  {/* Customer Primary Address - Linked Doctype */}
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Customer Primary Address</label>
+                    <SearchableSelect
+                      options={linkedAddressesData.map(a =>
+                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
+                      )}
+                      value={formData.primary_address_id ?
+                        (() => {
+                          const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
+                          return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` : "";
+                        })() : ""}
+                      onChange={(val) => {
+                        const address = linkedAddressesData.find(a =>
+                          `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
+                        );
+                        if (address) {
+                          handleChange("primary_address_id", address.id);
+                          handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
+                        }
+                      }}
+                      placeholder="Select address..."
+                      entityName="Address"
+                      onCreateNew={() => openSubModal('new-address')}
+                      onAdvancedSearch={() => openAdvSearch("address")}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        if (formData.primary_address_id) {
+                          saveModalState();
+                          navigate(`/addresses/${formData.primary_address_id}`);
+                        }
+                      }}
+                      loading={loadingAddresses}
+                      className="clp-input customer-input"
+                    />
+                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
+                      Reselect, if the chosen address is edited after save
+                    </div>
+                  </div>
+
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Primary Address Summary</label>
+                    <input
+                      type="text"
+                      className="clp-input customer-input"
+                      value={formData.primary_address_text || ""}
+                      readOnly
+                      placeholder="Auto-populated from selected primary address"
+                      style={{ opacity: 0.85 }}
+                    />
                   </div>
                 </div>
-              </div>
-            </CollapsibleSection>
+              </CollapsibleSection>
 
-            {/* Section 3: Contact */}
-            <CollapsibleSection number="3" title="Contact" defaultExpanded={true}>
-              <div className="customer-grid">
-
-                {/* Customer Primary Contact - Linked Doctype */}
-                <div className="customer-group">
-                  <label className="customer-label">Customer Primary Contact</label>
-                  <SearchableSelect
-                    options={linkedContactsData.map(c =>
-                      `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
-                    )}
-                    value={formData.primary_contact_id ?
-                      (() => {
-                        const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
-                        return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
-                      })() : ""}
-                    onChange={(val) => {
-                      const contact = linkedContactsData.find(c =>
-                        `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
-                      );
-                      if (contact) {
-                        handleChange("primary_contact_id", contact.id);
-                        handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
-                      }
-                    }}
-                    placeholder="Select contact..."
-                    entityName="Contact"
-                    // CHANGE THIS - Navigate instead of opening modal
-                    onCreateNew={() => {
-                      // Save current CustomerModal state before navigating
-                      sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
-                      sessionStorage.setItem('customerModalIsOpen', 'true');
-                      sessionStorage.setItem('returnToCustomerModal', 'true');
-                      if (editingCustomer?.id) {
-                        sessionStorage.setItem('editingCustomerId', editingCustomer.id);
-                      }
-                      saveModalState();
-                      // Navigate to CreateContact page
-                      navigate('/create-contact');
-                    }}
-                    onAdvancedSearch={() => openAdvSearch("contact")}
-                    canNavigate={true}
-                    onNavigateToDetail={() => {
-                      if (formData.primary_contact_id) {
+              {/* Section 3: Contact */}
+              <CollapsibleSection
+                id="sec-3"
+                number="2"
+                title="Contact"
+                subtitle="Primary contact person and communication details"
+                defaultExpanded={true}
+                footer={
+                  <div className="clp-section-footer">
+                    <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                      <ChevronLeft size={14} /> Previous
+                    </button>
+                    <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                      Next <ChevronRight size={14} />
+                    </button>
+                  </div>
+                }
+              >
+                <div className="clp-form-grid-2 customer-grid">
+                  {/* Customer Primary Contact - Linked Doctype */}
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Customer Primary Contact</label>
+                    <SearchableSelect
+                      options={linkedContactsData.map(c =>
+                        `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
+                      )}
+                      value={formData.primary_contact_id ?
+                        (() => {
+                          const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
+                          return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
+                        })() : ""}
+                      onChange={(val) => {
+                        const contact = linkedContactsData.find(c =>
+                          `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
+                        );
+                        if (contact) {
+                          handleChange("primary_contact_id", contact.id);
+                          handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
+                        }
+                      }}
+                      placeholder="Select contact..."
+                      entityName="Contact"
+                      onCreateNew={() => {
+                        sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
+                        sessionStorage.setItem('customerModalIsOpen', 'true');
+                        sessionStorage.setItem('returnToCustomerModal', 'true');
+                        if (editingCustomer?.id) {
+                          sessionStorage.setItem('editingCustomerId', editingCustomer.id);
+                        }
                         saveModalState();
-                        navigate(`/contact-list?contact_id=${formData.primary_contact_id}`);
-                      }
-                    }}
-                    loading={loadingContacts}
-                    className="customer-input"
-                  />
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                    Reselect, if the chosen contact is edited after save
+                        navigate('/create-contact');
+                      }}
+                      onAdvancedSearch={() => openAdvSearch("contact")}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        if (formData.primary_contact_id) {
+                          saveModalState();
+                          navigate(`/contact-list?contact_id=${formData.primary_contact_id}`);
+                        }
+                      }}
+                      loading={loadingContacts}
+                      className="clp-input customer-input"
+                    />
+                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
+                      Reselect, if the chosen contact is edited after save
+                    </div>
+                  </div>
+
+                  {/* Primary Contact Number */}
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Primary Contact Number</label>
+                    <input
+                      type="text"
+                      className="clp-input customer-input"
+                      value={formData.primary_contact_number || ""}
+                      onChange={e => handleChange("primary_contact_number", e.target.value)}
+                      placeholder="Enter contact number..."
+                    />
+                  </div>
+
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Salutation</label>
+                    <SearchableSelect
+                      options={meta.salutations}
+                      value={formData.salutation}
+                      onChange={(val) => handleChange("salutation", val)}
+                      placeholder="Select salutation..."
+                      entityName="Salutation"
+                      onCreateNew={() => openSubModal('new-salutation')}
+                      onAdvancedSearch={() => openAdvSearch("salutation")}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        if (formData.salutation && salutationsData.length > 0) {
+                          const found = salutationsData.find(s => s.name === formData.salutation);
+                          if (found?.id) {
+                            saveModalState();
+                            navigate(`/salutations/${found.id}`);
+                          }
+                        }
+                      }}
+                      className="clp-input customer-input"
+                    />
+                  </div>
+
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Gender</label>
+                    <SearchableSelect
+                      options={meta.genders}
+                      value={formData.gender}
+                      onChange={(val) => handleChange("gender", val)}
+                      placeholder="Select gender..."
+                      entityName="Gender"
+                      onCreateNew={() => openSubModal('new-gender')}
+                      onAdvancedSearch={() => openAdvSearch("gender")}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        const genderId = genderIdMap[formData.gender];
+                        if (genderId) {
+                          saveModalState();
+                          navigate(`/genders/${genderId}`);
+                        } else {
+                          alert("Could not find ID for this gender. Please select a valid gender.");
+                        }
+                      }}
+                      className="clp-input customer-input"
+                    />
                   </div>
                 </div>
+              </CollapsibleSection>
+            </div>
+          )}
 
-                {/* Primary Contact Number */}
-                <div className="customer-group">
-                  <label className="customer-label">Primary Contact Number</label>
-                  <input
-                    type="text"
-                    className="customer-input"
-                    value={formData.primary_contact_number || ""}
-                    onChange={e => handleChange("primary_contact_number", e.target.value)}
-                    placeholder="Enter contact number..."
+          {/* Section 4: Tax & Legal */}
+          {activeStep === 'sec-4' && (
+            <CollapsibleSection
+              id="sec-4"
+              number="1"
+              title="Tax & Legal Information"
+              subtitle="TRN, commercial trade license & VAT registration"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                    <ChevronLeft size={14} /> Previous
+                  </button>
+                  <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              }
+            >
+              <div className="clp-form-grid-2 customer-grid">
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Tax Category</label>
+                  <SearchableSelect
+                    options={meta.tax_categories}
+                    value={formData.tax_category}
+                    onChange={(val) => handleChange("tax_category", val)}
+                    placeholder="Select tax category..."
+                    entityName="Tax Category"
+                    onCreateNew={() => openSubModal('new-tax-category')}
+                    onAdvancedSearch={() => openAdvSearch("tax_category")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.tax_category && taxCategoriesData.length > 0) {
+                        const found = taxCategoriesData.find(tc => tc.title === formData.tax_category);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/tax-categories/${found.id}`);
+                        }
+                      }
+                    }}
+                    className="clp-input customer-input"
                   />
                 </div>
 
-                <SearchableSelect
-                  options={meta.salutations}
-                  value={formData.salutation}
-                  onChange={(val) => handleChange("salutation", val)}
-                  placeholder="Select salutation..."
-                  entityName="Salutation"
-                  onCreateNew={() => openSubModal('new-salutation')}
-                  onAdvancedSearch={() => openAdvSearch("salutation")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.salutation && salutationsData.length > 0) {
-                      const found = salutationsData.find(s => s.name === formData.salutation);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/salutations/${found.id}`);
-                      }
-                    }
-                  }}
-                  label="Salutation"
-                  className="customer-input"
-                />
-
-                <SearchableSelect
-                  options={meta.genders}
-                  value={formData.gender}
-                  onChange={(val) => handleChange("gender", val)}
-                  placeholder="Select gender..."
-                  entityName="Gender"
-                  onCreateNew={() => openSubModal('new-gender')}
-                  onAdvancedSearch={() => openAdvSearch("gender")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    // Look up the ID in the map we created in step 1
-                    const genderId = genderIdMap[formData.gender];
-
-                    if (genderId) {
-                      saveModalState();
-                      navigate(`/genders/${genderId}`); // Now this will be /genders/1
-                    } else {
-                      alert("Could not find ID for this gender. Please select a valid gender.");
-                    }
-                  }}
-                  label="Gender"
-                  className="customer-input"
-                />
-              </div>
-            </CollapsibleSection>
-
-            {/* Section 4: Tax & Legal */}
-            <CollapsibleSection number="4" title="Tax & Legal Information" defaultExpanded={false}>
-              <div className="customer-grid">
-                <SearchableSelect
-                  options={meta.tax_categories}
-                  value={formData.tax_category}
-                  onChange={(val) => handleChange("tax_category", val)}
-                  placeholder="Select tax category..."
-                  entityName="Tax Category"
-                  onCreateNew={() => openSubModal('new-tax-category')}
-                  onAdvancedSearch={() => openAdvSearch("tax_category")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.tax_category && taxCategoriesData.length > 0) {
-                      const found = taxCategoriesData.find(tc => tc.title === formData.tax_category);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/tax-categories/${found.id}`);
-                      }
-                    }
-                  }}
-                  label="Tax Category"
-                  className="customer-input"
-                />
-
-                <div className="customer-group">
-                  <label className="customer-label">Tax Registration No / TRN</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Tax Registration No / TRN</label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.tax_registration_no}
                     onChange={e => handleChange("tax_registration_no", e.target.value)}
                     placeholder="e.g., 1001234567890"
                   />
                 </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Trade License No</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Trade License No</label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.trade_license_no}
                     onChange={e => handleChange("trade_license_no", e.target.value)}
                     placeholder="Trade license number"
                   />
                 </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Trade License Issued</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Trade License Issued</label>
                   <input
                     type="date"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.trade_license_issued || ""}
                     onChange={e => handleChange("trade_license_issued", e.target.value)}
                     onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                   />
                 </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Trade License Expiry</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Trade License Expiry</label>
                   <input
                     type="date"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.trade_license_expiry}
                     onChange={e => handleChange("trade_license_expiry", e.target.value)}
                     onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                   />
                 </div>
 
-                <div className="customer-group customer-group-full">
-                  <label className="customer-label">Is Tax Payer?</label>
-                  <label className="customer-checkbox" style={{ width: 'auto', display: 'inline-flex' }}>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Tax Registered</label>
+                  <label className="clp-switch">
                     <input
                       type="checkbox"
                       checked={formData.is_tax_payer}
                       onChange={e => handleChange("is_tax_payer", e.target.checked)}
                     />
-                    <span>Yes, registered for tax</span>
+                    <span className="clp-switch-slider"></span>
+                    <span className="clp-switch-label">{formData.is_tax_payer ? 'Yes, registered for tax' : 'Not registered for tax'}</span>
                   </label>
                 </div>
               </div>
             </CollapsibleSection>
+          )}
 
-            {/* Section 5: Financial Settings */}
-            <CollapsibleSection number="5" title="Financial Settings" defaultExpanded={false}>
-              <div className="customer-grid">
-                <SearchableSelect
-                  options={meta.currencies}
-                  value={formData.currency}
-                  onChange={(val) => handleChange("currency", val)}
-                  placeholder="Select currency..."
-                  entityName="Currency"
-                  onCreateNew={() => openSubModal('new-currency')}
-                  onAdvancedSearch={() => openAdvSearch("currency")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.currency && currenciesData.length > 0) {
-                      const found = currenciesData.find(c => c.currency_name === formData.currency);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/currencies/${found.id}`);
+          {/* Section 5: Financial Settings */}
+          {activeStep === 'sec-5' && (
+            <CollapsibleSection
+              id="sec-5"
+              number="1"
+              title="Financial Settings"
+              subtitle="Default currency, payment terms, credit limits & bank accounts"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                    <ChevronLeft size={14} /> Previous
+                  </button>
+                  <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              }
+            >
+              <div className="clp-form-grid-2 customer-grid">
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">
+                    Currency <span className="clp-required">*</span>
+                  </label>
+                  <SearchableSelect
+                    options={meta.currencies}
+                    value={formData.currency}
+                    onChange={(val) => handleChange("currency", val)}
+                    placeholder="Select currency..."
+                    entityName="Currency"
+                    onCreateNew={() => openSubModal('new-currency')}
+                    onAdvancedSearch={() => openAdvSearch("currency")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.currency && currenciesData.length > 0) {
+                        const found = currenciesData.find(c => c.currency_name === formData.currency);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/currencies/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Currency"
-                  required={true}
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Pricing Type</label>
-                  <label className="customer-checkbox" style={{ width: 'auto', display: 'inline-flex', marginTop: '4px', marginBottom: '8px' }}>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Pricing Type</label>
+                  <label className="clp-switch">
                     <input
                       type="checkbox"
                       checked={formData.auto_create_price_list}
                       onChange={e => {
                         const isAuto = e.target.checked;
                         handleChange("auto_create_price_list", isAuto);
-                        if (isAuto) handleChange("price_list", ""); // Clear manual selection when auto is enabled
+                        if (isAuto) handleChange("price_list", "");
                       }}
                     />
-                    <span>Auto-create separate price list for this customer</span>
+                    <span className="clp-switch-slider"></span>
+                    <span className="clp-switch-label">{formData.auto_create_price_list ? 'Auto-create dedicated price list' : 'Use existing price list'}</span>
                   </label>
                 </div>
 
                 {!formData.auto_create_price_list && (
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Price List</label>
+                    <SearchableSelect
+                      options={meta.price_lists}
+                      value={formData.price_list}
+                      onChange={(val) => handleChange("price_list", val)}
+                      placeholder="Select price list..."
+                      entityName="Price List"
+                      onCreateNew={() => openSubModal('new-price-list')}
+                      onAdvancedSearch={() => openAdvSearch("price_list")}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        if (formData.price_list && priceListsData.length > 0) {
+                          const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
+                          if (found?.id) {
+                            saveModalState();
+                            navigate(`/price-lists/${found.id}`);
+                          }
+                        }
+                      }}
+                      className="clp-input customer-input"
+                    />
+                  </div>
+                )}
+
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Payment Terms Template</label>
                   <SearchableSelect
-                    options={meta.price_lists}
-                    value={formData.price_list}
-                    onChange={(val) => handleChange("price_list", val)}
-                    placeholder="Select price list..."
-                    entityName="Price List"
-                    onCreateNew={() => openSubModal('new-price-list')}
-                    onAdvancedSearch={() => openAdvSearch("price_list")}
+                    options={meta.payment_terms_templates}
+                    value={formData.payment_terms_template}
+                    onChange={(val) => handleChange("payment_terms_template", val)}
+                    placeholder="Select payment terms template..."
+                    entityName="Payment Terms Template"
+                    onCreateNew={() => openSubModal('new-payment-terms-template')}
+                    onAdvancedSearch={() => openAdvSearch("payment_terms_template")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
-                      if (formData.price_list && priceListsData.length > 0) {
-                        const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
+                      if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
+                        const found = paymentTermsTemplatesData.find(t => t.template_name === formData.payment_terms_template);
                         if (found?.id) {
                           saveModalState();
-                          navigate(`/price-lists/${found.id}`);
+                          navigate(`/payment-terms-templates/${found.id}`);
                         }
                       }
                     }}
-                    label="Price List"
-                    className="customer-input"
+                    className="clp-input customer-input"
                   />
-                )}
+                </div>
 
-                <SearchableSelect
-                  options={meta.payment_terms_templates}
-                  value={formData.payment_terms_template}
-                  onChange={(val) => handleChange("payment_terms_template", val)}
-                  placeholder="Select payment terms template..."
-                  entityName="Payment Terms Template"
-                  onCreateNew={() => openSubModal('new-payment-terms-template')}
-                  onAdvancedSearch={() => openAdvSearch("payment_terms_template")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
-                      const found = paymentTermsTemplatesData.find(t => t.template_name === formData.payment_terms_template);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/payment-terms-templates/${found.id}`);
-                      }
-                    }
-                  }}
-                  label="Payment Terms Template"
-                  className="customer-input"
-                />
-
-                <div className="customer-group">
-                  <label className="customer-label">Credit Limit</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Credit Limit</label>
                   <input
                     type="number"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.credit_limit}
                     onChange={e => handleChange("credit_limit", e.target.value)}
                     placeholder="0.00"
@@ -2661,131 +3660,154 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 )}
               </div>
             </CollapsibleSection>
+          )}
 
-            {/* Section 6: CRM & Sales */}
-            <CollapsibleSection number="6" title="CRM & Sales" defaultExpanded={false}>
-              <div className="customer-grid">
-                <SearchableSelect
-                  options={meta.lead_sources}
-                  value={formData.lead_source}
-                  onChange={(val) => handleChange("lead_source", val)}
-                  placeholder="Select lead source..."
-                  entityName="Source"
-                  onCreateNew={() => openSubModal('new-lead-source')}
-                  onAdvancedSearch={() => openAdvSearch("lead_source")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.lead_source && sourcesData.length > 0) {
-                      const found = sourcesData.find(s => s === formData.lead_source);
-                      if (found) {
-                        saveModalState();
-                        navigate(`/sources/${encodeURIComponent(formData.lead_source)}`);
+          {/* Section 6: CRM & Sales */}
+          {activeStep === 'sec-6' && (
+            <CollapsibleSection
+              id="sec-6"
+              number="1"
+              title="CRM & Sales"
+              subtitle="Salesperson, stage, lead source & business revenue"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                    <ChevronLeft size={14} /> Previous
+                  </button>
+                  <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              }
+            >
+              <div className="clp-form-grid-2 customer-grid">
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Lead Source</label>
+                  <SearchableSelect
+                    options={meta.lead_sources}
+                    value={formData.lead_source}
+                    onChange={(val) => handleChange("lead_source", val)}
+                    placeholder="Select lead source..."
+                    entityName="Source"
+                    onCreateNew={() => openSubModal('new-lead-source')}
+                    onAdvancedSearch={() => openAdvSearch("lead_source")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.lead_source && sourcesData.length > 0) {
+                        const found = sourcesData.find(s => s === formData.lead_source);
+                        if (found) {
+                          saveModalState();
+                          navigate(`/sources/${encodeURIComponent(formData.lead_source)}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Lead Source"
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <SearchableSelect
-                  options={meta.sales_stages}
-                  value={formData.sales_stage}
-                  onChange={(val) => handleChange("sales_stage", val)}
-                  placeholder="Select sales stage..."
-                  entityName="Sales Stage"
-                  onCreateNew={() => openSubModal('new-sales-stage')}
-                  onAdvancedSearch={() => openAdvSearch("sales_stage")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.sales_stage && salesStagesData.length > 0) {
-                      const found = salesStagesData.find(s => s.name === formData.sales_stage);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/sales-stages/${found.id}`);
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Sales Stage</label>
+                  <SearchableSelect
+                    options={meta.sales_stages}
+                    value={formData.sales_stage}
+                    onChange={(val) => handleChange("sales_stage", val)}
+                    placeholder="Select sales stage..."
+                    entityName="Sales Stage"
+                    onCreateNew={() => openSubModal('new-sales-stage')}
+                    onAdvancedSearch={() => openAdvSearch("sales_stage")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.sales_stage && salesStagesData.length > 0) {
+                        const found = salesStagesData.find(s => s.name === formData.sales_stage);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/sales-stages/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Sales Stage"
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <SearchableSelect
-                  options={meta.sales_persons}
-                  value={formData.sales_person}
-                  onChange={(val) => handleChange("sales_person", val)}
-                  placeholder="Select sales person..."
-                  entityName="Sales Person"
-                  onCreateNew={() => {
-                    saveModalState();
-                    navigate('/salesperson/new');
-                  }}
-                  onAdvancedSearch={() => openAdvSearch("sales_person")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.sales_person && salesPersonsData.length > 0) {
-                      const found = salesPersonsData.find(s => s.sales_person_name === formData.sales_person);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/salesperson/${found.id}`);
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Sales Person</label>
+                  <SearchableSelect
+                    options={meta.sales_persons}
+                    value={formData.sales_person}
+                    onChange={(val) => handleChange("sales_person", val)}
+                    placeholder="Select sales person..."
+                    entityName="Sales Person"
+                    onCreateNew={() => {
+                      saveModalState();
+                      navigate('/salesperson/new');
+                    }}
+                    onAdvancedSearch={() => openAdvSearch("sales_person")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.sales_person && salesPersonsData.length > 0) {
+                        const found = salesPersonsData.find(s => s.sales_person_name === formData.sales_person);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/salesperson/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Sales Person"
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Account Manager</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Account Manager</label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.account_manager}
                     onChange={e => handleChange("account_manager", e.target.value)}
                     placeholder="Account manager"
                   />
                 </div>
 
-                <SearchableSelect
-                  options={meta.campaigns}
-                  value={formData.campaign}
-                  onChange={(val) => handleChange("campaign", val)}
-                  placeholder="Select campaign..."
-                  entityName="Campaign"
-                  // 1. Change this from navigate() to openSubModal()
-                  onCreateNew={() => openSubModal('new-campaign')}
-                  onAdvancedSearch={() => openAdvSearch("campaign")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.campaign && campaignsData.length > 0) {
-                      const found = campaignsData.find(c => c.campaign_name === formData.campaign);
-                      if (found?.id) {
-                        // Keeping navigation here for detail view is fine, 
-                        // but remember to save state so you can return!
-                        saveModalState();
-                        navigate(`/campaigns/${found.id}`);
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Campaign</label>
+                  <SearchableSelect
+                    options={meta.campaigns}
+                    value={formData.campaign}
+                    onChange={(val) => handleChange("campaign", val)}
+                    placeholder="Select campaign..."
+                    entityName="Campaign"
+                    onCreateNew={() => openSubModal('new-campaign')}
+                    onAdvancedSearch={() => openAdvSearch("campaign")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.campaign && campaignsData.length > 0) {
+                        const found = campaignsData.find(c => c.campaign_name === formData.campaign);
+                        if (found?.id) {
+                          saveModalState();
+                          navigate(`/campaigns/${found.id}`);
+                        }
                       }
-                    }
-                  }}
-                  label="Campaign"
-                  className="customer-input"
-                />
+                    }}
+                    className="clp-input customer-input"
+                  />
+                </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Annual Revenue</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Annual Revenue</label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.annual_revenue}
                     onChange={e => handleChange("annual_revenue", e.target.value)}
                     placeholder="Annual revenue"
                   />
                 </div>
 
-                <div className="customer-group">
-                  <label className="customer-label">Employee Count</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Employee Count</label>
                   <input
                     type="text"
-                    className="customer-input"
+                    className="clp-input customer-input"
                     value={formData.employee_count}
                     onChange={e => handleChange("employee_count", e.target.value)}
                     placeholder="Number of employees"
@@ -2793,9 +3815,27 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               </div>
             </CollapsibleSection>
+          )}
 
-            {/* Section 7: Documents / KYC */}
-            <CollapsibleSection number="7" title="Documents & KYC" defaultExpanded={false}>
+          {/* Section 7: Documents / KYC */}
+          {activeStep === 'sec-7' && (
+            <CollapsibleSection
+              id="sec-7"
+              number="1"
+              title="Documents & KYC"
+              subtitle="Customer verification, trade certificates & file uploads"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                    <ChevronLeft size={14} /> Previous
+                  </button>
+                  <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              }
+            >
               <div className="child-table-container">
                 <table className="child-table">
                   <thead>
@@ -2927,8 +3967,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
                   <div className="add-form-grid">
                     <div>
-                      <label className="customer-label customer-label-required" style={{ display: 'block', marginBottom: 8 }}>
-                        Document Type
+                      <label className="customer-label" style={{ display: 'block', marginBottom: 8 }}>
+                        Document Type <span className="clp-required">*</span>
                       </label>
                       <select
                         className="customer-select"
@@ -3138,87 +4178,126 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               )}
             </CollapsibleSection>
+          )}
 
-            {/* Section 8: Internal Controls */}
-            <CollapsibleSection number="8" title="Internal Controls" defaultExpanded={false}>
-              <div className="customer-checkbox-group">
-                <label className="customer-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={formData.disabled}
-                    onChange={e => handleChange("disabled", e.target.checked)}
-                  />
-                  <span>Disabled Account</span>
-                </label>
-                <label className="customer-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={formData.is_frozen}
-                    onChange={e => handleChange("is_frozen", e.target.checked)}
-                  />
-                  <span>Frozen Account</span>
-                </label>
-                <label className="customer-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={formData.is_internal_customer}
-                    onChange={e => handleChange("is_internal_customer", e.target.checked)}
-                  />
-                  <span>Internal Customer</span>
-                </label>
-              </div>
+          {/* Section 8: Internal Controls */}
+          {activeStep === 'sec-8' && (
+            <CollapsibleSection
+              id="sec-8"
+              number="1"
+              title="Internal Controls"
+              subtitle="Account freeze, disablement flags and administrative notes"
+              defaultExpanded={true}
+              footer={
+                <div className="clp-section-footer">
+                  <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                    <ChevronLeft size={14} /> Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="clp-btn clp-btn-primary"
+                    onClick={handleSubmit}
+                    disabled={saving}
+                  >
+                    <Check size={14} strokeWidth={2.5} style={{ marginRight: 4 }} />
+                    {saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}
+                  </button>
+                </div>
+              }
+            >
+              <div className="clp-form-grid-2 customer-grid">
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Account Status</label>
+                  <label className="clp-switch">
+                    <input
+                      type="checkbox"
+                      checked={formData.disabled}
+                      onChange={e => handleChange("disabled", e.target.checked)}
+                    />
+                    <span className="clp-switch-slider"></span>
+                    <span className="clp-switch-label">{formData.disabled ? 'Account Disabled' : 'Account Active'}</span>
+                  </label>
+                </div>
 
-              {formData.is_frozen && (
-                <div className="customer-group customer-group-full" style={{ marginTop: '20px' }}>
-                  <label className="customer-label">Freeze Reason</label>
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Freeze Control</label>
+                  <label className="clp-switch">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_frozen}
+                      onChange={e => handleChange("is_frozen", e.target.checked)}
+                    />
+                    <span className="clp-switch-slider"></span>
+                    <span className="clp-switch-label">{formData.is_frozen ? 'Account Frozen' : 'Transactions Allowed'}</span>
+                  </label>
+                </div>
+
+                <div className="clp-form-group customer-group">
+                  <label className="clp-label customer-label">Customer Classification</label>
+                  <label className="clp-switch">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_internal_customer}
+                      onChange={e => handleChange("is_internal_customer", e.target.checked)}
+                    />
+                    <span className="clp-switch-slider"></span>
+                    <span className="clp-switch-label">{formData.is_internal_customer ? 'Internal Customer (Inter-company)' : 'External Customer'}</span>
+                  </label>
+                </div>
+
+                {formData.is_frozen && (
+                  <div className="clp-form-group customer-group clp-grid-full">
+                    <label className="clp-label customer-label">Freeze Reason</label>
+                    <textarea
+                      className="clp-textarea customer-textarea"
+                      rows="2"
+                      value={formData.freeze_reason}
+                      onChange={e => handleChange("freeze_reason", e.target.value)}
+                      placeholder="Reason for freezing this account..."
+                    />
+                  </div>
+                )}
+
+                <div className="clp-form-group customer-group clp-grid-full">
+                  <label className="clp-label customer-label">Internal Notes</label>
                   <textarea
-                    className="customer-textarea"
-                    rows="2"
-                    value={formData.freeze_reason}
-                    onChange={e => handleChange("freeze_reason", e.target.value)}
-                    placeholder="Reason for freezing this account..."
+                    className="clp-textarea customer-textarea"
+                    rows="3"
+                    value={formData.notes}
+                    onChange={e => handleChange("notes", e.target.value)}
+                    placeholder="Additional notes about this customer..."
                   />
                 </div>
-              )}
-
-              <div className="customer-group customer-group-full" style={{ marginTop: '20px' }}>
-                <label className="customer-label">Internal Notes</label>
-                <textarea
-                  className="customer-textarea"
-                  rows="3"
-                  value={formData.notes}
-                  onChange={e => handleChange("notes", e.target.value)}
-                  placeholder="Additional notes about this customer..."
-                />
               </div>
             </CollapsibleSection>
-          </div>
+          )}
+        </div>
+      </main>
 
-          <div className="customer-footer">
-            <div className="customer-footer-hint">
-              Fields marked <span>*</span> are required
-            </div>
-            <div className="customer-footer-actions">
-              <button type="button" className="customer-btn customer-btn-secondary" onClick={handleMainClose}>
-                Cancel
-              </button>
-              <button type="button" className="customer-btn customer-btn-primary" onClick={handleSubmit} disabled={saving}>
-                {saving ? (
-                  <>
-                    <div className="customer-spinner"></div>
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={16} />
-                    {editingCustomer ? "Update Customer" : "Create Customer"}
-                  </>
-                )}
-              </button>
-            </div>
+    </div>
+  );
+
+  return (
+    <>
+      <style>{modalCss}</style>
+      <style>{addFormStyles}</style>
+
+      {isPage ? (
+        pageModalContent
+      ) : (
+        <div className="sub-modal-overlay customer-modal-overlay" onClick={handleMainClose}>
+          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: '1440px', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+            {pageModalContent}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Customer"
+      />
 
       {/* URL Parameter Driven Sub-modals */}
       {activeSubModal === 'new-territory' && (
