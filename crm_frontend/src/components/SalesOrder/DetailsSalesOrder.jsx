@@ -729,13 +729,13 @@ const DetailsSalesOrder = () => {
       return;
     }
     let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
-    
+
     let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
 
     if (!targetCode || targetCode === baseCompanyCurrency) {
-      setFormData(prev => ({ 
-        ...prev, 
-        exchange_rate: 1, 
+      setFormData(prev => ({
+        ...prev,
+        exchange_rate: 1,
         base_currency: baseCompanyCurrency
       }));
       return;
@@ -744,8 +744,8 @@ const DetailsSalesOrder = () => {
     try {
       const data = await getExchangeRate(baseCompanyCurrency, targetCode);
       if (data.rate) {
-        setFormData(prev => ({ 
-          ...prev, 
+        setFormData(prev => ({
+          ...prev,
           exchange_rate: data.rate,
           base_currency: data.to_currency
         }));
@@ -760,7 +760,7 @@ const DetailsSalesOrder = () => {
     if (formData.currency && companyCurrency && !formData.base_currency) {
       fetchExchangeRate(formData.currency);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.currency, companyCurrency, formData.base_currency]);
 
   const handleChange = (e) => {
@@ -1094,8 +1094,6 @@ const DetailsSalesOrder = () => {
   };
 
   const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
     if (isDirty) return alert("Please save changes before submitting.");
     try {
       const itemsPayload = items.map(item => ({
@@ -1156,6 +1154,7 @@ const DetailsSalesOrder = () => {
   };
 
   const handleCancelDocument = async () => {
+    if (!window.confirm("Are you sure you want to cancel this sales order?")) return;
     try {
       const itemsPayload = items.map(item => ({
         item_code: item.item_code,
@@ -1276,58 +1275,79 @@ const DetailsSalesOrder = () => {
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
     
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
+    .clp-header { height: 48px; min-height: 48px; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); width: 100%; box-sizing: border-box; }
+    .clp-header-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 auto; }
     
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
+    .uiverse-back-btn { position: relative; height: 32px; width: 104px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+    .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25); }
+    .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 24px; width: 24px; background: #2563eb; border-radius: 6px; display: flex; align-items: center; justify-content: flex-start; padding-left: 5px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease; z-index: 10; }
+    .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); background: #2563eb; }
+    .uiverse-back-btn .back-arrow-icon { width: 13px; height: 13px; fill: #ffffff; flex-shrink: 0; }
+    .uiverse-back-btn .btn-label { font-size: 11.5px; font-weight: 600; color: #0f172a; z-index: 11; transition: color 0.3s ease; user-select: none; pointer-events: none; padding-left: 24px; }
+    .uiverse-back-btn:hover .btn-label { color: #ffffff; }
+
+    .clp-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .clp-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+    .clp-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 9999px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
+    .clp-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+
+    .clp-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .clp-btn-ghost { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); outline: none; white-space: nowrap; }
+    .clp-btn-ghost:hover { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+
+    .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 100em; background-color: rgba(0, 0, 0, 0.75); box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
+    .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.25; mix-blend-mode: multiply; }
+    .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25); }
+    .primary-btn-3d:hover .button-outer { box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25); }
+    .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 16px !important; height: 34px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 100em); box-shadow: 0 0 0 0 inset rgba(5, 5, 5, 0.1), -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25), 0 0 0 0 inset rgba(5, 5, 5, 0.1), 0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15), 0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2), 0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1), -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5); }
+    .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em); }
+    .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.02em; font-weight: 700; font-size: 13.5px; color: #ffffff; display: flex; align-items: center; gap: 6px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
+    .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+    .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+    .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 13px !important; }
+    .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 5px !important; }
+
+    html[data-theme="light"] .clp-save-btn-compact, [data-theme="light"] .clp-save-btn-compact { background-color: rgba(37, 99, 235, 0.45) !important; box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-outer, [data-theme="light"] .clp-save-btn-compact .button-outer { box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact:hover .button-outer, [data-theme="light"] .clp-save-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-inner, [data-theme="light"] .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 14px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-inner span, [data-theme="light"] .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 6px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 700 !important; }
+
+    
+    .so-btn { height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
     .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
+    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }\n    .so-btn-create { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }\n    .so-btn-create:hover { background: #dbeafe; border-color: #93c5fd; }
+    .so-btn-primary { background: #2563eb; color: #ffffff; border: 1px solid transparent; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
+    .so-btn-primary:hover:not(:disabled) { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .so-btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .so-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
     .so-btn-icon:hover { background: #f8fafc; color: #1e293b; }
     
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-
-    /* SIDEBAR MODIFIED START */
-    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .so-sidebar::-webkit-scrollbar { width: 4px; }
-    .so-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+    /* HORIZONTAL TABS START */
+    .so-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f4f5fa; }
+    .clp-stepper-bar { width: 100%; background: transparent; padding: 24px 32px 0 32px; border-bottom: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; box-sizing: border-box; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+    .clp-stepper-bar::-webkit-scrollbar { display: none; }
+    .clp-step-item { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); box-sizing: border-box; }
+    .clp-step-item:hover { background: #f8fafc; border-color: #cbd5e1; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06); }
+    .clp-step-item.active { background: #eff6ff; border-color: #93c5fd; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15); }
+    .clp-step-badge { width: 22px; height: 22px; border-radius: 50%; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; transition: all 0.2s; flex-shrink: 0; }
+    .clp-step-item.active .clp-step-badge { background: #2563eb; color: #ffffff; }
+    .clp-step-info { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .clp-step-title { font-size: 13.5px; font-weight: 600; color: #0f172a; font-family: 'DM Sans', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
+    /* HORIZONTAL TABS END */
     
-    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    
-    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
-    
-    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
-    .so-meta-item { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-    .so-meta-item-left { display: flex; align-items: center; gap: 14px; font-size: 14.5px; font-weight: 600; color: #2e3b4e; }
-    .so-meta-icon { display: flex; align-items: center; color: #2e3b4e; }
-    .so-meta-icon svg { width: 18px; height: 18px; }
-    
-    .so-meta-add { width: 28px; height: 28px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; color: #5c6e86; font-size: 18px; font-weight: 400; transition: all 0.15s; border: none; cursor: pointer; }
-    .so-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .so-meta-expand { font-size: 13px; color: #475569; }
-    /* SIDEBAR MODIFIED END */
-    
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
+    .so-main { flex: 1; padding: 0; background: transparent; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .so-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
+    .so-section-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    .so-card-title-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .so-card-title { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .so-card-desc { font-family: 'DM Sans', sans-serif; font-size: 11.5px; color: #475569; margin: 0; word-break: break-word; }
     .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
     .so-span2 { grid-column: span 2; }
     .so-fg { display: flex; flex-direction: column; gap: 6px; }
@@ -1361,15 +1381,352 @@ const DetailsSalesOrder = () => {
     .so-sum-input.editable { background: #ffffff; border-color: #cbd5e1; color: #1e293b; transition: border-color 0.15s, box-shadow 0.15s; }
     .so-sum-input.editable:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
     .so-sum-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
+    
+    .so-totals-grid-split { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; width: 100%; margin-top: 20px; }
+    .so-totals-split-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .so-totals-split-label { flex: 2; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: #475569; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .so-totals-split-value { flex: 1; min-width: 140px; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; position: relative; overflow: hidden; }
+    .so-totals-split-value.editable { background: #ffffff; border-color: #cbd5e1; transition: border-color 0.15s, box-shadow 0.15s; }
+    .so-totals-split-value.editable:focus-within { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
+    .so-totals-currency { position: absolute; left: 12px; color: #94a3b8; font-size: 13.5px; pointer-events: none; display: flex; align-items: center; height: 100%; top: 0; }
+    .so-totals-field-input { flex: 1; min-width: 0; width: 100%; border: none; background: transparent; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; outline: none; text-align: right; height: 100%; padding: 0; }
+    .so-totals-split-value.editable .so-totals-field-input { color: #1e293b; }
+    .so-totals-field-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
+
     .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 20px 0; }
     .so-itemfooter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
     .so-disc-card { border: 1px solid #e9ecf2; border-radius: 9px; padding: 18px 20px; background: #fafbfc; }
     .so-disc-head { display: flex; align-items: center; gap: 7px; font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
     .so-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     .so-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
-    @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
-  `;
+    @media (max-width: 900px) { .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
+    @media (max-width: 800px) { .so-totals-grid-split { grid-template-columns: 1fr; gap: 16px; } }
+    @media (max-width: 480px) { .so-totals-split-value { min-width: 110px; } .so-totals-split-label { font-size: 12px; } }
+    
+    /* Header Responsiveness */
+    @media (max-width: 1439px) and (min-width: 1024px) { .clp-header { padding: 0 20px; } }
+    @media (max-width: 1023px) and (min-width: 768px) { .clp-header { padding: 0 16px; gap: 12px; } }
+    @media (max-width: 767px) { 
+      .clp-header { height: auto; min-height: 52px; padding: 12px 14px; flex-direction: column; align-items: flex-start; gap: 10px; display: flex; }
+      .clp-header-left { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; width: 100%; align-items: center; justify-content: space-between; }
+      .clp-title-row { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; width: auto; flex-wrap: wrap; justify-content: flex-end; }
+      .clp-title { font-size: 14.5px; white-space: normal; line-height: 1.2; padding: 0; }
+      .clp-header-actions { display: flex; width: 100%; justify-content: flex-end; gap: 8px; margin: 0; flex-wrap: wrap; }
+      .uiverse-back-btn { width: 88px; height: 28px; flex-shrink: 0; }
+      .uiverse-back-btn .btn-label { font-size: 11px; padding-left: 20px; }
+      .uiverse-back-btn .green-box { height: 22px; width: 22px; left: 2px; top: 2px; }
+      .clp-btn-ghost { height: 28px; min-height: 28px; padding: 0 10px; font-size: 11px; flex: 0 0 auto; }
+      .primary-btn-3d { flex: 0 0 auto; }
+      .primary-btn-3d .button-inner { height: 28px !important; padding: 0 12px !important; }
+      .primary-btn-3d .button-inner span { font-size: 11.5px !important; gap: 5px !important; }
+      .so-card { padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+    }
+    @media (max-width: 429px) { 
+      .clp-header { padding: 12px 14px; gap: 14px; } 
+      .clp-header-left { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .clp-title-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; margin: 0; width: auto; }
+      .clp-title { font-size: 14px; padding-top: 4px; }
+      .clp-header-actions { justify-content: space-between; margin-top: 4px; flex-wrap: nowrap; width: 100%; gap: 10px; }
+      .clp-btn-ghost { flex: 1 1 auto; text-align: center; }
+      .primary-btn-3d { flex: 1 1 auto; }
+      .so-card { padding: 14px; }
+    }
+    
+    /* Ã¢â€â‚¬Ã¢â€â‚¬ DARK THEME OVERRIDES FOR SALES ORDER Ã¢â€â‚¬Ã¢â€â‚¬ */
+    html[data-theme="dark"] .so-shell, [data-theme="dark"] .so-shell { background: #0B1118; color: #F1F5F9; }
+    html[data-theme="dark"] .so-input[type="date"], [data-theme="dark"] .so-input[type="date"] { color-scheme: dark; accent-color: #099268; }
+    
+    /* Address Dropdown */
+    html[data-theme="dark"] .dropdown-options-floating-matrix-box, [data-theme="dark"] .dropdown-options-floating-matrix-box { background: #0D141D !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item, [data-theme="dark"] .dropdown-option-row-item { border-color: #263445 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item:hover, [data-theme="dark"] .dropdown-option-row-item:hover { background: #1E293B !important; }
+    html[data-theme="dark"] .dropdown-option-row-item .title-bold, [data-theme="dark"] .dropdown-option-row-item .title-bold { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item .sub-details, [data-theme="dark"] .dropdown-option-row-item .sub-details { color: #94A3B8 !important; }
+    html[data-theme="dark"] .no-records-matched-row, [data-theme="dark"] .no-records-matched-row { color: #94A3B8 !important; }
+    html[data-theme="dark"] .dropdown-action-option-footer-row, [data-theme="dark"] .dropdown-action-option-footer-row { background: #0D141D !important; border-color: #263445 !important; color: #10B981 !important; }
+    html[data-theme="dark"] .dropdown-action-option-footer-row:hover, [data-theme="dark"] .dropdown-action-option-footer-row:hover { background: #1E293B !important; }
 
+    /* Sales Person Dropdown */
+    html[data-theme="dark"] .so-autocomplete-dropdown, [data-theme="dark"] .so-autocomplete-dropdown { background: #0D141D !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div, [data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div:hover, [data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div:hover { background: #1E293B !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:last-child, [data-theme="dark"] .so-autocomplete-dropdown > div:last-child { background: #0D141D !important; border-color: #263445 !important; color: #10B981 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:last-child:hover, [data-theme="dark"] .so-autocomplete-dropdown > div:last-child:hover { background: #1E293B !important; }
+
+    /* Totals Overrides */
+    html[data-theme="dark"] .so-totals-split-label, [data-theme="dark"] .so-totals-split-label { background: #0D141D; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-totals-split-value, [data-theme="dark"] .so-totals-split-value { background: #0D141D; border-color: #263445; }
+    html[data-theme="dark"] .so-totals-split-value.editable, [data-theme="dark"] .so-totals-split-value.editable { background: #0B1118; border-color: #334155; }
+    html[data-theme="dark"] .so-totals-field-input, [data-theme="dark"] .so-totals-field-input { color: #94A3B8; }
+    html[data-theme="dark"] .so-totals-split-value.editable .so-totals-field-input, [data-theme="dark"] .so-totals-split-value.editable .so-totals-field-input { color: #F1F5F9; }
+    html[data-theme="dark"] .so-totals-field-input.bold, [data-theme="dark"] .so-totals-field-input.bold { color: #F8FAFC; }
+    html[data-theme="dark"] .so-totals-split-value.editable:focus-within, [data-theme="dark"] .so-totals-split-value.editable:focus-within { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.15); }
+
+    html[data-theme="dark"] .clp-header, [data-theme="dark"] .clp-header { background: #0D141D; border-color: #263445; }
+    html[data-theme="dark"] .clp-title, [data-theme="dark"] .clp-title { color: #F1F5F9; }
+    html[data-theme="dark"] .uiverse-back-btn, [data-theme="dark"] .uiverse-back-btn { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .uiverse-back-btn:hover, [data-theme="dark"] .uiverse-back-btn:hover { border-color: #099268; box-shadow: 0 3px 10px rgba(9, 146, 104, 0.25); }
+    html[data-theme="dark"] .uiverse-back-btn .btn-label, [data-theme="dark"] .uiverse-back-btn .btn-label { color: #CBD5E1; }
+    html[data-theme="dark"] .uiverse-back-btn .green-box, [data-theme="dark"] .uiverse-back-btn .green-box { background: #099268; }
+    html[data-theme="dark"] .uiverse-back-btn:hover .green-box, [data-theme="dark"] .uiverse-back-btn:hover .green-box { background: #099268; }
+    html[data-theme="dark"] .clp-status-pill, [data-theme="dark"] .clp-status-pill { background: #182330; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .clp-btn-ghost, [data-theme="dark"] .clp-btn-ghost { background: #182330; border-color: #263445; color: #CBD5E1; }
+    html[data-theme="dark"] .clp-btn-ghost:hover, [data-theme="dark"] .clp-btn-ghost:hover { background: #223042; color: #F1F5F9; }
+    
+    html[data-theme="dark"] .so-btn-create, [data-theme="dark"] .so-btn-create { background: rgba(0,168,120,0.15); border-color: #00A878; color: #34D399; }
+    html[data-theme="dark"] .so-btn-create:hover, [data-theme="dark"] .so-btn-create:hover { background: rgba(0,168,120,0.25); color: #6ee7b7; }
+    
+    html[data-theme="dark"] .so-body, [data-theme="dark"] .so-body { background: #0B1118; }
+    html[data-theme="dark"] .so-page-body, [data-theme="dark"] .so-page-body { background: #0B1118; }
+    /* Removed dark theme override for stepper bar */
+    html[data-theme="dark"] .clp-step-item, [data-theme="dark"] .clp-step-item { background: #151F2B; border-color: #263445; }
+    html[data-theme="dark"] .clp-step-item.active, [data-theme="dark"] .clp-step-item.active { background: rgba(0, 168, 120, 0.15); border-color: #00A878; }
+    html[data-theme="dark"] .clp-step-title, [data-theme="dark"] .clp-step-title { color: #F1F5F9; }
+    html[data-theme="dark"] .clp-step-item.active .clp-step-title, [data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34D399; }
+    html[data-theme="dark"] .clp-step-badge, [data-theme="dark"] .clp-step-badge { background: #1E293B; color: #94A3B8; }
+    html[data-theme="dark"] .clp-step-item.active .clp-step-badge, [data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878; color: #ffffff; }
+
+    /* Removed .so-main dark theme override since it's transparent */
+    html[data-theme="dark"] .so-card, [data-theme="dark"] .so-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+    html[data-theme="dark"] .so-card-header, [data-theme="dark"] .so-card-header { border-color: #1E293B; }
+    html[data-theme="dark"] .so-section-badge, [data-theme="dark"] .so-section-badge { background: rgba(0, 168, 120, 0.14); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-card-title, [data-theme="dark"] .so-card-title { color: #F1F5F9; }
+    html[data-theme="dark"] .so-card-desc, [data-theme="dark"] .so-card-desc { color: #94A3B8; }
+    html[data-theme="dark"] .so-label, [data-theme="dark"] .so-label { color: #94A3B8; }
+    html[data-theme="dark"] .so-input, html[data-theme="dark"] .so-select, [data-theme="dark"] .so-input, [data-theme="dark"] .so-select { background: #182330; border-color: #263445; color: #F1F5F9; }
+    html[data-theme="dark"] .so-input:focus, html[data-theme="dark"] .so-select:focus, [data-theme="dark"] .so-input:focus, [data-theme="dark"] .so-select:focus { border-color: #00A878; box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-input.ro, [data-theme="dark"] .so-input.ro { background: #151F2B; color: #64748B; }
+
+    html[data-theme="dark"] .so-table-wrap, [data-theme="dark"] .so-table-wrap { border-color: #263445; }
+    html[data-theme="dark"] .so-table th, [data-theme="dark"] .so-table th { background: #151F2B; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-table td, [data-theme="dark"] .so-table td { border-color: #1E293B; }
+    html[data-theme="dark"] .so-ti, [data-theme="dark"] .so-ti { color: #F1F5F9; }
+    html[data-theme="dark"] .so-ti:hover, [data-theme="dark"] .so-ti:hover { background: #182330; }
+    html[data-theme="dark"] .so-ti.num, [data-theme="dark"] .so-ti.num { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .so-ti.num:focus, [data-theme="dark"] .so-ti.num:focus { background: #182330; border-color: #00A878; }
+    html[data-theme="dark"] .ro-cell, [data-theme="dark"] .ro-cell { background: #151F2B; color: #94A3B8; }
+    html[data-theme="dark"] .so-btn-primary, [data-theme="dark"] .so-btn-primary { background: #00A878; box-shadow: 0 2px 6px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-btn-primary:hover:not(:disabled), [data-theme="dark"] .so-btn-primary:hover:not(:disabled) { background: #008f66; box-shadow: 0 4px 12px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .ro-cell.green, [data-theme="dark"] .ro-cell.green { color: #34D399; }
+    html[data-theme="dark"] .so-btn-ghost, [data-theme="dark"] .so-btn-ghost { background: #182330; border-color: #263445; color: #CBD5E1; }
+    html[data-theme="dark"] .so-btn-ghost:hover, [data-theme="dark"] .so-btn-ghost:hover { background: #223042; }
+    html[data-theme="dark"] .so-sum-label, [data-theme="dark"] .so-sum-label { color: #94A3B8; }
+    html[data-theme="dark"] .so-sum-input, [data-theme="dark"] .so-sum-input { background: #151F2B; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-sum-input.editable, [data-theme="dark"] .so-sum-input.editable { background: #182330; border-color: #263445; color: #F1F5F9; }
+    html[data-theme="dark"] .so-sum-input.bold, [data-theme="dark"] .so-sum-input.bold { color: #F1F5F9; }
+    html[data-theme="dark"] .so-divider, [data-theme="dark"] .so-divider { border-color: #1E293B; }
+    html[data-theme="dark"] .so-disc-card, [data-theme="dark"] .so-disc-card { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .so-disc-head, [data-theme="dark"] .so-disc-head { color: #F1F5F9; }
+    html[data-theme="dark"] .so-footer, [data-theme="dark"] .so-footer { background: #0D141D; border-color: #263445; }
+
+    /* Dark Theme Missing Table Overrides */
+    html[data-theme="dark"] .so-table th, [data-theme="dark"] .so-table th { background: #111A24 !important; color: #94A3B8 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-table td, [data-theme="dark"] .so-table td { border-color: #1E293B !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .so-ti, [data-theme="dark"] .so-ti { color: #F1F5F9 !important; border-color: #263445 !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .so-ti.num, [data-theme="dark"] .so-ti.num { background: #111A24 !important; }
+    html[data-theme="dark"] .so-ti:hover, [data-theme="dark"] .so-ti:focus { background: #111A24 !important; border-color: #00A878 !important; }
+    html[data-theme="dark"] .so-sum-input, [data-theme="dark"] .so-sum-input { background: #111A24 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-table-wrap, [data-theme="dark"] .so-table-wrap { border-color: #263445 !important; }
+    
+    html[data-theme="dark"] .ql-toolbar, [data-theme="dark"] .ql-toolbar,
+    html[data-theme="dark"] .ql-snow.ql-toolbar, [data-theme="dark"] .ql-snow.ql-toolbar { background: #111A24 !important; border-color: #263445 !important; color: #94A3B8 !important; }
+    
+    html[data-theme="dark"] .ql-container, [data-theme="dark"] .ql-container,
+    html[data-theme="dark"] .ql-snow.ql-container, [data-theme="dark"] .ql-snow.ql-container { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    
+    html[data-theme="dark"] .ql-editor, [data-theme="dark"] .ql-editor { color: #F1F5F9 !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .ql-picker-label, [data-theme="dark"] .ql-picker-label { color: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-stroke, [data-theme="dark"] .ql-snow .ql-stroke { stroke: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-fill, [data-theme="dark"] .ql-snow .ql-fill { fill: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-picker, [data-theme="dark"] .ql-snow .ql-picker { color: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-picker-options, [data-theme="dark"] .ql-snow .ql-picker-options { background: #111A24 !important; border-color: #263445 !important; }
+    
+    html[data-theme="dark"] .ro-cell, [data-theme="dark"] .ro-cell { background: #111A24 !important; color: #94A3B8 !important; }
+    html[data-theme="dark"] .search-as-you-type-input-box, [data-theme="dark"] .search-as-you-type-input-box { background: #0B1118 !important; color: #F1F5F9 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-ti::placeholder, [data-theme="dark"] .so-ti::placeholder { color: #64748B !important; }
+    html[data-theme="dark"] .so-input, [data-theme="dark"] .so-input { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-input input, [data-theme="dark"] .so-input input { background: transparent !important; color: #F1F5F9 !important; border: none !important; }
+    html[data-theme="dark"] .workspace-empty-grid-notice, [data-theme="dark"] .workspace-empty-grid-notice { background: #0B1118 !important; border-color: #263445 !important; color: #94A3B8 !important; }
+
+    /* Custom Terms and Conditions Overrides */
+    html[data-theme="dark"] .custom-terms-wrapper .so-fg > div:nth-child(2), [data-theme="dark"] .custom-terms-wrapper .so-fg > div:nth-child(2) { background: #111A24 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper div[contenteditable], [data-theme="dark"] .custom-terms-wrapper div[contenteditable] { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper select, [data-theme="dark"] .custom-terms-wrapper select { background: #0B1118 !important; color: #F1F5F9 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper button, [data-theme="dark"] .custom-terms-wrapper button { color: #94A3B8 !important; }
+  
+  /* PAGE LAYOUT */
+  .so-page-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
+  .so-page-body::-webkit-scrollbar { width: 6px; }
+  .so-page-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+  
+  .so-layout { display: flex; gap: 28px; padding: 28px 32px 40px; max-width: 1500px; margin: 0 auto; width: 100%; align-items: flex-start; box-sizing: border-box; }
+  .so-main-column { flex: 1 1 0; min-width: 0; }
+  .so-summary-column { flex: 0 0 300px; min-width: 280px; position: sticky; top: 0; display: flex; flex-direction: column; gap: 16px; }
+  
+  .so-summary-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(15,23,42,0.05); overflow: hidden; }
+  .so-summary-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
+  .so-summary-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .so-summary-title { font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+  .so-summary-item { margin-bottom: 10px; }
+  .so-summary-item:last-child { margin-bottom: 0; }
+  .so-summary-label { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; margin-bottom: 3px; letter-spacing: 0.04em; }
+  .so-summary-val { font-size: 13px; font-weight: 500; color: #1e293b; word-break: break-word; line-height: 1.4; }
+  .so-summary-val.bold { font-weight: 700; font-size: 14px; color: #0f172a; }
+  
+  .so-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .so-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+  .so-status-badge.draft { background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; }
+  .so-status-badge.submitted { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .so-status-badge.cancelled { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .so-status-badge.default { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .so-status-dot-sm { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .so-status-dot-sm.draft { background: #f59e0b; }
+  .so-status-dot-sm.submitted { background: #22c55e; }
+  .so-status-dot-sm.cancelled { background: #ef4444; }
+  .so-status-dot-sm.default { background: #94a3b8; }
+
+  .so-fin-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+  .so-fin-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .so-fin-label { font-size: 11.5px; color: #64748b; font-weight: 500; }
+  .so-fin-val { font-size: 13px; font-weight: 600; color: #0f172a; }
+  .so-fin-grand { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 14px; background: linear-gradient(135deg, #eff6ff, #dbeafe); border-radius: 8px; border: 1px solid #bfdbfe; }
+  .so-fin-grand-label { font-size: 12px; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.04em; }
+  .so-fin-grand-val { font-size: 16px; font-weight: 800; color: #1d4ed8; }
+
+  /* Tabs Bar */
+  .so-tabs-bar { width: 100%; background: #ffffff; padding: 12px 32px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; box-sizing: border-box; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+  .so-tabs-bar::-webkit-scrollbar { display: none; }
+  .so-tab-item { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 8px; background: transparent; border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease; white-space: nowrap; }
+  .so-tab-item:hover { background: #f8fafc; border-color: #e2e8f0; }
+  .so-tab-item.active { background: #eff6ff; border-color: #bfdbfe; }
+  .so-tab-num { width: 22px; height: 22px; border-radius: 6px; background: #eff6ff; color: #3b82f6; border: 1px solid rgba(59,130,246,0.25); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; transition: all 0.18s; flex-shrink: 0; }
+  .so-tab-item.active .so-tab-num { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+  .so-tab-label { font-size: 13px; font-weight: 600; color: #475569; font-family: 'DM Sans', sans-serif; }
+  .so-tab-item.active .so-tab-label { color: #1d4ed8; font-weight: 700; }
+
+  @media (max-width: 1024px) {
+    .so-layout { flex-direction: column; padding: 20px; gap: 20px; align-items: stretch; }\n  .so-main-column { width: 100%; flex: 1 1 auto; }
+    .so-summary-column { flex: 1 1 auto; width: 100%; min-width: 0; position: static; }
+    .so-tabs-bar { padding: 10px 20px; }
+  }
+  @media (max-width: 767px) {
+    .so-layout { padding: 14px; }
+    .so-tabs-bar { padding: 8px 14px; }
+    .so-fin-grand-val { font-size: 14px; }
+  }
+  
+  /* Summary dark mode */
+  html[data-theme="dark"] .so-page-body, [data-theme="dark"] .so-page-body { background: #0B1118; }
+  html[data-theme="dark"] .so-tabs-bar, [data-theme="dark"] .so-tabs-bar { background: #111A24; border-color: #263445; }
+  html[data-theme="dark"] .so-tab-item:hover, [data-theme="dark"] .so-tab-item:hover { background: #182330; border-color: #263445; }
+  html[data-theme="dark"] .so-tab-item.active, [data-theme="dark"] .so-tab-item.active { background: rgba(0,168,120,0.12); border-color: #00A878; }
+  html[data-theme="dark"] .so-tab-num, [data-theme="dark"] .so-tab-num { background: rgba(0,168,120,0.12); color: #34D399; border-color: rgba(0,168,120,0.3); }
+  html[data-theme="dark"] .so-tab-item.active .so-tab-num, [data-theme="dark"] .so-tab-item.active .so-tab-num { background: #00A878; color: #fff; border-color: #00A878; }
+  html[data-theme="dark"] .so-tab-label, [data-theme="dark"] .so-tab-label { color: #94A3B8; }
+  html[data-theme="dark"] .so-tab-item.active .so-tab-label, [data-theme="dark"] .so-tab-item.active .so-tab-label { color: #34D399; }
+  
+  html[data-theme="dark"] .so-summary-card, [data-theme="dark"] .so-summary-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  html[data-theme="dark"] .so-summary-card-header, [data-theme="dark"] .so-summary-card-header { border-color: #1E293B; }
+  html[data-theme="dark"] .so-summary-title, [data-theme="dark"] .so-summary-title { color: #CBD5E1; }
+  html[data-theme="dark"] .so-summary-label, [data-theme="dark"] .so-summary-label { color: #64748B; }
+  html[data-theme="dark"] .so-summary-val, [data-theme="dark"] .so-summary-val { color: #F1F5F9; }
+  html[data-theme="dark"] .so-summary-val.bold, [data-theme="dark"] .so-summary-val.bold { color: #F8FAFC; }
+  html[data-theme="dark"] .so-fin-row, [data-theme="dark"] .so-fin-row { border-color: #1E293B; }
+  html[data-theme="dark"] .so-fin-label, [data-theme="dark"] .so-fin-label { color: #64748B; }
+  html[data-theme="dark"] .so-fin-val, [data-theme="dark"] .so-fin-val { color: #F1F5F9; }
+  html[data-theme="dark"] .so-fin-grand, [data-theme="dark"] .so-fin-grand { background: rgba(0,168,120,0.1); border-color: rgba(0,168,120,0.3); }
+  html[data-theme="dark"] .so-fin-grand-label, [data-theme="dark"] .so-fin-grand-label { color: #34D399; }
+  html[data-theme="dark"] .so-fin-grand-val, [data-theme="dark"] .so-fin-grand-val { color: #34D399; }
+  html[data-theme="dark"] .so-status-badge.draft, [data-theme="dark"] .so-status-badge.draft { background: rgba(245,158,11,0.12); color: #FCD34D; border-color: rgba(245,158,11,0.3); }
+  html[data-theme="dark"] .so-status-badge.submitted, [data-theme="dark"] .so-status-badge.submitted { background: rgba(34,197,94,0.12); color: #34D399; border-color: rgba(34,197,94,0.3); }
+  html[data-theme="dark"] .so-status-badge.cancelled, [data-theme="dark"] .so-status-badge.cancelled { background: rgba(239,68,68,0.12); color: #F87171; border-color: rgba(239,68,68,0.3); }
+  html[data-theme="dark"] .so-status-badge.default, [data-theme="dark"] .so-status-badge.default { background: #182330; color: #94A3B8; border-color: #263445; }
+  html[data-theme="dark"] .so-layout, [data-theme="dark"] .so-layout { background: #0B1118; }
+
+  /* ===== ACCORDION LIVE SUMMARY ===== */
+  .ls-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-y: auto; max-height: calc(100vh - 120px); box-shadow: 0 1px 4px rgba(15,23,42,0.06); scrollbar-width: none; -ms-overflow-style: none; }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px 11px; border-bottom: 1px solid #f1f5f9; }
+  .ls-panel-title-wrap { display: flex; align-items: center; gap: 7px; }
+  .ls-panel-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 6px; flex-shrink: 0; }
+  .ls-panel-heading { font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'DM Sans', sans-serif; }
+  .ls-panel-id { font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: 0.02em; }
+
+  .ls-section { border-bottom: 1px solid #f1f5f9; }
+  .ls-section:last-child { border-bottom: none; }
+  .ls-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; cursor: pointer; transition: background 0.15s ease; gap: 8px; user-select: none; }
+  .ls-row:hover { background: #f8fafc; }
+  .ls-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ls-row-icon { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ls-row-label { font-size: 12.5px; font-weight: 600; color: #334155; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+  .ls-row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .ls-row-preview { font-size: 11.5px; font-weight: 600; color: #64748b; white-space: nowrap; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .ls-chevron { width: 14px; height: 14px; color: #94a3b8; flex-shrink: 0; transition: transform 0.22s cubic-bezier(0.4,0,0.2,1); }
+  .ls-chevron.open { transform: rotate(90deg); }
+
+  .ls-body { overflow: hidden; max-height: 0; transition: max-height 0.28s cubic-bezier(0.4,0,0.2,1); }
+  .ls-body.open { max-height: 600px; }
+  .ls-body-inner { padding: 4px 16px 12px; border-top: 1px solid #f1f5f9; }
+  .ls-kv { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #f8fafc; gap: 8px; }
+  .ls-kv:last-child { border-bottom: none; }
+  .ls-k { font-size: 11px; color: #94a3b8; font-weight: 500; white-space: nowrap; }
+  .ls-v { font-size: 12px; font-weight: 600; color: #1e293b; text-align: right; word-break: break-word; max-width: 150px; }
+  .ls-grand-box { margin-top: 8px; padding: 8px 12px; background: linear-gradient(135deg, #eff6ff, #dbeafe); border-radius: 7px; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; }
+  .ls-grand-label { font-size: 10.5px; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.05em; }
+  .ls-grand-val { font-size: 14px; font-weight: 800; color: #1d4ed8; }
+
+  /* Dark mode accordion */
+  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
+  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
+  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
+  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
+  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
+  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
+  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
+  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-grand-box, [data-theme="dark"] .ls-grand-box { background: rgba(0,168,120,0.1); border-color: rgba(0,168,120,0.28); }
+  html[data-theme="dark"] .ls-grand-label, [data-theme="dark"] .ls-grand-label { color: #34D399; }
+  html[data-theme="dark"] .ls-grand-val, [data-theme="dark"] .ls-grand-val { color: #34D399; }
+
+  /* Record Actions in sidebar */
+  .ls-record-wrap { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(15,23,42,0.06); }
+  .ls-record-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px 11px; border-bottom: 1px solid #f1f5f9; }
+  .ls-record-heading { font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'DM Sans', sans-serif; }
+  .ls-record-body { padding: 8px 0 4px; }
+  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-record-head, [data-theme="dark"] .ls-record-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon { background: rgba(0, 168, 120, 0.15) !important; }
+  html[data-theme="dark"] .ls-panel-icon svg, html[data-theme="dark"] .ls-row-icon svg { stroke: #34D399 !important; }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #CBD5E1; }
+  
+  /* Overrides for RecordSidebar inline styles */
+  .ls-record-body > div { background: transparent !important; border: none !important; padding: 0 16px !important; }
+  .ls-record-body > div > div { border-bottom-color: #f1f5f9 !important; }
+  html[data-theme="dark"] .ls-record-body > div > div { border-bottom-color: #1E293B !important; }
+  html[data-theme="dark"] .ls-record-body span { color: #CBD5E1 !important; }
+  html[data-theme="dark"] .ls-record-body svg { stroke: #94A3B8 !important; }
+  html[data-theme="dark"] .ls-record-body button { background: #1E293B !important; }
+  html[data-theme="dark"] .ls-record-body button svg { stroke: #94A3B8 !important; }
+  html[data-theme="dark"] .ls-record-body button:hover { background: #334155 !important; }
+  html[data-theme="dark"] .ls-record-body .ls-panel-icon svg { stroke: #34D399 !important; }
+  html[data-theme="dark"] .ls-record-body .ls-panel-icon { background: rgba(0, 168, 120, 0.15) !important; }
+`;
+
+
+
+
+
+  const [openSection, setOpenSection] = useState('financials');
+  const toggleSection = (key) => setOpenSection(prev => prev === key ? null : key);
+
+  const [openMainAccordion, setOpenMainAccordion] = useState('General Details');
+  const toggleMainAccordion = (key) => setOpenMainAccordion(prev => prev === key ? null : key);
 
 
   return (
@@ -1377,799 +1734,715 @@ const DetailsSalesOrder = () => {
       <style>{css}</style>
       <div className="so-shell">
 
-        {/* TOP BAR */}
-        <div className="so-topbar">
-          <div className="so-topbar-left">
-            <div className="so-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+        {/* TOP BAR (clp-header style) */}
+        <div className="clp-header">
+          <div className="clp-header-left">
+            <button className="uiverse-back-btn" onClick={() => navigate(-1)}>
+              <div className="green-box">
+                <svg viewBox="0 0 24 24" className="back-arrow-icon" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <div className="clp-title-row">
+              <h1 className="clp-title">
+                {getDoctypeAlias('Sales Order')} <span style={{ opacity: 0.7, fontWeight: 500 }}>· {formData.series || `SO-${id}`}</span>
+              </h1>
+              <div className="clp-status-pill">
+                <div className="clp-status-dot" />
+                {docStatus || "Draft"}
+              </div>
             </div>
-            <span className="so-topbar-title"> {getDoctypeAlias('Sales Order')} Details <span className="so-topbar-sub">· {formData.series || `SO-${id}`}</span>
-            </span>
           </div>
 
-          <div className="so-topbar-right">
+          <div className="clp-header-actions">
 
-            {String(docStatus) === "Draft" && !isSaved && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Save
+            {docStatus === "Draft" && (!isSaved || isDirty) && (
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                <div className="button-outer"><div className="button-inner"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg> Save</span></div></div>
               </button>
             )}
 
-            {String(docStatus) === "Draft" && isSaved && isDirty && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <path d="M21 2v6h-6" />
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                Update
-              </button>
-            )}
-
-            {String(docStatus) === "Draft" && isSaved && !isDirty && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Submit
-              </button>
-            )}
-
-            {String(docStatus) === "Submitted" && (
-              <>
-                <div style={{ position: "relative" }}>
-                  <button
-                    type="button"
-                    className="so-btn so-btn-primary"
-                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
-                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                  >
-                    Create
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
-                  </button>
-                  {isCreateDropdownOpen && (
-                    <div style={{
-                      position: "absolute", top: "100%", left: 0, marginTop: "4px",
-                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                    }}>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Sales Invoice
-                      </div>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Delivery Note
-                      </div>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate(`/payment-entries/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Payment Entry
-                      </div>
-                    </div>
-                  )}
+            {docStatus === "Draft" && isSaved && !isDirty && (
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                      Submit
+                    </span>
+                  </div>
                 </div>
-                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                  Cancel Document
-                </button>
-              </>
+              </button>
             )}
 
-            {String(docStatus) === "Cancelled" && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+            {(docStatus === "Submitted" || docStatus === "Cancelled") && (
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="so-btn so-btn-create"
+                  style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px" }}
+                  onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                  onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                >
+                  Create
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                {isCreateDropdownOpen && (
+                  <div style={{
+                    position: "absolute", top: "100%", right: 0, marginTop: "4px",
+                    background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                  }}>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Sales Invoice
+                    </div>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Delivery Note
+                    </div>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate(`/payment-entries/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Payment Entry
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {docStatus === "Submitted" && (
+              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444", height: "28px" }} onClick={handleCancelDocument}>
+                Cancel
+              </button>
+            )}
+
+            {docStatus === "Cancelled" && (
+              <button type="button" className="so-btn so-btn-primary" style={{ height: "28px" }} onClick={handleAmendDocument}>
                 Amend
               </button>
             )}
 
-            <button type="button" className="so-btn-icon">⋮</button>
           </div>
-
-
         </div>
 
-        {/* body */}
-        <div className="so-body">
-
-          {/* SIDEBAR */}
-          <aside className="so-sidebar">
-            {/* AVATAR BLOCK */}
-            <div className="so-avatar-block">
-              <div className="so-avatar-box">
-                <div className="so-avatar-initials">{getInitials(formData.customer)}</div>
-                <div className="so-avatar-name">{formData.customer || "kyle"}</div>
-              </div>
-            </div>
-
-            {/* NAV LINKS */}
-            <div className="so-nav">
-              {navLinks.map(link => (
-                <button
-                  key={link.key}
-                  className={`so-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
+        {/* PAGE BODY: tabs + layout */}
+        <div className="so-page-body">
+          {/* HORIZONTAL TABS */}
+          <div className="clp-stepper-bar">
+            {navLinks.map((step, idx) => {
+              const isActive = activeSection === step.key;
+              return (
+                <div
+                  key={step.key}
+                  className={`clp-step-item ${isActive ? "active" : ""}`}
+                  onClick={() => {
+                    setActiveSection(step.key);
+                    if (step.key === 'details') setOpenMainAccordion('General Details');
+                    else if (step.key === 'Address & Contact') setOpenMainAccordion('Address');
+                    else if (step.key === 'terms') setOpenMainAccordion('Terms');
+                    else if (step.key === 'More Info') setOpenMainAccordion('More Info');
+                  }}
                 >
-                  {link.label}
-                </button>
-              ))}
-              {/* 👇 Connections (Dropdown in Sidebar) 👇 */}
-              <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
-                <button
-                  type="button"
-                  className={`so-nav-link ${activeSection === 'Connections' ? 'active' : ''}`}
-                  onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                >
-                  <span>Connections</span>
-                  <ChevronDown
-                    size={16}
-                    style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
-                  />
-                </button>
-
-                {isSidebarConnectionsOpen && (
-                  <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
-
-                    {/* Sales Invoice */}
-                    <div
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                      onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >
-                      <span onClick={() => { navigate(`/sales-invoices?sales_order_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesInvoiceCount}</span>
-                        <button type="button" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
-                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                      </div>
-                    </div>
-
-                    {/* Delivery Note */}
-                    <div
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                      onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >
-                      <span onClick={() => { navigate(`/delivery-notes?sales_order_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryNoteCount}</span>
-                        <button type="button" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
-                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                      </div>
-                    </div>
-
+                  <div className="clp-step-badge">
+                    0{idx + 1}
                   </div>
-                )}
-              </div>
-              {/* 👆 Connections Dropdown കഴിഞ്ഞു 👆 */}
-            </div>
+                  <div className="clp-step-info">
+                    <span className="clp-step-title">{step.label}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="so-layout">
+            {/* LEFT: MAIN CONTENT */}
+            <div className="so-main-column">
 
-            <div className="so-meta-divider" />
+              <main className="so-main">
+                <form onSubmit={handleSubmit}>
+                  <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
 
-            <div className="so-meta-list" style={{ padding: '16px' }}>
-              <RecordSidebar
-                doctype="sales-orders"
-                docId={id}
-                assignedTo={assignedTo || ""}
-                onAssignedTo={(email) => setAssignedTo(email)}
-                ownerOptions={ownerOptions}
-                tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                onTagsChange={(newTags) => {
-                  setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                }}
-              />
-            </div>
-          </aside>
-
-
-
-
-          {/* MAIN */}
-          <main className="so-main">
-            <form onSubmit={handleSubmit}>
-              <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
-                {/* ══ DETAILS TAB — all sections except Terms ══ */}
-                {activeSection === "details" && (
-                  <>
-                    {/* 1. General Details */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">1</div>
-                        <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
-                      </div>
-                      <div className="so-two-col">
-
-                        <div className="so-fg so-span2">
-                          <label className="so-label">Customer <span className="so-star">*</span></label>
-                          <ClickToCopy text={formData.customer} disabled={isReadOnly}>
-                            <SearchableSelect
-                              value={formData.customer}
-                              onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                              options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                              placeholder="Select a customer..."
-                              isReadOnly={isReadOnly}
-                              onCreateNew={() => navigate("/create-customer")}
-                              createNewText="+ Create a new Customer"
-                            />
-                          </ClickToCopy>
-                        </div>
-
-                        <div className="so-fg">
-                          <label className="so-label">Current Date</label>
-                          <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
-                        </div>
-
-                        <div className="so-fg">
-                          <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                          <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
-                        </div>
-
-                        <div className="so-fg">
-                          <label className="so-label">Order Type</label>
-                          <select className="so-select" name="order_type" value={formData.order_type} onChange={handleChange} disabled={isReadOnly}>
-                            <option value="">Select Type</option>
-                            <option value="Sales">Sales</option>
-                            <option value="Maintenance">Maintenance</option>
-                          </select>
-                        </div>
-
-                        {/* --- Series Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Series</label>
-                          <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                            {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
-                              <input className="so-input" value={formData.series || ""} disabled />
-                            ) : (
-                              <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
-                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                  <option key={i} value={opt}>{opt}</option>
-                                ))}
-                              </select>
-                            )}
-                          </ClickToCopy>
-                        </div>
-
-                      </div>
-                    </div>
-
-                    {/* 2. Accounting & Links */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">2</div>
-                        <span className="so-card-title">Accounting &amp; Links</span>
-                      </div>
-                      <div className="so-two-col">
-                        <div className="so-fg">
-                          <label className="so-label">Project</label>
-                          <SearchableSelect
-                            value={formData.project}
-                            onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                            options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                            placeholder="Select Project..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
-                            createNewText="+ Create a new Project"
-                          />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label">Cost Center</label>
-                          <SearchableSelect
-                            value={formData.cost_center}
-                            onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                            options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
-                            placeholder="Select Cost Center..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } })}
-                            createNewText="+ Create a new Cost Center"
-                          />
-                        </div>
-
-                        {/* --- Currency Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Currency</label>
-                          <SearchableSelect
-                              value={formData.currency}
-                              onChange={(val) => {
-                                  if (val === "CREATE_NEW") {
-                                      navigate("/create-currency", { state: { returnUrl: location.pathname } });
-                                  } else {
-                                      handleChange({ target: { name: "currency", value: val } });
-                                  }
-                              }}
-                              options={currencies.map((item) => ({
-                                  value: item.name || item.currency_name || item.id,
-                                  label: item.name || item.currency_name
-                              }))}
-                              placeholder="Select Currency..."
-                              isReadOnly={isReadOnly}
-                          />
-                        </div>
-                        
-                        {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                          <>
-                            <div className="so-fg">
-                              <label className="so-label">Exchange Rate</label>
-                              <input
-                                type="number"
-                                className="so-input"
-                                name="exchange_rate"
-                                value={formData.exchange_rate ?? ''}
-                                onChange={handleChange}
-                                readOnly={isReadOnly}
-                              />
-                              <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                    {/* DETAILS TAB */}
+                    {activeSection === "details" && (
+                      <>
+                        <div className="so-card">
+                          <div
+                            className="so-card-header"
+                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'General Details' ? '22px' : '0', borderBottom: openMainAccordion === 'General Details' ? '1px solid #f1f5f9' : 'none' }}
+                            onClick={() => toggleMainAccordion('General Details')}
+                          >
+                            <div className="so-section-badge">1</div>
+                            <div className="so-card-title-wrap">
+                              <h3 className="so-card-title">{getDoctypeAlias('General')} Details</h3>
+                            </div>
+                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'General Details' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                            </div>
+                          </div>
+                          {openMainAccordion === 'General Details' && (
+                            <div className="so-two-col">
+                              <div className="so-fg so-span2">
+                                <label className="so-label">Customer <span className="so-star">*</span></label>
+                                <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                  <SearchableSelect
+                                    value={formData.customer}
+                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                    placeholder="Select a customer..."
+                                    isReadOnly={isReadOnly}
+                                    onCreateNew={() => navigate("/create-customer")}
+                                    createNewText="+ Create a new Customer"
+                                  />
+                                </ClickToCopy>
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Current Date</label>
+                                <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Delivery Date <span className="so-star">*</span></label>
+                                <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required disabled={isReadOnly} />
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Order Type</label>
+                                <SearchableSelect
+                                  value={formData.order_type}
+                                  onChange={(val) => handleChange({ target: { name: "order_type", value: val } })}
+                                  options={[
+                                    { value: "Sales", label: "Sales" },
+                                    { value: "Maintenance", label: "Maintenance" }
+                                  ]}
+                                  placeholder="Select Type"
+                                  isReadOnly={isReadOnly}
+                                />
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Series</label>
+                                <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                  {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
+                                    <input className="so-input" value={formData.series || ""} disabled />
+                                  ) : (
+                                    <SearchableSelect
+                                      value={formData.series || ""}
+                                      onChange={(val) => setFormData(prev => ({ ...prev, series: val }))}
+                                      options={(Array.isArray(seriesOptions) ? seriesOptions : []).map(opt => ({ value: opt, label: opt }))}
+                                      placeholder="Select Series"
+                                      isReadOnly={false}
+                                    />
+                                  )}
+                                </ClickToCopy>
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Project</label>
+                                <SearchableSelect
+                                  value={formData.project}
+                                  onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                  options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                  placeholder="Select Project..."
+                                  isReadOnly={isReadOnly}
+                                />
+                              </div>
+                              <div className="so-fg">
+                                <label className="so-label">Cost Center</label>
+                                <SearchableSelect
+                                  value={formData.cost_center}
+                                  onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                  options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
+                                  placeholder="Select Cost Center..."
+                                  isReadOnly={isReadOnly}
+                                />
                               </div>
                             </div>
-                            
-                            <div className="so-fg">
-                              <label className="so-label">Base Currency</label>
-                              <input
-                                type="text"
-                                className="so-input bg-gray-50"
-                                name="base_currency"
-                                value={formData.base_currency}
-                                readOnly
-                              />
-                            </div>
-                            
-                            <div className="so-fg">
-                              <label className="so-label">Base Amount</label>
-                              <input
-                                type="number"
-                                className="so-input"
-                                name="base_amount"
-                                value={formData.base_amount ?? ''}
-                                onChange={handleChange}
-                                readOnly={isReadOnly}
-                              />
-                            </div>
-                          </>
-                        )}
-
-                        {/* --- Price List Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Price List</label>
-                          <SearchableSelect
-                            value={formData.price_list}
-                            onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
-                            options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                            placeholder="Select Price List..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } })}
-                            createNewText="+ Create a new Price List"
-                          />
+                          )}
                         </div>
 
-                        {/* --- Mode of Payment Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Mode of Payment</label>
-                          <SearchableSelect
-                            value={formData.mode_of_payment}
-                            onChange={(val) => handleChange({ target: { name: "mode_of_payment", value: val } })}
-                            options={[
-                              ...(formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment)
-                                ? [{ value: formData.mode_of_payment, label: formData.mode_of_payment }] : []),
-                              ...paymentModes.map(m => ({ value: m.mode_name || m.name || m.mode_of_payment || m.id, label: m.mode_name || m.name || m.mode_of_payment }))
-                            ]}
-                            placeholder="Select Mode of Payment..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/create-mop", { state: { returnUrl: "/sales-orders/new" } })}
-                            createNewText="+ Create a new Mode of Payment"
-                          />
-                        </div>
-
-                      </div>
-                    </div>
-
-                    <div style={{ marginBottom: "24px" }}>
-                      <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} sectionNumber={3} />
-                    </div>
-
-                    {/* 3. Tax Settings */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">4</div>
-                        <span className="so-card-title">Tax Settings</span>
-                      </div>
-                      <div className="so-two-col">
-
-                        {/* --- Tax Category Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Tax Category</label>
-                          <SearchableSelect
-                            value={formData.tax_category}
-                            onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
-                            options={[
-                              ...(formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category)
-                                ? [{ value: formData.tax_category, label: formData.tax_category }] : []),
-                              ...taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))
-                            ]}
-                            placeholder="Select Tax Category..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } })}
-                            createNewText="+ Create a new Tax Category"
-                          />
-                        </div>
-
-                        {/* --- Sales Taxes Template Dropdown --- */}
-                        <div className="so-fg">
-                          <label className="so-label">Sales Taxes Template</label>
-                          <SearchableSelect
-                            value={formData.sales_taxes_template}
-                            onChange={(val) => {
-                              handleChange({ target: { name: "sales_taxes_template", value: val } });
-                              fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
-                            }}
-                            options={[
-                              ...(formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template)
-                                ? [{ value: formData.sales_taxes_template, label: formData.sales_taxes_template }] : []),
-                              ...salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))
-                            ]}
-                            placeholder="Select Sales Taxes Template..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } })}
-                            createNewText="+ Create a new Sales Taxes Template"
-                          />
-                        </div>
-
-                      </div>
-                    </div>
-
-                    {/* 4. {getDoctypeAlias('Item')} Details */}
-                    {/* <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">4</div>
-                      <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
-                    </div>
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th><input type="checkbox"  disabled={isReadOnly} /></th>
-                            <th>#</th>
-                            <th>Item Code</th>
-                            <th>Description</th>
-                            <th>Qty *</th>
-                            <th>Rate (AED)</th>
-                            <th>Amount (AED)</th>
-                            <th>Tax (%)</th>
-                            <th>Discount (AED)</th>
-                            <th>Total (AED)</th>
-                            <th style={{ textAlign: "center" }}>⚙️</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {items.map((item, idx) => (
-                            <tr key={item.id}>
-                              <td><input type="checkbox"  disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={item.item_code}
-                                  onChange={e => {
-                                    const val = e.target.value;
-                                    if (val === "CREATE_NEW") {
-                                      navigate("/create-item");
-                                    } else {
-                                      handleItemChange(item.id, "item_code", val);
-
-                                      const selectedItem = availableItems.find(i => (i.item_code || i.name || i.id).toString() === val);
-                                      if (selectedItem) {
-                                        handleItemChange(item.id, "item_name", selectedItem.item_name || selectedItem.name || "");
-
-
-                                      }
-                                    }
-                                  }}
-                                >
-                                  <option value="" disabled>Select Item</option>
-                                  {(Array.isArray(availableItems) ? availableItems : []).map((opt, oIdx) => (
-                                    <option key={opt.id || oIdx} value={opt.item_code || opt.name || opt.id}>
-                                      {opt.item_code || opt.name}
-                                    </option>
-                                  ))}
-
-                                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Item</option>
-                                </select>
-                              </td>
-
-
-                              <td><input className="so-ti" value={item.item_name} onChange={e => handleItemChange(item.id, "item_name", e.target.value)} placeholder="Description" /></td>
-                              <td><input type="number" className="so-ti num" value={item.qty} onChange={e => handleItemChange(item.id, "qty", parseFloat(e.target.value) || 0)} /></td>
-                              <td>
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>AED</span>
-                                  <input type="number" className="so-ti num" value={item.rate} onChange={e => handleItemChange(item.id, "rate", parseFloat(e.target.value) || 0)} />
-                                </div>
-                              </td>
-                              <td><div className="ro-cell">AED {item.amount.toFixed(2)}</div></td>
-                              <td><input type="number" className="so-ti num" value={item.tax} onChange={e => handleItemChange(item.id, "tax", parseFloat(e.target.value) || 0)} placeholder="%" /></td>
-                              <td>
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>AED</span>
-                                  <input type="number" className="so-ti num" value={item.discount} onChange={e => handleItemChange(item.id, "discount", parseFloat(e.target.value) || 0)} />
-                                </div>
-                              </td>
-                              <td><div className="ro-cell green">AED {item.total.toFixed(2)}</div></td>
-                              <td>
-                                <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
-                                  <button type="button" onClick={() => openItemModal(idx)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "14px" }} title="Edit {getDoctypeAlias('Item')} Details">✏️</button>
-                                  {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveItemRow(item.id)} title="Remove Item">&times;</button>}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="so-table-actions">
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className="so-btn-ghost" onClick={handleAddItemRow}>+ Add row</button>
-                        <button type="button" className="so-btn-ghost">+ Add multiple</button>
-                      </div>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className="so-btn-ghost">Download</button>
-                        <button type="button" className="so-btn-ghost">Upload</button>
-                      </div>
-                    </div>
-                    <hr className="so-divider" />
-                    <div className="so-itemfooter">
-                      <div className="so-fg">
-                        <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total Quantity</label>
-                        <input className="so-input ro" value={formData.total_quantity} readOnly  disabled={isReadOnly} />
-                      </div>
-                      <div className="so-fg">
-                        <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total (AED)</label>
-                        <input className="so-input ro" value={`AED ${formData.subtotal.toFixed(2)}`} readOnly  disabled={isReadOnly} />
-                      </div>
-                    </div>
-                  </div> */}
-
-
-
-
-
-
-
-
-                    {/* 5. Sales Taxes and Charges */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">5</div>
-                        <span className="so-card-title">Sales Taxes and Charges</span>
-                      </div>
-                      <SalesTaxTable
-                        taxes={sales_taxes}
-                        accounts={accounts}
-                        navigate={navigate}
-                        onTableChange={handleTaxChange}
-                        onAddRow={handleAddTaxRow}
-                        onRemoveRow={handleRemoveTaxRow}
-                        totalTaxes={formData.total_taxes.toFixed(2)}
-                        isReadOnly={isReadOnly}
-                        subtotal={formData.subtotal || 0}
-                        totalQuantity={formData.total_quantity || 0}
-                      />
-                      <hr className="so-divider" />
-                      <div className="so-totals-row">
-                        <div className="so-totals-panel">
-                          <div>
-                            <span className="so-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <hr className="so-divider" style={{ margin: "4px 0" }} />
-                          <div>
-                            <span className="so-sum-label">Net Total ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <div>
-                            <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input bold" value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <div>
-                            <span className="so-sum-label">Advance Paid</span>
-                            <div style={{ position: "relative" }}>
-                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>{(formData?.currency || companyCurrency || '')}</span>
-                              <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 6. Discounts */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">6</div>
-                        <span className="so-card-title">Discounts &amp; Net Total</span>
-                      </div>
-                      <div className="so-disc-card">
-                        <div className="so-disc-head">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2">
-                            <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" />
-                          </svg>
-                          Additional Discount
-                        </div>
-                        <div className="so-two-col">
-                          <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Apply Additional Discount On</label>
-                            <select className="so-select" value={formData.additional_discount_on} onChange={e => setFormData(prev => ({ ...prev, additional_discount_on: e.target.value }))}>
-                              <option value="Net Total">Net Total</option>
-                              <option value="Grand Total">Grand Total</option>
-                            </select>
-                          </div>
-                          <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Discount Percentage</label>
-                            <input type="number" step="any" className="so-input" value={formData.additional_discount_percent} onChange={e => handleDiscountPercentChange(e.target.value)} />
-                          </div>
-                          <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Coupon Code</label>
-                            <input type="text" className="so-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
-                          </div>
-                          <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
-                            <input type="number" step="any" className="so-input" value={formData.additional_discount_amount} onChange={e => handleDiscountAmountChange(e.target.value)} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                  </>
-                )}
-
-
-
-
-                {/* ══ ADDRESS & CONTACT TAB ══ */}
-                {
-                  activeSection === "Address & Contact" && (
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">7</div>
-                        <span className="so-card-title">Address</span>
-                      </div>
-                      <div className="section-title-wrapper">
-                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                      </div>
-
-                      <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-
-                    </div>
-                  )
-                }
-
-
-                {/* ══ TERMS TAB ══ */}
-                {
-                  activeSection === "terms" && (
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">8</div>
-                        <span className="so-card-title">Terms</span>
-                      </div>
-
-                      {/* Payment Terms */}
-                      <div style={{ marginBottom: 28 }}>
-                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                        <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                          <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                            Payment Terms Template
-                          </label>
-                          <select
-                            className="so-select"
-                            name="payment_terms"
-                            value={formData.payment_terms}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-payment-terms-template");
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
+                        {/* ITEMS */}
+                        <div className="so-card">
+                          <div
+                            className="so-card-header"
+                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Items' ? '22px' : '0', borderBottom: openMainAccordion === 'Items' ? '1px solid #f1f5f9' : 'none' }}
+                            onClick={() => toggleMainAccordion('Items')}
                           >
-                            <option value="" disabled>Select Template...</option>
-                            {paymentTermTemplates.map((item, index) => (
-                              <option key={item.id || index} value={item.template_name || item.name || item.id}>
-                                {item.template_name || item.name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
-                          </select>
+                            <div className="so-section-badge">2</div>
+                            <h3 className="so-card-title">Items</h3>
+                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Items' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                            </div>
+                          </div>
+                          {openMainAccordion === 'Items' && (
+                            <div>
+                              <ItemTable
+                                items={items}
+                                setItems={setItems}
+                                availableItems={availableItems}
+                                taxCategories={taxCategories}
+                                isReadOnly={isReadOnly}
+                                companyCurrency={formData.currency || companyCurrency}
+                              />
+                            </div>
+                          )}
                         </div>
 
-                        <PaymentScheduleTable
-                          payment_schedule={payment_schedule}
-                          setPaymentSchedule={setPaymentSchedule}
-                          paymentTermsList={paymentTermsList}
-                          isReadOnly={isReadOnly}
-                        />
-                      </div>
+                        {/* TAXES & TOTALS */}
+                        <div className="so-card">
+                          <div
+                            className="so-card-header"
+                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Taxes & Totals' ? '22px' : '0', borderBottom: openMainAccordion === 'Taxes & Totals' ? '1px solid #f1f5f9' : 'none' }}
+                            onClick={() => toggleMainAccordion('Taxes & Totals')}
+                          >
+                            <div className="so-section-badge">3</div>
+                            <h3 className="so-card-title">Taxes &amp; Totals</h3>
+                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Taxes & Totals' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                            </div>
+                          </div>
+                          {openMainAccordion === 'Taxes & Totals' && (
+                            <div>
 
-                      <hr className="so-divider" />
+                              <div style={{ marginBottom: 20 }}>
+                                <SalesTaxTable
+                                  sales_taxes={sales_taxes}
+                                  setSalesTaxes={setSalesTaxes}
+                                  accounts={accounts}
+                                  isReadOnly={isReadOnly}
+                                  companyCurrency={formData.currency || companyCurrency}
+                                />
+                              </div>
 
-                      {/* Terms & Conditions */}
-                      <TermsandCondition
-                        tcName={formData.tc_name}
-                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                        tcDetails={tcDetails}
-                        onTcDetailsChange={setTcDetails}
-                        termsList={termsList}
-                        isReadOnly={isReadOnly}
-                      />
+                              <div className="so-totals-grid-split">
+                                <div className="so-totals-split-pair">
+                                  <div className="so-totals-split-label">Total Taxes and Charges</div>
+                                  <div className="so-totals-split-value">
+                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(formData.total_taxes || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                  </div>
+                                </div>
+                                <div className="so-totals-split-pair">
+                                  <div className="so-totals-split-label">Net Total</div>
+                                  <div className="so-totals-split-value">
+                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(formData.net_total || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                  </div>
+                                </div>
+                                <div className="so-totals-split-pair">
+                                  <div className="so-totals-split-label">Grand Total</div>
+                                  <div className="so-totals-split-value">
+                                    <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || '')} ${(formData.grand_total || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                  </div>
+                                </div>
+                                <div className="so-totals-split-pair">
+                                  <div className="so-totals-split-label">Advance Paid</div>
+                                  <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
+                                    <input type="number" name="advance_paid" className="so-totals-field-input" style={{ paddingRight: 85 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
+                                    <div className="so-totals-currency" style={{ position: "absolute", right: 12, left: "auto" }}>{(formData?.currency || companyCurrency || '')}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
 
-
-
-
-                    </div>
-                  )
-                }
-
-                {/* ══ MORE INFO TAB ══ */}
-                {
-                  activeSection === "More Info" && (
-                    <>
+                    {/* ADDRESS TAB */}
+                    {activeSection === "Address & Contact" && (
                       <div className="so-card">
-                        <div className="so-card-header">
-                          <div className="so-section-badge">9</div>
-                          <span className="so-card-title">Sales Team</span>
+                        <div
+                          className="so-card-header"
+                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Address' ? '22px' : '0', borderBottom: openMainAccordion === 'Address' ? '1px solid #f1f5f9' : 'none' }}
+                          onClick={() => toggleMainAccordion('Address')}
+                        >
+                          <div className="so-section-badge">4</div>
+                          <span className="so-card-title">Address</span>
+                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Address' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                          </div>
                         </div>
-                        <SalesPersonTable
-                          salesTeam={salesTeam}
-                          setSalesTeam={setSalesTeam}
-                          isReadOnly={isReadOnly}
-                          prefix="so"
-                          netTotal={formData.net_total || 0}
-                        />
+                        {openMainAccordion === 'Address' && (
+                          <div>
+                            <div className="section-title-wrapper" style={{ padding: '0 20px', marginBottom: 20 }}>
+                              <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
+                            </div>
+                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                          </div>
+                        )}
                       </div>
-                    </>
-                  )
-                }
+                    )}
 
-                {/* Hidden file input for Attachments */}
-                <input
-                  type="file"
-                  id="so-attachment-upload"
-                  style={{ display: 'none' }}
-                  multiple
-                  onChange={handlePendingFileUpload}
-                  disabled={isReadOnly} />
+                    {/* TERMS TAB */}
+                    {activeSection === "terms" && (
+                      <div className="so-card">
+                        <div
+                          className="so-card-header"
+                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Terms' ? '22px' : '0', borderBottom: openMainAccordion === 'Terms' ? '1px solid #f1f5f9' : 'none' }}
+                          onClick={() => toggleMainAccordion('Terms')}
+                        >
+                          <div className="so-section-badge">5</div>
+                          <span className="so-card-title">Terms</span>
+                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Terms' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                          </div>
+                        </div>
+                        {openMainAccordion === 'Terms' && (
+                          <div>
+                            <div style={{ marginBottom: 28, padding: '0 20px' }}>
+                              <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+                              <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                                <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+                                  Payment Terms Template
+                                </label>
+                                <SearchableSelect
+                                  value={formData.payment_terms}
+                                  onChange={(val) => {
+                                    handleChange({ target: { name: "payment_terms", value: val } });
+                                  }}
+                                  options={paymentTermTemplates.map((item) => ({
+                                    value: item.template_name || item.name || item.id,
+                                    label: item.template_name || item.name
+                                  }))}
+                                  placeholder="Select Template..."
+                                  isReadOnly={isReadOnly}
+                                  onCreateNew={() => navigate("/create-payment-terms-template")}
+                                  createNewText="+ Create a new Template"
+                                />
+                              </div>
+                              <PaymentScheduleTable
+                                payment_schedule={payment_schedule}
+                                setPaymentSchedule={setPaymentSchedule}
+                                paymentTermsList={paymentTermsList}
+                                isReadOnly={isReadOnly}
+                              />
+                            </div>
+                            <hr className="so-divider" />
+                            <div className="custom-terms-wrapper" style={{ padding: '0 20px 20px' }}>
+                              <TermsandCondition
+                                tcName={formData.tc_name}
+                                onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                tcDetails={tcDetails}
+                                onTcDetailsChange={setTcDetails}
+                                termsList={termsList}
+                                isReadOnly={isReadOnly}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-              </fieldset>
-            </form >
-          </main >
-        </div >
+                    {/* MORE INFO TAB */}
+                    {activeSection === "More Info" && (
+                      <div className="so-card">
+                        <div
+                          className="so-card-header"
+                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'More Info' ? '22px' : '0', borderBottom: openMainAccordion === 'More Info' ? '1px solid #f1f5f9' : 'none' }}
+                          onClick={() => toggleMainAccordion('More Info')}
+                        >
+                          <div className="so-section-badge">6</div>
+                          <span className="so-card-title">More Info</span>
+                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'More Info' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                          </div>
+                        </div>
+                        {openMainAccordion === 'More Info' && (
+                          <div>
+                            <div style={{ padding: '0 20px 20px' }}>
+                              <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Sales Team</h3>
+                              <SalesPersonTable
+                                salesTeam={salesTeam}
+                                setSalesTeam={setSalesTeam}
+                                isReadOnly={isReadOnly}
+                                prefix="so"
+                                netTotal={formData.net_total || 0}
+                              />
 
 
-      </div >
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Hidden file input for Attachments */}
+                    <input
+                      type="file"
+                      id="so-attachment-upload"
+                      style={{ display: 'none' }}
+                      multiple
+                      onChange={handlePendingFileUpload}
+                      disabled={isReadOnly}
+                    />
+
+                  </fieldset>
+                </form>
+              </main>
+            </div>
+            {/* RIGHT: LIVE SUMMARY ACCORDION */}
+            <aside className="so-summary-column">
+              <div className="ls-panel">
+
+                {/* PANEL HEADER */}
+                <div className="ls-panel-head">
+                  <div className="ls-panel-title-wrap">
+                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 9h6M9 12h6M9 15h4" /></svg>
+                    </div>
+                    <span className="ls-panel-heading">Live Summary</span>
+                  </div>
+                  <span className="ls-panel-id">{formData.series || `SO-${id}`}</span>
+                </div>
+
+                {/* ── 1. FINANCIAL & TOTALS ── */}
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => toggleSection('financials')}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+                      </div>
+                      <span className="ls-row-label">Financial & Totals</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formData.currency || companyCurrency || '—'}</span>
+                      <svg className={`ls-chevron${openSection === 'financials' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${openSection === 'financials' ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Net Total</span>
+                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.net_total || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Total Taxes</span>
+                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.total_taxes || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Advance Paid</span>
+                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.advance_paid || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-grand-box">
+                        <span className="ls-grand-label">Grand Total</span>
+                        <span className="ls-grand-val">{(formData.currency || companyCurrency || '')} {(formData.grand_total || 0).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 2. CUSTOMER & ORDER DETAILS ── */}
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => toggleSection('customer')}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                      </div>
+                      <span className="ls-row-label">Customer & Order</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{String(docStatus || 'Draft')}</span>
+                      <svg className={`ls-chevron${openSection === 'customer' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${openSection === 'customer' ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Customer</span>
+                        <span className="ls-v">{formData.customer || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className="ls-v">{String(docStatus || 'Draft')}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Order Type</span>
+                        <span className="ls-v">{formData.order_type || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Delivery Date</span>
+                        <span className="ls-v">{formData.delivery_date || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Current Date</span>
+                        <span className="ls-v">{formData.current_date || '—'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── 3. ITEMS & PRICING ── */}
+                <div className="ls-section">
+                  {(() => {
+                    const itemCount = items.filter(i => i.item_code || i.item_name).length;
+                    return (
+                      <>
+                        <div className="ls-row" onClick={() => toggleSection('items')}>
+                          <div className="ls-row-left">
+                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                            </div>
+                            <span className="ls-row-label">Items & Pricing</span>
+                          </div>
+                          <div className="ls-row-right">
+                            <span className="ls-row-preview">{itemCount} item{itemCount !== 1 ? 's' : ''}</span>
+                            <svg className={`ls-chevron${openSection === 'items' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                          </div>
+                        </div>
+                        <div className={`ls-body${openSection === 'items' ? ' open' : ''}`}>
+                          <div className="ls-body-inner">
+                            <div className="ls-kv">
+                              <span className="ls-k">Item Count</span>
+                              <span className="ls-v">{itemCount}</span>
+                            </div>
+                            <div className="ls-kv">
+                              <span className="ls-k">Total Qty</span>
+                              <span className="ls-v">{items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)}</span>
+                            </div>
+                            <div className="ls-kv">
+                              <span className="ls-k">Subtotal</span>
+                              <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.subtotal || 0).toFixed(2)}</span>
+                            </div>
+                            {formData.additional_discount_percent > 0 && (
+                              <div className="ls-kv">
+                                <span className="ls-k">Discount</span>
+                                <span className="ls-v">{formData.additional_discount_percent}%</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* ── 4. ADDRESSES & TERMS ── */}
+                <div className="ls-section">
+                  {(() => {
+                    const addrCount = addresses ? addresses.length : 0;
+                    return (
+                      <>
+                        <div className="ls-row" onClick={() => toggleSection('addresses')}>
+                          <div className="ls-row-left">
+                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                            </div>
+                            <span className="ls-row-label">Addresses & Terms</span>
+                          </div>
+                          <div className="ls-row-right">
+                            <span className="ls-row-preview">{addrCount} addr</span>
+                            <svg className={`ls-chevron${openSection === 'addresses' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                          </div>
+                        </div>
+                        <div className={`ls-body${openSection === 'addresses' ? ' open' : ''}`}>
+                          <div className="ls-body-inner">
+                            <div className="ls-kv">
+                              <span className="ls-k">Address Count</span>
+                              <span className="ls-v">{addrCount}</span>
+                            </div>
+                            <div className="ls-kv">
+                              <span className="ls-k">Payment Terms</span>
+                              <span className="ls-v">{formData.payment_terms || '—'}</span>
+                            </div>
+                            <div className="ls-kv">
+                              <span className="ls-k">TC Template</span>
+                              <span className="ls-v">{formData.tc_name || '—'}</span>
+                            </div>
+                            {payment_schedule && payment_schedule.length > 0 && (
+                              <div className="ls-kv">
+                                <span className="ls-k">Schedule Items</span>
+                                <span className="ls-v">{payment_schedule.length}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* ── 5. MORE INFORMATION ── */}
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => toggleSection('more')}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                      </div>
+                      <span className="ls-row-label">More Information</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formData.currency || companyCurrency || '—'}</span>
+                      <svg className={`ls-chevron${openSection === 'more' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${openSection === 'more' ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Currency</span>
+                        <span className="ls-v">{formData.currency || companyCurrency || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Project</span>
+                        <span className="ls-v">{formData.project || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Cost Center</span>
+                        <span className="ls-v">{formData.cost_center || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Exchange Rate</span>
+                        <span className="ls-v">{formData.exchange_rate || '1'}</span>
+                      </div>
+                      {formData.amended_from && (
+                        <div className="ls-kv">
+                          <span className="ls-k">Amended From</span>
+                          <span className="ls-v">{formData.amended_from}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* RECORD ACTIONS */}
+                <div className="ls-record-wrap" style={{ background: "transparent", border: "none", boxShadow: "none", borderRadius: 0, marginTop: "8px", borderTop: "1px solid #f1f5f9" }}>
+                  <div className="ls-record-head" style={{ borderBottom: "none", paddingTop: "16px" }}>
+                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    </div>
+                    <span className="ls-record-heading">Record Actions</span>
+                  </div>
+                  <div className="ls-record-body">
+                    <RecordSidebar
+                      doctype="sales-orders"
+                      docId={id}
+                      assignedTo={assignedTo || ""}
+                      onAssignedTo={(email) => setAssignedTo(email)}
+                      ownerOptions={ownerOptions}
+                      tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                      onTagsChange={(newTags) => {
+                        setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+            </aside>
+          </div>
+        </div>
+      </div>
 
       {showAddToDoModal && (
+
         <AddToDoModal
           onClose={() => setShowAddToDoModal(false)}
           onSubmit={(data) => {
@@ -2181,25 +2454,9 @@ const DetailsSalesOrder = () => {
           }}
         />
       )}
-
-
-      {/*isItemModalOpen && selectedItemIndex !== null && (
-        <ItemDetailsModal
-          isOpen={isItemModalOpen}
-          onClose={() => setIsItemModalOpen(false)}
-          rowData={items[selectedItemIndex]}
-          rowIndex={selectedItemIndex}
-          onSave={handleSaveItemDetails}
-        />
-      )*/}
     </>
   );
+
 };
 
 export default DetailsSalesOrder;
-
-
-
-
-
-

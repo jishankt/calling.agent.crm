@@ -226,8 +226,14 @@ def delete_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
         
-    if db_entry.status != "Draft":
-        raise HTTPException(status_code=400, detail="Only Draft entries can be deleted")
+    if db_entry.status not in ["Draft", "Cancelled"]:
+        raise HTTPException(status_code=400, detail="Only Draft or Cancelled entries can be deleted")
+        
+    from app.models import StockLedgerEntry
+    db.query(StockLedgerEntry).filter(
+        StockLedgerEntry.voucher_no == id, 
+        StockLedgerEntry.voucher_type == "Stock Entry"
+    ).delete(synchronize_session=False)
         
     db.delete(db_entry)
     db.commit()

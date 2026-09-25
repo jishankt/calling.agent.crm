@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -231,7 +231,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
         setLoading(true);
         try {
             const skip = (page - 1) * pageSize;
-            let url = `${API_BASE_URL}/items/?limit=${pageSize}&skip=${skip}`;
+            let url = `${API_BASE_URL}/items/?limit=${pageSize}&skip=${skip}&paginate=true`;
             const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
             if (response.ok) {
                 const data = await response.json();
@@ -335,7 +335,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
         <>
             <style>{css}</style>
             <div className="app-container">
-                                <div className="main-content">
+                <div className="main-content">
                     <div className="page-container">
                         <div className="top-bar">
                             <h1 className="page-title">{pluralize(getDoctypeAlias('Item'))}</h1>

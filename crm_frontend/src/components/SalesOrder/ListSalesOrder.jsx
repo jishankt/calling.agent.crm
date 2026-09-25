@@ -1,7 +1,7 @@
-import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -9,7 +9,71 @@ const ListSalesOrder = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [viewMode, setViewMode] = useState('table');
+  const [advancedFilters, setAdvancedFilters] = useState([]);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
 
+  // --- Icons ---
+  const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
+  const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>;
+
+  const filterOptions = [
+    { value: 'id', label: 'Order ID' },
+    { value: 'customer', label: 'Customer' },
+    { value: 'customer_name', label: 'Customer Name' },
+    { value: 'company', label: 'Company' },
+    { value: 'current_date', label: 'Date / Transaction Date' },
+    { value: 'delivery_date', label: 'Delivery Date / To Date' },
+    { value: 'order_type', label: 'Order Type' },
+    { value: 'currency', label: 'Currency' },
+    { value: 'price_list', label: 'Price List' },
+    { value: 'set_warehouse', label: 'Warehouse' },
+    { value: 'doc_status', label: 'Status' },
+    { value: 'net_total', label: 'Total / Net Total' },
+    { value: 'total_taxes_and_charges', label: 'Total Taxes' },
+    { value: 'grand_total', label: 'Grand Total' }
+  ];
+
+  const operatorOptions = [
+    { value: 'equals', label: 'Equals' },
+    { value: 'not_equals', label: 'Not Equals' },
+    { value: 'like', label: 'Like' },
+    { value: 'not_like', label: 'Not Like' },
+    { value: 'in', label: 'In' },
+    { value: 'not_in', label: 'Not In' },
+    { value: 'is', label: 'Is' },
+    { value: 'greater_than', label: '>' },
+    { value: 'less_than', label: '<' }
+  ];
+
+  const handleAddFilter = () => {
+    setAdvancedFilters([...advancedFilters, { field: 'customer', operator: 'contains', value: '' }]);
+  };
+
+  const handleRemoveFilter = (index) => {
+    const newFilters = [...advancedFilters];
+    newFilters.splice(index, 1);
+    setAdvancedFilters(newFilters);
+  };
+
+  const handleFilterChange = (index, key, value) => {
+    const newFilters = [...advancedFilters];
+    newFilters[index][key] = value;
+    setAdvancedFilters(newFilters);
+  };
+
+  const clearAdvancedFilters = () => {
+    setAdvancedFilters([]);
+  };
+
+  const [filters, setFilters] = useState({
+    id: "",
+    customer: "",
+    company: "",
+    date: "",
+    status: ""
+  });
 
   useEffect(() => {
     fetchOrders();
@@ -44,7 +108,7 @@ const ListSalesOrder = () => {
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      setSelectedOrders(orders.map((o) => o.id));
+      setSelectedOrders(filteredOrders.map((o) => o.id));
     } else {
       setSelectedOrders([]);
     }
@@ -65,7 +129,7 @@ const ListSalesOrder = () => {
       alert("Cannot delete a submitted document. Please cancel it first before deleting.");
       return;
     }
-    if (!window.confirm(" Are you sure you want to delete this order ")) return;
+    if (!window.confirm(" Are you sure you want to delete this order? ")) return;
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -78,6 +142,7 @@ const ListSalesOrder = () => {
 
       if (response.ok) {
         setOrders(orders.filter(order => order.id !== id));
+        setSelectedOrders(prev => prev.filter(selectedId => selectedId !== id));
       } else {
         alert("Failed to delete the order");
       }
@@ -90,16 +155,16 @@ const ListSalesOrder = () => {
   const handleDeleteSelected = async () => {
     const selectedOrderObjs = orders.filter(o => selectedOrders.includes(o.id));
     if (selectedOrderObjs.some(o => o.doc_status === "Submitted")) {
-        alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
-        return;
+      alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
+      return;
     }
 
     if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected orders?`)) return;
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      
-      const deletePromises = selectedOrders.map(id => 
+
+      const deletePromises = selectedOrders.map(id =>
         fetch(`${API_BASE_URL}/sales-orders/${id}`, {
           method: 'DELETE',
           headers: {
@@ -113,7 +178,7 @@ const ListSalesOrder = () => {
       if (failed.length > 0) {
         alert(`Failed to delete ${failed.length} orders.`);
       }
-      
+
       setOrders(orders.filter(order => !selectedOrders.includes(order.id)));
       setSelectedOrders([]);
     } catch (err) {
@@ -122,125 +187,1166 @@ const ListSalesOrder = () => {
     }
   };
 
-  // ---------- Styles ----------
+  const filteredOrders = orders.filter((order) => {
+    if (filters.id && !String(order.series || order.id).toLowerCase().includes(filters.id.toLowerCase())) return false;
+    if (filters.customer && !String(order.customer || "").toLowerCase().includes(filters.customer.toLowerCase())) return false;
+    if (filters.company && !String(order.company || "").toLowerCase().includes(filters.company.toLowerCase())) return false;
+    if (filters.date && !String(order.current_date || "").includes(filters.date)) return false;
+    if (filters.status && (order.doc_status || "Draft").toLowerCase() !== filters.status.toLowerCase()) return false;
+
+    if (advancedFilters.length > 0) {
+      for (const af of advancedFilters) {
+        if (!af.value && af.value !== 0) continue;
+
+        let fieldName = af.field;
+        if (fieldName === 'id') fieldName = order.series ? 'series' : 'id';
+        const orderVal = order[fieldName] !== undefined && order[fieldName] !== null ? order[fieldName] : '';
+        const orderStr = String(orderVal).toLowerCase();
+        const filterStr = String(af.value).toLowerCase();
+
+        const filterValues = filterStr.split(',').map(s => s.trim()).filter(Boolean);
+
+        if (af.operator === 'equals') {
+          if (orderStr !== filterStr) return false;
+        } else if (af.operator === 'not_equals') {
+          if (orderStr === filterStr) return false;
+        } else if (af.operator === 'like' || af.operator === 'contains') {
+          if (!orderStr.includes(filterStr)) return false;
+        } else if (af.operator === 'not_like') {
+          if (orderStr.includes(filterStr)) return false;
+        } else if (af.operator === 'in') {
+          if (!filterValues.includes(orderStr)) return false;
+        } else if (af.operator === 'not_in') {
+          if (filterValues.includes(orderStr)) return false;
+        } else if (af.operator === 'is') {
+          if (filterStr === 'set' && !orderStr) return false;
+          if (filterStr === 'not set' && orderStr) return false;
+        } else if (af.operator === 'greater_than') {
+          const numOrder = parseFloat(orderVal);
+          const numFilter = parseFloat(af.value);
+          if (!isNaN(numOrder) && !isNaN(numFilter)) {
+            if (numOrder <= numFilter) return false;
+          } else {
+            if (orderStr <= filterStr) return false;
+          }
+        } else if (af.operator === 'less_than') {
+          const numOrder = parseFloat(orderVal);
+          const numFilter = parseFloat(af.value);
+          if (!isNaN(numOrder) && !isNaN(numFilter)) {
+            if (numOrder >= numFilter) return false;
+          } else {
+            if (orderStr >= filterStr) return false;
+          }
+        }
+      }
+    }
+    return true;
+  });
+
+  const validStatuses = ['Draft', 'Submitted', 'Completed', 'Cancelled'];
+  const kanbanColumns = validStatuses.reduce((acc, status) => {
+    acc[status] = filteredOrders.filter(o => (o.doc_status || 'Draft') === status);
+    return acc;
+  }, {});
+
+  const getStatusColorClass = (status) => {
+    const s = (status || "Draft").toLowerCase();
+    switch (s) {
+      case "submitted":
+      case "completed":
+        return "status-completed"; // green
+      case "cancelled":
+        return "status-cancelled"; // red
+      default:
+        return "status-draft"; // gray
+    }
+  };
+
   const listCss = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    
+    /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
     .app-container {
       display: flex;
-      height: 100vh;
+      height: calc(100vh - 72px);
+      background: #0b0e17;
+      color: #f8fafc;
       overflow: hidden;
-      background: #f4f5fa;
+      font-family: 'Inter', sans-serif;
     }
 
+    /* Main Layout */
     .main-content {
       flex: 1;
-      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0b0e17;
+      padding: 20px 24px;
+      gap: 14px;
+      min-width: 0;
+      height: 100%;
+      box-sizing: border-box;
     }
 
-    .list-container {
-      font-family: 'DM Sans', sans-serif;
-      padding: 32px 40px;
-      min-height: 100%;
+    html[data-theme="light"] .app-container,
+    [data-theme="light"] .app-container,
+    html[data-theme="light"] .main-content,
+    [data-theme="light"] .main-content {
+      background: #f4f5fa;
+      color: #0f172a;
     }
 
-    .page-header {
+    /* Page Header */
+    .page-action-bar {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
+      align-items: flex-end;
+      background: transparent;
+      padding: 0;
+      min-height: 48px;
+    }
+
+    .header-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .page-title {
       font-family: 'Sora', sans-serif;
-      font-size: 20px;
-      font-weight: 700;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    html[data-theme="light"] .page-title,
+    [data-theme="light"] .page-title {
       color: #0f172a;
     }
 
-    .btn-primary {
-      background: #099268;
-      color: #ffffff;
-      height: 40px;
-      padding: 0 20px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 600;
+    html[data-theme="light"] .page-subtitle,
+    [data-theme="light"] .page-subtitle {
+      color: #64748b;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      background: #151b2b;
+      border: 1px solid #263044;
       cursor: pointer;
-      border: none;
+      color: #94a3b8;
+      padding: 0;
+      border-radius: 8px;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
+
+    /* 3D Primary Button (Same as Add Lead button) */
+    .primary-btn-3d {
+      all: unset;
+      cursor: pointer;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+      position: relative;
+      border-radius: 100em;
+      background-color: rgba(0, 0, 0, 0.75);
+      box-shadow:
+        -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+        0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+      display: inline-block;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .primary-btn-3d::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      width: calc(100% + 0.3em);
+      height: calc(100% + 0.3em);
+      top: -0.15em;
+      left: -0.15em;
+      border-radius: inherit;
+      background: linear-gradient(
+        -135deg,
+        rgba(5, 5, 5, 0.5),
+        transparent 20%,
+        transparent 100%
+      );
+      filter: blur(0.0125em);
+      opacity: 0.25;
+      mix-blend-mode: multiply;
+    }
+
+    .primary-btn-3d .button-outer {
+      position: relative;
+      z-index: 1;
+      border-radius: inherit;
+      transition: box-shadow 300ms ease;
+      will-change: box-shadow;
+      box-shadow:
+        0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+        0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+        0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+    }
+
+    .primary-btn-3d:hover .button-outer {
+      box-shadow:
+        0 0 0 0 rgba(5, 5, 5, 1),
+        0 0 0 0 rgba(5, 5, 5, 0.5),
+        0 0 0 0 rgba(5, 5, 5, 0.25);
+    }
+
+    .primary-btn-3d .button-inner {
+      --inset: 0.035em;
+      position: relative;
+      z-index: 1;
+      border-radius: inherit;
+      padding: 0 13px !important;
+      height: 30px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-sizing: border-box !important;
+      white-space: nowrap !important;
+      background-image: linear-gradient(
+        135deg,
+        #1e293b,
+        #0f172a
+      );
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition:
+        box-shadow 300ms ease,
+        clip-path 250ms ease,
+        background-image 250ms ease,
+        transform 250ms ease;
+      will-change: box-shadow, clip-path, background-image, transform;
+      overflow: clip;
+      clip-path: inset(0 0 0 0 round 100em);
+      box-shadow:
+        0 0 0 0 inset rgba(5, 5, 5, 0.1),
+        -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
+        0 0 0 0 inset rgba(5, 5, 5, 0.1),
+        0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15),
+        0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2),
+        0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1),
+        -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5);
+    }
+
+    .primary-btn-3d:hover .button-inner {
+      clip-path: inset(
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+          clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+      );
+    }
+
+    .primary-btn-3d .button-inner span {
+      position: relative;
+      z-index: 4;
+      font-family: "Inter", sans-serif;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      font-size: 12px !important;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 5px !important;
+      white-space: nowrap !important;
+      word-break: keep-all !important;
+      flex-shrink: 0 !important;
+      transition: transform 250ms ease;
+      will-change: transform;
+      text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+      user-select: none;
+    }
+
+    .primary-btn-3d:hover .button-inner span {
+      transform: scale(0.975);
+    }
+
+    .primary-btn-3d:active .button-inner {
+      transform: scale(0.975);
+    }
+
+    html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+    [data-theme="light"] .primary-btn-3d:hover .button-outer {
+      box-shadow:
+        0 0 0 0 rgba(30, 58, 138, 0.6),
+        0 0 0 0 rgba(30, 58, 138, 0.4),
+        0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+    }
+
+    html[data-theme="light"] .primary-btn-3d .button-inner,
+    [data-theme="light"] .primary-btn-3d .button-inner {
+      height: 28px !important;
+      padding: 0 11px !important;
+      background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.45) !important;
+      box-shadow:
+        0 1px 4px rgba(37, 99, 235, 0.3),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5),
+        inset 0 -1px 1px rgba(15, 23, 42, 0.2) !important;
+    }
+
+    html[data-theme="light"] .primary-btn-3d .button-inner span,
+    [data-theme="light"] .primary-btn-3d .button-inner span {
+      font-size: 11px !important;
+      gap: 4px !important;
+      color: #ffffff !important;
+      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35) !important;
+      font-weight: 700 !important;
+    }
+
+    .btn-primary-pill svg {
+      width: 15px;
+      height: 15px;
+      stroke-width: 2.5px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: #151d27;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 10px;
+      min-height: 52px;
+    }
+
+    [data-theme="light"] .filter-bar,
+    html[data-theme="light"] .filter-bar,
+    body[data-theme="light"] .filter-bar {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .filter-group-left {
       display: flex;
       align-items: center;
       gap: 8px;
-      transition: all 0.2s;
+      flex-wrap: nowrap;
+      flex: 1;
+      min-width: 0;
     }
-    .btn-primary:hover { background: #087f5b; transform: translateY(-1px); }
+
+    .filter-group-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-input, 
+    .status-select, 
+    .sort-select {
+      height: 36px;
+      border: 1px solid #263044;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: #0b0e17;
+      color: #f8fafc;
+      outline: none;
+      transition: all 0.2s;
+      box-sizing: border-box;
+      padding: 0 12px;
+    }
+
+    [data-theme="light"] .filter-input,
+    [data-theme="light"] .status-select,
+    [data-theme="light"] .sort-select {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    .filter-input::placeholder { color: #64748b; }
+
+    .filter-input:focus, 
+    .status-select:focus, 
+    .sort-select:focus { 
+      border-color: #d946ef; 
+      box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2); 
+    }
+
+    .filter-input.id { width: 100px; flex-shrink: 1; min-width: 80px; }
+    .filter-input.name { width: 150px; flex-shrink: 1; min-width: 100px; }
+    .filter-input.org { width: 150px; flex-shrink: 1; min-width: 100px; }
+    .filter-input.date { width: 130px; flex-shrink: 1; min-width: 110px; }
+
+    .filter-input.date::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .filter-input.date::-webkit-calendar-picker-indicator {
+      filter: none;
+    }
+
+    .status-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 14px;
+      appearance: none;
+      padding-right: 28px;
+    }
+
+    .status-select { min-width: 130px; }
+    .status-select option, .sort-select option { background: #131827; color: #ffffff; }
+
+    [data-theme="light"] .status-select option,
+    [data-theme="light"] .sort-select option { background: #ffffff; color: #0f172a; }
+
+    /* Table Container */
+    .table-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
 
     .table-card {
-      background: #ffffff;
-      border: 1px solid #e9ecf2;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(15, 14, 30, 0.02);
+      background: #131827;
+      border: 1px solid #1e2638;
+      border-radius: 14px;
+      box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.3);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
     }
 
+    [data-theme="light"] .table-card {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 14, 30, 0.03);
+    }
+
+    .table-scroll-container {
+      overflow-y: auto;
+      overflow-x: auto;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Table Design */
     .data-table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
+      white-space: nowrap;
+      table-layout: auto;
+    }
+
+    .data-table thead {
+      background: #0f1422;
+      border-bottom: 1px solid #1e2638;
+      height: 44px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    [data-theme="light"] .data-table thead {
+      background: #f8fafc;
+      border-bottom-color: #e2e8f0;
     }
 
     .data-table th {
-      background: #f8fafc;
-      padding: 16px 24px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #475569;
+      position: sticky;
+      top: 0;
+      background: #0f1422;
+      z-index: 10;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid #e2e8f0;
+      letter-spacing: 0.08em;
     }
+
+    [data-theme="light"] .data-table th {
+      background: #f8fafc;
+      color: #64748b;
+    }
+
+    .data-table th:first-child { width: 44px; padding-left: 16px; padding-right: 0; }
+    .data-table th:last-child { width: 60px; text-align: center; padding-right: 16px; }
+
+    .data-table tbody tr {
+      border-bottom: 1px solid #1a2234;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      background: #131827;
+      height: 56px;
+    }
+
+    [data-theme="light"] .data-table tbody tr {
+      background: #ffffff;
+      border-bottom-color: #f1f5f9;
+    }
+
+    .data-table tbody tr:last-child { border-bottom: none; }
+    .data-table tbody tr:hover { background: #171e30; }
+    
+    [data-theme="light"] .data-table tbody tr:hover { background: #f8fafc; }
 
     .data-table td {
-      padding: 16px 20px;
-      font-size: 14px;
-      color: #334155;
-      border-bottom: 1px solid #f1f5f9;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #e2e8f0;
       vertical-align: middle;
     }
-    
-    .checkbox-cell {
-      width: 40px;
-      text-align: center;
+
+    [data-theme="light"] .data-table td {
+      color: #334155;
     }
-    
-    .checkbox-cell input {
+
+    .data-table td:first-child { padding-left: 16px; }
+    .data-table td:last-child { text-align: center; padding-right: 16px; }
+
+    /* Checkbox */
+    .row-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
       width: 16px;
       height: 16px;
+      background-color: #151b28;
+      border: 1.5px solid #2d3748;
+      border-radius: 4px;
       cursor: pointer;
+      vertical-align: middle;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.15s ease;
+      margin: 0;
     }
 
-    .data-table tr:hover { background: #f8fafc; }
+    .row-checkbox:hover { border-color: #d946ef; background-color: #1e2638; }
+    .row-checkbox:checked { background-color: #d946ef; border-color: #d946ef; }
+    .row-checkbox:checked::after {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 8px;
+      border: solid #ffffff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      position: absolute;
+      top: 1px;
+      left: 4.5px;
+    }
+    .row-checkbox:focus { outline: none; box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.25); }
 
+    html[data-theme="light"] .row-checkbox,
+    [data-theme="light"] .row-checkbox {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    html[data-theme="light"] .row-checkbox:hover,
+    [data-theme="light"] .row-checkbox:hover {
+      background-color: #f8fafc;
+      border-color: #d946ef;
+    }
+
+    html[data-theme="light"] .row-checkbox:checked,
+    [data-theme="light"] .row-checkbox:checked {
+      background-color: #d946ef;
+      border-color: #d946ef;
+    }
+
+    /* ID Badge */
+    .lead-id-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      background: #0b0e17;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #1e2638;
+      display: inline-block;
+    }
+
+    [data-theme="light"] .lead-id-code {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #475569;
+    }
+
+    /* Customer Details */
+    .customer-name {
+      font-weight: 600;
+      color: #ffffff;
+      font-size: 13.5px;
+    }
+
+    [data-theme="light"] .customer-name {
+      color: #0f172a;
+    }
+
+    /* Status Badges */
     .status-badge {
       display: inline-flex;
       align-items: center;
-      padding: 4px 10px;
-      border-radius: 20px;
+      justify-content: center;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-completed { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .status-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .status-draft { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+
+    .trash-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #64748b;
+      padding: 5px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      display: inline-flex;
+    }
+    .trash-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.15); }
+    .trash-btn svg { width: 15px; height: 15px; }
+
+    /* Advanced Filters */
+    .advanced-filter-panel {
+      background: #131827;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: -4px;
+      animation: slideDown 0.2s ease-out;
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    html[data-theme="light"] .advanced-filter-panel,
+    [data-theme="light"] .advanced-filter-panel {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .af-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .af-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+    html[data-theme="light"] .af-title,
+    [data-theme="light"] .af-title { color: #0f172a; }
+    .af-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .af-close:hover { color: #f8fafc; }
+    html[data-theme="light"] .af-close:hover,
+    [data-theme="light"] .af-close:hover { color: #0f172a; }
+    
+    .af-empty {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+    .af-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .af-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .af-row { flex-wrap: wrap; }
+      .af-row > * { flex: 1; min-width: 120px; }
+      .af-remove { flex: 0 0 36px !important; }
+    }
+    .af-select, .af-input {
+      height: 36px;
+      background: #0b0e17;
+      border: 1px solid #263044;
+      border-radius: 8px;
+      color: #f8fafc;
+      font-size: 13px;
+      padding: 0 10px;
+      outline: none;
+    }
+    .af-select:focus, .af-input:focus { border-color: #d946ef; }
+    html[data-theme="light"] .af-select,
+    html[data-theme="light"] .af-input,
+    [data-theme="light"] .af-select,
+    [data-theme="light"] .af-input {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .af-select option { background: #131827; color: #fff; }
+    html[data-theme="light"] .af-select option,
+    [data-theme="light"] .af-select option { background: #fff; color: #0f172a; }
+
+    .af-remove {
+      width: 36px;
+      height: 36px;
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .af-remove:hover { background: #ef4444; color: #fff; }
+    .af-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .af-add-btn {
+      background: transparent;
+      color: #38bdf8;
+      border: 1px dashed #38bdf8;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .af-add-btn:hover { background: rgba(56, 189, 248, 0.1); }
+    .af-clear-btn {
+      background: transparent;
+      color: #ef4444;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .af-clear-btn:hover { text-decoration: underline; }
+
+    /* View Dropdown Styles */
+    .view-dropdown {
+      height: 30px;
+      background: #151b2b;
+      border: 1px solid #263044;
+      border-radius: 8px;
+      padding: 0 10px;
       font-size: 12px;
       font-weight: 600;
-      background: #e0f2fe;
-      color: #0284c7;
+      color: #f8fafc;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.2s;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
     }
-    .status-draft { background: #f1f5f9; color: #475569; }
-    .status-completed { background: #dcfce7; color: #166534; }
-    .status-pending { background: #fef9c3; color: #854d0e; }
-    .status-cancelled { background: #fee2e2; color: #991b1b; }
+    .view-dropdown:hover { border-color: #3b4d6e; background: #1a2236; }
+    .view-dropdown option { background: #131827; color: #ffffff; }
+
+    html[data-theme="light"] .view-dropdown,
+    [data-theme="light"] .view-dropdown {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+    html[data-theme="light"] .view-dropdown:hover,
+    [data-theme="light"] .view-dropdown:hover {
+      background: #f8fafc !important;
+      border-color: #94a3b8 !important;
+    }
+
+    /* Kanban View Styles (Light & Dark) */
+    .kanban-board {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding-bottom: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+    .kanban-column {
+      flex: 0 0 300px;
+      background: #131827;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+      overflow: hidden;
+    }
+    html[data-theme="light"] .kanban-column,
+    [data-theme="light"] .kanban-column {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    }
+    .column-header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      border-bottom: 1px solid #1e2638;
+      color: #ffffff;
+    }
+    html[data-theme="light"] .column-header,
+    [data-theme="light"] .column-header {
+      border-bottom: 1px solid #e2e8f0 !important;
+      color: #0f172a !important;
+      background: #f8fafc !important;
+    }
+    .column-count {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    html[data-theme="light"] .column-count,
+    [data-theme="light"] .column-count {
+      background: #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    .column-cards {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .kanban-card {
+      background: #182032;
+      border: 1px solid #232d42;
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .kanban-card:hover {
+      transform: translateY(-2px);
+      border-color: #d946ef;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    html[data-theme="light"] .kanban-card,
+    [data-theme="light"] .kanban-card {
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+    html[data-theme="light"] .kanban-card:hover,
+    [data-theme="light"] .kanban-card:hover {
+      background: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+    }
+    .kanban-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    html[data-theme="light"] .kanban-card-title,
+    [data-theme="light"] .kanban-card-title {
+      color: #0f172a !important;
+    }
+    .kanban-card-company {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    html[data-theme="light"] .kanban-card-company,
+    [data-theme="light"] .kanban-card-company {
+      color: #64748b !important;
+    }
+    .kanban-card-value {
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    html[data-theme="light"] .kanban-card-value,
+    [data-theme="light"] .kanban-card-value {
+      color: #0284c7 !important;
+    }
+    .delete-btn-small {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #64748b;
+      padding: 4px;
+      border-radius: 4px;
+    }
+    .delete-btn-small:hover {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.15);
+    }
+    .kanban-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .kanban-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    /* Card View Styles */
+    .card-view-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 10px 0;
+      width: 100%;
+    }
+    .order-card {
+      background: #151b2b;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .order-card:hover {
+      transform: translateY(-2px);
+      border-color: #3b82f6;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    html[data-theme="light"] .order-card,
+    [data-theme="light"] .order-card {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+    }
+    html[data-theme="light"] .order-card:hover,
+    [data-theme="light"] .order-card:hover {
+      border-color: #3b82f6 !important;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1) !important;
+    }
+    .order-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .order-card-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .order-card-customer {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    html[data-theme="light"] .order-card-customer,
+    [data-theme="light"] .order-card-customer { color: #0f172a !important; }
+    
+    .order-card-detail {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    html[data-theme="light"] .order-card-detail,
+    [data-theme="light"] .order-card-detail { color: #64748b !important; }
+    
+    .order-card-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1e2638;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    html[data-theme="light"] .order-card-footer,
+    [data-theme="light"] .order-card-footer { border-top-color: #e2e8f0 !important; }
+    
+    .order-card-total {
+      font-size: 14px;
+      font-weight: 700;
+      color: #10b981;
+    }
+
+    /* Report View Styles */
+    .report-view-container {
+      background: #151b2b;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+      width: 100%;
+    }
+    html[data-theme="light"] .report-view-container,
+    [data-theme="light"] .report-view-container {
+      background: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .report-table th, .report-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #1e2638;
+      color: #94a3b8;
+    }
+    html[data-theme="light"] .report-table th,
+    html[data-theme="light"] .report-table td,
+    [data-theme="light"] .report-table th,
+    [data-theme="light"] .report-table td {
+      border-bottom-color: #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    .report-table th {
+      font-weight: 700;
+      color: #ffffff;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+    html[data-theme="light"] .report-table th,
+    [data-theme="light"] .report-table th { color: #0f172a !important; }
+    
+    .report-table tr:hover td {
+      background: rgba(255,255,255,0.02);
+    }
+    html[data-theme="light"] .report-table tr:hover td,
+    [data-theme="light"] .report-table tr:hover td { background: #f8fafc !important; }
+
+    /* Loaders & Empty State */
+    .loading-container { display: flex; justify-content: center; align-items: center; min-height: 250px; }
+    .spinner { border: 3px solid #1e2638; border-top: 3px solid #d946ef; border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    [data-theme="light"] .spinner { border-color: #e2e8f0; border-top-color: #d946ef; }
 
     .empty-state {
       padding: 60px 20px;
       text-align: center;
       color: #64748b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+
+    [data-theme="light"] .empty-icon { color: #94a3b8; }
+    
+    .mobile-tablet-only { display: none; }
+
+    /* Responsive */
+    @media (max-width: 1023px) {
+      .filter-bar {
+        padding: 12px;
+        gap: 10px;
+        border-radius: 10px;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        height: auto;
+      }
+      .filter-group-left,
+      .filter-group-right {
+        display: contents !important;
+      }
+      .filter-input.id,
+      .filter-input.name,
+      .filter-input.org,
+      .filter-input.date,
+      .status-select,
+      .filter-group-right button {
+        width: 100% !important;
+        min-width: 0 !important;
+        grid-column: span 1 !important;
+        justify-content: center;
+      }
+      .desktop-only { display: none !important; }
+      .mobile-tablet-only { display: block !important; }
+    }
+
+    @media (max-width: 768px) {
+      .main-content { padding: 14px; gap: 12px; }
+      .page-action-bar { 
+        flex-direction: row !important; 
+        align-items: center !important; 
+        justify-content: space-between !important; 
+        gap: 10px; 
+      }
+      .page-title { font-size: 20px; }
+      .page-subtitle { font-size: 12px; }
+    }
+
+    @media (max-width: 599px) {
+      .main-content { padding: 10px 8px; gap: 10px; }
+      .page-title { font-size: 17px; }
+      .primary-btn-3d .button-inner { height: 29px !important; padding: 0 10px !important; }
+      .primary-btn-3d .button-inner span { font-size: 11px !important; gap: 4px !important; }
+      .filter-bar { 
+        padding: 10px; 
+        gap: 8px; 
+      }
     }
   `;
 
@@ -248,116 +1354,416 @@ const ListSalesOrder = () => {
     <>
       <style>{listCss}</style>
       <div className="app-container">
-                <div className="main-content">
-          <div className="list-container">
-            {/* Header Section */}
-            <div className="page-header">
-              <div>
-                <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Order'))}</h1>
-                <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                  Manage and view all your {pluralize(getDoctypeAlias('Sales Order'))}.
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
-                {selectedOrders.length > 0 && (
-                  <button
-                    className="btn-primary"
-                    style={{ background: '#ef4444' }}
-                    onClick={handleDeleteSelected}
-                  >
-                    Delete Selected ({selectedOrders.length})
-                  </button>
-                )}
-                <button
-                  className="btn-primary"
-                  onClick={() => {
-                    sessionStorage.removeItem('soFormData');
-                    sessionStorage.removeItem('soItemsData');
-                    sessionStorage.removeItem('soSalesTaxesData');
-                    sessionStorage.removeItem('soPaymentScheduleData');
-                    sessionStorage.removeItem('soPrefillData');
-                    sessionStorage.removeItem('soActiveSection');
-                    navigate("/sales-orders/new");
-                  }}
-                >
-                  + Create New {getDoctypeAlias('Sales Order')}
-                </button>
-              </div>
+        <div className="main-content">
+          {/* Header */}
+          <div className="page-action-bar">
+            <div className="header-titles">
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Order'))}</h1>
+              <span className="page-subtitle">Manage and view all your {pluralize(getDoctypeAlias('Sales Order'))}.</span>
             </div>
 
-            {/* Table Section */}
-            <div className="table-card">
-              {loading ? (
-                <div className="empty-state">Loading orders...</div>
-              ) : error ? (
-                <div className="empty-state" style={{ color: "#ef4444" }}>
-                  {error}
-                </div>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th className="checkbox-cell">
-                          <input 
-                            type="checkbox" 
-                            onChange={handleSelectAll}
-                            checked={orders.length > 0 && selectedOrders.length === orders.length}
-                          />
-                        </th>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Date</th>
-                        <th>Order Type</th>
-                        <th>Status</th>
-                        <th style={{ textAlign: "right" }}>Grand Total</th>
-                        <th style={{ textAlign: "center" }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orders.length === 0 ? (
-                        <tr>
-                          <td colSpan="8" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
-                            No sales orders found. Create one to get started!
-                          </td>
-                        </tr>
-                      ) : (
-                        orders.map((order) => (
-                          <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
-                            <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
-                              <input 
-                                type="checkbox" 
-                                checked={selectedOrders.includes(order.id)}
-                                onChange={(e) => handleSelectOrder(order.id, e)}
-                              />
-                            </td>
-                            <td style={{ fontWeight: 600, color: "#1e293b" }}>{order.series || `SO-${order.id}`}</td>
-                            <td>{order.customer}</td>
-                            <td>{order.current_date}</td>
-                            <td>{order.order_type || "N/A"}</td>
-                            <td>
-                              <span className={`status-badge status-${(order.doc_status || 'Draft').toLowerCase().replace(' ', '-')}`}>
-                                {order.doc_status || 'Draft'}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
-                              {order.currency} {Number(order.grand_total).toFixed(2)}
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              <button
-                                onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
-                                style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
-                              >
-                                Delete
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+            <div className="action-group">
+              <select className="view-dropdown desktop-only" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+                <option value="table">List View</option>
+                <option value="card">Card View</option>
+                <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
+              </select>
+
+              <div style={{ position: 'relative' }} className="mobile-tablet-only">
+                <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options"><MoreIcon /></button>
+                {showMoreMenu && (
+                  <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
+                    <div className="mobile-view-options">
+                      <div style={{ padding: '8px 14px 4px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>View Mode</div>
+                      {[
+                        { val: 'table', label: 'List View' },
+                        { val: 'card', label: 'Card View' },
+                        { val: 'kanban', label: 'Kanban View' },
+                        { val: 'report', label: 'Report View' }
+                      ].map(opt => (
+                        <button
+                          key={opt.val}
+                          className={`more-menu-item ${viewMode === opt.val ? 'active-view' : ''}`}
+                          onClick={() => { setViewMode(opt.val); setShowMoreMenu(false); }}
+                          style={{
+                            display: 'flex', alignItems: 'center', width: '100%', padding: '8px 16px',
+                            background: viewMode === opt.val ? 'rgba(56, 189, 248, 0.15)' : 'none',
+                            border: 'none', textAlign: 'left', fontSize: 12.5, cursor: 'pointer',
+                            color: viewMode === opt.val ? '#38bdf8' : '#f8fafc', fontWeight: 600
+                          }}
+                        >
+                          {viewMode === opt.val ? '✓ ' : '   '}{opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {selectedOrders.length > 0 && (
+                <button
+                  className="icon-btn"
+                  title="Delete Selected"
+                  onClick={handleDeleteSelected}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
               )}
+              <button
+                className="primary-btn-3d"
+                onClick={() => {
+                  sessionStorage.removeItem('soFormData');
+                  sessionStorage.removeItem('soItemsData');
+                  sessionStorage.removeItem('soSalesTaxesData');
+                  sessionStorage.removeItem('soPaymentScheduleData');
+                  sessionStorage.removeItem('soPrefillData');
+                  sessionStorage.removeItem('soActiveSection');
+                  navigate("/sales-orders/new");
+                }}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                      Add {getDoctypeAlias('Sales Order')}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="filter-bar">
+            <div className="filter-group-left">
+              <input
+                type="text"
+                className="filter-input id"
+                placeholder="ID..."
+                value={filters.id}
+                onChange={(e) => setFilters({ ...filters, id: e.target.value })}
+              />
+              <input
+                type="text"
+                className="filter-input name"
+                placeholder="Customer..."
+                value={filters.customer}
+                onChange={(e) => setFilters({ ...filters, customer: e.target.value })}
+              />
+              <input
+                type="text"
+                className="filter-input org"
+                placeholder="Company..."
+                value={filters.company}
+                onChange={(e) => setFilters({ ...filters, company: e.target.value })}
+              />
+              <input
+                type="text"
+                className="filter-input date"
+                placeholder="Date"
+                onFocus={(e) => e.target.type = 'date'}
+                onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
+                value={filters.date}
+                onChange={(e) => setFilters({ ...filters, date: e.target.value })}
+              />
+            </div>
+            <div className="filter-group-right">
+              <select
+                className="status-select"
+                value={filters.status}
+                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+              >
+                <option value="">All Statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button
+                className="icon-btn"
+                title="Advanced Filters"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                style={{ width: 'auto', height: '36px', padding: '0 10px', gap: '6px', display: 'flex', alignItems: 'center', background: showAdvancedFilters || advancedFilters.length > 0 ? 'rgba(56, 189, 248, 0.1)' : '', borderColor: showAdvancedFilters || advancedFilters.length > 0 ? '#38bdf8' : '', color: showAdvancedFilters || advancedFilters.length > 0 ? '#38bdf8' : '' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span style={{ fontSize: '12px', fontWeight: 600 }}>Filters {advancedFilters.length > 0 ? `(${advancedFilters.length})` : ''}</span>
+              </button>
+            </div>
+          </div>
+
+          {showAdvancedFilters && (
+            <div className="advanced-filter-panel">
+              <div className="af-header">
+                <h3 className="af-title">Advanced Filters</h3>
+                <button className="af-close" onClick={() => setShowAdvancedFilters(false)}>×</button>
+              </div>
+              <div className="af-body">
+                {advancedFilters.length === 0 ? (
+                  <div className="af-empty">No advanced filters applied. Add one below.</div>
+                ) : (
+                  <div className="af-list">
+                    {advancedFilters.map((af, idx) => (
+                      <div key={idx} className="af-row">
+                        <select className="af-select" value={af.field} onChange={(e) => handleFilterChange(idx, 'field', e.target.value)}>
+                          {filterOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        <select className="af-select" value={af.operator} onChange={(e) => handleFilterChange(idx, 'operator', e.target.value)}>
+                          {operatorOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        {
+                          (() => {
+                            if (af.field === 'doc_status') {
+                              return (
+                                <select className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)}>
+                                  <option value="">Select Status...</option>
+                                  <option value="Draft">Draft</option>
+                                  <option value="Submitted">Submitted</option>
+                                  <option value="Completed">Completed</option>
+                                  <option value="Cancelled">Cancelled</option>
+                                </select>
+                              );
+                            } else if (af.field === 'current_date' || af.field === 'delivery_date') {
+                              return (
+                                <input type="date" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} />
+                              );
+                            } else if (['grand_total', 'net_total', 'total_taxes_and_charges'].includes(af.field)) {
+                              return (
+                                <input type="number" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} placeholder="0.00" />
+                              );
+                            } else if (af.operator === 'is') {
+                              return (
+                                <select className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)}>
+                                  <option value="">Select...</option>
+                                  <option value="set">set</option>
+                                  <option value="not set">not set</option>
+                                </select>
+                              );
+                            } else {
+                              return (
+                                <input type="text" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} placeholder="Value..." />
+                              );
+                            }
+                          })()
+                        }
+                        <button className="af-remove" onClick={() => handleRemoveFilter(idx)}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="af-actions">
+                  <button className="af-add-btn" onClick={handleAddFilter}>+ Add a Filter</button>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    {advancedFilters.length > 0 && <button className="af-clear-btn" onClick={clearAdvancedFilters}>Clear Filters</button>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Table Container */}
+          <div className="table-wrapper">
+            <div className="table-card">
+              <div className="table-scroll-container">
+                {loading ? (
+                  <div className="loading-container">
+                    <div className="spinner"></div>
+                  </div>
+                ) : error ? (
+                  <div className="empty-state" style={{ color: "#ef4444" }}>
+                    {error}
+                  </div>
+                ) : (
+                  <>
+                    {viewMode === 'table' && (
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                onChange={handleSelectAll}
+                                checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
+                              />
+                            </th>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Order Type</th>
+                            <th>Status</th>
+                            <th style={{ textAlign: "right" }}>Grand Total</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        {filteredOrders.length > 0 && (
+                          <tbody>
+                            {filteredOrders.map((order) => {
+                              const isSelected = selectedOrders.includes(order.id);
+                              return (
+                                <tr
+                                  key={order.id}
+                                  onClick={() => navigate(`/sales-orders/${order.id}`)}
+                                  className={isSelected ? "selected-row" : ""}
+                                >
+                                  <td onClick={(e) => e.stopPropagation()}>
+                                    <input
+                                      type="checkbox"
+                                      className="row-checkbox"
+                                      checked={isSelected}
+                                      onChange={(e) => handleSelectOrder(order.id, e)}
+                                    />
+                                  </td>
+                                  <td>
+                                    <span className="lead-id-code">{order.series || `SO-${order.id}`}</span>
+                                  </td>
+                                  <td>
+                                    <span className="customer-name">{order.customer || "N/A"}</span>
+                                  </td>
+                                  <td style={{ color: "#94a3b8" }}>{order.current_date || "N/A"}</td>
+                                  <td style={{ color: "#94a3b8" }}>{order.order_type || "N/A"}</td>
+                                  <td>
+                                    <span className={`status-badge ${getStatusColorClass(order.doc_status)}`}>
+                                      {order.doc_status || 'Draft'}
+                                    </span>
+                                  </td>
+                                  <td style={{ textAlign: "right", fontWeight: 600 }}>
+                                    {order.currency} {Number(order.grand_total || 0).toFixed(2)}
+                                  </td>
+                                  <td>
+                                    <button
+                                      className="trash-btn"
+                                      onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
+                                      title="Delete Order"
+                                    >
+                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        )}
+                      </table>
+                    )}
+
+                    {viewMode === 'kanban' && filteredOrders.length > 0 && (
+                      <div className="kanban-board">
+                        {Object.entries(kanbanColumns).map(([status, statusOrders]) => (
+                          <div key={status} className="kanban-column">
+                            <div className="column-header">
+                              <span>{status}</span>
+                              <span className="column-count">{statusOrders.length}</span>
+                            </div>
+                            <div className="column-cards">
+                              {statusOrders.map(order => (
+                                <div key={order.id} className="kanban-card" onClick={() => navigate(`/sales-orders/${order.id}`)}>
+                                  <div className="kanban-card-header">
+                                    <div className="kanban-card-content">
+                                      <div className="order-card-id" style={{ marginBottom: '4px' }}>{order.series || `SO-${order.id}`}</div>
+                                      <div className="kanban-card-title">{order.customer || "N/A"}</div>
+                                      <div className="kanban-card-company">{order.order_type || "N/A"}</div>
+                                      <div className="kanban-card-value">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</div>
+                                    </div>
+                                    <button className="delete-btn-small" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                        <path d="M10 11v5M14 11v5" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {viewMode === 'card' && filteredOrders.length > 0 && (
+                      <div className="card-view-grid">
+                        {filteredOrders.map(order => (
+                          <div key={order.id} className="order-card" onClick={() => navigate(`/sales-orders/${order.id}`)}>
+                            <div className="order-card-header">
+                              <div>
+                                <div className="order-card-id">{order.series || `SO-${order.id}`}</div>
+                                <div className="order-card-customer">{order.customer || "N/A"}</div>
+                              </div>
+                              <span className={`status-badge ${getStatusColorClass(order.doc_status)}`}>{order.doc_status || 'Draft'}</span>
+                            </div>
+                            <div className="order-card-detail">
+                              <span>Date:</span>
+                              <span>{order.current_date || "N/A"}</span>
+                            </div>
+                            <div className="order-card-detail">
+                              <span>Type:</span>
+                              <span>{order.order_type || "N/A"}</span>
+                            </div>
+                            <div className="order-card-footer">
+                              <span className="order-card-total">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</span>
+                              <button className="trash-btn" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {viewMode === 'report' && filteredOrders.length > 0 && (
+                      <div className="report-view-container">
+                        <table className="report-table">
+                          <thead>
+                            <tr>
+                              <th>Order ID</th>
+                              <th>Customer</th>
+                              <th>Company</th>
+                              <th>Date</th>
+                              <th>Type</th>
+                              <th>Status</th>
+                              <th>Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredOrders.map(order => (
+                              <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: 'pointer' }}>
+                                <td>{order.series || `SO-${order.id}`}</td>
+                                <td style={{ color: '#fff', fontWeight: 600 }}>{order.customer || "N/A"}</td>
+                                <td>{order.company || "N/A"}</td>
+                                <td>{order.current_date || "N/A"}</td>
+                                <td>{order.order_type || "N/A"}</td>
+                                <td>{order.doc_status || 'Draft'}</td>
+                                <td style={{ color: '#10b981', fontWeight: 600 }}>{order.currency} {Number(order.grand_total || 0).toFixed(2)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {filteredOrders.length === 0 && (
+                      <div className="empty-state" style={{ flex: 1, minHeight: "350px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                        <svg className="empty-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <div>
+                          <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "4px" }}>No sales orders found</h3>
+                          <p style={{ fontSize: "13px" }}>Try adjusting your filters or create a new Sales Order.</p>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>

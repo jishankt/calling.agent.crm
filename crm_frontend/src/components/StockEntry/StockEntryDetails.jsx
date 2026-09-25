@@ -2050,16 +2050,22 @@ export default function StockEntryDetails() {
                     </div>
                     <div className="clp-header-actions">
                         {entry.status === "Draft" && (
-                            <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Check size={13} strokeWidth={2.5} />
-                                            Submit
-                                        </span>
+                            <>
+                                <button type="button" className="clp-btn clp-btn-secondary" style={{ marginRight: '10px' }} onClick={() => navigate(`/stock-entries/edit/${id}`)}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                                    Edit
+                                </button>
+                                <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <Check size={13} strokeWidth={2.5} />
+                                                Submit
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </>
                         )}
                         {entry.status === "Submitted" && (
                             <button type="button" className="clp-btn clp-btn-ghost" style={{ color: 'var(--clp-danger, #ef4444)' }} onClick={handleCancel}>

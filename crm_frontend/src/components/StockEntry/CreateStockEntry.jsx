@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { FileText, Package, Trash2, Calendar, Clock, Check, X, Save, Plus } from "lucide-react";
 
 import { API_BASE_URL } from "../../config";
@@ -251,6 +251,7 @@ const css = `\n
 
 export default function CreateStockEntry() {
     const navigate = useNavigate();
+    const { id } = useParams();
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem('seFormData');
         if (saved) {
@@ -397,11 +398,8 @@ export default function CreateStockEntry() {
                 { name: "Stock Bundling", purpose: "Stock Bundling" },
                 { name: "Stock Unbuilding", purpose: "Stock Unbuilding" },
                 { name: "Stock Reconciliation", purpose: "Stock Reconciliation" },
-                { name: "Opening Stock", purpose: "Opening Stock" },
-                { name: "Customer Return", purpose: "Customer Return" },
-                { name: "Supplier Return", purpose: "Supplier Return" },
-                { name: "Transit Transfer", purpose: "Transit Transfer" },
-                { name: "Return from Subcontractor", purpose: "Return from Subcontractor" }
+                { name: "Stock Repacking", purpose: "Stock Repacking" },
+                { name: "Stock Hold", purpose: "Stock Hold" }
             ];
             // Merge defaults with fetched, prioritizing fetched if name conflicts
             const fetchedNames = new Set(fetched.map(t => t.name));
@@ -425,6 +423,27 @@ export default function CreateStockEntry() {
             if (res.ok) setWarehouses(await res.json());
         } catch (e) { console.error(e); }
     };
+
+    const fetchEntryForEdit = async () => {
+        if (!id) return;
+        const token = localStorage.getItem("token");
+        try {
+            const res = await fetch(`${API_BASE_URL}/stock-entries/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+            if (res.ok) {
+                const data = await res.json();
+                setFormData({
+                    ...data,
+                    items: data.items || []
+                });
+            }
+        } catch (e) { console.error(e); }
+    };
+
+    useEffect(() => {
+        if (id && !sessionStorage.getItem('warehouseModalIsOpen')) {
+            fetchEntryForEdit();
+        }
+    }, [id]);
 
     const handleCreateWarehouse = (targetField) => {
         sessionStorage.setItem('seFormData', JSON.stringify(formData));
@@ -511,8 +530,10 @@ export default function CreateStockEntry() {
     const handleSave = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch(`${API_BASE_URL}/stock-entries/`, {
-                method: 'POST',
+            const url = id ? `${API_BASE_URL}/stock-entries/${encodeURIComponent(id)}` : `${API_BASE_URL}/stock-entries/`;
+            const method = id ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method: method,
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`
@@ -560,7 +581,7 @@ export default function CreateStockEntry() {
                 <header className="se-header">
                     <div className="se-header-left">
                         <div className="se-title-row">
-                            <h1 className="se-title">New Stock Entry</h1>
+                            <h1 className="se-title">{id ? "Edit Stock Entry" : "New Stock Entry"}</h1>
                         </div>
                         <p className="se-subtitle">Create a new stock movement record</p>
                     </div>

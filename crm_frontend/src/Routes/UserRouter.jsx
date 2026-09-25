@@ -449,6 +449,7 @@ function UserRouter() {
         <Route path="/opportunity/:id" element={<DetailOpportunityPage />} />
         <Route path="/stock-entries" element={<StockEntryList />} />
         <Route path="/stock-entries/new" element={<CreateStockEntry />} />
+        <Route path="/stock-entries/edit/:id" element={<CreateStockEntry />} />
         <Route path="/stock-entries/:id" element={<StockEntryDetails />} />
         
         <Route path="/stock-ledger" element={<ListStockLedger />} />

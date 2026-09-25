@@ -96,6 +96,12 @@ export default function StockEntryTypeModal({ isOpen, onClose, onSuccess }) {
                             <option value="Repack">Repack</option>
                             <option value="Send to Subcontractor">Send to Subcontractor</option>
                             <option value="Disassemble">Disassemble</option>
+                            <option value="Material Request">Material Request</option>
+                            <option value="Stock Bundling">Stock Bundling</option>
+                            <option value="Stock Unbuilding">Stock Unbuilding</option>
+                            <option value="Stock Reconciliation">Stock Reconciliation</option>
+                            <option value="Stock Repacking">Stock Repacking</option>
+                            <option value="Stock Hold">Stock Hold</option>
                         </select>
                     </div>
 

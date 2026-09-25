@@ -691,13 +691,14 @@ def create_item(
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}\nTraceback:\n{tb}")
 
 
-@router.get("/", response_model=List[ItemMasterListResponse])
+@router.get("/")
 def list_items(
     is_active: Optional[bool] = Query(None), is_stock_item: Optional[bool] = Query(None),
     is_sales_item: Optional[bool] = Query(None), is_purchase_item: Optional[bool] = Query(None),
     is_fixed_asset: Optional[bool] = Query(None), has_variants: Optional[bool] = Query(None),
     item_group_id: Optional[str] = Query(None), brand: Optional[str] = Query(None),
     search: Optional[str] = Query(None), skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000),
+    paginate: Optional[bool] = Query(False),
     db: Session = Depends(get_db),
 ):
     q = db.query(ItemMaster).options(joinedload(ItemMaster.item_group), joinedload(ItemMaster.stock_uom))
@@ -710,13 +711,19 @@ def list_items(
     if item_group_id: q = q.filter(ItemMaster.item_group_id == item_group_id)
     if brand: q = q.filter(ItemMaster.brand.ilike(f"%{brand}%"))
     if search: q = q.filter(ItemMaster.item_code.ilike(f"%{search}%") | ItemMaster.item_name.ilike(f"%{search}%") | ItemMaster.brand.ilike(f"%{search}%"))
+    
+    total = q.count() if paginate else 0
     items = q.order_by(ItemMaster.item_name).offset(skip).limit(limit).all()
+    
     result = []
     for item in items:
         d = {c.name: getattr(item, c.name) for c in item.__table__.columns}
         d["item_group_name"] = item.item_group.name if item.item_group else None
         d["stock_uom_name"] = item.stock_uom.uom_name if item.stock_uom else None
         result.append(d)
+        
+    if paginate:
+        return {"items": result, "total": total}
     return result
 
 @router.get("/zz-debug-schema-zz")

@@ -83,33 +83,26 @@ def make_stock_ledger_entry(
 
 def cancel_stock_ledger_entries(db: Session, voucher_type: str, voucher_no: str, created_by: str = None):
     """
-    Cancels a voucher's stock impact by creating reverse entries.
+    Cancels a voucher's stock impact by reverting stock balances and deleting its ledger entries entirely.
     """
     entries = db.query(StockLedgerEntry).filter(
         StockLedgerEntry.voucher_type == voucher_type,
-        StockLedgerEntry.voucher_no == voucher_no,
-        StockLedgerEntry.is_cancelled == False
+        StockLedgerEntry.voucher_no == voucher_no
     ).all()
-
+    
     for entry in entries:
-        # Create a reverse entry
-        reverse_qty = -float(entry.actual_qty)
-        make_stock_ledger_entry(
-            db=db,
-            item_code=entry.item_code,
-            warehouse=entry.warehouse,
-            posting_date=entry.posting_date,
-            posting_time=entry.posting_time,
-            voucher_type=entry.voucher_type,
-            voucher_no=entry.voucher_no + "-CANCEL", # Slight mutation or just same voucher with negative qty
-            actual_qty=reverse_qty,
-            incoming_rate=entry.incoming_rate,
-            company=entry.company,
-            created_by=created_by
-        )
-        
-        # Mark original as cancelled (optional, for query filtering)
-        entry.is_cancelled = True
-        
+        balance_record = db.query(StockBalance).filter(
+            StockBalance.item_code == entry.item_code,
+            StockBalance.warehouse == entry.warehouse
+        ).with_for_update().first()
+        if balance_record:
+            balance_record.actual_qty = float(balance_record.actual_qty) - float(entry.actual_qty)
+            db.add(balance_record)
+
+    db.query(StockLedgerEntry).filter(
+        StockLedgerEntry.voucher_type == voucher_type,
+        StockLedgerEntry.voucher_no == voucher_no
+    ).delete(synchronize_session=False)
+    
     db.flush()
     return True

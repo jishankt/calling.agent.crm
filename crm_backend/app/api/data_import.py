@@ -2,7 +2,7 @@ import os
 import pandas as pd
 from typing import List
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, BackgroundTasks
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 import re
@@ -10,7 +10,7 @@ import re
 from fastapi.responses import StreamingResponse
 import io
 
-from app.database import get_db
+from app.database import get_db, SessionLocal
 from app.auth import get_current_user
 from app.models import DataImportDB
 from app.schemas import DataImportCreate, DataImportUpdate, DataImportResponse, ProcessDataImport, ExportTemplateRequest
@@ -123,7 +123,7 @@ async def upload_import_file(id: int, file: UploadFile = File(...), db: Session 
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/{id}/process", response_model=DataImportResponse)
-def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def process_import_file(id: int, payload: ProcessDataImport, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     company_id = current_user.get("company_id")
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
@@ -132,13 +132,33 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
     if not data_import.file_path:
         raise HTTPException(status_code=400, detail="No file attached to this import")
         
-    file_ext = os.path.splitext(data_import.file_path)[1]
-    start_time = datetime.now()
-    
     data_import.field_mapping = payload.field_mapping
+    data_import.status = "In Progress"
     db.commit()
+    db.refresh(data_import)
     
+    schema_name = getattr(db, "active_schema", "public")
+    background_tasks.add_task(_run_import_task, id, payload.field_mapping, company_id, schema_name)
+    
+    return data_import
+
+def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, schema_name: str):
+    db = SessionLocal()
     try:
+        if schema_name:
+            db.active_schema = schema_name
+            db.execute(text(f"SET search_path TO {schema_name}, public"))
+        else:
+            db.active_schema = "public"
+            db.execute(text("SET search_path TO public"))
+            
+        data_import = db.query(DataImportDB).filter(DataImportDB.id == import_id, DataImportDB.company_id == company_id).first()
+        if not data_import or not data_import.file_path:
+            return
+            
+        file_ext = os.path.splitext(data_import.file_path)[1]
+        start_time = datetime.now()
+        
         if file_ext.lower() in ['.xlsx', '.xls']:
             df = pd.read_excel(data_import.file_path)
         else:
@@ -151,7 +171,8 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
         records_skipped_duplicate = 0
         records_failed = 0
         first_error_msg = None
-        field_mapping = payload.field_mapping
+        field_mapping = payload_mapping
+
         
         import sqlite3
         from sqlalchemy import inspect
@@ -384,32 +405,58 @@ def process_import_file(id: int, payload: ProcessDataImport, db: Session = Depen
                 records_failed += 1
             
         elapsed = str(round((datetime.now() - start_time).total_seconds(), 2)) + "s"
+        
+        # Simplify error message if present
+        simple_err = ""
+        if first_error_msg:
+            import re
+            if "ForeignKeyViolation" in first_error_msg:
+                match = re.search(r'Key \(([^)]+)\)=', first_error_msg)
+                field = f" '{match.group(1)}'" if match else ""
+                simple_err = f"A related record{field} is missing."
+            elif "UniqueViolation" in first_error_msg:
+                match = re.search(r'Key \(([^)]+)\)=', first_error_msg)
+                field = f" '{match.group(1)}'" if match else ""
+                simple_err = f"Duplicate record found for{field}."
+            elif "NotNullViolation" in first_error_msg:
+                match = re.search(r'column "([^"]+)"', first_error_msg)
+                field = f" '{match.group(1)}'" if match else ""
+                simple_err = f"Required field{field} is missing."
+            else:
+                simple_err = "Data validation error."
+
         messages = []
         if records_skipped_duplicate > 0:
-            messages.append(f"{records_skipped_duplicate} row(s) skipped - duplicate")
+            messages.append(f"{records_skipped_duplicate} skipped")
         if records_failed > 0:
-            messages.append(f"{records_failed} row(s) failed")
+            messages.append(f"{records_failed} failed")
             
         if messages:
             elapsed += f" ({', '.join(messages)})"
-            if first_error_msg:
-                elapsed += f" [Error: {first_error_msg}]"
+            if simple_err:
+                elapsed += f" [{simple_err}]"
             
-        data_import.status = "Success"
+        if records_failed > 0 or records_skipped_duplicate > 0:
+            if records_processed == 0:
+                data_import.status = "Failed"
+            else:
+                data_import.status = "Partial Success"
+        else:
+            data_import.status = "Success"
+            
         data_import.time_taken = elapsed
         db.commit()
         db.refresh(data_import)
     except Exception as e:
         db.rollback()
         # Refetch after rollback
-        data_import = db.query(DataImportDB).filter(DataImportDB.id == id).first()
+        data_import = db.query(DataImportDB).filter(DataImportDB.id == import_id).first()
         if data_import:
             data_import.status = "Failed"
             data_import.time_taken = str(e)
             db.commit()
-            db.refresh(data_import)
-    
-    return data_import
+    finally:
+        db.close()
 @router.post("/count-records")
 def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     target_table = _get_table_name_from_doctype(payload.document_type)

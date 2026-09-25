@@ -28,8 +28,9 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
                 # Strip "DB" suffix if present
                 if name.endswith("DB"):
                     name = name[:-2]
-                # Convert 'SalesOrder' to 'Sales Order'
-                formatted_name = re.sub(r'(?<!^)(?=[A-Z])', ' ', name)
+                # Convert 'SalesOrder' to 'Sales Order' and 'UOMMaster' to 'UOM Master'
+                s1 = re.sub(r'([a-z])([A-Z])', r'\1 \2', name)
+                formatted_name = re.sub(r'([A-Z])([A-Z][a-z])', r'\1 \2', s1)
                 doctype_set.add(formatted_name)
             
     # 2. Add dynamic DocTypes from the database

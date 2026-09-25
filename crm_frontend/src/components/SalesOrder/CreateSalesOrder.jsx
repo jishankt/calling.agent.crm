@@ -1,5 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -473,7 +474,7 @@ const CreateSalesOrder = () => {
     return () => window.removeEventListener('beforeunload', clearData);
   }, []);
 
-  // Pre-fill from Quotation "Create → Sales Order"
+  // Pre-fill from Quotation "Create Ã¢â€ â€™ Sales Order"
   useEffect(() => {
     let prefill = null;
     if (location.state && location.state.soPrefillData) {
@@ -611,7 +612,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Payment Terms List Data:", data);
+            console.log("Ã°Å¸â€Â¥ Payment Terms List Data:", data);
             if (Array.isArray(data)) setPaymentTermsList(data);
             else if (data && Array.isArray(data.data)) setPaymentTermsList(data.data);
             else setPaymentTermsList([]);
@@ -624,7 +625,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Payment Term Templates Data:", data);
+            console.log("Ã°Å¸â€Â¥ Payment Term Templates Data:", data);
             if (Array.isArray(data)) setPaymentTermTemplates(data);
             else if (data && Array.isArray(data.data)) setPaymentTermTemplates(data.data);
             else setPaymentTermTemplates([]);
@@ -635,7 +636,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Payment Terms Data:", data);
+            console.log("Ã°Å¸â€Â¥ Payment Terms Data:", data);
             if (Array.isArray(data)) setPaymentTermsList(data);
             else if (data && Array.isArray(data.data)) setPaymentTermsList(data.data);
             else setPaymentTermsList([]);
@@ -646,7 +647,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Terms Data:", data);
+            console.log("Ã°Å¸â€Â¥ Terms Data:", data);
             if (Array.isArray(data)) setTermsList(data);
             else if (data && Array.isArray(data.data)) setTermsList(data.data);
             else setTermsList([]);
@@ -657,7 +658,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/cost-centers`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Cost Centers Data:", data);
+            console.log("Ã°Å¸â€Â¥ Cost Centers Data:", data);
             if (Array.isArray(data)) setCostCenters(data);
             else if (data && Array.isArray(data.data)) setCostCenters(data.data);
             else setCostCenters([]);
@@ -674,7 +675,7 @@ const CreateSalesOrder = () => {
             return res.json();
           })
           .then(data => {
-            console.log("🔥 Projects API Response:", data);
+            console.log("Ã°Å¸â€Â¥ Projects API Response:", data);
 
             if (Array.isArray(data)) setProjects(data);
             else if (data && Array.isArray(data.data)) setProjects(data.data);
@@ -836,7 +837,7 @@ const CreateSalesOrder = () => {
     if (name === "currency" && value) {
       fetchExchangeRate(value);
     }
-    
+
     if (name === "customer" && value) {
       const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
       if (foundCustomer && foundCustomer.currency) {
@@ -1141,10 +1142,7 @@ const CreateSalesOrder = () => {
         }
       }
 
-      // 4. Navigate to detail page
-      if (currentOrderId && window.location.pathname.endsWith('/new')) {
-        navigate(`/sales-orders/${currentOrderId}`, { replace: true });
-      }
+      // 4. Stay on the Create Sales Order page until Submit is clicked
 
     } catch {
       alert("Network error. Make sure the backend server is running.");
@@ -1217,6 +1215,7 @@ const CreateSalesOrder = () => {
       if (res.ok) {
         setDocStatus("Submitted");
         alert("Sales Order submitted successfully!");
+        navigate(`/sales-orders/${currentOrderId}`, { replace: true });
       } else {
         const errorData = await res.json().catch(() => ({}));
         alert(errorData.detail || "Failed to submit document");
@@ -1227,6 +1226,7 @@ const CreateSalesOrder = () => {
   };
 
   const handleCancelDocument = async () => {
+    if (!window.confirm("Are you sure you want to cancel this sales order?")) return;
     try {
       const paymentSchedulePayload = payment_schedule.map(ps => ({
         ...ps,
@@ -1295,11 +1295,11 @@ const CreateSalesOrder = () => {
 
   const getInitials = (name) => { if (!name) return "SO"; return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2); };
 
-  const navLinks = [
-    { key: "details", label: "Details" },
-    { key: "Address & Contact", label: "Address" },
-    { key: "terms", label: "Terms" },
-    { key: "More Info", label: "More Info" }
+  const STEP_CONFIG = [
+    { id: "details", num: "01", title: "Details" },
+    { id: "Address & Contact", num: "02", title: "Address" },
+    { id: "terms", num: "03", title: "Terms" },
+    { id: "More Info", num: "04", title: "More Info" }
   ];
 
   const metaItems = [
@@ -1331,58 +1331,79 @@ const CreateSalesOrder = () => {
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
     
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
+    .clp-header { height: 48px; min-height: 48px; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); width: 100%; box-sizing: border-box; }
+    .clp-header-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 auto; }
     
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
+    .uiverse-back-btn { position: relative; height: 32px; width: 104px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+    .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25); }
+    .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 24px; width: 24px; background: #2563eb; border-radius: 6px; display: flex; align-items: center; justify-content: flex-start; padding-left: 5px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease; z-index: 10; }
+    .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); background: #2563eb; }
+    .uiverse-back-btn .back-arrow-icon { width: 13px; height: 13px; fill: #ffffff; flex-shrink: 0; }
+    .uiverse-back-btn .btn-label { font-size: 11.5px; font-weight: 600; color: #0f172a; z-index: 11; transition: color 0.3s ease; user-select: none; pointer-events: none; padding-left: 24px; }
+    .uiverse-back-btn:hover .btn-label { color: #ffffff; }
+
+    .clp-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .clp-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+    .clp-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 9999px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
+    .clp-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+
+    .clp-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .clp-btn-ghost { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); outline: none; white-space: nowrap; }
+    .clp-btn-ghost:hover { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+
+    .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 100em; background-color: rgba(0, 0, 0, 0.75); box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
+    .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.25; mix-blend-mode: multiply; }
+    .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25); }
+    .primary-btn-3d:hover .button-outer { box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25); }
+    .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 16px !important; height: 34px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 100em); box-shadow: 0 0 0 0 inset rgba(5, 5, 5, 0.1), -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25), 0 0 0 0 inset rgba(5, 5, 5, 0.1), 0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15), 0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2), 0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1), -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5); }
+    .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em); }
+    .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.02em; font-weight: 700; font-size: 13.5px; color: #ffffff; display: flex; align-items: center; gap: 6px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
+    .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+    .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+    .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 13px !important; }
+    .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 5px !important; }
+
+    html[data-theme="light"] .clp-save-btn-compact, [data-theme="light"] .clp-save-btn-compact { background-color: rgba(37, 99, 235, 0.45) !important; box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-outer, [data-theme="light"] .clp-save-btn-compact .button-outer { box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact:hover .button-outer, [data-theme="light"] .clp-save-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-inner, [data-theme="light"] .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 14px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important; }
+    html[data-theme="light"] .clp-save-btn-compact .button-inner span, [data-theme="light"] .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 6px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 700 !important; }
+
+    
+    .so-btn { height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
     .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
     .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
+    .so-btn-primary { background: #2563eb; color: #ffffff; border: 1px solid transparent; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
+    .so-btn-primary:hover:not(:disabled) { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .so-btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .so-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
     .so-btn-icon:hover { background: #f8fafc; color: #1e293b; }
     
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-
-    /* SIDEBAR MODIFIED START */
-    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .so-sidebar::-webkit-scrollbar { width: 4px; }
-    .so-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    
-    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    
-    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
-    
-    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
-    .so-meta-item { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-    .so-meta-item-left { display: flex; align-items: center; gap: 14px; font-size: 14.5px; font-weight: 600; color: #2e3b4e; }
-    .so-meta-icon { display: flex; align-items: center; color: #2e3b4e; }
-    .so-meta-icon svg { width: 18px; height: 18px; }
-    
-    .so-meta-add { width: 28px; height: 28px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; color: #5c6e86; font-size: 18px; font-weight: 400; transition: all 0.15s; border: none; cursor: pointer; }
-    .so-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .so-meta-expand { font-size: 13px; color: #475569; }
-    /* SIDEBAR MODIFIED END */
+    /* HORIZONTAL TABS START */
+    .so-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f4f5fa; }
+    .clp-stepper-bar { width: 100%; background: transparent; padding: 24px 32px 0 32px; border-bottom: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; box-sizing: border-box; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+    .clp-stepper-bar::-webkit-scrollbar { display: none; }
+    .clp-step-item { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); box-sizing: border-box; }
+    .clp-step-item:hover { background: #f8fafc; border-color: #cbd5e1; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06); }
+    .clp-step-item.active { background: #eff6ff; border-color: #93c5fd; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15); }
+    .clp-step-badge { width: 22px; height: 22px; border-radius: 50%; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; transition: all 0.2s; flex-shrink: 0; }
+    .clp-step-item.active .clp-step-badge { background: #2563eb; color: #ffffff; }
+    .clp-step-info { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .clp-step-title { font-size: 13.5px; font-weight: 600; color: #0f172a; font-family: 'DM Sans', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
+    /* HORIZONTAL TABS END */
     
     .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .so-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
+    .so-section-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    .so-card-title-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .so-card-title { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .so-card-desc { font-family: 'DM Sans', sans-serif; font-size: 11.5px; color: #475569; margin: 0; word-break: break-word; }
     .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
     .so-span2 { grid-column: span 2; }
     .so-fg { display: flex; flex-direction: column; gap: 6px; }
@@ -1416,14 +1437,210 @@ const CreateSalesOrder = () => {
     .so-sum-input.editable { background: #ffffff; border-color: #cbd5e1; color: #1e293b; transition: border-color 0.15s, box-shadow 0.15s; }
     .so-sum-input.editable:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
     .so-sum-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
+    
+    .so-totals-grid-split { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; width: 100%; margin-top: 20px; }
+    .so-totals-split-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .so-totals-split-label { flex: 2; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: #475569; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .so-totals-split-value { flex: 1; min-width: 140px; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; position: relative; overflow: hidden; }
+    .so-totals-split-value.editable { background: #ffffff; border-color: #cbd5e1; transition: border-color 0.15s, box-shadow 0.15s; }
+    .so-totals-split-value.editable:focus-within { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
+    .so-totals-currency { position: absolute; left: 12px; color: #94a3b8; font-size: 13.5px; pointer-events: none; display: flex; align-items: center; height: 100%; top: 0; }
+    .so-totals-field-input { flex: 1; min-width: 0; width: 100%; border: none; background: transparent; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; outline: none; text-align: right; height: 100%; padding: 0; }
+    .so-totals-split-value.editable .so-totals-field-input { color: #1e293b; }
+    .so-totals-field-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
+
     .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 20px 0; }
     .so-itemfooter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
     .so-disc-card { border: 1px solid #e9ecf2; border-radius: 9px; padding: 18px 20px; background: #fafbfc; }
     .so-disc-head { display: flex; align-items: center; gap: 7px; font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
     .so-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     .so-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
-    @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
+    @media (max-width: 800px) { .so-totals-grid-split { grid-template-columns: 1fr; gap: 16px; } }
+    @media (max-width: 480px) { .so-totals-split-value { min-width: 110px; } .so-totals-split-label { font-size: 12px; } }
+    
+    /* Header Responsiveness */
+    @media (max-width: 1439px) and (min-width: 1024px) { .clp-header { padding: 0 20px; } }
+    @media (max-width: 1023px) and (min-width: 768px) { .clp-header { padding: 0 16px; gap: 12px; } }
+    @media (max-width: 767px) { 
+      .clp-header { height: auto; min-height: 52px; padding: 12px 14px; flex-direction: column; align-items: flex-start; gap: 10px; display: flex; }
+      .clp-header-left { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; width: 100%; align-items: center; justify-content: space-between; }
+      .clp-title-row { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; width: auto; flex-wrap: wrap; justify-content: flex-end; }
+      .clp-title { font-size: 14.5px; white-space: normal; line-height: 1.2; padding: 0; }
+      .clp-header-actions { display: flex; width: 100%; justify-content: flex-end; gap: 8px; margin: 0; flex-wrap: wrap; }
+      .uiverse-back-btn { width: 88px; height: 28px; flex-shrink: 0; }
+      .uiverse-back-btn .btn-label { font-size: 11px; padding-left: 20px; }
+      .uiverse-back-btn .green-box { height: 22px; width: 22px; left: 2px; top: 2px; }
+      .clp-btn-ghost { height: 28px; min-height: 28px; padding: 0 10px; font-size: 11px; flex: 0 0 auto; }
+      .primary-btn-3d { flex: 0 0 auto; }
+      .primary-btn-3d .button-inner { height: 28px !important; padding: 0 12px !important; }
+      .primary-btn-3d .button-inner span { font-size: 11.5px !important; gap: 5px !important; }
+      .so-main { padding: 16px 12px 24px; }
+      .so-card { padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+    }
+    @media (max-width: 429px) { 
+      .clp-header { padding: 12px 14px; gap: 14px; } 
+      .clp-header-left { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .clp-title-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; margin: 0; width: auto; }
+      .clp-title { font-size: 14px; padding-top: 4px; }
+      .clp-header-actions { justify-content: space-between; margin-top: 4px; flex-wrap: nowrap; width: 100%; gap: 10px; }
+      .clp-btn-ghost { flex: 1 1 auto; text-align: center; }
+      .primary-btn-3d { flex: 1 1 auto; }
+      .so-main { padding: 12px 8px 20px; }
+      .so-card { padding: 14px; }
+    }
+    
+    /* Ã¢â€â‚¬Ã¢â€â‚¬ DARK THEME OVERRIDES FOR SALES ORDER Ã¢â€â‚¬Ã¢â€â‚¬ */
+    html[data-theme="dark"] .so-shell, [data-theme="dark"] .so-shell { background: #0B1118; color: #F1F5F9; }
+    html[data-theme="dark"] .so-input[type="date"], [data-theme="dark"] .so-input[type="date"] { color-scheme: dark; accent-color: #099268; }
+    
+    /* Address Dropdown */
+    html[data-theme="dark"] .dropdown-options-floating-matrix-box, [data-theme="dark"] .dropdown-options-floating-matrix-box { background: #0D141D !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item, [data-theme="dark"] .dropdown-option-row-item { border-color: #263445 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item:hover, [data-theme="dark"] .dropdown-option-row-item:hover { background: #1E293B !important; }
+    html[data-theme="dark"] .dropdown-option-row-item .title-bold, [data-theme="dark"] .dropdown-option-row-item .title-bold { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .dropdown-option-row-item .sub-details, [data-theme="dark"] .dropdown-option-row-item .sub-details { color: #94A3B8 !important; }
+    html[data-theme="dark"] .no-records-matched-row, [data-theme="dark"] .no-records-matched-row { color: #94A3B8 !important; }
+    html[data-theme="dark"] .dropdown-action-option-footer-row, [data-theme="dark"] .dropdown-action-option-footer-row { background: #0D141D !important; border-color: #263445 !important; color: #10B981 !important; }
+    html[data-theme="dark"] .dropdown-action-option-footer-row:hover, [data-theme="dark"] .dropdown-action-option-footer-row:hover { background: #1E293B !important; }
+
+    /* Sales Person Dropdown */
+    html[data-theme="dark"] .so-autocomplete-dropdown, [data-theme="dark"] .so-autocomplete-dropdown { background: #0D141D !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div, [data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div:hover, [data-theme="dark"] .so-autocomplete-dropdown > div:first-child > div:hover { background: #1E293B !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:last-child, [data-theme="dark"] .so-autocomplete-dropdown > div:last-child { background: #0D141D !important; border-color: #263445 !important; color: #10B981 !important; }
+    html[data-theme="dark"] .so-autocomplete-dropdown > div:last-child:hover, [data-theme="dark"] .so-autocomplete-dropdown > div:last-child:hover { background: #1E293B !important; }
+
+    /* Totals Overrides */
+    html[data-theme="dark"] .so-totals-split-label, [data-theme="dark"] .so-totals-split-label { background: #0D141D; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-totals-split-value, [data-theme="dark"] .so-totals-split-value { background: #0D141D; border-color: #263445; }
+    html[data-theme="dark"] .so-totals-split-value.editable, [data-theme="dark"] .so-totals-split-value.editable { background: #0B1118; border-color: #334155; }
+    html[data-theme="dark"] .so-totals-field-input, [data-theme="dark"] .so-totals-field-input { color: #94A3B8; }
+    html[data-theme="dark"] .so-totals-split-value.editable .so-totals-field-input, [data-theme="dark"] .so-totals-split-value.editable .so-totals-field-input { color: #F1F5F9; }
+    html[data-theme="dark"] .so-totals-field-input.bold, [data-theme="dark"] .so-totals-field-input.bold { color: #F8FAFC; }
+    html[data-theme="dark"] .so-totals-split-value.editable:focus-within, [data-theme="dark"] .so-totals-split-value.editable:focus-within { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.15); }
+
+    html[data-theme="dark"] .clp-header, [data-theme="dark"] .clp-header { background: #0D141D; border-color: #263445; }
+    html[data-theme="dark"] .clp-title, [data-theme="dark"] .clp-title { color: #F1F5F9; }
+    html[data-theme="dark"] .uiverse-back-btn, [data-theme="dark"] .uiverse-back-btn { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .uiverse-back-btn:hover, [data-theme="dark"] .uiverse-back-btn:hover { border-color: #099268; box-shadow: 0 3px 10px rgba(9, 146, 104, 0.25); }
+    html[data-theme="dark"] .uiverse-back-btn .btn-label, [data-theme="dark"] .uiverse-back-btn .btn-label { color: #CBD5E1; }
+    html[data-theme="dark"] .uiverse-back-btn .green-box, [data-theme="dark"] .uiverse-back-btn .green-box { background: #099268; }
+    html[data-theme="dark"] .uiverse-back-btn:hover .green-box, [data-theme="dark"] .uiverse-back-btn:hover .green-box { background: #099268; }
+    html[data-theme="dark"] .clp-status-pill, [data-theme="dark"] .clp-status-pill { background: #182330; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .clp-btn-ghost, [data-theme="dark"] .clp-btn-ghost { background: #182330; border-color: #263445; color: #CBD5E1; }
+    html[data-theme="dark"] .clp-btn-ghost:hover, [data-theme="dark"] .clp-btn-ghost:hover { background: #223042; color: #F1F5F9; }
+    
+    html[data-theme="dark"] .so-body, [data-theme="dark"] .so-body { background: #0B1118; }
+    /* Removed dark theme override for stepper bar */
+    html[data-theme="dark"] .clp-step-item, [data-theme="dark"] .clp-step-item { background: #151F2B; border-color: #263445; }
+    html[data-theme="dark"] .clp-step-item.active, [data-theme="dark"] .clp-step-item.active { background: rgba(0, 168, 120, 0.15); border-color: #00A878; }
+    html[data-theme="dark"] .clp-step-title, [data-theme="dark"] .clp-step-title { color: #F1F5F9; }
+    html[data-theme="dark"] .clp-step-item.active .clp-step-title, [data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34D399; }
+    html[data-theme="dark"] .clp-step-badge, [data-theme="dark"] .clp-step-badge { background: #1E293B; color: #94A3B8; }
+    html[data-theme="dark"] .clp-step-item.active .clp-step-badge, [data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878; color: #ffffff; }
+
+    html[data-theme="dark"] .so-main, [data-theme="dark"] .so-main { background: #0B1118; }
+    html[data-theme="dark"] .so-card, [data-theme="dark"] .so-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+    html[data-theme="dark"] .so-card-header, [data-theme="dark"] .so-card-header { border-color: #1E293B; }
+    html[data-theme="dark"] .so-section-badge, [data-theme="dark"] .so-section-badge { background: rgba(0, 168, 120, 0.14); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-card-title, [data-theme="dark"] .so-card-title { color: #F1F5F9; }
+    html[data-theme="dark"] .so-card-desc, [data-theme="dark"] .so-card-desc { color: #94A3B8; }
+    html[data-theme="dark"] .so-label, [data-theme="dark"] .so-label { color: #94A3B8; }
+    html[data-theme="dark"] .so-input, html[data-theme="dark"] .so-select, [data-theme="dark"] .so-input, [data-theme="dark"] .so-select { background: #182330; border-color: #263445; color: #F1F5F9; }
+    html[data-theme="dark"] .so-input:focus, html[data-theme="dark"] .so-select:focus, [data-theme="dark"] .so-input:focus, [data-theme="dark"] .so-select:focus { border-color: #00A878; box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-input.ro, [data-theme="dark"] .so-input.ro { background: #151F2B; color: #64748B; }
+
+    html[data-theme="dark"] .so-table-wrap, [data-theme="dark"] .so-table-wrap { border-color: #263445; }
+    html[data-theme="dark"] .so-table th, [data-theme="dark"] .so-table th { background: #151F2B; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-table td, [data-theme="dark"] .so-table td { border-color: #1E293B; }
+    html[data-theme="dark"] .so-ti, [data-theme="dark"] .so-ti { color: #F1F5F9; }
+    html[data-theme="dark"] .so-ti:hover, [data-theme="dark"] .so-ti:hover { background: #182330; }
+    html[data-theme="dark"] .so-ti.num, [data-theme="dark"] .so-ti.num { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .so-ti.num:focus, [data-theme="dark"] .so-ti.num:focus { background: #182330; border-color: #00A878; }
+    html[data-theme="dark"] .ro-cell, [data-theme="dark"] .ro-cell { background: #151F2B; color: #94A3B8; }
+    html[data-theme="dark"] .so-btn-primary, [data-theme="dark"] .so-btn-primary { background: #00A878; box-shadow: 0 2px 6px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-btn-primary:hover:not(:disabled), [data-theme="dark"] .so-btn-primary:hover:not(:disabled) { background: #008f66; box-shadow: 0 4px 12px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .ro-cell.green, [data-theme="dark"] .ro-cell.green { color: #34D399; }
+    html[data-theme="dark"] .so-btn-ghost, [data-theme="dark"] .so-btn-ghost { background: #182330; border-color: #263445; color: #CBD5E1; }
+    html[data-theme="dark"] .so-btn-ghost:hover, [data-theme="dark"] .so-btn-ghost:hover { background: #223042; }
+    html[data-theme="dark"] .so-sum-label, [data-theme="dark"] .so-sum-label { color: #94A3B8; }
+    html[data-theme="dark"] .so-sum-input, [data-theme="dark"] .so-sum-input { background: #151F2B; border-color: #263445; color: #94A3B8; }
+    html[data-theme="dark"] .so-sum-input.editable, [data-theme="dark"] .so-sum-input.editable { background: #182330; border-color: #263445; color: #F1F5F9; }
+    html[data-theme="dark"] .so-sum-input.bold, [data-theme="dark"] .so-sum-input.bold { color: #F1F5F9; }
+    html[data-theme="dark"] .so-divider, [data-theme="dark"] .so-divider { border-color: #1E293B; }
+    html[data-theme="dark"] .so-disc-card, [data-theme="dark"] .so-disc-card { background: #111A24; border-color: #263445; }
+    html[data-theme="dark"] .so-disc-head, [data-theme="dark"] .so-disc-head { color: #F1F5F9; }
+    html[data-theme="dark"] .so-footer, [data-theme="dark"] .so-footer { background: #0D141D; border-color: #263445; }
+
+    /* Dark Theme Missing Table Overrides */
+    html[data-theme="dark"] .so-table th, [data-theme="dark"] .so-table th { background: #111A24 !important; color: #94A3B8 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-table td, [data-theme="dark"] .so-table td { border-color: #1E293B !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .so-ti, [data-theme="dark"] .so-ti { color: #F1F5F9 !important; border-color: #263445 !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .so-ti.num, [data-theme="dark"] .so-ti.num { background: #111A24 !important; }
+    html[data-theme="dark"] .so-ti:hover, [data-theme="dark"] .so-ti:focus { background: #111A24 !important; border-color: #00A878 !important; }
+    html[data-theme="dark"] .so-sum-input, [data-theme="dark"] .so-sum-input { background: #111A24 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-table-wrap, [data-theme="dark"] .so-table-wrap { border-color: #263445 !important; }
+    
+    html[data-theme="dark"] .ql-toolbar, [data-theme="dark"] .ql-toolbar,
+    html[data-theme="dark"] .ql-snow.ql-toolbar, [data-theme="dark"] .ql-snow.ql-toolbar { background: #111A24 !important; border-color: #263445 !important; color: #94A3B8 !important; }
+    
+    html[data-theme="dark"] .ql-container, [data-theme="dark"] .ql-container,
+    html[data-theme="dark"] .ql-snow.ql-container, [data-theme="dark"] .ql-snow.ql-container { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    
+    html[data-theme="dark"] .ql-editor, [data-theme="dark"] .ql-editor { color: #F1F5F9 !important; background: #0B1118 !important; }
+    html[data-theme="dark"] .ql-picker-label, [data-theme="dark"] .ql-picker-label { color: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-stroke, [data-theme="dark"] .ql-snow .ql-stroke { stroke: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-fill, [data-theme="dark"] .ql-snow .ql-fill { fill: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-picker, [data-theme="dark"] .ql-snow .ql-picker { color: #94A3B8 !important; }
+    html[data-theme="dark"] .ql-snow .ql-picker-options, [data-theme="dark"] .ql-snow .ql-picker-options { background: #111A24 !important; border-color: #263445 !important; }
+    
+    html[data-theme="dark"] .ro-cell, [data-theme="dark"] .ro-cell { background: #111A24 !important; color: #94A3B8 !important; }
+    html[data-theme="dark"] .search-as-you-type-input-box, [data-theme="dark"] .search-as-you-type-input-box { background: #0B1118 !important; color: #F1F5F9 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-ti::placeholder, [data-theme="dark"] .so-ti::placeholder { color: #64748B !important; }
+    html[data-theme="dark"] .so-input, [data-theme="dark"] .so-input { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-input input, [data-theme="dark"] .so-input input { background: transparent !important; color: #F1F5F9 !important; border: none !important; }
+    html[data-theme="dark"] .workspace-empty-grid-notice, [data-theme="dark"] .workspace-empty-grid-notice { background: #0B1118 !important; border-color: #263445 !important; color: #94A3B8 !important; }
+
+    /* Custom Terms and Conditions Overrides */
+    html[data-theme="dark"] .custom-terms-wrapper .so-fg > div:nth-child(2), [data-theme="dark"] .custom-terms-wrapper .so-fg > div:nth-child(2) { background: #111A24 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper div[contenteditable], [data-theme="dark"] .custom-terms-wrapper div[contenteditable] { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper select, [data-theme="dark"] .custom-terms-wrapper select { background: #0B1118 !important; color: #F1F5F9 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .custom-terms-wrapper button, [data-theme="dark"] .custom-terms-wrapper button { color: #94A3B8 !important; }
   `;
+
+
+  const renderNavButtons = () => {
+    const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
+    const hasPrev = currentIndex > 0;
+    const hasNext = currentIndex >= 0 && currentIndex < STEP_CONFIG.length - 1;
+    const isLast = currentIndex === STEP_CONFIG.length - 1;
+
+    return (
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #e9ecf2' }}>
+        <div>
+          {hasPrev && (
+            <button type="button" className="so-btn so-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex - 1].id)}><ChevronLeft size={16} /> Previous</button>
+          )}
+        </div>
+        <div>
+          {hasNext && (
+            <button type="button" className="so-btn so-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex + 1].id)}>
+              Next <ChevronRight size={15} />
+            </button>
+          )}
+          {isLast && docStatus === "Draft" && (
+            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Save Sales Order
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
 
 
@@ -1433,102 +1650,107 @@ const CreateSalesOrder = () => {
       <div className="so-shell">
 
         {/* TOP BAR */}
-        <div className="so-topbar">
-          <div className="so-topbar-left">
-            <div className="so-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+        <div className="clp-header">
+          <div className="clp-header-left">
+            <button className="uiverse-back-btn" onClick={() => navigate(-1)}>
+              <div className="green-box">
+                <svg viewBox="0 0 24 24" className="back-arrow-icon" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <div className="clp-title-row">
+              <h1 className="clp-title">
+                Create {getDoctypeAlias('Sales Order')}
+              </h1>
+              <div className="clp-status-pill">
+                <div className="clp-status-dot" />
+                {docStatus || "Draft / Not Saved"}
+              </div>
             </div>
-            <span className="so-topbar-title">
-              Create {getDoctypeAlias('Sales Order')}
-              <span className="so-topbar-sub">· Fill all required fields</span>
-            </span>
           </div>
 
-          <div className="so-topbar-right">
-
-            {docStatus === "Draft" && !isSaved && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Save
-              </button>
-            )}
-
-            {docStatus === "Draft" && isSaved && isDirty && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <path d="M21 2v6h-6" />
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                Update
+          <div className="clp-header-actions">
+            {docStatus === "Draft" && (!isSaved || isDirty) && (
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg>
+                      Save
+                    </span>
+                  </div>
+                </div>
               </button>
             )}
 
             {docStatus === "Draft" && isSaved && !isDirty && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Submit
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                      Submit
+                    </span>
+                  </div>
+                </div>
               </button>
             )}
 
-            {docStatus === "Submitted" && (
-              <>
-                <div style={{ position: "relative" }}>
-                  <button
-                    type="button"
-                    className="so-btn so-btn-primary"
-                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
-                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                  >
-                    Create
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
-                  </button>
-                  {isCreateDropdownOpen && (
-                    <div style={{
-                      position: "absolute", top: "100%", left: 0, marginTop: "4px",
-                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                    }}>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Sales Invoice
-                      </div>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Delivery Note
-                      </div>
-                      <div
-                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
-                      >
-                        Payment Entry
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                  Cancel Document
+            {(docStatus === "Submitted" || docStatus === "Cancelled") && (
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="so-btn so-btn-primary"
+                  style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                  onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                  onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                >
+                  Create
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
                 </button>
-              </>
+                {isCreateDropdownOpen && (
+                  <div style={{
+                    position: "absolute", top: "100%", left: 0, marginTop: "4px",
+                    background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                  }}>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Sales Invoice
+                    </div>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Delivery Note
+                    </div>
+                    <div
+                      style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                    >
+                      Payment Entry
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {docStatus === "Submitted" && (
+              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                Cancel
+              </button>
             )}
 
             {docStatus === "Cancelled" && (
@@ -1536,8 +1758,6 @@ const CreateSalesOrder = () => {
                 Amend
               </button>
             )}
-
-            <button type="button" className="so-btn-icon">⋮</button>
           </div>
 
 
@@ -1546,49 +1766,26 @@ const CreateSalesOrder = () => {
         {/* body */}
         <div className="so-body">
 
-          {/* SIDEBAR */}
-          <aside className="so-sidebar">
-            {/* AVATAR BLOCK */}
-            <div className="so-avatar-block">
-              <div className="so-avatar-box">
-                <div className="so-avatar-initials">{getInitials(formData.customer)}</div>
-                <div className="so-avatar-name">{formData.customer || "kyle"}</div>
-              </div>
-            </div>
-
-            {/* NAV LINKS */}
-            <div className="so-nav">
-              {navLinks.map(link => (
-                <button
-                  key={link.key}
-                  className={`so-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
+          {/* HORIZONTAL TABS */}
+          <div className="clp-stepper-bar">
+            {STEP_CONFIG.map(step => {
+              const isActive = activeSection === step.id;
+              return (
+                <div
+                  key={step.id}
+                  className={`clp-step-item ${isActive ? "active" : ""}`}
+                  onClick={() => setActiveSection(step.id)}
                 >
-                  {link.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="so-meta-divider" />
-
-            <div className="so-meta-list" style={{ padding: '16px' }}>
-              <RecordSidebar
-                doctype="sales-orders"
-                docId={orderId || "new"}
-                assignedTo={assignedTo || ""}
-                onAssignedTo={(email) => setAssignedTo(email)}
-                ownerOptions={ownerOptions}
-                tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                onTagsChange={(newTags) => {
-                  setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                }}
-                pendingAttachments={pendingAttachments}
-                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                onRemovePendingAttachment={removePendingAttachment}
-                refreshTrigger={sidebarRefresh}
-              />
-            </div>
-          </aside>
+                  <div className="clp-step-badge">
+                    {step.num}
+                  </div>
+                  <div className="clp-step-info">
+                    <span className="clp-step-title">{step.title}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
 
 
@@ -1598,14 +1795,17 @@ const CreateSalesOrder = () => {
             <form onSubmit={handleSubmit}>
               <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
 
-                {/* ══ DETAILS TAB — all sections except Terms ══ */}
+                {/* Ã¢â€¢ÂÃ¢â€¢Â DETAILS TAB Ã¢â‚¬â€ all sections except Terms Ã¢â€¢ÂÃ¢â€¢Â */}
                 {activeSection === "details" && (
                   <>
                     {/* 1. General Details */}
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">1</div>
-                        <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
+                        <div className="so-section-badge">01</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">{getDoctypeAlias('General')} Details</h3>
+                          <p className="so-card-desc">Basic sales order identity and classification</p>
+                        </div>
                       </div>
                       <div className="so-two-col">
 
@@ -1657,8 +1857,11 @@ const CreateSalesOrder = () => {
                     {/* 2. Accounting & Links */}
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">2</div>
-                        <span className="so-card-title">Accounting &amp; Links</span>
+                        <div className="so-section-badge">02</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">Accounting &amp; Links</h3>
+                          <p className="so-card-desc">Project, Cost Center, and Currency tracking</p>
+                        </div>
                       </div>
                       <div className="so-two-col">
                         <div className="so-fg">
@@ -1788,8 +1991,11 @@ const CreateSalesOrder = () => {
                     {/* 3. Tax Settings */}
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">4</div>
-                        <span className="so-card-title">Tax Settings</span>
+                        <div className="so-section-badge">03</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">Tax Settings</h3>
+                          <p className="so-card-desc">Tax categories and rules</p>
+                        </div>
                       </div>
                       <div className="so-two-col">
 
@@ -1830,8 +2036,11 @@ const CreateSalesOrder = () => {
                     {/* 5. Sales Taxes and Charges */}
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">5</div>
-                        <span className="so-card-title">Sales Taxes and Charges</span>
+                        <div className="so-section-badge">04</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">Sales Taxes and Charges</h3>
+                          <p className="so-card-desc">Tax rates and additional charges</p>
+                        </div>
                       </div>
                       <SalesTaxTable
                         taxes={sales_taxes}
@@ -1846,37 +2055,48 @@ const CreateSalesOrder = () => {
                         totalQuantity={formData.total_quantity || 0}
                       />
                       <hr className="so-divider" />
-                      <div className="so-totals-row">
-                        <div className="so-totals-panel">
-                          <div>
-                            <span className="so-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <hr className="so-divider" style={{ margin: "4px 0" }} />
-                          <div>
-                            <span className="so-sum-label">Net Total ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <div>
-                            <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || '')})</span>
-                            <input className="so-sum-input bold" value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                          </div>
-                          <div>
-                            <span className="so-sum-label">Advance Paid</span>
-                            <div style={{ position: "relative" }}>
-                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>{(formData?.currency || companyCurrency || '')}</span>
-                              <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
-                            </div>
+                      <div className="so-totals-grid-split">
+
+                        <div className="so-totals-split-pair">
+                          <div className="so-totals-split-label">Total Taxes and Charges</div>
+                          <div className="so-totals-split-value">
+                            <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                         </div>
+
+                        <div className="so-totals-split-pair">
+                          <div className="so-totals-split-label">Net Total</div>
+                          <div className="so-totals-split-value">
+                            <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          </div>
+                        </div>
+
+                        <div className="so-totals-split-pair">
+                          <div className="so-totals-split-label">Grand Total</div>
+                          <div className="so-totals-split-value">
+                            <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          </div>
+                        </div>
+
+                        <div className="so-totals-split-pair">
+                          <div className="so-totals-split-label">Advance Paid</div>
+                          <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
+                            <input type="number" name="advance_paid" className="so-totals-field-input" style={{ paddingRight: 85 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
+                            <div className="so-totals-currency" style={{ position: "absolute", right: 12, left: "auto" }}>{(formData?.currency || companyCurrency || '')}</div>
+                          </div>
+                        </div>
+
                       </div>
                     </div>
 
                     {/* 6. Discounts */}
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">6</div>
-                        <span className="so-card-title">Discounts &amp; Net Total</span>
+                        <div className="so-section-badge">05</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">Discounts &amp; Net Total</h3>
+                          <p className="so-card-desc">Apply overall discounts and see totals</p>
+                        </div>
                       </div>
                       <div className="so-disc-card">
                         <div className="so-disc-head">
@@ -1909,30 +2129,38 @@ const CreateSalesOrder = () => {
                       </div>
                     </div>
 
+                    {renderNavButtons()}
                   </>
                 )}
 
-                {/* ══ ADDRESS & CONTACT TAB ══ */}
+                {/* Ã¢â€¢ÂÃ¢â€¢Â ADDRESS & CONTACT TAB Ã¢â€¢ÂÃ¢â€¢Â */}
                 {activeSection === "Address & Contact" && (
                   <div className="so-card">
                     <div className="so-card-header">
-                      <div className="so-section-badge">7</div>
-                      <span className="so-card-title">Address</span>
+                      <div className="so-section-badge">06</div>
+                      <div className="so-card-title-wrap">
+                        <h3 className="so-card-title">Address</h3>
+                        <p className="so-card-desc">Billing and shipping addresses</p>
+                      </div>
                     </div>
                     <div className="section-title-wrapper">
-                      <h3 className="section-title">Dynamic Mapped Office Locations</h3>
+                      <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
                     </div>
                     <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
 
+                    {renderNavButtons()}
                   </div>
                 )}
 
-                {/* ══ TERMS TAB ══ */}
+                {/* Ã¢â€¢ÂÃ¢â€¢Â TERMS TAB Ã¢â€¢ÂÃ¢â€¢Â */}
                 {activeSection === "terms" && (
                   <div className="so-card">
                     <div className="so-card-header">
-                      <div className="so-section-badge">8</div>
-                      <span className="so-card-title">Terms</span>
+                      <div className="so-section-badge">07</div>
+                      <div className="so-card-title-wrap">
+                        <h3 className="so-card-title">Terms</h3>
+                        <p className="so-card-desc">Payment terms and agreement</p>
+                      </div>
                     </div>
 
                     {/* Payment Terms */}
@@ -1965,28 +2193,34 @@ const CreateSalesOrder = () => {
                     <hr className="so-divider" />
 
                     {/* Terms & Conditions */}
-                    <TermsandCondition
-                      tcName={formData.tc_name}
-                      onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                      tcDetails={tcDetails}
-                      onTcDetailsChange={setTcDetails}
-                      termsList={termsList}
-                      isReadOnly={false}
-                    />
+                    <div className="custom-terms-wrapper">
+                      <TermsandCondition
+                        tcName={formData.tc_name}
+                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                        tcDetails={tcDetails}
+                        onTcDetailsChange={setTcDetails}
+                        termsList={termsList}
+                        isReadOnly={false}
+                      />
+                    </div>
 
 
 
 
+                    {renderNavButtons()}
                   </div>
                 )}
 
-                {/* ══ MORE INFO TAB ══ */}
+                {/* Ã¢â€¢ÂÃ¢â€¢Â MORE INFO TAB Ã¢â€¢ÂÃ¢â€¢Â */}
                 {activeSection === "More Info" && (
                   <>
                     <div className="so-card">
                       <div className="so-card-header">
-                        <div className="so-section-badge">9</div>
-                        <span className="so-card-title">Sales Team</span>
+                        <div className="so-section-badge">08</div>
+                        <div className="so-card-title-wrap">
+                          <h3 className="so-card-title">Sales Team</h3>
+                          <p className="so-card-desc">Sales representatives and commission</p>
+                        </div>
                       </div>
                       <SalesPersonTable
                         salesTeam={salesTeam}
@@ -1996,6 +2230,7 @@ const CreateSalesOrder = () => {
                         netTotal={formData.net_total || 0}
                       />
                     </div>
+                    {renderNavButtons()}
                   </>
                 )}
 
@@ -2016,7 +2251,7 @@ const CreateSalesOrder = () => {
 
       </div>
 
-      {/* ── Owner / Assigned To Advanced Search Modal ── */}
+      {/* Ã¢â€â‚¬Ã¢â€â‚¬ Owner / Assigned To Advanced Search Modal Ã¢â€â‚¬Ã¢â€â‚¬ */}
       {showAddToDoModal && (
         <AddToDoModal
           onClose={() => setShowAddToDoModal(false)}
@@ -2083,7 +2318,7 @@ const CreateSalesOrder = () => {
           }}
         />
       )}
-      
+
     </>
   );
 };

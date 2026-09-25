@@ -1469,7 +1469,7 @@ export default function StockEntryList() {
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>
                             </button>
 
-                            <button className="primary-btn-3d" onClick={() => navigate('/stock-entries/new')}>
+                            <button className="primary-btn-3d" onClick={() => { sessionStorage.removeItem('seFormData'); navigate('/stock-entries/new'); }}>
                                 <div className="button-outer">
                                     <div className="button-inner">
                                         <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'white', fontWeight: 'bold', fontSize: '12px' }}>

@@ -258,6 +258,81 @@ const DetailDataImport = () => {
     if (id) fetchImportDetails();
   }, [id]);
 
+  useEffect(() => {
+    let interval;
+    if (formData && formData.status === "In Progress") {
+      interval = setInterval(async () => {
+        try {
+          const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+          const res = await axios.get(`${API_BASE_URL}/data-imports/${id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.status !== "In Progress") {
+            setFormData(res.data);
+            clearInterval(interval);
+            
+            const timeTakenStr = res.data.time_taken || "";
+            const timeTakenLower = timeTakenStr.toLowerCase();
+            
+            if (timeTakenLower.includes('failed') || timeTakenLower.includes('error')) {
+              const nullMatch = timeTakenStr.match(/null value in column "(.*?)"/i);
+              if (timeTakenLower.includes('not-null constraint') || nullMatch) {
+                let colName = nullMatch ? nullMatch[1] : "";
+                if (colName) {
+                  for (const targetField of Object.values(fieldMapping)) {
+                    if (targetField.includes(`(${colName})`)) {
+                      colName = targetField.split('(')[0].trim();
+                      break;
+                    }
+                  }
+                }
+                alert(`Missing some required field${colName ? `: ${colName}` : ''}`);
+                return;
+              }
+              if (
+                timeTakenLower.includes('invalid input syntax for type uuid') || 
+                timeTakenLower.includes('foreign key constraint')
+              ) {
+                let failedDetail = "A mapped related record";
+                const uuidMatch = timeTakenStr.match(/type uuid: "(.*?)"/i) || timeTakenStr.match(/type uuid: '(.*?)'/i);
+                const fkMatch = timeTakenStr.match(/Key \((.*?)\)=/i) || timeTakenStr.match(/foreign key constraint "(.*?)"/i);
+                if (uuidMatch && uuidMatch[1]) {
+                  failedDetail = `Record with name '${uuidMatch[1]}'`;
+                } else if (fkMatch && fkMatch[1]) {
+                  let col = fkMatch[1].replace(/_fkey$/, '');
+                  for (const targetField of Object.values(fieldMapping)) {
+                    if (targetField.includes(`(${col})`) || targetField.includes(col)) {
+                      failedDetail = targetField.split('(')[0].trim();
+                      break;
+                    }
+                  }
+                  if (failedDetail === "A mapped related record") failedDetail = col;
+                }
+                alert(`${failedDetail} is not existing with that name`);
+                return;
+              }
+            }
+            
+            let statusMsg = '';
+            if (res.data.status === 'Failed') {
+              statusMsg = `\nError: ${timeTakenStr}`;
+            } else if (timeTakenStr.includes('skipped - duplicate')) {
+              statusMsg = `\nNotice: Data already existing. ${timeTakenStr}`;
+            } else if (timeTakenStr) {
+              statusMsg = `\nTime Taken: ${timeTakenStr}`;
+            }
+            alert(`Import Processed! Status: ${res.data.status}${statusMsg}`);
+          }
+        } catch (err) {
+          console.error("Error polling import status", err);
+        }
+      }, 5000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [formData, id, fieldMapping]);
+
   // Automatically fetch dropdown options for restored filters when returning from creation pages
   useEffect(() => {
     if (exportFilters.length > 0 && doctypeFields.length > 0 && formData.document_type) {
@@ -352,6 +427,10 @@ const DetailDataImport = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setFormData(res.data);
+
+      if (res.data.status === "In Progress") {
+        return;
+      }
 
       const timeTakenStr = res.data.time_taken || "";
       const timeTakenLower = timeTakenStr.toLowerCase();
