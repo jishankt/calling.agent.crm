@@ -202,6 +202,84 @@ def startup_db_migrations():
         with open("error_log.txt", "a") as f:
             f.write(f"MIGRATION ERROR CRITICAL: {str(e)}\n")
 
+import asyncio
+import requests
+from app.database import SessionLocal
+from app.models import Lead
+from app.utils import get_utc_now
+
+async def poll_erp_leads():
+    # Wait for the app to fully boot
+    await asyncio.sleep(10)
+    from sqlalchemy import inspect, text
+    from app.database import engine
+    from datetime import datetime, timedelta
+    while True:
+        try:
+            print("[ERP POLLING] Fetching leads from ERP...")
+            # Fetch leads created in the last 5 minutes to avoid pulling historical data
+            five_mins_ago = (datetime.utcnow() - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+            filters = f'[["creation", ">", "{five_mins_ago}"]]'
+            
+            erp_url = f"http://157.173.96.252:8001/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={filters}&order_by=creation desc&limit=50"
+            headers = {
+                "Authorization": "token c0d08f2244b617e:09b118c8464398e",
+                "Content-Type": "application/json"
+            }
+            res = requests.get(erp_url, headers=headers, timeout=15)
+            if res.status_code == 200:
+                data = res.json().get("data", [])
+                
+                schemas = inspect(engine).get_schema_names()
+                target_schemas = [s for s in schemas if s == 'public' or s.startswith('comp_')]
+                
+                added_total = 0
+                for schema in target_schemas:
+                    db = SessionLocal()
+                    try:
+                        db.execute(text(f"SET search_path TO {schema}, public"))
+                        added_for_schema = 0
+                        for erp_lead in data:
+                            existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
+                            if not existing:
+                                current_year = datetime.now().year
+                                prefix = f"CRM-LEAD-{current_year}-"
+                                last_lead = db.query(Lead).filter(Lead.series.like(f"{prefix}%")).order_by(Lead.series.desc()).first()
+                                new_no = int(last_lead.series.split("-")[-1]) + 1 if (last_lead and last_lead.series) else 1
+                                new_series = f"{prefix}{str(new_no).zfill(4)}"
+                                
+                                new_lead = Lead(
+                                    series=new_series,
+                                    erp_lead_id=erp_lead.get("name"),
+                                    first_name=erp_lead.get("lead_name") or "ERP Lead",
+                                    full_name=erp_lead.get("lead_name"),
+                                    email=erp_lead.get("email_id"),
+                                    mobile_no=erp_lead.get("mobile_no"),
+                                    organization_name=erp_lead.get("company_name"),
+                                    is_from_erp=True,
+                                    created_at=get_utc_now(),
+                                    updated_at=get_utc_now()
+                                )
+                                db.add(new_lead)
+                                db.commit()
+                                added_for_schema += 1
+                        added_total += added_for_schema
+                    except Exception as ex:
+                        db.rollback()
+                    finally:
+                        db.close()
+                print(f"[ERP POLLING] Added {added_total} leads across schemas.")
+            else:
+                print(f"[ERP POLLING ERROR] Failed to fetch. Status: {res.status_code}")
+        except Exception as e:
+            print(f"[ERP POLLING ERROR] Exception: {e}")
+        
+        await asyncio.sleep(60) # Poll every 1 minute for testing
+
+@app.on_event("startup")
+async def start_polling():
+    asyncio.create_task(poll_erp_leads())
+
 @app.get("/api/run-migrations-test")
 def run_migrations_test():
     results = []
@@ -229,14 +307,7 @@ def run_migrations_test():
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "https://crm.kylesolutions.com",
-        "http://crm.kylesolutions.com"
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

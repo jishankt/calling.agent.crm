@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import os
 import shutil
 import json
+import requests
 
 from app.database import get_db
 from app import database, models, schemas
@@ -237,6 +238,7 @@ async def delete_lead_attachment_with_lead(
 @router.post("/api/leads", response_model=schemas.LeadResponse)
 async def create_lead(
     lead_data: schemas.LeadCreate, 
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -252,6 +254,24 @@ async def create_lead(
                 status_code=400,
                 detail=f"A lead with email '{lead_data.email}' already exists!"
             )
+            
+    # Validate mandatory fields required by ERPNext
+    missing_fields = []
+    if not lead_data.email: missing_fields.append("Email")
+    if not lead_data.mobile_no and not lead_data.phone: missing_fields.append("Mobile No or Phone")
+    if not lead_data.organization_name: missing_fields.append("Company/Organization Name")
+    if not lead_data.industry: missing_fields.append("Industry")
+    if not lead_data.territory: missing_fields.append("Territory")
+    if not lead_data.country: missing_fields.append("Country")
+    if not lead_data.date: missing_fields.append("Date")
+    if not lead_data.status: missing_fields.append("Status")
+    
+    if missing_fields:
+        raise HTTPException(
+            400, 
+            f"The following fields are mandatory for ERP Sync: {', '.join(missing_fields)}"
+        )
+        
     current_year = datetime.now().year
     prefix = f"CRM-LEAD-{current_year}-"
 
@@ -316,6 +336,45 @@ async def create_lead(
         description=f"created this lead",
         user_email=current_user.get("email")
     )
+    
+    # -------------------------------------------------------------
+    # OUTBOUND SYNC TO ERP
+    # -------------------------------------------------------------
+    if not new_lead.is_from_erp:
+        def push_to_erp(lead_id: str, lead_dict: dict):
+            try:
+                # IMPORTANT: Replace URL and headers with real ERP credentials
+                erp_url = "http://157.173.96.252:8001/api/resource/Lead"
+                headers = {
+                    "Authorization": "token c0d08f2244b617e:09b118c8464398e",
+                    "Content-Type": "application/json"
+                }
+                from datetime import date
+                erp_payload = {
+                    "lead_name": lead_dict.get("full_name") or f"{lead_dict.get('first_name', '')} {lead_dict.get('last_name', '')}".strip(),
+                    "email_id": lead_dict.get("email"),
+                    "mobile_no": lead_dict.get("mobile_no"),
+                    "company_name": lead_dict.get("organization_name"),
+                    "phone": lead_dict.get("phone") or lead_dict.get("mobile_no"),
+                    "industry": lead_dict.get("industry"),
+                    "custom_date": str(lead_dict.get("date")),
+                    "status": lead_dict.get("status"),
+                    "territory": lead_dict.get("territory"),
+                    "country": lead_dict.get("country")
+                }
+                res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=10)
+                msg = f"[ERP SYNC] Synced Lead {lead_id} to ERP. Status: {res.status_code}, Response: {res.text}"
+                print(msg)
+                with open("erp_sync_log.txt", "a") as f:
+                    f.write(msg + "\n")
+            except Exception as e:
+                msg = f"[ERP SYNC ERROR] Failed to sync Lead {lead_id}: {e}"
+                print(msg)
+                with open("erp_sync_log.txt", "a") as f:
+                    f.write(msg + "\n")
+                
+        # Send it to run in the background so it doesn't block the UI
+        background_tasks.add_task(push_to_erp, new_lead.id, lead_dict)
     
     return new_lead
 

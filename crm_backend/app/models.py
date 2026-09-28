@@ -140,6 +140,10 @@ class Lead(Base):
     date = Column(Date, nullable=True)
     next_follow_up = Column(Date, nullable=True)
     estimated_value = Column(Float, nullable=True)
+    
+    # ERP Tracking
+    erp_lead_id = Column(String(255), nullable=True, unique=True, index=True)
+    is_from_erp = Column(Boolean, default=False)
 
     # Contact Information
     email = Column(String, unique=True, index=True, nullable=True)

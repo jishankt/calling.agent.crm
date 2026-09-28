@@ -114,6 +114,10 @@ class LeadBase(BaseModel):
     date: Optional[dt.date] = None
     next_follow_up: Optional[dt.date] = None
     estimated_value: Optional[float] = None
+    
+    # ERP Tracking
+    erp_lead_id: Optional[str] = None
+    is_from_erp: Optional[bool] = False
 
 
     # Contact Information
