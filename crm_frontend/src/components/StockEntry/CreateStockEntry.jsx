@@ -391,7 +391,6 @@ export default function CreateStockEntry() {
                 { name: "Material Transfer for Manufacture", purpose: "Material Transfer for Manufacture" },
                 { name: "Material Consumption for Manufacture", purpose: "Material Consumption for Manufacture" },
                 { name: "Manufacture", purpose: "Manufacture" },
-                { name: "Repack", purpose: "Repack" },
                 { name: "Send to Subcontractor", purpose: "Send to Subcontractor" },
                 { name: "Disassemble", purpose: "Disassemble" },
                 { name: "Material Request", purpose: "Material Request" },
@@ -527,7 +526,11 @@ export default function CreateStockEntry() {
         setFormData({ ...formData, items: newItems });
     };
 
+    const [isSaving, setIsSaving] = useState(false);
+
     const handleSave = async () => {
+        if (isSaving) return;
+        setIsSaving(true);
         try {
             const token = localStorage.getItem("token");
             const url = id ? `${API_BASE_URL}/stock-entries/${encodeURIComponent(id)}` : `${API_BASE_URL}/stock-entries/`;
@@ -551,6 +554,8 @@ export default function CreateStockEntry() {
         } catch (error) {
             console.error(error);
             alert("Error saving");
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -559,9 +564,9 @@ export default function CreateStockEntry() {
 
     const showWorkOrder = ["Manufacture", "Material Consumption for Manufacture", "Material Transfer for Manufacture"].includes(currentPurpose);
     const showSubcontractingFields = ["Send to Subcontractor"].includes(currentPurpose);
-    const showSourceWarehouse = ["Material Issue", "Material Transfer", "Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Repack", "Send to Subcontractor", "Disassemble"].includes(currentPurpose);
-    const showTargetWarehouse = ["Material Receipt", "Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Repack", "Send to Subcontractor", "Disassemble"].includes(currentPurpose);
-    const showBomInfo = ["Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Repack"].includes(currentPurpose);
+    const showSourceWarehouse = ["Material Issue", "Material Transfer", "Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Stock Repacking", "Send to Subcontractor", "Disassemble", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
+    const showTargetWarehouse = ["Material Receipt", "Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Stock Repacking", "Send to Subcontractor", "Disassemble", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
+    const showBomInfo = ["Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Stock Repacking", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
 
     return (
         <>
@@ -586,8 +591,10 @@ export default function CreateStockEntry() {
                         <p className="se-subtitle">Create a new stock movement record</p>
                     </div>
                     <div className="se-header-actions">
-                        <button className="se-btn se-btn-ghost" onClick={() => navigate("/stock-entries")}>Cancel</button>
-                        <button className="se-btn se-btn-primary" onClick={handleSave}>Save as Draft</button>
+                        <button className="se-btn se-btn-ghost" onClick={() => navigate("/stock-entries")} disabled={isSaving}>Cancel</button>
+                        <button className="se-btn se-btn-primary" onClick={handleSave} disabled={isSaving}>
+                            {isSaving ? "Saving..." : "Save as Draft"}
+                        </button>
                     </div>
                 </header>
 

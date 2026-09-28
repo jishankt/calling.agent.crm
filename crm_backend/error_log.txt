@@ -92810,3 +92810,726 @@ MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) co
 
 [SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
 (Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'items', 1, 'qty'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}, {'type': 'float_parsing', 'loc': ('body', 'items', 1, 'valuation_rate'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}, {'type': 'float_parsing', 'loc': ('body', 'items', 1, 'amount'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'series': 'STO-.YYYY.-.#####', 'entry_type': 'Send to Subcontractor', 'posting_date': '2026-09-28', 'posting_time': '12:03:52', 'edit_posting_date_and_time': False, 'inspection_required': False, 'from_bom': False, 'project': '', 'remarks': '', 'default_source_warehouse': '', 'default_target_warehouse': '', 'items': [{'item_code': 'C12C937011 Epson AM-c5000 Wireless LAN Interface-P1 (2.4GHz)', 'item_name': ' C12C937011 Epson AM-c5000 Wireless LAN Interface-P1 (2.4GHz)', 'qty': 1, 'uom': 'Nos', 'source_warehouse_id': '4c63d4d1-6fa5-4168-bbdc-5945cff700fd', 'target_warehouse_id': 'b0dab109-ce9c-49a9-a251-e19174a0f94d', 'basic_rate': '', 'basic_amount': '', 'additional_cost': '', 'valuation_rate': 5566, 'amount': 5566, 'barcode': '', 'is_finished_item': False, 'is_scrap_item': False, 'description': '', 'retain_sample': False, 'stock_uom': '', 'conversion_factor': '', 'allow_zero_valuation_rate': False, 'serial_and_batch_bundle': '', 'use_serial_no_batch_fields': False, 'difference_account': '', 'cost_center': '', 'project': ''}, {'item_code': '', 'item_name': '', 'qty': '', 'uom': '', 'source_warehouse_id': '', 'target_warehouse_id': '', 'basic_rate': '', 'basic_amount': '', 'additional_cost': '', 'valuation_rate': '', 'amount': '', 'barcode': '', 'is_finished_item': False, 'is_scrap_item': False, 'description': '', 'retain_sample': False, 'stock_uom': '', 'conversion_factor': '', 'allow_zero_valuation_rate': False, 'serial_and_batch_bundle': '', 'use_serial_no_batch_fields': False, 'difference_account': '', 'cost_center': '', 'project': ''}]}
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_13: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_13: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_13".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_14: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_14: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_14".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_15: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_15: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_15".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_16: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_16: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_16".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_17: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_17: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_17".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_5: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_5: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_5".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_6: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_6: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_6".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_7: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_7: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_7".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)

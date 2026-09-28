@@ -93,7 +93,6 @@ export default function StockEntryTypeModal({ isOpen, onClose, onSuccess }) {
                             <option value="Material Transfer for Manufacture">Material Transfer for Manufacture</option>
                             <option value="Material Consumption for Manufacture">Material Consumption for Manufacture</option>
                             <option value="Manufacture">Manufacture</option>
-                            <option value="Repack">Repack</option>
                             <option value="Send to Subcontractor">Send to Subcontractor</option>
                             <option value="Disassemble">Disassemble</option>
                             <option value="Material Request">Material Request</option>

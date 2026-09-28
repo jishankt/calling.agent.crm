@@ -131,69 +131,76 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     for item in db_entry.items:
         if purpose in ["Material Receipt"]:
             item.source_warehouse_id = None
+            if not item.target_warehouse_id:
+                raise HTTPException(status_code=400, detail="Target Warehouse is required for Material Receipt")
+                
         elif purpose in ["Material Issue", "Material Consumption for Manufacture"]:
             item.target_warehouse_id = None
-            
-        if item.qty <= 0:
-            raise HTTPException(status_code=400, detail=f"Quantity for item {item.item_code} must be greater than zero")
-        
-        if purpose in ["Material Receipt"] and not item.target_warehouse_id:
-            raise HTTPException(status_code=400, detail="Target Warehouse is required for Material Receipt")
-        
-        if purpose in ["Material Issue", "Material Consumption for Manufacture"] and not item.source_warehouse_id:
-            raise HTTPException(status_code=400, detail="Source Warehouse is required")
-            
-        if purpose in ["Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Repack", "Send to Subcontractor", "Disassemble"]:
+            if not item.source_warehouse_id:
+                raise HTTPException(status_code=400, detail="Source Warehouse is required")
+                
+        elif purpose in ["Material Transfer", "Material Transfer for Manufacture", "Send to Subcontractor"]:
             if not item.source_warehouse_id or not item.target_warehouse_id:
-                raise HTTPException(status_code=400, detail="Both Source and Target Warehouses are required")
+                raise HTTPException(status_code=400, detail="Both Source and Target Warehouses are required for Transfers")
             if item.source_warehouse_id == item.target_warehouse_id:
                 raise HTTPException(status_code=400, detail="Source and Target Warehouses cannot be the same")
+                
+        elif purpose in ["Manufacture", "Stock Repacking", "Disassemble", "Stock Bundling", "Stock Unbuilding"]:
+            if not item.source_warehouse_id and not item.target_warehouse_id:
+                raise HTTPException(status_code=400, detail="At least one warehouse (Source or Target) is required for Manufacturing/Repacking/Disassembly/Bundling")
 
-        # Check Insufficient Stock for Source Warehouses
-        if purpose in ["Material Issue", "Material Consumption for Manufacture", "Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Repack", "Send to Subcontractor", "Disassemble"]:
+        if not item.item_code:
+            raise HTTPException(status_code=400, detail="Item Code is required for all items")
+
+        if item.qty <= 0:
+            raise HTTPException(status_code=400, detail=f"Quantity for item {item.item_code} must be greater than zero")
+
+        # Check Insufficient Stock for Source Warehouses (any outward movement)
+        if item.source_warehouse_id:
             _, data = get_stock_balance(filters={"item_code": item.item_code, "warehouse": item.source_warehouse_id}, db=db)
             available_qty = sum(row["balance_qty"] for row in data)
             if available_qty < item.qty:
                 raise HTTPException(status_code=400, detail=f"Insufficient stock for {item.item_code} in source warehouse. Available: {available_qty}, Required: {item.qty}")
 
     db_entry.status = "Submitted"
-    db_entry.update_stock = True
+    db_entry.update_stock = purpose not in ["Material Request", "Stock Hold"]
     
     # -------------------------------------------------------------
     # CREATE STOCK LEDGER ENTRIES
     # -------------------------------------------------------------
-    for item in db_entry.items:
-        # OUT from source
-        if item.source_warehouse_id:
-            make_stock_ledger_entry(
-                db=db,
-                item_code=item.item_code,
-                warehouse=item.source_warehouse_id,
-                posting_date=db_entry.posting_date,
-                posting_time=db_entry.posting_time,
-                voucher_type="Stock Entry",
-                voucher_no=db_entry.id,
-                actual_qty=-float(item.qty),
-                incoming_rate=float(item.valuation_rate or 0),
-                company=db_entry.company,
-                created_by=current_user.get("email")
-            )
-            
-        # IN to target
-        if item.target_warehouse_id:
-            make_stock_ledger_entry(
-                db=db,
-                item_code=item.item_code,
-                warehouse=item.target_warehouse_id,
-                posting_date=db_entry.posting_date,
-                posting_time=db_entry.posting_time,
-                voucher_type="Stock Entry",
-                voucher_no=db_entry.id,
-                actual_qty=float(item.qty),
-                incoming_rate=float(item.valuation_rate or 0),
-                company=db_entry.company,
-                created_by=current_user.get("email")
-            )
+    if db_entry.update_stock:
+        for item in db_entry.items:
+            # OUT from source
+            if item.source_warehouse_id:
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=item.source_warehouse_id,
+                    posting_date=db_entry.posting_date,
+                    posting_time=db_entry.posting_time,
+                    voucher_type="Stock Entry",
+                    voucher_no=db_entry.id,
+                    actual_qty=-float(item.qty),
+                    incoming_rate=float(item.valuation_rate or 0),
+                    company=db_entry.company,
+                    created_by=current_user.get("email")
+                )
+                
+            # IN to target
+            if item.target_warehouse_id:
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=item.target_warehouse_id,
+                    posting_date=db_entry.posting_date,
+                    posting_time=db_entry.posting_time,
+                    voucher_type="Stock Entry",
+                    voucher_no=db_entry.id,
+                    actual_qty=float(item.qty),
+                    incoming_rate=float(item.valuation_rate or 0),
+                    company=db_entry.company,
+                    created_by=current_user.get("email")
+                )
             
     db.commit()
     db.refresh(db_entry)
