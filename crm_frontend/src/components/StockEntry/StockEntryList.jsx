@@ -1501,7 +1501,8 @@ export default function StockEntryList() {
                     {/* Table Container */}
                     <div className="table-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                         <div className="table-wrapper">
-                            <table className="data-table">
+                            <div className="table-scroll-container">
+                                <table className="data-table">
                                 <thead>
                                     <tr>
                                         <th>Entry No / ID</th>
@@ -1561,6 +1562,7 @@ export default function StockEntryList() {
                                     )}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                 </div>
