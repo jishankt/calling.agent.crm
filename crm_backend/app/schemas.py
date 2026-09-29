@@ -5815,18 +5815,51 @@ class StockEntryTypeUpdate(StockEntryTypeBase):
 
 class IntegrationBase(BaseModel):
     integration_name: str
+    company_id: Optional[str] = None
     base_url: Optional[str] = None
     api_key: Optional[str] = None
+    api_secret: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    sync_direction: Optional[str] = "2_way"
     is_active: Optional[bool] = True
 
 class IntegrationCreate(IntegrationBase):
     pass
 
-class IntegrationUpdate(IntegrationBase):
+class IntegrationUpdate(BaseModel):
     integration_name: Optional[str] = None
-    pass
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    api_secret: Optional[str] = None
+    sync_direction: Optional[str] = None
+    is_active: Optional[bool] = None
 
 class IntegrationResponse(IntegrationBase):
     id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    class Config:
+        from_attributes = True
+
+class ERPNextTenantConfig(BaseModel):
+    base_url: str
+    api_key: str
+    api_secret: Optional[str] = None
+    sync_direction: Optional[str] = "2_way"
+    is_active: Optional[bool] = True
+
+class ERPNextTenantConfigResponse(BaseModel):
+    id: Optional[int] = None
+    company_id: Optional[str] = None
+    integration_name: str = "ERPNext"
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    api_secret: Optional[str] = None
+    webhook_url: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    sync_direction: Optional[str] = "2_way"
+    is_active: Optional[bool] = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
     class Config:
         from_attributes = True

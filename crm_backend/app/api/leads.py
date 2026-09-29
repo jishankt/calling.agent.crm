@@ -338,43 +338,144 @@ async def create_lead(
     )
     
     # -------------------------------------------------------------
-    # OUTBOUND SYNC TO ERP
+    # OUTBOUND SYNC TO ERP (TENANT-SPECIFIC CREDENTIALS)
     # -------------------------------------------------------------
     if not new_lead.is_from_erp:
-        def push_to_erp(lead_id: str, lead_dict: dict):
+        target_schema_name = getattr(db, "active_schema", "public")
+        company_id_for_sync = current_user.get("company_id")
+        user_id_for_sync = current_user.get("id") or current_user.get("user_id")
+
+        def push_to_erp(lead_id: str, lead_dict: dict, comp_id: str, u_id: str, schema_name: str):
+            from app.database import SessionLocal
+            from app.models import Integration, IntegrationAuditLog, Lead
+
+            # 1. Fetch Tenant's specific ERPNext integration settings
+            db_pub = SessionLocal()
+            integration = None
             try:
-                # IMPORTANT: Replace URL and headers with real ERP credentials
-                erp_url = "http://157.173.96.252:8001/api/resource/Lead"
-                headers = {
-                    "Authorization": "token c0d08f2244b617e:09b118c8464398e",
-                    "Content-Type": "application/json"
-                }
-                from datetime import date
-                erp_payload = {
-                    "lead_name": lead_dict.get("full_name") or f"{lead_dict.get('first_name', '')} {lead_dict.get('last_name', '')}".strip(),
-                    "email_id": lead_dict.get("email"),
-                    "mobile_no": lead_dict.get("mobile_no"),
-                    "company_name": lead_dict.get("organization_name"),
-                    "phone": lead_dict.get("phone") or lead_dict.get("mobile_no"),
-                    "industry": lead_dict.get("industry"),
-                    "custom_date": str(lead_dict.get("date")),
-                    "status": lead_dict.get("status"),
-                    "territory": lead_dict.get("territory"),
-                    "country": lead_dict.get("country")
-                }
-                res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=10)
-                msg = f"[ERP SYNC] Synced Lead {lead_id} to ERP. Status: {res.status_code}, Response: {res.text}"
+                db_pub.execute(text("SET search_path TO public"))
+                resolved_comp_id = comp_id
+                if not resolved_comp_id and u_id:
+                    comp_row = db_pub.execute(
+                        text("SELECT id FROM public.companies WHERE owner_id = :owner_id LIMIT 1"),
+                        {"owner_id": u_id}
+                    ).first()
+                    if comp_row:
+                        resolved_comp_id = str(comp_row[0])
+                if not resolved_comp_id:
+                    resolved_comp_id = f"comp_{u_id}"
+
+                integration = db_pub.query(Integration).filter(
+                    Integration.company_id == str(resolved_comp_id),
+                    Integration.integration_name == "ERPNext",
+                    Integration.is_active == True
+                ).first()
+            finally:
+                db_pub.close()
+
+            if not integration or not integration.base_url or not integration.api_key:
+                print(f"[ERP OUTBOUND SKIPPED] No active ERPNext integration for tenant {comp_id or u_id}")
+                return
+
+            if integration.sync_direction in ["inbound_only"]:
+                print(f"[ERP OUTBOUND SKIPPED] Sync direction is inbound_only for tenant {comp_id or u_id}")
+                return
+
+            # Prepare auth header: handles "token key:secret" or direct key/secret format
+            erp_token = integration.api_key
+            if integration.api_secret and not erp_token.startswith("token "):
+                auth_header_val = f"token {erp_token}:{integration.api_secret}"
+            elif not erp_token.startswith("token ") and ":" in erp_token:
+                auth_header_val = f"token {erp_token}"
+            else:
+                auth_header_val = erp_token if erp_token.startswith("token ") else f"token {erp_token}"
+
+            erp_url = f"{integration.base_url.rstrip('/')}/api/resource/Lead"
+            headers = {
+                "Authorization": auth_header_val,
+                "Content-Type": "application/json"
+            }
+
+            erp_payload = {
+                "lead_name": lead_dict.get("full_name") or f"{lead_dict.get('first_name', '')} {lead_dict.get('last_name', '')}".strip(),
+                "email_id": lead_dict.get("email"),
+                "mobile_no": lead_dict.get("mobile_no"),
+                "company_name": lead_dict.get("organization_name"),
+                "phone": lead_dict.get("phone") or lead_dict.get("mobile_no"),
+                "industry": lead_dict.get("industry"),
+                "custom_date": str(lead_dict.get("date")) if lead_dict.get("date") else None,
+                "status": lead_dict.get("status"),
+                "territory": lead_dict.get("territory"),
+                "country": lead_dict.get("country")
+            }
+
+            try:
+                res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=12)
+                erp_lead_name = None
+                if res.status_code in [200, 201]:
+                    res_data = res.json().get("data", {})
+                    erp_lead_name = res_data.get("name")
+                    
+                    # Update local lead with erp_lead_id in tenant schema
+                    db_t = SessionLocal()
+                    try:
+                        db_t.execute(text(f"SET LOCAL search_path TO {schema_name}, public"))
+                        saved_lead = db_t.query(Lead).filter(Lead.id == lead_id).first()
+                        if saved_lead:
+                            saved_lead.erp_lead_id = erp_lead_name
+                            saved_lead.is_from_erp = True
+                            db_t.commit()
+                    finally:
+                        db_t.close()
+
+                # Audit Log
+                db_aud = SessionLocal()
+                try:
+                    db_aud.execute(text("SET search_path TO public"))
+                    aud = IntegrationAuditLog(
+                        company_id=str(resolved_comp_id),
+                        integration_id=integration.id,
+                        direction="OUTBOUND",
+                        entity_type="Lead",
+                        erp_entity_id=erp_lead_name,
+                        crm_entity_id=str(lead_id),
+                        status="SUCCESS" if res.status_code in [200, 201] else "FAILED",
+                        http_status_code=res.status_code,
+                        error_message=None if res.status_code in [200, 201] else res.text[:500],
+                        created_at=get_utc_now()
+                    )
+                    db_aud.add(aud)
+                    db_aud.commit()
+                finally:
+                    db_aud.close()
+
+                msg = f"[ERP SYNC] Synced Lead {lead_id} to ERP ({erp_lead_name}). Status: {res.status_code}"
                 print(msg)
-                with open("erp_sync_log.txt", "a") as f:
-                    f.write(msg + "\n")
+
             except Exception as e:
-                msg = f"[ERP SYNC ERROR] Failed to sync Lead {lead_id}: {e}"
+                msg = f"[ERP SYNC ERROR] Failed to sync Lead {lead_id} for schema {schema_name}: {e}"
                 print(msg)
-                with open("erp_sync_log.txt", "a") as f:
-                    f.write(msg + "\n")
-                
+                db_aud = SessionLocal()
+                try:
+                    db_aud.execute(text("SET search_path TO public"))
+                    aud = IntegrationAuditLog(
+                        company_id=str(resolved_comp_id),
+                        integration_id=integration.id if integration else None,
+                        direction="OUTBOUND",
+                        entity_type="Lead",
+                        crm_entity_id=str(lead_id),
+                        status="FAILED",
+                        http_status_code=500,
+                        error_message=str(e),
+                        created_at=get_utc_now()
+                    )
+                    db_aud.add(aud)
+                    db_aud.commit()
+                finally:
+                    db_aud.close()
+
         # Send it to run in the background so it doesn't block the UI
-        background_tasks.add_task(push_to_erp, new_lead.id, lead_dict)
+        background_tasks.add_task(push_to_erp, new_lead.id, lead_dict, str(company_id_for_sync or ""), str(user_id_for_sync or ""), target_schema_name)
     
     return new_lead
 

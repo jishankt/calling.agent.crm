@@ -217,82 +217,115 @@ async def poll_erp_leads():
     while True:
         try:
             print("[ERP POLLING] Fetching leads from ERP...")
-            # Fetch leads created in the last 5 minutes to avoid pulling historical data
+            # Multi-Tenant ERP Polling (Iterates through per-tenant integration configurations)
             five_mins_ago = (datetime.utcnow() - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
             filters = f'[["creation", ">", "{five_mins_ago}"]]'
             
-            # Fetch ERP Integration dynamically
             db_integration = SessionLocal()
+            active_integrations = []
             try:
                 from app.models import Integration
-                integration = db_integration.query(Integration).filter(
-                    Integration.integration_name == "ERP Integration", 
-                    Integration.is_active == True
-                ).first()
-                if not integration or not integration.base_url or not integration.api_key:
-                    db_integration.close()
-                    await asyncio.sleep(60)
-                    continue
-                
-                erp_base_url = integration.base_url.rstrip("/")
-                erp_token = integration.api_key
+                db_integration.execute(text("SET search_path TO public"))
+                active_integrations = db_integration.query(Integration).filter(
+                    Integration.integration_name == "ERPNext", 
+                    Integration.is_active == True,
+                    Integration.base_url.isnot(None),
+                    Integration.api_key.isnot(None)
+                ).all()
             finally:
                 db_integration.close()
-            
-            erp_url = f"{erp_base_url}/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={filters}&order_by=creation desc&limit=50"
-            headers = {
-                "Authorization": erp_token,
-                "Content-Type": "application/json"
-            }
-            res = requests.get(erp_url, headers=headers, timeout=15)
-            if res.status_code == 200:
-                data = res.json().get("data", [])
-                
-                schemas = inspect(engine).get_schema_names()
-                target_schemas = [s for s in schemas if s == 'public' or s.startswith('comp_')]
-                
-                added_total = 0
-                for schema in target_schemas:
-                    db = SessionLocal()
+
+            if not active_integrations:
+                await asyncio.sleep(60)
+                continue
+
+            for integration in active_integrations:
+                try:
+                    erp_base_url = integration.base_url.rstrip("/")
+                    erp_token = integration.api_key
+                    if integration.api_secret and not erp_token.startswith("token "):
+                        auth_val = f"token {erp_token}:{integration.api_secret}"
+                    elif not erp_token.startswith("token ") and ":" in erp_token:
+                        auth_val = f"token {erp_token}"
+                    else:
+                        auth_val = erp_token if erp_token.startswith("token ") else f"token {erp_token}"
+
+                    # Resolve this tenant's target schema
+                    target_schema = "public"
+                    db_p = SessionLocal()
                     try:
-                        db.execute(text(f"SET search_path TO {schema}, public"))
-                        added_for_schema = 0
-                        for erp_lead in data:
-                            existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
-                            if not existing:
-                                current_year = datetime.now().year
-                                prefix = f"CRM-LEAD-{current_year}-"
-                                last_lead = db.query(Lead).filter(Lead.series.like(f"{prefix}%")).order_by(Lead.series.desc()).first()
-                                new_no = int(last_lead.series.split("-")[-1]) + 1 if (last_lead and last_lead.series) else 1
-                                new_series = f"{prefix}{str(new_no).zfill(4)}"
-                                
-                                new_lead = Lead(
-                                    series=new_series,
-                                    erp_lead_id=erp_lead.get("name"),
-                                    first_name=erp_lead.get("lead_name") or "ERP Lead",
-                                    full_name=erp_lead.get("lead_name"),
-                                    email=erp_lead.get("email_id"),
-                                    mobile_no=erp_lead.get("mobile_no"),
-                                    organization_name=erp_lead.get("company_name"),
-                                    is_from_erp=True,
-                                    created_at=get_utc_now(),
-                                    updated_at=get_utc_now()
-                                )
-                                db.add(new_lead)
-                                db.commit()
-                                added_for_schema += 1
-                        added_total += added_for_schema
-                    except Exception as ex:
-                        db.rollback()
+                        db_p.execute(text("SET search_path TO public"))
+                        comp_res = db_p.execute(
+                            text("SELECT owner_id FROM public.companies WHERE id = :company_id LIMIT 1"),
+                            {"company_id": integration.company_id}
+                        ).first()
+                        if comp_res and comp_res[0]:
+                            target_schema = f"comp_{comp_res[0]}"
+                        elif integration.company_id and integration.company_id.startswith("comp_"):
+                            target_schema = integration.company_id
                     finally:
-                        db.close()
-                print(f"[ERP POLLING] Added {added_total} leads across schemas.")
-            else:
-                print(f"[ERP POLLING ERROR] Failed to fetch. Status: {res.status_code}")
+                        db_p.close()
+
+                    # Fetch leads created in the last 15 minutes to guarantee no missed leads across timezones
+                    fifteen_mins_ago = (datetime.utcnow() - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+                    filters_json = f'[["creation", ">", "{fifteen_mins_ago}"]]'
+                    import urllib.parse
+                    encoded_filters = urllib.parse.quote(filters_json)
+
+                    erp_url = f"{erp_base_url}/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={encoded_filters}&order_by=creation desc&limit=50"
+                    headers = {
+                        "Authorization": auth_val,
+                        "Content-Type": "application/json"
+                    }
+                    res = requests.get(erp_url, headers=headers, timeout=10)
+                    if res.status_code == 200:
+                        data = res.json().get("data", [])
+                        db = SessionLocal()
+                        db.active_schema = target_schema
+                        try:
+                            db.execute(text(f"SET LOCAL search_path TO {target_schema}, public"))
+                            for erp_lead in data:
+                                existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
+                                if not existing:
+                                    current_year = datetime.now().year
+                                    prefix = f"CRM-LEAD-{current_year}-"
+                                    all_series = [r[0] for r in db.query(Lead.series).filter(Lead.series.like(f"{prefix}%")).all()]
+                                    max_no = 0
+                                    for s in all_series:
+                                        try:
+                                            num = int(s.split("-")[-1])
+                                            if num > max_no:
+                                                max_no = num
+                                        except Exception:
+                                            pass
+                                    new_series = f"{prefix}{str(max_no + 1).zfill(4)}"
+                                    
+                                    new_lead = Lead(
+                                        series=new_series,
+                                        erp_lead_id=erp_lead.get("name"),
+                                        first_name=erp_lead.get("lead_name") or "ERP Lead",
+                                        full_name=erp_lead.get("lead_name"),
+                                        email=erp_lead.get("email_id"),
+                                        mobile_no=erp_lead.get("mobile_no"),
+                                        organization_name=erp_lead.get("company_name"),
+                                        is_from_erp=True,
+                                        created_at=get_utc_now(),
+                                        updated_at=get_utc_now()
+                                    )
+                                    db.add(new_lead)
+                                    db.commit()
+                                    print(f"[ERP POLLING] Successfully imported ERP Lead {erp_lead.get('name')} into {target_schema}.leads")
+                        except Exception as ex:
+                            db.rollback()
+                        finally:
+                            db.close()
+                except Exception as ex:
+                    print(f"[ERP POLLING ERROR] Tenant {integration.company_id}: {ex}")
+
         except Exception as e:
             print(f"[ERP POLLING ERROR] Exception: {e}")
         
-        await asyncio.sleep(60) # Poll every 1 minute for testing
+        await asyncio.sleep(15)  # Fast 15-second polling interval
 
 @app.on_event("startup")
 async def start_polling():

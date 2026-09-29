@@ -5,7 +5,7 @@ from typing import Optional, List
 import uuid
 from pydantic import BaseModel
 from sqlalchemy import (
-    Column, String, Integer, DateTime, ForeignKey, Boolean, 
+    Column, String, Integer, BigInteger, DateTime, ForeignKey, Boolean, 
     Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index,
     Enum as SAEnum, Identity, cast
 )
@@ -55,6 +55,8 @@ class User(Base):
     team_structure = Column(String, nullable=True)
     custom_fields = Column(JSON, nullable=True) 
     is_recording = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+    is_onboarding_completed = Column(Boolean, default=True)
     role = Column(String, default="user")
     roles = Column(JSON, nullable=True, default=list)
     trial_ends_at = Column(DateTime(timezone=True), nullable=True)
@@ -4621,7 +4623,31 @@ class Integration(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, index=True)
-    integration_name = Column(String(255), nullable=False)
+    company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=True, index=True)
+    integration_name = Column(String(255), nullable=False, default="ERP Integration")
     base_url = Column(String(255), nullable=True)
     api_key = Column(String(255), nullable=True)
+    api_secret = Column(String(255), nullable=True)
+    webhook_secret = Column(String(255), nullable=True, unique=True, index=True)
+    sync_direction = Column(String(50), default="2_way")
     is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class IntegrationAuditLog(Base):
+    __tablename__ = "integration_audit_logs"
+    __table_args__ = {"schema": "public"}
+
+    id = Column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, index=True)
+    company_id = Column(String, nullable=True, index=True)
+    integration_id = Column(Integer, ForeignKey("public.integrations.id", ondelete="SET NULL"), nullable=True)
+    direction = Column(String(20), nullable=False)  # INBOUND, OUTBOUND
+    entity_type = Column(String(50), default="Lead")
+    erp_entity_id = Column(String(255), nullable=True)
+    crm_entity_id = Column(String(255), nullable=True)
+    status = Column(String(50), nullable=False)  # SUCCESS, FAILED, SKIPPED
+    http_status_code = Column(Integer, nullable=True)
+    error_message = Column(Text, nullable=True)
+    payload_summary = Column(Text, nullable=True)
+    ip_address = Column(String(50), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
