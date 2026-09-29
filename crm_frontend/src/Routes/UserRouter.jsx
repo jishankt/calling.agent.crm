@@ -282,7 +282,8 @@ import CustomDashboardDetail from '../components/dashboard/CustomDashboardDetail
 import DashboardChartDetail from '../components/dashboard/DashboardChartDetail';
 import NumbercardDetail from '../components/dashboard/NumbercardDetail';
 import DashboardViewer from '../components/dashboard/DashboardViewer';
-
+import IntegrationList from '../components/integration/IntegrationList'
+import IntegrationDetailsPage from '../components/integration/IntegrationDetailsPage'
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
@@ -451,7 +452,7 @@ function UserRouter() {
         <Route path="/stock-entries/new" element={<CreateStockEntry />} />
         <Route path="/stock-entries/edit/:id" element={<CreateStockEntry />} />
         <Route path="/stock-entries/:id" element={<StockEntryDetails />} />
-        
+
         <Route path="/stock-ledger" element={<ListStockLedger />} />
         <Route path="/app/stock-ledger/:id" element={<DetailStockLedger />} />
         <Route path="/stock-ledger/:id" element={<DetailStockLedger />} />
@@ -753,6 +754,8 @@ function UserRouter() {
         <Route path="/exchange-rates/:id" element={<DetailExchangeRate />} />
         <Route path="/admin/settings" element={<AdminSettings />} />
         <Route path="/settings/permissions/:doctype" element={<RoleFieldPermissionPage />} />
+        <Route path="/integrations" element={<IntegrationList />} />
+        <Route path="/integration/:id" element={<IntegrationDetailsPage />} />
 
       </Route>
     </Routes>

@@ -113,7 +113,7 @@ from app.api import custom_dashboard
 from app.api import email_account
 from app.api import data_import
 from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
-
+from app.api import item, quotations, uom, warehouse, integration, warehouse_type, account, supplier, tax_template, sales_taxes_template
 def get_utc_now():
     """Return current UTC datetime"""
     return datetime.now(timezone.utc)
@@ -221,9 +221,27 @@ async def poll_erp_leads():
             five_mins_ago = (datetime.utcnow() - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
             filters = f'[["creation", ">", "{five_mins_ago}"]]'
             
-            erp_url = f"http://157.173.96.252:8001/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={filters}&order_by=creation desc&limit=50"
+            # Fetch ERP Integration dynamically
+            db_integration = SessionLocal()
+            try:
+                from app.models import Integration
+                integration = db_integration.query(Integration).filter(
+                    Integration.integration_name == "ERP Integration", 
+                    Integration.is_active == True
+                ).first()
+                if not integration or not integration.base_url or not integration.api_key:
+                    db_integration.close()
+                    await asyncio.sleep(60)
+                    continue
+                
+                erp_base_url = integration.base_url.rstrip("/")
+                erp_token = integration.api_key
+            finally:
+                db_integration.close()
+            
+            erp_url = f"{erp_base_url}/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={filters}&order_by=creation desc&limit=50"
             headers = {
-                "Authorization": "token c0d08f2244b617e:09b118c8464398e",
+                "Authorization": erp_token,
                 "Content-Type": "application/json"
             }
             res = requests.get(erp_url, headers=headers, timeout=15)
@@ -505,6 +523,7 @@ app.include_router(vehicles.router)
 app.include_router(supplier_quotation.router)
 app.include_router(user_group.router)
 app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
+app.include_router(integration.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str

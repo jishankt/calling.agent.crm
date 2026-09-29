@@ -5810,3 +5810,23 @@ class StockEntryTypeResponse(StockEntryTypeBase):
 
 class StockEntryTypeUpdate(StockEntryTypeBase):
     pass
+
+
+
+class IntegrationBase(BaseModel):
+    integration_name: str
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    is_active: Optional[bool] = True
+
+class IntegrationCreate(IntegrationBase):
+    pass
+
+class IntegrationUpdate(IntegrationBase):
+    integration_name: Optional[str] = None
+    pass
+
+class IntegrationResponse(IntegrationBase):
+    id: int
+    class Config:
+        from_attributes = True

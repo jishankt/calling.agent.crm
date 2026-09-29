@@ -4613,3 +4613,15 @@ class StockBalance(Base):
     actual_qty = Column(Numeric(15, 4), default=0.0)
     company = Column(String, nullable=True)
     last_updated = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+
+
+class Integration(Base):
+    __tablename__ = "integrations"
+    __table_args__ = {"schema": "public"}
+
+    id = Column(Integer, primary_key=True, index=True)
+    integration_name = Column(String(255), nullable=False)
+    base_url = Column(String(255), nullable=True)
+    api_key = Column(String(255), nullable=True)
+    is_active = Column(Boolean, default=True)

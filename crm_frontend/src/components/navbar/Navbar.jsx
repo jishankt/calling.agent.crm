@@ -2070,6 +2070,7 @@ const getPages = () => [
   { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
+  { title: "Integrations", path: "/integrations", icon: "I", keywords: ["integration", "integrations", "api"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -2077,6 +2078,7 @@ const MAX_HISTORY = 5;
 
 const getPageTitle = (pathname) => {
   if (pathname === "/dashboard") return "Dashboard";
+  if (pathname === "/integrations") return "Integrations";
   if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
   if (pathname === "/opportunity") return pluralize(getDoctypeAlias('Opportunity'));
   if (pathname === "/users") return "Users";
@@ -2108,6 +2110,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/addresses") return "Addresses";
   if (pathname === "/accounts") return "Accounts";
   if (pathname === "/warehouses") return "Warehouses";
+  if (pathname === "/integration/new") return "Create Integration";
+  if (pathname.startsWith("/integration/") && pathname !== "/integration/new") return "Integration Details";
   if (pathname === "/create-contact") return getDoctypeAlias('Contact');
   if (pathname === "/contact-list") return pluralize(getDoctypeAlias('Contact'));
   if (pathname === "/items/groups") return getDoctypeAlias('Item') + " Groups";
@@ -2270,9 +2274,17 @@ const getPageTitle = (pathname) => {
   if (pathname === "/stock-entry-types") return "Stock Entry Types";
   if (pathname === "/stock-entry-types/new") return "Create Stock Entry Type";
   if (pathname.includes("/stock-entry-types/") && pathname !== "/stock-entry-types" && pathname !== "/stock-entry-types/new") return "Stock Entry Type Details";
+  if (pathname === "/stock-entries") return pluralize(getDoctypeAlias('Stock Entry'));
+  if (pathname === "/stock-entries/new") return "Create " + getDoctypeAlias('Stock Entry');
+  if (pathname.includes("/stock-entries/") && pathname !== "/stock-entries" && pathname !== "/stock-entries/new") return `${getDoctypeAlias('Stock Entry')} Details`;
   
   if (pathname === "/stock-ledger") return "Stock Ledger";
   if (pathname.includes("/stock-ledger/") && pathname !== "/stock-ledger") return "Stock Ledger Details";
+
+  if (pathname.toLowerCase() === "/app/dynamic/stockentry") return "Stock Entries";
+  if (pathname.toLowerCase().startsWith("/app/dynamic/stockentry/")) return "Stock Entry Details";
+  if (pathname.toLowerCase() === "/app/dynamic/stockledger") return "Stock Ledger";
+  if (pathname.toLowerCase().startsWith("/app/dynamic/stockledger/")) return "Stock Ledger Details";
 
   return "";
 };
@@ -2281,6 +2293,8 @@ const getPageTitle = (pathname) => {
 const getParentBreadcrumb = (pageTitle) => {
   const a = getDoctypeAlias;
   const map = {
+    "Integration Details": { title: "Integrations", path: "/integrations" },
+    "Create Integration": { title: "Integrations", path: "/integrations" },
     [`${a('Lead')} Details`]: { title: a('Lead') + "s", path: "/leadlist" },
     ["Create " + a('Lead')]: { title: a('Lead') + "s", path: "/leadlist" },
     [`${a('Opportunity')} Details`]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
@@ -2384,6 +2398,7 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Data Import": { title: "Data Import", path: "/data-import" },
     [`${a('Stock Entry')} Details`]: { title: pluralize(a('Stock Entry')), path: "/stock-entries" },
     ["Create " + a('Stock Entry')]: { title: pluralize(a('Stock Entry')), path: "/stock-entries" },
+    "Stock Ledger Details": { title: "Stock Ledger", path: "/stock-ledger" },
     "Work Order Details": { title: "Work Orders", path: "/work-orders" },
     "Create Work Order": { title: "Work Orders", path: "/work-orders" },
     "Subcontracting Order Details": { title: "Subcontracting Orders", path: "/subcontracting-orders" },

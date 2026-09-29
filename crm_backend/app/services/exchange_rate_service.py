@@ -1,14 +1,14 @@
 import httpx
 from datetime import date
 from sqlalchemy.orm import Session
-from app.models import ExchangeRate, SystemSettings
+from app.models import ExchangeRate, Integration
 
 async def get_exchange_rate(db: Session, from_currency: str, to_currency: str):
-    settings = db.query(SystemSettings).first()
-    api_key = settings.exchange_rate_api_key if settings else None
+    integration = db.query(Integration).filter(Integration.integration_name == "Exchange Rate API", Integration.is_active == True).first()
+    api_key = integration.api_key if integration else None
 
     if not api_key:
-        raise Exception("Exchange Rate API Key is not configured in System Settings.")
+        raise Exception("Exchange Rate API Key is not configured in Integrations.")
 
     from_currency = from_currency.upper()
     to_currency = to_currency.upper()
