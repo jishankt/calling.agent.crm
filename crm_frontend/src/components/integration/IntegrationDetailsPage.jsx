@@ -26,7 +26,7 @@ export default function IntegrationDetailsPage() {
     const [saveSuccess, setSaveSuccess] = useState(false);
 
     const isERPNext = formData.integration_name === "ERPNext" || formData.integration_name === "ERP Integration" || integrationNameFromUrl === "ERP Integration" || integrationNameFromUrl === "ERPNext";
-
+    const isExchangeRate = formData.integration_name === "Exchange Rate API" || integrationNameFromUrl === "Exchange Rate API";
     useEffect(() => {
         if (isERPNext) {
             fetchERPNextConfig();
@@ -158,7 +158,7 @@ export default function IntegrationDetailsPage() {
                 </button>
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                     <h1 style={{ fontFamily: "'Sora', sans-serif", fontSize: "24px", fontWeight: "800", color: "#0f172a", letterSpacing: "-0.02em", margin: "0" }}>
-                        {isERPNext ? "ERPNext 2-Way Sync (Tenant Isolated)" : (isNew ? "New Integration" : "Edit Integration")}
+                        {isERPNext ? "ERPNext 2-Way Sync (Tenant Isolated)" : isExchangeRate ? "Exchange Rate API Integration" : (isNew ? "New Integration" : "Edit Integration")}
                     </h1>
                 </div>
             </div>
@@ -184,47 +184,68 @@ export default function IntegrationDetailsPage() {
                 </div>
 
                 {/* ERPNext Specific Outbound Config */}
-                <div style={{ marginBottom: "20px" }}>
-                    <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
-                        ERPNext Base URL <span style={{ color: "#94a3b8", fontWeight: "400" }}>(e.g. http://157.173.96.252:8001 or https://your-domain.frappe.cloud)</span>
-                    </label>
-                    <input
-                        type="text"
-                        required={isERPNext}
-                        value={formData.base_url || ""}
-                        onChange={(e) => setFormData({ ...formData, base_url: e.target.value })}
-                        style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                        placeholder="http://157.173.96.252:8001"
-                    />
-                </div>
+                {isERPNext && (
+                    <>
+                        <div style={{ marginBottom: "20px" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                ERPNext Base URL <span style={{ color: "#94a3b8", fontWeight: "400" }}>(e.g. http://157.173.96.252:8001 or https://your-domain.frappe.cloud)</span>
+                            </label>
+                            <input
+                                type="text"
+                                required={isERPNext}
+                                value={formData.base_url || ""}
+                                onChange={(e) => setFormData({ ...formData, base_url: e.target.value })}
+                                style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                                placeholder="http://157.173.96.252:8001"
+                            />
+                        </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
-                    <div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
+                            <div>
+                                <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                    ERPNext API Key or Full Token
+                                </label>
+                                <input
+                                    type="text"
+                                    required={isERPNext}
+                                    value={formData.api_key || ""}
+                                    onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                                    placeholder="c0d08f2244b617e or token key:secret"
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                    ERPNext API Secret
+                                </label>
+                                <input
+                                    type="password"
+                                    value={formData.api_secret || ""}
+                                    onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
+                                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                                    placeholder="09b118c8464398e"
+                                />
+                            </div>
+                        </div>
+                    </>
+                )}
+
+                {/* Exchange Rate API Specific Config */}
+                {isExchangeRate && (
+                    <div style={{ marginBottom: "20px" }}>
                         <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
-                            ERPNext API Key or Full Token
-                        </label>
-                        <input
-                            type="text"
-                            required={isERPNext}
-                            value={formData.api_key || ""}
-                            onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
-                            style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                            placeholder="c0d08f2244b617e or token key:secret"
-                        />
-                    </div>
-                    <div>
-                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
-                            ERPNext API Secret
+                            Exchange Rate API Secret Key
                         </label>
                         <input
                             type="password"
+                            required={isExchangeRate}
                             value={formData.api_secret || ""}
                             onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
                             style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                            placeholder="09b118c8464398e"
+                            placeholder="Your Secret Key"
                         />
                     </div>
-                </div>
+                )}
 
                 {isERPNext && (
                     <div style={{ marginBottom: "24px" }}>

@@ -80,7 +80,8 @@ def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))
 
     client_id = os.getenv("GOOGLE_CLIENT_ID", "60408562669-n7he1i1njmee8733kpclhrjv285ak9lo.apps.googleusercontent.com")
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    redirect_uri = data.redirect_uri or "postmessage"
+    redirect_uri = data.redirect_uri if data.redirect_uri is not None else "postmessage"
+
 
     try:
         post_data = urllib.parse.urlencode({

@@ -272,7 +272,8 @@ async def poll_erp_leads():
                     import urllib.parse
                     encoded_filters = urllib.parse.quote(filters_json)
 
-                    erp_url = f"{erp_base_url}/api/resource/Lead?fields=[\"name\",\"lead_name\",\"email_id\",\"mobile_no\",\"company_name\"]&filters={encoded_filters}&order_by=creation desc&limit=50"
+                    fields_to_fetch = '["name","lead_name","salutation","first_name","middle_name","last_name","job_title","gender","source","request_type","type","email_id","mobile_no","phone","phone_ext","company_name","no_of_employees","annual_revenue","industry","territory","country","city","state","qualification_status","qualified_by","qualified_on","company","campaign_name","language","disabled","unsubscribed","blog_subscriber","custom_date","lead_owner"]'
+                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&filters={encoded_filters}&order_by=creation desc&limit=50"
                     headers = {
                         "Authorization": auth_val,
                         "Content-Type": "application/json"
@@ -284,6 +285,11 @@ async def poll_erp_leads():
                         db.active_schema = target_schema
                         try:
                             db.execute(text(f"SET LOCAL search_path TO {target_schema}, public"))
+                            from app.models import User
+                            tenant_user = db.query(User).first()
+                            tenant_owner_name = tenant_user.first_name if tenant_user else "Admin"
+                            tenant_owner_email = tenant_user.email if tenant_user else "admin"
+
                             for erp_lead in data:
                                 existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
                                 if not existing:
@@ -303,11 +309,41 @@ async def poll_erp_leads():
                                     new_lead = Lead(
                                         series=new_series,
                                         erp_lead_id=erp_lead.get("name"),
-                                        first_name=erp_lead.get("lead_name") or "ERP Lead",
+                                        salutation=erp_lead.get("salutation"),
+                                        first_name=erp_lead.get("first_name") or erp_lead.get("lead_name") or "ERP Lead",
+                                        middle_name=erp_lead.get("middle_name"),
+                                        last_name=erp_lead.get("last_name"),
                                         full_name=erp_lead.get("lead_name"),
+                                        job_title=erp_lead.get("job_title"),
+                                        gender=erp_lead.get("gender"),
+                                        source=erp_lead.get("source"),
+                                        request_type=erp_lead.get("request_type"),
+                                        lead_type=erp_lead.get("type"),
                                         email=erp_lead.get("email_id"),
                                         mobile_no=erp_lead.get("mobile_no"),
+                                        phone=erp_lead.get("phone"),
+                                        phone_ext=erp_lead.get("phone_ext"),
+                                        whatsapp=erp_lead.get("whatsapp"),
                                         organization_name=erp_lead.get("company_name"),
+                                        no_of_employees=erp_lead.get("no_of_employees"),
+                                        annual_revenue=erp_lead.get("annual_revenue"),
+                                        industry=erp_lead.get("industry"),
+                                        territory=erp_lead.get("territory"),
+                                        city=erp_lead.get("city"),
+                                        state_province=erp_lead.get("state"),
+                                        country=erp_lead.get("country"),
+                                        qualification_status=erp_lead.get("qualification_status"),
+                                        qualified_by=erp_lead.get("qualified_by"),
+                                        qualified_on=erp_lead.get("qualified_on"),
+                                        company=erp_lead.get("company"),
+                                        campaign_name=erp_lead.get("campaign_name"),
+                                        print_language=erp_lead.get("language"),
+                                        disabled=erp_lead.get("disabled") == 1,
+                                        unsubscribed=erp_lead.get("unsubscribed") == 1,
+                                        blog_subscriber=erp_lead.get("blog_subscriber") == 1,
+                                        date=erp_lead.get("custom_date"),
+                                        lead_owner=tenant_owner_email,
+                                        assigned_to=tenant_owner_name,
                                         is_from_erp=True,
                                         created_at=get_utc_now(),
                                         updated_at=get_utc_now()
