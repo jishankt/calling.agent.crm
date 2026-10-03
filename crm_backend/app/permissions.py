@@ -83,7 +83,7 @@ def has_permission(
             "cancel": any(p.cancel_if_owner for p in all_perms),
         }
 
-        is_owner = (owner_email == current_user_email)
+        is_owner = (current_user_email in [e.strip() for e in owner_email.split(',')]) if owner_email else False
         only_if_owner = owner_map.get(action, False)
 
         if only_if_owner and not is_owner:

@@ -156,7 +156,14 @@ export default function StockEntryDetails() {
     const token = localStorage.getItem("token");
     try {
       const res = await fetch(`${API_BASE_URL}/stock-entries/${id}/submit`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) fetchEntry();
+      if (res.ok) {
+        const data = await res.json();
+        if (data.id && data.id !== id) {
+          navigate(`/stock-entries/${data.id}`, { replace: true });
+        } else {
+          fetchEntry();
+        }
+      }
       else alert(JSON.stringify(await res.json()));
     } catch (e) { 
       console.error(e); 
@@ -175,12 +182,26 @@ export default function StockEntryDetails() {
     } catch (e) { console.error(e); }
   };
 
+  const handleAmend = async () => {
+    if (!window.confirm("Amend this cancelled entry? It will revert to Draft so you can edit and re-submit it.")) return;
+    const token = localStorage.getItem("token");
+    try {
+      const res = await fetch(`${API_BASE_URL}/stock-entries/${id}/amend`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        navigate(`/stock-entries/edit/${id}`);
+      } else {
+        const err = await res.json();
+        alert(err.detail || JSON.stringify(err));
+      }
+    } catch (e) { console.error(e); }
+  };
+
   if (!entry) return <div style={{ padding: "20px" }}>Loading...</div>;
 
   const currentPurpose = entry.entry_type;
   const showWorkOrder = ["Manufacture", "Material Consumption for Manufacture", "Material Transfer for Manufacture"].includes(currentPurpose);
   const showSubcontractingFields = ["Send to Subcontractor"].includes(currentPurpose);
-  const showSourceWarehouse = ["Material Issue", "Material Transfer", "Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Stock Repacking", "Send to Subcontractor", "Disassemble", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
+  const showSourceWarehouse = true;
   const showTargetWarehouse = ["Material Receipt", "Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Stock Repacking", "Send to Subcontractor", "Disassemble", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
   const showBomInfo = ["Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Stock Repacking", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
 
@@ -214,23 +235,25 @@ export default function StockEntryDetails() {
             </p>
           </div>
           <div className="se-header-actions" style={{ display: 'flex', gap: '8px' }}>
-            <button className="se-btn se-btn-ghost" onClick={() => navigate("/stock-entries")}>
+            <button className="se-btn se-btn-ghost" style={{ height: '28px' }} onClick={() => navigate("/stock-entries")}>
               Back
             </button>
             {entry.status === "Draft" && (
               <>
-                <button className="se-btn se-btn-outline" onClick={() => navigate(`/stock-entries/edit/${id}`)} disabled={isSubmitting}>
-                  Edit
-                </button>
-                <button className="se-btn se-btn-primary" onClick={handleSubmit} disabled={isSubmitting}>
-                  <Check size={13} strokeWidth={2.5} />
+                <button type="button" className="se-btn se-btn-primary" style={{ height: '28px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0 12px' }} onClick={handleSubmit} disabled={isSubmitting}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
                   {isSubmitting ? "Submitting..." : "Submit"}
                 </button>
               </>
             )}
             {entry.status === "Submitted" && (
-              <button className="se-btn se-btn-ghost" style={{ color: 'var(--se-danger)', borderColor: 'var(--se-danger)' }} onClick={handleCancel}>
-                Cancel Entry
+              <button type="button" className="se-btn se-btn-primary" style={{ background: "#ef4444", borderColor: "#ef4444", height: "28px" }} onClick={handleCancel}>
+                Cancel
+              </button>
+            )}
+            {entry.status === "Cancelled" && (
+              <button type="button" className="se-btn se-btn-primary" style={{ height: "28px" }} onClick={handleAmend}>
+                Amend
               </button>
             )}
           </div>
@@ -253,7 +276,7 @@ export default function StockEntryDetails() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Naming Series</label>
-                      <div className="se-input-ro">{entry.series || "-"}</div>
+                      <div className="se-input-ro">{entry.id || "-"}</div>
                     </div>
                     <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Stock Entry Type</label>

@@ -284,6 +284,12 @@ import NumbercardDetail from '../components/dashboard/NumbercardDetail';
 import DashboardViewer from '../components/dashboard/DashboardViewer';
 import IntegrationList from '../components/integration/IntegrationList'
 import IntegrationDetailsPage from '../components/integration/IntegrationDetailsPage'
+import CreateIntegration from '../components/integration/CreateIntegration'
+
+import MaterialRequestList from '../components/MaterialRequest/MaterialRequestList'
+import CreateMaterialRequest from '../components/MaterialRequest/CreateMaterialRequest'
+import DetailsMaterialRequest from '../components/MaterialRequest/DetailsMaterialRequest'
+
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
@@ -755,7 +761,12 @@ function UserRouter() {
         <Route path="/admin/settings" element={<AdminSettings />} />
         <Route path="/settings/permissions/:doctype" element={<RoleFieldPermissionPage />} />
         <Route path="/integrations" element={<IntegrationList />} />
+        <Route path="/integration/new" element={<CreateIntegration />} />
         <Route path="/integration/:id" element={<IntegrationDetailsPage />} />
+
+        <Route path="/material-requests" element={<MaterialRequestList />} />
+        <Route path="/material-requests/new" element={<CreateMaterialRequest />} />
+        <Route path="/material-requests/:id" element={<DetailsMaterialRequest />} />
 
       </Route>
     </Routes>

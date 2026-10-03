@@ -1,310 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Terms of Service — Kyle CRM</title>
-<style>
-  :root{
-    --ink:#1a1a2e;
-    --ink-soft:#5a5f73;
-    --line:#e6e6ef;
-    --paper:#ffffff;
-    --bg:#ffffff;
-    --accent:#5b4fe8;
-    --accent-dark:#4a3fd6;
-    --sidebar-bg:#f6f5fd;
-    --pill-active:#ece9fd;
-    --pill-hover:#f1effc;
-  }
-
-  *{box-sizing:border-box;}
-
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    line-height:1.7;
-    font-size:16px;
-  }
-
-  a{color:inherit; text-decoration:none;}
-
-  /* ===== Layout ===== */
-  .layout{
-    max-width:1440px;
-    margin:0 auto;
-    display:grid;
-    grid-template-columns:280px minmax(0,1fr);
-  }
-
-  /* ===== Sidebar ===== */
-  aside.sidebar{
-    background:var(--sidebar-bg);
-    padding:32px 20px 60px;
-    border-right:1px solid var(--line);
-    min-height:100vh;
-  }
-  .sub-list{
-    list-style:none;
-    margin:0;
-    padding:0;
-  }
-  .sub-list li a{
-    display:block;
-    padding:11px 18px;
-    border-radius:10px;
-    font-size:14.5px;
-    font-weight:600;
-    color:#565b70;
-  }
-  .sub-list li a:hover{
-    background:var(--pill-hover);
-    color:var(--ink);
-  }
-  .sub-list li a.active-link{
-    background:var(--paper);
-    color:var(--accent-dark);
-    font-weight:700;
-    box-shadow:inset 0 0 0 1px var(--line);
-  }
-
-  /* ===== Main content ===== */
-  main{
-    padding:44px 64px 120px;
-    max-width:900px;
-  }
-
-  .crumb-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:12px;
-    margin-bottom:18px;
-  }
-  .breadcrumb{
-    font-size:14.5px;
-    color:var(--ink-soft);
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
-  .breadcrumb a{color:var(--ink-soft);}
-  .breadcrumb .sep{color:#c3c6d4;}
-  .breadcrumb .current{color:var(--ink-soft);}
-
-  .updated{
-    font-size:14.5px;
-    color:var(--ink-soft);
-    white-space:nowrap;
-  }
-
-  h1.doc-title{
-    font-size:2.5rem;
-    font-weight:800;
-    letter-spacing:-0.02em;
-    margin:0 0 28px;
-    color:var(--ink);
-  }
-
-  h2.thanks{
-    font-size:1.05rem;
-    font-weight:700;
-    margin:0 0 14px;
-  }
-
-  p{margin:0 0 16px; color:#333747; font-size:15.5px;}
-
-  section.term-section{
-    margin-top:38px;
-    scroll-margin-top:24px;
-  }
-  h2.sec-title{
-    font-size:1.35rem;
-    font-weight:800;
-    margin:0 0 14px;
-    color:var(--ink);
-  }
-  h3{
-    font-size:1.02rem;
-    font-weight:700;
-    margin:20px 0 8px;
-  }
-
-  ul, ol.alpha{
-    margin:0 0 16px;
-    padding-left:24px;
-    color:#333747;
-    font-size:15.5px;
-  }
-  li{margin-bottom:8px;}
-  ol.alpha{list-style:lower-alpha;}
-
-  .fillin{
-    background:#fdf3e3;
-    border:1px dashed #c9985a;
-    color:#8a5a13;
-    padding:1px 6px;
-    border-radius:4px;
-    font-size:0.92em;
-  }
-
-  .contact-block{
-    background:var(--sidebar-bg);
-    border:1px solid var(--line);
-    border-radius:12px;
-    padding:22px 24px;
-    font-size:15px;
-  }
-  .contact-block div{margin-bottom:8px;}
-  .contact-block strong{display:inline-block; width:120px; color:var(--ink-soft);}
-
-  footer.doc-footer{
-    margin-top:50px;
-    padding-top:22px;
-    border-top:1px solid var(--line);
-    font-size:13px;
-    color:#9a9ea8;
-  }
-
-  @media (max-width:960px){
-    .layout{grid-template-columns:1fr;}
-    aside.sidebar{
-      min-height:auto;
-      border-right:none;
-      border-bottom:1px solid var(--line);
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service — Kyle CRM</title>
+  <style>
+    :root {
+      --ink: #1a1a2e;
+      --ink-soft: #5a5f73;
+      --line: #e6e6ef;
+      --paper: #ffffff;
+      --bg: #ffffff;
+      --accent: #5b4fe8;
+      --accent-dark: #4a3fd6;
+      --sidebar-bg: #f6f5fd;
+      --pill-active: #ece9fd;
+      --pill-hover: #f1effc;
     }
-    main{padding:32px 20px 80px;}
-    h1.doc-title{font-size:2rem;}
-  }
-</style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ===== Layout ===== */
+    .layout {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+    }
+
+    /* ===== Sidebar ===== */
+    aside.sidebar {
+      background: var(--sidebar-bg);
+      padding: 32px 20px 60px;
+      border-right: 1px solid var(--line);
+      min-height: 100vh;
+    }
+
+    .sub-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sub-list li a {
+      display: block;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #565b70;
+    }
+
+    .sub-list li a:hover {
+      background: var(--pill-hover);
+      color: var(--ink);
+    }
+
+    .sub-list li a.active-link {
+      background: var(--paper);
+      color: var(--accent-dark);
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    /* ===== Main content ===== */
+    main {
+      padding: 44px 64px 120px;
+      max-width: 900px;
+    }
+
+    .crumb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .breadcrumb {
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .breadcrumb a {
+      color: var(--ink-soft);
+    }
+
+    .breadcrumb .sep {
+      color: #c3c6d4;
+    }
+
+    .breadcrumb .current {
+      color: var(--ink-soft);
+    }
+
+    .updated {
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    h1.doc-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 28px;
+      color: var(--ink);
+    }
+
+    h2.thanks {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 14px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: #333747;
+      font-size: 15.5px;
+    }
+
+    section.term-section {
+      margin-top: 38px;
+      scroll-margin-top: 24px;
+    }
+
+    h2.sec-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 20px 0 8px;
+    }
+
+    ul,
+    ol.alpha {
+      margin: 0 0 16px;
+      padding-left: 24px;
+      color: #333747;
+      font-size: 15.5px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    ol.alpha {
+      list-style: lower-alpha;
+    }
+
+    .fillin {
+      background: #fdf3e3;
+      border: 1px dashed #c9985a;
+      color: #8a5a13;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .contact-block {
+      background: var(--sidebar-bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 22px 24px;
+      font-size: 15px;
+    }
+
+    .contact-block div {
+      margin-bottom: 8px;
+    }
+
+    .contact-block strong {
+      display: inline-block;
+      width: 120px;
+      color: var(--ink-soft);
+    }
+
+    footer.doc-footer {
+      margin-top: 50px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: #9a9ea8;
+    }
+
+    @media (max-width:960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      aside.sidebar {
+        min-height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      main {
+        padding: 32px 20px 80px;
+      }
+
+      h1.doc-title {
+        font-size: 2rem;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<div class="layout">
+  <div class="layout">
 
-  <aside class="sidebar">
-    <ul class="sub-list">
-      <li><a href="#top" class="active-link">Terms of Service</a></li>
-      <li><a href="#s1">1. Acceptance of Terms</a></li>
-      <li><a href="#s2">2. Account &amp; Registration</a></li>
-      <li><a href="#s3">3. Use of Kyle CRM</a></li>
-      <li><a href="#s4">4. CRM Data</a></li>
-      <li><a href="#s5">5. Google Calendar Integration</a></li>
-      <li><a href="#s6">6. Third-Party Services</a></li>
-      <li><a href="#s7">7. Service Availability</a></li>
-      <li><a href="#s8">8. Intellectual Property</a></li>
-      <li><a href="#s9">9. Changes to Terms</a></li>
-      <li><a href="#s10">10. Contact</a></li>
-    </ul>
-  </aside>
+    <aside class="sidebar">
+      <ul class="sub-list">
+        <li><a href="#top" class="active-link">Terms of Service</a></li>
+        <li><a href="#s1">1. Acceptance of Terms</a></li>
+        <li><a href="#s2">2. Account &amp; Registration</a></li>
+        <li><a href="#s3">3. Use of Kyle CRM</a></li>
+        <li><a href="#s4">4. CRM Data</a></li>
+        <li><a href="#s5">5. Google Calendar Integration</a></li>
+        <li><a href="#s6">6. Third-Party Services</a></li>
+        <li><a href="#s7">7. Service Availability</a></li>
+        <li><a href="#s8">8. Intellectual Property</a></li>
+        <li><a href="#s9">9. Changes to Terms</a></li>
+        <li><a href="#s10">10. Contact</a></li>
+      </ul>
+    </aside>
 
-  <main id="top">
-    <div class="crumb-row">
-      <div class="breadcrumb">
-        <a href="#">Home</a>
-        <span class="sep">›</span>
-        <span class="current">Terms &amp; policies</span>
+    <main id="top">
+      <div class="crumb-row">
+        <div class="breadcrumb">
+          <a href="#">Home</a>
+          <span class="sep">›</span>
+          <span class="current">Terms &amp; policies</span>
+        </div>
+        <div class="updated">Last Updated: August 25, 2026</div>
       </div>
-      <div class="updated">Last Updated: August 25, 2026</div>
-    </div>
 
-    <h1 class="doc-title">Terms of Service</h1>
+      <h1 class="doc-title">Terms of Service</h1>
 
-    <h2 class="thanks">Thanks for joining Kyle CRM!</h2>
-    <p>
-      These Terms of Service, along with any other terms and policies referenced herein and incorporated by reference, as amended from time to time (the "Terms"), constitute a legally binding agreement between you and Kyle Solutions Pvt Ltd ("Kyle CRM," "we," "us," or "our"), governing your access to and use of the Kyle CRM platform, website, and related services (the "Service"). By creating an account or otherwise using the Service, you agree to be bound by these Terms. If you are using the Service on behalf of an organization, you represent that you have the authority to bind that organization to these Terms. If you do not agree, you may not use the Service.
-    </p>
+      <h2 class="thanks">Thanks for joining Kyle CRM &amp; Octopus Suites!</h2>
+      <p>
+        These Terms of Service, along with any other terms and policies referenced herein and incorporated by reference,
+        as amended from time to time (the "Terms"), constitute a legally binding agreement between you and Kyle
+        Solutions Pvt Ltd ("we," "us," or "our"), governing your access to and use of Kyle CRM, the Octopus Suites
+        mobile application, websites, and related services (collectively, the "Service"). By creating an account or
+        otherwise using the Service, you agree to be bound by these Terms. If you are using the Service on behalf of an
+        organization, you represent that you have the authority to bind that organization to these Terms. If you do not
+        agree, you may not use the Service.
+      </p>
 
-    <section class="term-section" id="s1">
-      <h2 class="sec-title">1. Acceptance of Terms</h2>
-      <p>By accessing or using Kyle CRM, you confirm that you have read, understood, and agree to be bound by these Terms, as well as our <a href="#">Privacy Policy</a>, which is incorporated by reference. If you do not agree to these Terms, you must not access or use the Service.</p>
-    </section>
+      <section class="term-section" id="s1">
+        <h2 class="sec-title">1. Acceptance of Terms</h2>
+        <p>By accessing or using Kyle CRM, you confirm that you have read, understood, and agree to be bound by these
+          Terms, as well as our <a href="#">Privacy Policy</a>, which is incorporated by reference. If you do not agree
+          to these Terms, you must not access or use the Service.</p>
+      </section>
 
-    <section class="term-section" id="s2">
-      <h2 class="sec-title">2. Account &amp; Registration</h2>
-      <p>To use Kyle CRM, you must create an account. In doing so, you agree to:</p>
-      <ul>
-        <li>Provide accurate, current, and complete information during registration, and keep that information up to date</li>
-        <li>Maintain the confidentiality and security of your account credentials, including your password</li>
-        <li>Notify us promptly of any unauthorized use of your account or any other breach of security</li>
-      </ul>
-      <p>You are responsible for all activity that occurs under your account, whether or not you authorized it.</p>
-    </section>
+      <section class="term-section" id="s2">
+        <h2 class="sec-title">2. Account &amp; Registration</h2>
+        <p>To use Kyle CRM, you must create an account. In doing so, you agree to:</p>
+        <ul>
+          <li>Provide accurate, current, and complete information during registration, and keep that information up to
+            date</li>
+          <li>Maintain the confidentiality and security of your account credentials, including your password</li>
+          <li>Notify us promptly of any unauthorized use of your account or any other breach of security</li>
+        </ul>
+        <p>You are responsible for all activity that occurs under your account, whether or not you authorized it.</p>
+      </section>
 
-    <section class="term-section" id="s3">
-      <h2 class="sec-title">3. Use of Kyle CRM</h2>
-      <p>You agree to use Kyle CRM only for lawful business purposes and in accordance with these Terms. You must not:</p>
-      <ol class="alpha">
-        <li>Use the Service for any unlawful, fraudulent, or unauthorized purpose;</li>
-        <li>Attempt to gain unauthorized access to any part of the Service, other accounts, or connected systems;</li>
-        <li>Introduce viruses, malware, or other malicious code, or otherwise interfere with the integrity or performance of the Service;</li>
-        <li>Engage in any activity that abuses, disrupts, or places unreasonable load on the Service or its infrastructure;</li>
-        <li>Reverse engineer, decompile, or attempt to extract the source code of the Service, except as permitted by law.</li>
-      </ol>
-      <p>We reserve the right to investigate and take appropriate action against any use of the Service that violates this section.</p>
-    </section>
+      <section class="term-section" id="s3">
+        <h2 class="sec-title">3. Use of Kyle CRM</h2>
+        <p>You agree to use Kyle CRM only for lawful business purposes and in accordance with these Terms. You must not:
+        </p>
+        <ol class="alpha">
+          <li>Use the Service for any unlawful, fraudulent, or unauthorized purpose;</li>
+          <li>Attempt to gain unauthorized access to any part of the Service, other accounts, or connected systems;</li>
+          <li>Introduce viruses, malware, or other malicious code, or otherwise interfere with the integrity or
+            performance of the Service;</li>
+          <li>Engage in any activity that abuses, disrupts, or places unreasonable load on the Service or its
+            infrastructure;</li>
+          <li>Reverse engineer, decompile, or attempt to extract the source code of the Service, except as permitted by
+            law.</li>
+        </ol>
+        <p>We reserve the right to investigate and take appropriate action against any use of the Service that violates
+          this section.</p>
+      </section>
 
-    <section class="term-section" id="s4">
-      <h2 class="sec-title">4. CRM Data</h2>
-      <p>You remain solely responsible for the customer, lead, and business data you enter, upload, or otherwise submit to Kyle CRM ("CRM Data"). By submitting CRM Data, you represent and warrant that:</p>
-      <ul>
-        <li>You have all necessary rights, permissions, and lawful basis to collect, use, and share that data through the Service</li>
-        <li>Your use of CRM Data complies with applicable data protection and privacy laws, including any obligations you owe to your own customers or leads</li>
-      </ul>
-      <p>Kyle CRM acts as a processor or service provider with respect to CRM Data you submit, and does not independently verify the accuracy, legality, or ownership of that data.</p>
-    </section>
+      <section class="term-section" id="s4">
+        <h2 class="sec-title">4. CRM Data</h2>
+        <p>You remain solely responsible for the customer, lead, and business data you enter, upload, or otherwise
+          submit to Kyle CRM ("CRM Data"). By submitting CRM Data, you represent and warrant that:</p>
+        <ul>
+          <li>You have all necessary rights, permissions, and lawful basis to collect, use, and share that data through
+            the Service</li>
+          <li>Your use of CRM Data complies with applicable data protection and privacy laws, including any obligations
+            you owe to your own customers or leads</li>
+        </ul>
+        <p>Kyle CRM acts as a processor or service provider with respect to CRM Data you submit, and does not
+          independently verify the accuracy, legality, or ownership of that data.</p>
+      </section>
 
-    <section class="term-section" id="s5">
-      <h2 class="sec-title">5. Google Calendar Integration</h2>
-      <p>Kyle CRM offers an optional integration with Google Calendar. This integration is:</p>
-      <ul>
-        <li><strong>Voluntary.</strong> You are never required to connect Google Calendar to use the core Service</li>
-        <li><strong>Authorization-based.</strong> Calendar functionality is only enabled after you grant explicit authorization through Google's OAuth process</li>
-        <li><strong>Reversible.</strong> You may disconnect the Google Calendar integration at any time from your account settings</li>
-      </ul>
-      <p>Additional detail on how Google Calendar data is collected and used is available in our <a href="#">Privacy Policy</a>.</p>
-    </section>
+      <section class="term-section" id="s5">
+        <h2 class="sec-title">5. Google Calendar Integration</h2>
+        <p>Kyle CRM offers an optional integration with Google Calendar. This integration is:</p>
+        <ul>
+          <li><strong>Voluntary.</strong> You are never required to connect Google Calendar to use the core Service</li>
+          <li><strong>Authorization-based.</strong> Calendar functionality is only enabled after you grant explicit
+            authorization through Google's OAuth process</li>
+          <li><strong>Reversible.</strong> You may disconnect the Google Calendar integration at any time from your
+            account settings</li>
+        </ul>
+        <p>Additional detail on how Google Calendar data is collected and used is available in our <a href="#">Privacy
+            Policy</a>.</p>
+      </section>
 
-    <section class="term-section" id="s6">
-      <h2 class="sec-title">6. Third-Party Services</h2>
-      <p>Kyle CRM integrates with certain third-party services, including Google Calendar. Your use of any third-party service is subject to that provider's own terms of service and privacy policy, and Kyle CRM has no control over, and assumes no responsibility for, the content, availability, or practices of any third-party service.</p>
-      <p>Kyle CRM is not responsible or liable for any outages, changes, discontinuation, or errors originating from third-party services, including disruptions to Google Calendar synchronization that result from changes to Google's platform or APIs.</p>
-    </section>
+      <section class="term-section" id="s6">
+        <h2 class="sec-title">6. Third-Party Services</h2>
+        <p>Kyle CRM integrates with certain third-party services, including Google Calendar. Your use of any third-party
+          service is subject to that provider's own terms of service and privacy policy, and Kyle CRM has no control
+          over, and assumes no responsibility for, the content, availability, or practices of any third-party service.
+        </p>
+        <p>Kyle CRM is not responsible or liable for any outages, changes, discontinuation, or errors originating from
+          third-party services, including disruptions to Google Calendar synchronization that result from changes to
+          Google's platform or APIs.</p>
+      </section>
 
-    <section class="term-section" id="s7">
-      <h2 class="sec-title">7. Service Availability</h2>
-      <p>We aim to keep Kyle CRM available and performing reliably, but the Service may occasionally be unavailable due to scheduled maintenance, updates, or unplanned downtime, including issues arising from third-party infrastructure or services. We will make reasonable efforts to minimize disruption and, where practical, provide advance notice of planned maintenance. We do not guarantee uninterrupted or error-free operation of the Service.</p>
-    </section>
+      <section class="term-section" id="s7">
+        <h2 class="sec-title">7. Service Availability</h2>
+        <p>We aim to keep Kyle CRM available and performing reliably, but the Service may occasionally be unavailable
+          due to scheduled maintenance, updates, or unplanned downtime, including issues arising from third-party
+          infrastructure or services. We will make reasonable efforts to minimize disruption and, where practical,
+          provide advance notice of planned maintenance. We do not guarantee uninterrupted or error-free operation of
+          the Service.</p>
+      </section>
 
-    <section class="term-section" id="s8">
-      <h2 class="sec-title">8. Intellectual Property</h2>
-      <p>The Kyle CRM software, platform, branding, logos, user interface, design, and all related content (excluding CRM Data you submit) are the property of Kyle Solutions Pvt Ltd or its licensors, and are protected by applicable intellectual property laws. These Terms do not grant you any ownership rights in the Service. You are granted a limited, non-exclusive, non-transferable license to access and use the Service for your internal business purposes, subject to these Terms.</p>
-    </section>
+      <section class="term-section" id="s8">
+        <h2 class="sec-title">8. Intellectual Property</h2>
+        <p>The Kyle CRM software, platform, branding, logos, user interface, design, and all related content (excluding
+          CRM Data you submit) are the property of Kyle Solutions Pvt Ltd or its licensors, and are protected by
+          applicable intellectual property laws. These Terms do not grant you any ownership rights in the Service. You
+          are granted a limited, non-exclusive, non-transferable license to access and use the Service for your internal
+          business purposes, subject to these Terms.</p>
+      </section>
 
-    <section class="term-section" id="s9">
-      <h2 class="sec-title">9. Changes to Terms</h2>
-      <p>We may update these Terms from time to time to reflect changes in our practices, the Service, or for legal or regulatory reasons. We will update the "Last Updated" date above and, for material changes, provide reasonable advance notice through the Service or by email. Continued use of Kyle CRM after changes take effect constitutes acceptance of the updated Terms.</p>
-    </section>
+      <section class="term-section" id="s9">
+        <h2 class="sec-title">9. Changes to Terms</h2>
+        <p>We may update these Terms from time to time to reflect changes in our practices, the Service, or for legal or
+          regulatory reasons. We will update the "Last Updated" date above and, for material changes, provide reasonable
+          advance notice through the Service or by email. Continued use of Kyle CRM after changes take effect
+          constitutes acceptance of the updated Terms.</p>
+      </section>
 
-    <section class="term-section" id="s10">
-      <h2 class="sec-title">10. Contact</h2>
-      <p>If you have questions about these Terms, please contact us:</p>
-      <div class="contact-block">
-        <div><strong>Company</strong> Kyle Solutions Pvt Ltd</div>
-        <div><strong>Support Email</strong> support@kylesolutions.com</div>
-        <div><strong>Contact Email</strong> contact@kylesolutions.com</div>
-      </div>
-    </section>
+      <section class="term-section" id="s10">
+        <h2 class="sec-title">10. Contact</h2>
+        <p>If you have questions about these Terms, please contact us:</p>
+        <div class="contact-block">
+          <div><strong>Company</strong> Kyle Solutions Pvt Ltd</div>
+          <div><strong>Support Email</strong> support@kylesolutions.com</div>
+          <div><strong>Contact Email</strong> contact@kylesolutions.com</div>
+        </div>
+      </section>
 
-    <footer class="doc-footer">
-      © 2026 Kyle CRM. All rights reserved. This document is provided as a template and should be reviewed by qualified legal counsel prior to publication.
-    </footer>
-  </main>
+      <footer class="doc-footer">
+        © 2026 Kyle Solutions Pvt Ltd. All rights reserved.
+      </footer>
+    </main>
 
-</div>
+  </div>
 
 </body>
+
 </html>

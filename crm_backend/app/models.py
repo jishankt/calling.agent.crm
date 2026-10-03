@@ -4542,6 +4542,7 @@ class StockEntry(Base):
     project = Column(String, nullable=True)
     cost_center = Column(String, nullable=True)
     add_to_transit = Column(Boolean, default=False)
+    amended_from = Column(String, nullable=True)
     
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -4651,3 +4652,33 @@ class IntegrationAuditLog(Base):
     payload_summary = Column(Text, nullable=True)
     ip_address = Column(String(50), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class MaterialRequest(Base):
+    __tablename__ = "material_requests"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    series = Column(String)
+    transaction_date = Column(Date)
+    purpose = Column(String)
+    required_by = Column(Date)
+    price_list = Column(String)
+    status = Column(String, default="Draft")
+    company = Column(String)
+    terms = Column(String)
+    terms_and_conditions_content = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    items = relationship("MaterialRequestItem", back_populates="material_request", cascade="all, delete")
+
+class MaterialRequestItem(Base):
+    __tablename__ = "material_request_items"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    material_request_id = Column(String, ForeignKey("material_requests.id", ondelete="CASCADE"), nullable=False)
+    item_code = Column(String, nullable=False)
+    required_by = Column(Date, nullable=True)
+    quantity = Column(Numeric(15, 4), default=1.0)
+    source_warehouse = Column(String, nullable=True)
+    target_warehouse = Column(String, nullable=True)
+    customer = Column(String, nullable=True)
+    uom = Column(String, nullable=True)
+    row_idx = Column(Integer, default=0)
+    material_request = relationship("MaterialRequest", back_populates="items")

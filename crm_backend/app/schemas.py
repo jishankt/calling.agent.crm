@@ -5776,6 +5776,7 @@ class StockEntryBase(BaseModel):
     project: Optional[str] = None
     cost_center: Optional[str] = None
     add_to_transit: Optional[bool] = False
+    amended_from: Optional[str] = None
 
 class StockEntryCreate(StockEntryBase):
     items: List[StockEntryItemCreate]
@@ -5861,5 +5862,57 @@ class ERPNextTenantConfigResponse(BaseModel):
     is_active: Optional[bool] = True
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    class Config:
+        from_attributes = True
+
+
+class MaterialRequestItemBase(BaseModel):
+    item_code: str
+    required_by: Optional[date] = None
+    quantity: float
+    source_warehouse: Optional[str] = None
+    target_warehouse: Optional[str] = None
+    customer: Optional[str] = None
+    uom: Optional[str] = None
+    row_idx: Optional[int] = 0
+
+class MaterialRequestItemCreate(MaterialRequestItemBase):
+    pass
+
+class MaterialRequestItemResponse(MaterialRequestItemBase):
+    id: str
+    material_request_id: str
+    class Config:
+        from_attributes = True
+
+class MaterialRequestBase(BaseModel):
+    series: str
+    transaction_date: date
+    purpose: str
+    required_by: Optional[date] = None
+    price_list: Optional[str] = None
+    status: Optional[str] = "Draft"
+    company: Optional[str] = None
+    terms: Optional[str] = None
+    terms_and_conditions_content: Optional[str] = None
+
+class MaterialRequestCreate(MaterialRequestBase):
+    items: List[MaterialRequestItemCreate]
+
+class MaterialRequestUpdate(BaseModel):
+    transaction_date: Optional[date] = None
+    purpose: Optional[str] = None
+    required_by: Optional[date] = None
+    price_list: Optional[str] = None
+    status: Optional[str] = None
+    company: Optional[str] = None
+    terms: Optional[str] = None
+    terms_and_conditions_content: Optional[str] = None
+    items: Optional[List[MaterialRequestItemCreate]] = None
+
+class MaterialRequestResponse(MaterialRequestBase):
+    id: str
+    created_at: datetime
+    items: List[MaterialRequestItemResponse]
     class Config:
         from_attributes = True

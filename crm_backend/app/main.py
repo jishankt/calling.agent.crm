@@ -114,6 +114,9 @@ from app.api import email_account
 from app.api import data_import
 from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
 from app.api import item, quotations, uom, warehouse, integration, warehouse_type, account, supplier, tax_template, sales_taxes_template
+from app.api import material_requests
+
+
 def get_utc_now():
     """Return current UTC datetime"""
     return datetime.now(timezone.utc)
@@ -241,10 +244,10 @@ async def poll_erp_leads():
 
             for integration in active_integrations:
                 try:
-                    erp_base_url = integration.base_url.rstrip("/")
-                    erp_token = integration.api_key
+                    erp_base_url = integration.base_url.strip().rstrip("/")
+                    erp_token = integration.api_key.strip() if integration.api_key else ""
                     if integration.api_secret and not erp_token.startswith("token "):
-                        auth_val = f"token {erp_token}:{integration.api_secret}"
+                        auth_val = f"token {erp_token}:{integration.api_secret.strip()}"
                     elif not erp_token.startswith("token ") and ":" in erp_token:
                         auth_val = f"token {erp_token}"
                     else:
@@ -266,14 +269,10 @@ async def poll_erp_leads():
                     finally:
                         db_p.close()
 
-                    # Fetch leads created in the last 15 minutes to guarantee no missed leads across timezones
-                    fifteen_mins_ago = (datetime.utcnow() - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
-                    filters_json = f'[["creation", ">", "{fifteen_mins_ago}"]]'
                     import urllib.parse
-                    encoded_filters = urllib.parse.quote(filters_json)
-
                     fields_to_fetch = '["name","lead_name","salutation","first_name","middle_name","last_name","job_title","gender","source","request_type","type","email_id","mobile_no","phone","phone_ext","company_name","no_of_employees","annual_revenue","industry","territory","country","city","state","qualification_status","qualified_by","qualified_on","company","campaign_name","language","disabled","unsubscribed","blog_subscriber","custom_date","lead_owner"]'
-                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&filters={encoded_filters}&order_by=creation desc&limit=50"
+                    order_by = urllib.parse.quote('creation desc')
+                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&order_by={order_by}&limit=10"
                     headers = {
                         "Authorization": auth_val,
                         "Content-Type": "application/json"
@@ -284,13 +283,13 @@ async def poll_erp_leads():
                         db = SessionLocal()
                         db.active_schema = target_schema
                         try:
-                            db.execute(text(f"SET LOCAL search_path TO {target_schema}, public"))
-                            from app.models import User
+                            db.execute(text(f'SET LOCAL search_path TO "{target_schema}", public'))
+                            from app.models import User, Industry, Campaign, Territory, SourceMaster, CountryMaster, SalutationMaster, GenderMaster
                             tenant_user = db.query(User).first()
                             tenant_owner_name = tenant_user.first_name if tenant_user else "Admin"
                             tenant_owner_email = tenant_user.email if tenant_user else "admin"
 
-                            for erp_lead in data:
+                            for erp_lead in reversed(data):
                                 existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
                                 if not existing:
                                     current_year = datetime.now().year
@@ -305,6 +304,38 @@ async def poll_erp_leads():
                                         except Exception:
                                             pass
                                     new_series = f"{prefix}{str(max_no + 1).zfill(4)}"
+                                    
+                                    # Auto-create master lookup records if they don't exist
+                                    if erp_lead.get("industry"):
+                                        if not db.query(Industry).filter(Industry.industry_name == erp_lead.get("industry")).first():
+                                            db.add(Industry(industry_name=erp_lead.get("industry")))
+                                            db.flush()
+                                    if erp_lead.get("campaign_name"):
+                                        if not db.query(Campaign).filter(Campaign.campaign_name == erp_lead.get("campaign_name")).first():
+                                            db.add(Campaign(campaign_name=erp_lead.get("campaign_name")))
+                                            db.flush()
+                                    if erp_lead.get("territory"):
+                                        if not db.query(Territory).filter(Territory.territory_name == erp_lead.get("territory")).first():
+                                            db.add(Territory(territory_name=erp_lead.get("territory"), country=erp_lead.get("country") or "Unknown"))
+                                            db.flush()
+                                    if erp_lead.get("source"):
+                                        if not db.query(SourceMaster).filter(SourceMaster.name == erp_lead.get("source")).first():
+                                            db.add(SourceMaster(name=erp_lead.get("source")))
+                                            db.flush()
+                                    if erp_lead.get("country"):
+                                        if not db.query(CountryMaster).filter(CountryMaster.country_name == erp_lead.get("country")).first():
+                                            db.add(CountryMaster(country_name=erp_lead.get("country")))
+                                            db.flush()
+                                    if erp_lead.get("salutation"):
+                                        if not db.query(SalutationMaster).filter(SalutationMaster.name == erp_lead.get("salutation")).first():
+                                            db.add(SalutationMaster(name=erp_lead.get("salutation")))
+                                            db.flush()
+                                    if erp_lead.get("gender"):
+                                        if not db.query(GenderMaster).filter(GenderMaster.name == erp_lead.get("gender")).first():
+                                            db.add(GenderMaster(name=erp_lead.get("gender")))
+                                            db.flush()
+                                    
+                                    db.flush()
                                     
                                     new_lead = Lead(
                                         series=new_series,
@@ -352,6 +383,7 @@ async def poll_erp_leads():
                                     db.commit()
                                     print(f"[ERP POLLING] Successfully imported ERP Lead {erp_lead.get('name')} into {target_schema}.leads")
                         except Exception as ex:
+                            print(f"[ERP POLLING ERROR INNER] Tenant {integration.company_id}: {ex}")
                             db.rollback()
                         finally:
                             db.close()
@@ -627,7 +659,7 @@ from app.api import journal_entry
 app.include_router(journal_entry.router)
 app.include_router(fiscal_year.router)
 app.include_router(system_settings.router)
-
+app.include_router(material_requests.router)
 # NEW
 app.include_router(modules.router)
 app.include_router(doctypes.router)
@@ -1015,10 +1047,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from fastapi import Depends
 
+from app.auth import get_current_user
+
 @app.get("/api/exchange-rate")
-async def exchange_rate(from_currency: str, to_currency: str, db: Session = Depends(get_db)):
+async def exchange_rate(from_currency: str, to_currency: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
-        return await get_exchange_rate(db, from_currency, to_currency)
+        company_id = str(current_user.get("company_id")) if current_user.get("company_id") else None
+        if not company_id and current_user.get("id"):
+            company_id = f"comp_{current_user.get('id')}"
+        return await get_exchange_rate(db, from_currency, to_currency, company_id=company_id)
     except Exception as e:
         from fastapi import HTTPException
         raise HTTPException(status_code=400, detail=str(e))

@@ -7,7 +7,7 @@ from fastapi import Request
 from jose import jwt
 import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:admin@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -24,7 +24,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, expire_on_commit=
 @event.listens_for(SessionLocal, "after_begin")
 def set_search_path(session, transaction, connection):
     schema = getattr(session, "active_schema", "public")
-    connection.execute(text(f"SET search_path TO {schema}, public"))
+    connection.execute(text(f'SET search_path TO "{schema}", public'))
 
 Base = declarative_base()
 

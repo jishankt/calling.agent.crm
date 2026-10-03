@@ -382,15 +382,15 @@ async def create_lead(
                 return
 
             # Prepare auth header: handles "token key:secret" or direct key/secret format
-            erp_token = integration.api_key
+            erp_token = integration.api_key.strip() if integration.api_key else ""
             if integration.api_secret and not erp_token.startswith("token "):
-                auth_header_val = f"token {erp_token}:{integration.api_secret}"
+                auth_header_val = f"token {erp_token}:{integration.api_secret.strip()}"
             elif not erp_token.startswith("token ") and ":" in erp_token:
                 auth_header_val = f"token {erp_token}"
             else:
                 auth_header_val = erp_token if erp_token.startswith("token ") else f"token {erp_token}"
 
-            erp_url = f"{integration.base_url.rstrip('/')}/api/resource/Lead"
+            erp_url = f"{integration.base_url.strip().rstrip('/')}/api/resource/Lead"
             headers = {
                 "Authorization": auth_header_val,
                 "Content-Type": "application/json"
@@ -398,19 +398,101 @@ async def create_lead(
 
             erp_payload = {
                 "lead_name": lead_dict.get("full_name") or f"{lead_dict.get('first_name', '')} {lead_dict.get('last_name', '')}".strip(),
+                "first_name": lead_dict.get("first_name"),
+                "middle_name": lead_dict.get("middle_name"),
+                "last_name": lead_dict.get("last_name"),
+                "salutation": lead_dict.get("salutation"),
+                "gender": lead_dict.get("gender"),
+                "job_title": lead_dict.get("job_title"),
+                "source": lead_dict.get("source"),
+                "request_type": lead_dict.get("request_type"),
+                "type": lead_dict.get("lead_type"),
                 "email_id": lead_dict.get("email"),
                 "mobile_no": lead_dict.get("mobile_no"),
-                "company_name": lead_dict.get("organization_name"),
                 "phone": lead_dict.get("phone") or lead_dict.get("mobile_no"),
+                "phone_ext": lead_dict.get("phone_ext"),
+                "company_name": lead_dict.get("organization_name"),
+                "no_of_employees": lead_dict.get("no_of_employees"),
+                "annual_revenue": lead_dict.get("annual_revenue"),
                 "industry": lead_dict.get("industry"),
+                "market_segment": lead_dict.get("market_segment"),
+                "territory": lead_dict.get("territory"),
+                "country": lead_dict.get("country"),
+                "city": lead_dict.get("city"),
+                "state": lead_dict.get("state_province"),
                 "custom_date": str(lead_dict.get("date")) if lead_dict.get("date") else None,
                 "status": lead_dict.get("status"),
-                "territory": lead_dict.get("territory"),
-                "country": lead_dict.get("country")
+                "qualification_status": lead_dict.get("qualification_status"),
+                "qualified_by": lead_dict.get("qualified_by"),
+                "qualified_on": str(lead_dict.get("qualified_on")) if lead_dict.get("qualified_on") else None,
+                "campaign_name": lead_dict.get("campaign_name"),
+                "language": lead_dict.get("print_language"),
+                "disabled": 1 if lead_dict.get("disabled") else 0,
+                "unsubscribed": 1 if lead_dict.get("unsubscribed") else 0,
+                "blog_subscriber": 1 if lead_dict.get("blog_subscriber") else 0
             }
 
             try:
                 res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=12)
+                
+                # Auto-remediation for Frappe LinkValidationError (417)
+                if res.status_code == 417 and "LinkValidationError" in res.text:
+                    try:
+                        import re
+                        match = re.search(r'Could not find ([^"\\]*)', res.text)
+                        if match:
+                            missing_str = match.group(1)
+                            field_info = {
+                                "Salutation": {"doctype": "Salutation", "key": "salutation", "doc": lambda v: {"salutation": v}},
+                                "Source": {"doctype": "Lead Source", "key": "source", "doc": lambda v: {"source_name": v}},
+                                "Territory": {"doctype": "Territory", "key": "territory", "doc": lambda v: {"territory_name": v, "parent_territory": "All Territories"}},
+                                "Campaign Name": {"doctype": "Campaign", "key": "campaign_name", "doc": lambda v: {"campaign_name": v}},
+                                "Print Language": {"doctype": "Print Language", "key": "language", "doc": lambda v: {"print_language": v}},
+                                "Industry": {"doctype": "Industry Type", "key": "industry", "doc": lambda v: {"industry": v}},
+                                "Market Segment": {"doctype": "Market Segment", "key": "market_segment", "doc": lambda v: {"market_segment": v}},
+                                "Country": {"doctype": "Country", "key": "country", "doc": lambda v: {"country_name": v}}
+                            }
+                            
+                            erp_base = integration.base_url.strip().rstrip('/')
+                            for part in missing_str.split(','):
+                                if ':' in part:
+                                    label, value = [p.strip() for p in part.split(':', 1)]
+                                    info = field_info.get(label)
+                                    if info:
+                                        try:
+                                            # Try to create the missing master record in ERPNext over HTTP
+                                            c_res = requests.post(f"{erp_base}/api/resource/{info['doctype']}", json=info['doc'](value), headers=headers, timeout=5)
+                                            if not c_res.ok:
+                                                # Fallback: if auto-creation fails, strip the field so the Lead can still sync
+                                                erp_payload.pop(info['key'], None)
+                                        except Exception:
+                                            erp_payload.pop(info['key'], None)
+                                    else:
+                                        # Unknown field, just strip it
+                                        erp_payload.pop(label.lower().replace(' ', '_'), None)
+                            
+                            # Retry the request with the newly created link fields
+                            print(f"[ERP SYNC] Retrying Lead {lead_id} after auto-creating missing links via API...")
+                            res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=12)
+                            
+                            # Second fallback: If it STILL fails with 417, brutally strip the fields and retry one last time
+                            if res.status_code == 417 and "LinkValidationError" in res.text:
+                                match2 = re.search(r'Could not find ([^"\\]*)', res.text)
+                                if match2:
+                                    missing_str2 = match2.group(1)
+                                    for part in missing_str2.split(','):
+                                        if ':' in part:
+                                            label, _ = [p.strip() for p in part.split(':', 1)]
+                                            info = field_info.get(label)
+                                            if info:
+                                                erp_payload.pop(info['key'], None)
+                                            else:
+                                                erp_payload.pop(label.lower().replace(' ', '_'), None)
+                                    print(f"[ERP SYNC] Second retry for Lead {lead_id} by brutally stripping remaining invalid links...")
+                                    res = requests.post(erp_url, json=erp_payload, headers=headers, timeout=12)
+                    except Exception as ex:
+                        print(f"[ERP SYNC] Auto-remediation failed: {ex}")
+
                 erp_lead_name = None
                 if res.status_code in [200, 201]:
                     res_data = res.json().get("data", {})
@@ -563,7 +645,10 @@ async def update_lead(
     user_email = current_user.get("email")
 
     if user_role not in ["super_admin", "admin", "Administrator", "sales_manager", "Sales Manager"]:
-        if db_lead.assigned_to != user_email and not is_editor:
+        # Support comma-separated assigned_to for multi-user assignment
+        assigned_emails = [e.strip() for e in (db_lead.assigned_to or "").split(',') if e.strip()]
+        is_assigned = user_email in assigned_emails
+        if not is_assigned and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
             
     # Check for unique email to avoid raw 500 UniqueViolation errors during updates

@@ -1521,7 +1521,13 @@ export default function StockEntryList() {
                                         </tr>
                                     ) : filteredEntries.length > 0 ? (
                                         filteredEntries.map(entry => (
-                                            <tr key={entry.id} onClick={() => navigate(`/stock-entries/${entry.id}`)} style={{ cursor: 'pointer' }}>
+                                            <tr key={entry.id} onClick={() => {
+                                                if (entry.status === 'Draft') {
+                                                    navigate(`/stock-entries/edit/${entry.id}`);
+                                                } else {
+                                                    navigate(`/stock-entries/${entry.id}`);
+                                                }
+                                            }} style={{ cursor: 'pointer' }}>
                                                 <td><span className="lead-name">{entry.id}</span></td>
                                                 <td><span className="lead-company">{entry.entry_type}</span></td>
                                                 <td style={{ color: '#94a3b8', fontSize: '13px' }}>{entry.posting_date}</td>
@@ -1535,10 +1541,10 @@ export default function StockEntryList() {
                                                 </td>
                                                 <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                                                     <button 
-                                                        onClick={() => handleDelete(entry.id)} 
+                                                        onClick={(e) => { e.stopPropagation(); handleDelete(entry.id); }} 
                                                         style={{ 
                                                             background: 'transparent', border: 'none', color: '#ef4444', 
-                                                            cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                            cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto'
                                                         }}
                                                         title="Delete Entry"
                                                     >

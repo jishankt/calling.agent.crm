@@ -1678,8 +1678,9 @@ export default function LeadListScreen({ currentModule }) {
   };
 
   // --- Filtering Logic ---
+  // NOTE: Backend already filters leads to only return those assigned to the current user.
+  // No need to re-filter here — doing so caused multi-assigned leads to be hidden.
   const filteredLeads = leads.filter(lead => {
-    if (!canViewLead(permissions, lead.assigned_to, permissions.email)) return false;
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     const matchesId = filters.id === '' || lead.id?.toString().includes(filters.id);
     const matchesName = filters.name === '' || lead.name?.toLowerCase().includes(filters.name.toLowerCase());

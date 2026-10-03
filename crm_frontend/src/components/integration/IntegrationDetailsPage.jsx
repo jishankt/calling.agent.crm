@@ -6,12 +6,8 @@ import { API_BASE_URL } from "../../config";
 export default function IntegrationDetailsPage() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const isNew = id === "new";
-    const integrationNameFromUrl = searchParams.get("name") || "";
-
     const [formData, setFormData] = useState({
-        integration_name: isNew ? integrationNameFromUrl : "",
+        integration_name: "",
         base_url: "",
         api_key: "",
         api_secret: "",
@@ -25,12 +21,13 @@ export default function IntegrationDetailsPage() {
     const [copiedSecret, setCopiedSecret] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
 
-    const isERPNext = formData.integration_name === "ERPNext" || formData.integration_name === "ERP Integration" || integrationNameFromUrl === "ERP Integration" || integrationNameFromUrl === "ERPNext";
-    const isExchangeRate = formData.integration_name === "Exchange Rate API" || integrationNameFromUrl === "Exchange Rate API";
+    const isERPNext = formData.integration_name === "ERPNext" || formData.integration_name === "ERP Integration";
+    const isExchangeRate = formData.integration_name === "Exchange Rate API";
     useEffect(() => {
-        if (isERPNext) {
-            fetchERPNextConfig();
-        } else if (!isNew) {
+        if (id) {
+            // First fetch generic integration to get the name, 
+            // if it's ERPNext, the specific fetch will run next?
+            // Actually, we should just fetch the integration by ID.
             fetchIntegration();
         }
     }, [id]);
@@ -69,6 +66,11 @@ export default function IntegrationDetailsPage() {
             if (res.ok) {
                 const data = await res.json();
                 setFormData(data);
+                
+                // If it's ERPNext, fetch the specific config to get the webhook_url
+                if (data.integration_name === "ERPNext" || data.integration_name === "ERP Integration") {
+                    fetchERPNextConfig();
+                }
             }
         } catch (e) {
             console.error(e);
@@ -111,8 +113,8 @@ export default function IntegrationDetailsPage() {
                     alert("Failed to save ERPNext tenant configuration");
                 }
             } else {
-                const url = isNew ? `${API_BASE_URL}/integrations` : `${API_BASE_URL}/integrations/${id}`;
-                const method = isNew ? "POST" : "PUT";
+                const url = `${API_BASE_URL}/integrations/${id}`;
+                const method = "PUT";
 
                 const res = await fetch(url, {
                     method,
@@ -158,7 +160,7 @@ export default function IntegrationDetailsPage() {
                 </button>
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                     <h1 style={{ fontFamily: "'Sora', sans-serif", fontSize: "24px", fontWeight: "800", color: "#0f172a", letterSpacing: "-0.02em", margin: "0" }}>
-                        {isERPNext ? "ERPNext 2-Way Sync (Tenant Isolated)" : isExchangeRate ? "Exchange Rate API Integration" : (isNew ? "New Integration" : "Edit Integration")}
+                        {isERPNext ? "ERPNext 2-Way Sync (Tenant Isolated)" : isExchangeRate ? "Exchange Rate API Integration" : "Edit Integration"}
                     </h1>
                 </div>
             </div>
@@ -178,8 +180,16 @@ export default function IntegrationDetailsPage() {
                         type="text"
                         required
                         value={formData.integration_name || (isERPNext ? "ERPNext" : "")}
-                        disabled
-                        style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#64748b", background: "#f8fafc", cursor: "not-allowed", outline: "none" }}
+                        onChange={(e) => setFormData({ ...formData, integration_name: e.target.value })}
+                        disabled={true}
+                        style={{ 
+                            width: "100%", padding: "10px 14px", borderRadius: "8px", 
+                            border: "1px solid #cbd5e1", fontSize: "14px", 
+                            color: "#64748b", 
+                            background: "#f8fafc", 
+                            cursor: "not-allowed", 
+                            outline: "none" 
+                        }}
                     />
                 </div>
 
@@ -196,7 +206,6 @@ export default function IntegrationDetailsPage() {
                                 value={formData.base_url || ""}
                                 onChange={(e) => setFormData({ ...formData, base_url: e.target.value })}
                                 style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                                placeholder="http://157.173.96.252:8001"
                             />
                         </div>
 
@@ -210,8 +219,8 @@ export default function IntegrationDetailsPage() {
                                     required={isERPNext}
                                     value={formData.api_key || ""}
                                     onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                                    autoComplete="off"
                                     style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                                    placeholder="c0d08f2244b617e or token key:secret"
                                 />
                             </div>
                             <div>
@@ -222,8 +231,8 @@ export default function IntegrationDetailsPage() {
                                     type="password"
                                     value={formData.api_secret || ""}
                                     onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
+                                    autoComplete="new-password"
                                     style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                                    placeholder="09b118c8464398e"
                                 />
                             </div>
                         </div>
@@ -234,17 +243,61 @@ export default function IntegrationDetailsPage() {
                 {isExchangeRate && (
                     <div style={{ marginBottom: "20px" }}>
                         <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
-                            Exchange Rate API Secret Key
+                            Exchange Rate API Key
                         </label>
                         <input
                             type="password"
                             required={isExchangeRate}
-                            value={formData.api_secret || ""}
-                            onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
+                            value={formData.api_key || ""}
+                            onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                            autoComplete="new-password"
                             style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
-                            placeholder="Your Secret Key"
                         />
                     </div>
+                )}
+
+                {/* Generic / Custom Integration Config */}
+                {!isERPNext && !isExchangeRate && (
+                    <>
+                        <div style={{ marginBottom: "20px" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                Base URL
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.base_url || ""}
+                                onChange={(e) => setFormData({ ...formData, base_url: e.target.value })}
+                                style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                            />
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
+                            <div>
+                                <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                    API Key
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.api_key || ""}
+                                    onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                                    autoComplete="off"
+                                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "#334155", fontSize: "13px" }}>
+                                    API Secret
+                                </label>
+                                <input
+                                    type="password"
+                                    value={formData.api_secret || ""}
+                                    onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
+                                    autoComplete="new-password"
+                                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "14px", color: "#0f172a", outline: "none" }}
+                                />
+                            </div>
+                        </div>
+                    </>
                 )}
 
                 {isERPNext && (

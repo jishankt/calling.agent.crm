@@ -3,8 +3,12 @@ from datetime import date
 from sqlalchemy.orm import Session
 from app.models import ExchangeRate, Integration
 
-async def get_exchange_rate(db: Session, from_currency: str, to_currency: str):
-    integration = db.query(Integration).filter(Integration.integration_name == "Exchange Rate API", Integration.is_active == True).first()
+async def get_exchange_rate(db: Session, from_currency: str, to_currency: str, company_id: str = None):
+    query = db.query(Integration).filter(Integration.integration_name == "Exchange Rate API", Integration.is_active == True)
+    if company_id:
+        query = query.filter(Integration.company_id == company_id)
+    integration = query.first()
+    
     api_key = integration.api_key if integration else None
 
     if not api_key:

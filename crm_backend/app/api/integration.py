@@ -368,9 +368,15 @@ async def inbound_erpnext_lead_webhook(
 # 3. LEGACY INTEGRATIONS CRUD (Backward Compatibility)
 # -------------------------------------------------------------
 @router.post("/", response_model=schemas.IntegrationResponse)
-def create_integration(integration: schemas.IntegrationCreate, db: Session = Depends(get_db)):
+def create_integration(
+    integration: schemas.IntegrationCreate, 
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     try:
-        new_integration = models.Integration(**integration.dict())
+        integration_data = integration.dict()
+        integration_data["company_id"] = str(current_user.get("company_id"))
+        new_integration = models.Integration(**integration_data)
         db.add(new_integration)
         db.commit()
         db.refresh(new_integration)
@@ -380,7 +386,17 @@ def create_integration(integration: schemas.IntegrationCreate, db: Session = Dep
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/", response_model=List[schemas.IntegrationResponse])
-def get_integrations(db: Session = Depends(get_db)):
+def get_integrations(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    company_id = current_user.get("company_id")
+
+    if current_user.get("role") != "super_admin":
+        return db.query(models.Integration).filter(
+            models.Integration.company_id == str(company_id)
+        ).all()
+        
     return db.query(models.Integration).all()
 
 @router.get("/{integration_id}", response_model=schemas.IntegrationResponse)

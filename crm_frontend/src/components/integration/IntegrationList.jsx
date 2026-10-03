@@ -41,6 +41,7 @@ export default function IntegrationList() {
     };
 
     const standardIntegrations = [
+        { integration_name: "ERPNext", is_active: false, is_configured: false },
         { integration_name: "Exchange Rate API", is_active: false, is_configured: false }
     ];
 

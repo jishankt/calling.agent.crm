@@ -1976,6 +1976,7 @@ export const PAGES = [
   { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
+  { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -2071,6 +2072,7 @@ const getPages = () => [
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Integrations", path: "/integrations", icon: "I", keywords: ["integration", "integrations", "api"] },
+  { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -2286,6 +2288,10 @@ const getPageTitle = (pathname) => {
   if (pathname.toLowerCase() === "/app/dynamic/stockledger") return "Stock Ledger";
   if (pathname.toLowerCase().startsWith("/app/dynamic/stockledger/")) return "Stock Ledger Details";
 
+  if (pathname === "/material-requests") return "Material Requests";
+  if (pathname === "/material-requests/new") return "Create Material Request";
+  if (pathname.includes("/material-requests/") && pathname !== "/material-requests" && pathname !== "/material-requests/new") return "Material Request Details";
+
   return "";
 };
 
@@ -2405,6 +2411,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Subcontracting Order": { title: "Subcontracting Orders", path: "/subcontracting-orders" },
     "Stock Entry Type Details": { title: "Stock Entry Types", path: "/stock-entry-types" },
     "Create Stock Entry Type": { title: "Stock Entry Types", path: "/stock-entry-types" },
+    "Material Request Details": { title: "Material Requests", path: "/material-requests" },
+    "Create Material Request": { title: "Material Requests", path: "/material-requests" },
   };
   return map[pageTitle] || null;
 };

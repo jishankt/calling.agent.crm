@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 from typing import List, Optional
 import uuid
 from datetime import date, datetime
@@ -130,12 +130,10 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     # Validations and Purpose-based cleanup
     for item in db_entry.items:
         if purpose in ["Material Receipt"]:
-            item.source_warehouse_id = None
             if not item.target_warehouse_id:
                 raise HTTPException(status_code=400, detail="Target Warehouse is required for Material Receipt")
                 
         elif purpose in ["Material Issue", "Material Consumption for Manufacture"]:
-            item.target_warehouse_id = None
             if not item.source_warehouse_id:
                 raise HTTPException(status_code=400, detail="Source Warehouse is required")
                 
@@ -164,7 +162,59 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
 
     db_entry.status = "Submitted"
     db_entry.update_stock = purpose not in ["Material Request", "Stock Hold"]
-    
+
+
+    # -------------------------------------------------------------
+    # AMENDED ID UPDATE
+    # -------------------------------------------------------------
+    if db_entry.amended_from:
+        import re
+        base_id = db_entry.amended_from
+        match = re.search(r'-([1-9]\d*)$', base_id)
+        if match:
+            base_id = base_id[:match.start()]
+
+        max_suffix = 0
+        all_ids = db.query(StockEntry.id).filter(StockEntry.id.like(f"{base_id}-%")).all()
+        for (id_val,) in all_ids:
+            if id_val:
+                s_match = re.search(r'-([1-9]\d*)$', id_val)
+                if s_match:
+                    val = int(s_match.group(1))
+                    if val > max_suffix:
+                        max_suffix = val
+
+        next_suffix = max_suffix + 1
+        new_id = f"{base_id}-{next_suffix}"
+        old_id = db_entry.id
+        
+        if new_id != old_id:
+            # Safely replace the record: extract data, ORM delete old, insert new
+            
+            # 1. Extract data for clone
+            new_entry_data = {c.name: getattr(db_entry, c.name) for c in StockEntry.__table__.columns if c.name != 'id'}
+            new_entry_data['id'] = new_id
+            
+            new_items_data = []
+            for item in db_entry.items:
+                new_item_data = {c.name: getattr(item, c.name) for c in StockEntryItem.__table__.columns if c.name not in ['id', 'stock_entry_id']}
+                new_item_data['id'] = str(uuid.uuid4())
+                new_item_data['stock_entry_id'] = new_id
+                new_items_data.append(new_item_data)
+                
+            # 2. Delete old entry using ORM (handles cascades and session state)
+            db.delete(db_entry)
+            db.flush()
+            
+            # 3. Insert new entry and items
+            db.execute(StockEntry.__table__.insert().values(**new_entry_data))
+            for item_data in new_items_data:
+                db.execute(StockEntryItem.__table__.insert().values(**item_data))
+            
+            # 4. Commit and re-fetch as the new object
+            db.commit()
+            db_entry = db.query(StockEntry).filter(StockEntry.id == new_id).first()
+
     # -------------------------------------------------------------
     # CREATE STOCK LEDGER ENTRIES
     # -------------------------------------------------------------
@@ -228,6 +278,22 @@ def cancel_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
         created_by=current_user.get("email")
     )
     
+    db.commit()
+    db.refresh(db_entry)
+    return db_entry
+
+@router.post("/{id}/amend", response_model=StockEntryResponse)
+def amend_stock_entry(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Amend a Cancelled stock entry - reverts it back to Draft so it can be edited and re-submitted."""
+    db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
+    if not db_entry:
+        raise HTTPException(status_code=404, detail="Stock Entry not found")
+
+    if db_entry.status != "Cancelled":
+        raise HTTPException(status_code=400, detail="Only Cancelled stock entries can be amended")
+
+    db_entry.status = "Draft"
+    db_entry.amended_from = id   # record which entry this amendment originated from
     db.commit()
     db.refresh(db_entry)
     return db_entry

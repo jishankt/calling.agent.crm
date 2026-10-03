@@ -75,7 +75,6 @@ export default function TermsandCondition({
           Terms
         </label>
         <SearchableSelect
-          className="clp-input"
           value={tcName || ""}
           options={termsList.map((term) => ({ value: term.title, label: term.title }))}
           onChange={(val) => {

@@ -84,6 +84,25 @@ const css = `\n
     --se-danger-tint: rgba(239, 68, 68, 0.15);
   }
 
+  .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 100em; background-color: rgba(0, 0, 0, 0.75); box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
+  .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.25; mix-blend-mode: multiply; }
+  .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25); }
+  .primary-btn-3d:hover .button-outer { box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25); }
+  .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 16px !important; height: 34px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 100em); box-shadow: 0 0 0 0 inset rgba(5, 5, 5, 0.1), -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25), 0 0 0 0 inset rgba(5, 5, 5, 0.1), 0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15), 0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2), 0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1), -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5); }
+  .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em); }
+  .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.02em; font-weight: 700; font-size: 13.5px; color: #ffffff; display: flex; align-items: center; gap: 6px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
+  .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+  .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+  .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 13px !important; }
+  .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 5px !important; }
+
+  html[data-theme="light"] .clp-save-btn-compact, [data-theme="light"] .clp-save-btn-compact, .se-page .clp-save-btn-compact { background-color: rgba(37, 99, 235, 0.45) !important; box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important; }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer, [data-theme="light"] .clp-save-btn-compact .button-outer, .se-page .clp-save-btn-compact .button-outer { box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important; }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer, [data-theme="light"] .clp-save-btn-compact:hover .button-outer, .se-page .clp-save-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner, [data-theme="light"] .clp-save-btn-compact .button-inner, .se-page .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 14px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important; }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span, [data-theme="light"] .clp-save-btn-compact .button-inner span, .se-page .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 6px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 700 !important; }
+
   .se-header {
     padding: 16px 32px;
     background: var(--se-bg);
@@ -157,19 +176,37 @@ const css = `\n
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 16px;
-    border-radius: 6px;
-    font-size: 13.5px;
-    font-weight: 500;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    border: 1px solid transparent;
   }
   
   .se-btn-ghost {
-    background: transparent;
-    border: 1px solid var(--se-border);
-    color: var(--se-text-primary);
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+  }
+  .se-btn-ghost:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+
+  html[data-theme="dark"] .se-btn-ghost, [data-theme="dark"] .se-btn-ghost {
+    background: #182330;
+    border-color: #263445;
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .se-btn-ghost:hover, [data-theme="dark"] .se-btn-ghost:hover {
+    background: #223042;
+    color: #F1F5F9;
   }
   
   .se-btn-outline {
@@ -529,6 +566,14 @@ export default function CreateStockEntry() {
     const [isSaving, setIsSaving] = useState(false);
 
     const handleSave = async () => {
+        if (!formData.series) {
+            alert("Series is required");
+            return;
+        }
+        if (!formData.entry_type) {
+            alert("Stock Entry Type is required");
+            return;
+        }
         if (isSaving) return;
         setIsSaving(true);
         try {
@@ -546,7 +591,11 @@ export default function CreateStockEntry() {
             if (res.ok) {
                 const data = await res.json();
                 sessionStorage.removeItem('seFormData');
-                navigate(`/stock-entries/${data.id}`);
+                if (!id) {
+                    navigate(`/stock-entries/edit/${data.id}`, { replace: true });
+                } else {
+                    alert("Draft saved successfully!");
+                }
             } else {
                 const err = await res.json();
                 alert(JSON.stringify(err));
@@ -590,11 +639,67 @@ export default function CreateStockEntry() {
                         </div>
                         <p className="se-subtitle">Create a new stock movement record</p>
                     </div>
-                    <div className="se-header-actions">
+                    <div className="se-header-actions" style={{ display: 'flex', gap: '8px' }}>
                         <button className="se-btn se-btn-ghost" onClick={() => navigate("/stock-entries")} disabled={isSaving}>Cancel</button>
-                        <button className="se-btn se-btn-primary" onClick={handleSave} disabled={isSaving}>
-                            {isSaving ? "Saving..." : "Save as Draft"}
+                        {!id ? (
+                            <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave} disabled={isSaving}>
+                                <div className="button-outer"><div className="button-inner"><span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                                    {isSaving ? "Saving..." : "Save"}
+                                </span></div></div>
+                            </button>
+                        ) : (
+                        <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={async () => {
+                            if (!formData.series) {
+                                alert("Series is required");
+                                return;
+                            }
+                            if (!formData.entry_type) {
+                                alert("Stock Entry Type is required");
+                                return;
+                            }
+                            if (isSaving) return;
+                            setIsSaving(true);
+                            try {
+                                const token = localStorage.getItem("token");
+                                const url = id ? `${API_BASE_URL}/stock-entries/${encodeURIComponent(id)}` : `${API_BASE_URL}/stock-entries/`;
+                                const method = id ? 'PUT' : 'POST';
+                                const saveRes = await fetch(url, {
+                                    method: method,
+                                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                    body: JSON.stringify(formData)
+                                });
+                                
+                                if (saveRes.ok) {
+                                    const saveObj = await saveRes.json();
+                                    const submitId = saveObj.id;
+                                    
+                                    const submitRes = await fetch(`${API_BASE_URL}/stock-entries/${submitId}/submit`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+                                    if (submitRes.ok) {
+                                        const submitData = await submitRes.json();
+                                        sessionStorage.removeItem('seFormData');
+                                        navigate(`/stock-entries/${submitData.id || submitId}`);
+                                    } else {
+                                        const err = await submitRes.json();
+                                        alert(err.detail || JSON.stringify(err));
+                                    }
+                                } else {
+                                    const err = await saveRes.json();
+                                    alert(JSON.stringify(err));
+                                }
+                            } catch (error) {
+                                console.error(error);
+                                alert("Error submitting");
+                            } finally {
+                                setIsSaving(false);
+                            }
+                        }} disabled={isSaving}>
+                            <div className="button-outer"><div className="button-inner"><span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                                Submit
+                            </span></div></div>
                         </button>
+                        )}
                     </div>
                 </header>
 
