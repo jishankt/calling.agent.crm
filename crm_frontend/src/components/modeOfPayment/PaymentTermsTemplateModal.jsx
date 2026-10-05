@@ -1,285 +1,190 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+﻿import "../../styles/clp-theme.css";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  X,
   Calendar,
   Plus,
   Trash2,
   AlertCircle,
-  CheckCircle,
-  Percent,
-  Clock,
-  Tag,
-  CreditCard,
-  Search
+  CheckCircle2,
+  ExternalLink
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PaymentTermModal from "./PaymentTermModal";
 
 const INITIAL_ROW = {
   payment_term_id: "",
-  invoice_portion: 0,
+  invoice_portion: "",
   term_name: "",
   due_date_based_on: "",
   credit_days: 0,
   discount_info: ""
 };
 
-// Advanced Search Modal Component
-function AdvancedSearchModal({ title, options, onSelect, onClose }) {
-  const [pattern, setPattern] = useState("");
-
-  const filtered = (options || []).filter(opt => {
-    if (!pattern.trim()) return true;
-    const p = pattern.toLowerCase();
-    const clean = p.replace(/%/g, "");
-    const isStart = p.startsWith("%");
-    const isEnd = p.endsWith("%");
-    const s = opt.toString().toLowerCase();
-    if (isStart && isEnd) return s.includes(clean);
-    if (isStart) return s.endsWith(clean);
-    if (isEnd) return s.startsWith(clean);
-    return s.includes(clean);
-  });
-
-  return (
-    <div className="sub-modal-overlay" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: "white", borderRadius: 20, width: 600,
-        maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
-        display: "flex", flexDirection: "column",
-        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-      }}>
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "20px 24px", borderBottom: "1px solid #e2e8f0"
-        }}>
-          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: 18, fontWeight: 600 }}>
-            Advanced Search — {title}
-          </h4>
-          <button onClick={onClose} style={{
-            background: "none", border: "none",
-            fontSize: 24, cursor: "pointer", color: "#64748b",
-            padding: "4px 8px", borderRadius: "8px", transition: "all 0.15s"
-          }}
-            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-          >
-            —
-          </button>
-        </div>
-        <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{
-              fontSize: 12, fontWeight: 600, color: "#475569",
-              textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: 8
-            }}>
-              Search Pattern (use % for wildcard)
-            </label>
-            <input
-              autoFocus
-              type="text"
-              style={{
-                width: "100%",
-                height: "44px",
-                padding: "0 14px",
-                border: "1.5px solid #e4e2f0",
-                borderRadius: "10px",
-                fontSize: "14px",
-                fontFamily: "'DM Sans', sans-serif",
-                color: "#1c1b2e",
-                background: "#fff",
-                outline: "none"
-              }}
-              value={pattern}
-              onChange={e => setPattern(e.target.value)}
-              placeholder="Examples: Tech%, %Corp, %Solutions%"
-            />
-            <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>
-              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
-            </div>
-          </div>
-          <div style={{
-            flex: 1, overflowY: "auto", border: "1px solid #e2e8f0",
-            borderRadius: 12, marginBottom: 16
-          }}>
-            {filtered.length > 0 ? filtered.map(opt => (
-              <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
-                style={{
-                  padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                  fontSize: 14, transition: "background 0.15s"
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                onMouseLeave={e => e.currentTarget.style.background = "white"}
-              >
-                {opt}
-              </div>
-            )) : (
-              <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
-                No results found
-              </div>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-            <button
-              onClick={onClose}
-              style={{
-                padding: "10px 24px",
-                borderRadius: "10px",
-                fontSize: "14px",
-                fontWeight: 600,
-                background: "white",
-                border: "1.5px solid #e2e8f0",
-                color: "#475569",
-                cursor: "pointer"
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                padding: "10px 24px",
-                borderRadius: "10px",
-                fontSize: "14px",
-                fontWeight: 600,
-                background: "#099268",
-                color: "white",
-                border: "none",
-                cursor: "pointer"
-              }}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Searchable Dropdown Component for Payment Terms
+// Searchable Payment Term Dropdown matching Quotation style
 function SearchablePaymentTermSelect({
   value,
   onChange,
-  paymentTerms,
+  paymentTerms = [],
   onViewDetails,
   onCreateNew,
-  onAdvancedSearch,
-  loading = false
+  loading = false,
+  disabled = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState({});
-  const dropdownRef = useRef(null);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 260 });
+  const [isDark, setIsDark] = useState(() => {
+    return document.documentElement.getAttribute("data-theme") === "dark" ||
+      document.body.getAttribute("data-theme") === "dark" ||
+      document.documentElement.classList.contains("dark");
+  });
   const inputRef = useRef(null);
+  const dropdownRef = useRef(null);
 
-  const getDisplayValue = () => {
-    if (searchTerm) return searchTerm;
-    if (!value) return "";
-    const selected = paymentTerms.find(term => term.id === parseInt(value));
-    return selected ? selected.term_name : "";
+  useEffect(() => {
+    const checkDark = () => {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark" ||
+        document.body.getAttribute("data-theme") === "dark" ||
+        document.documentElement.classList.contains("dark");
+      setIsDark(dark);
+    };
+
+    checkDark();
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-theme", "class"] });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const selectedTerm = paymentTerms.find(term => String(term.id) === String(value));
+  const displayValue = isOpen ? searchTerm : (selectedTerm ? selectedTerm.term_name : "");
+
+  const updatePosition = () => {
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const openUpward = spaceBelow < 220 && rect.top > 220;
+      setDropdownPos({
+        top: openUpward ? Math.max(10, rect.top - 230) : rect.bottom + 2,
+        left: Math.max(8, rect.left),
+        width: Math.max(rect.width, 240)
+      });
+    }
   };
 
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
-        width: rect.width,
-        position: "fixed",
-        zIndex: 99999,
-      });
+    if (!isOpen) {
+      setSearchTerm("");
+      return;
     }
-  }, [isOpen]);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
+    updatePosition();
+
+    const handleScrollOrResize = () => {
+      updatePosition();
+    };
+
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+
+    const handleClickOutside = (e) => {
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target)
+        dropdownRef.current && !dropdownRef.current.contains(e.target) &&
+        inputRef.current && !inputRef.current.contains(e.target)
       ) {
         setIsOpen(false);
-        setSearchTerm("");
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleScroll = () => {
-      if (inputRef.current) {
-        const rect = inputRef.current.getBoundingClientRect();
-        setDropdownStyle({
-          top: rect.bottom + window.scrollY + 4,
-          left: rect.left + window.scrollX,
-          width: rect.width,
-          position: "fixed",
-          zIndex: 99999,
-        });
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
       }
     };
-    window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", handleScroll);
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", handleScroll);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
 
-  const filteredTerms = (paymentTerms || []).filter(term =>
-    term.term_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const displayValue = getDisplayValue();
-  const selectedTerm = paymentTerms.find(term => term.id === parseInt(value));
+  const filteredTerms = (paymentTerms || []).filter(term => {
+    if (!term) return false;
+    const query = (isOpen ? searchTerm : "").toLowerCase().trim();
+    if (!query) return true;
+    const name = (term.term_name || "").toLowerCase();
+    return name.includes(query);
+  });
 
   return (
-    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+    <div style={{ display: "flex", gap: "6px", alignItems: "center", width: "100%" }}>
       <div style={{ flex: 1, position: "relative" }}>
         <input
           ref={inputRef}
           type="text"
-          className="term-select"
+          className="clp-input"
+          style={{ width: "100%" }}
           value={displayValue}
-          onClick={() => !loading && setIsOpen(true)}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
+          placeholder={loading ? "Loading..." : "Search Payment Term..."}
+          disabled={disabled || loading}
+          autoComplete="off"
+          onFocus={() => {
+            setSearchTerm(selectedTerm ? selectedTerm.term_name : "");
+            updatePosition();
             setIsOpen(true);
           }}
-          placeholder={loading ? "Loading payment terms..." : "Search or select payment term..."}
-          disabled={loading}
+          onClick={() => {
+            setSearchTerm(selectedTerm ? selectedTerm.term_name : "");
+            updatePosition();
+            setIsOpen(true);
+          }}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchTerm(val);
+            if (!isOpen) {
+              updatePosition();
+              setIsOpen(true);
+            }
+            if (val === "") {
+              onChange("");
+            }
+          }}
         />
 
-        {isOpen && !loading && (
+        {isOpen && !loading && !disabled && createPortal(
           <div
             ref={dropdownRef}
-            className="searchable-dropdown"
-            style={dropdownStyle}
+            className={`clp-payment-term-dropdown ${isDark ? 'dark-mode' : ''}`}
+            data-theme={isDark ? 'dark' : 'light'}
+            style={{
+              position: "fixed",
+              top: `${dropdownPos.top}px`,
+              left: `${dropdownPos.left}px`,
+              width: `${dropdownPos.width}px`,
+              zIndex: 999999,
+              maxHeight: "260px",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              boxSizing: "border-box"
+            }}
           >
-            <div className="dropdown-search-wrapper">
-              <Search size={14} className="dropdown-search-icon" />
-              <input
-                type="text"
-                className="dropdown-search-input"
-                placeholder="Search payment terms..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                autoFocus
-              />
-            </div>
-            <div className="dropdown-list-items">
+            {/* Options List */}
+            <div className="clp-payment-term-list" style={{ flex: 1, overflowY: "auto", maxHeight: "200px" }}>
               {filteredTerms.length > 0 ? (
-                filteredTerms.map(term => (
+                filteredTerms.map((term) => (
                   <div
                     key={term.id}
-                    className="dropdown-item"
+                    className="clp-payment-term-option"
                     onMouseDown={(e) => {
                       e.preventDefault();
                       onChange(term.id);
@@ -287,42 +192,31 @@ function SearchablePaymentTermSelect({
                       setSearchTerm("");
                     }}
                   >
-                    <div className="dropdown-item-name">{term.term_name}</div>
-                    <div className="dropdown-item-detail">
-                      {term.due_date_based_on} — {term.credit_days} days
-                      {term.discount_value > 0 && ` — ${term.discount_value}${term.discount_type === "Percentage" ? "%" : " fixed"} discount`}
-                    </div>
+                    <span style={{ fontWeight: 500 }}>{term.term_name}</span>
                   </div>
                 ))
               ) : (
-                <div className="dropdown-item-empty">
+                <div className="clp-payment-term-empty">
                   No payment terms found
                 </div>
               )}
             </div>
-            <div className="dropdown-footer">
+
+            {/* Create New Item */}
+            {onCreateNew && (
               <div
-                className="dropdown-footer-item"
+                className="clp-payment-term-create-btn"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  onCreateNew?.();
                   setIsOpen(false);
+                  onCreateNew();
                 }}
               >
-                <Plus size={14} /> Create New {getDoctypeAlias('Payment Term')}
+                + Create a new {getDoctypeAlias('Payment Term')}
               </div>
-              <div
-                className="dropdown-footer-item"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onAdvancedSearch?.();
-                  setIsOpen(false);
-                }}
-              >
-                <Search size={14} /> Advanced Search
-              </div>
-            </div>
-          </div>
+            )}
+          </div>,
+          document.body
         )}
       </div>
 
@@ -330,21 +224,17 @@ function SearchablePaymentTermSelect({
         <button
           type="button"
           onClick={() => onViewDetails?.(selectedTerm.id)}
-          className="view-details-btn"
+          className="ptt-view-details-btn"
           title={`View ${selectedTerm.term_name} details`}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="16" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12.01" y2="8" />
-          </svg>
+          <ExternalLink size={13} />
         </button>
       )}
     </div>
   );
 }
 
-export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData, isEditing }) {
+export default function PaymentTermsTemplateModal({ isOpen = true, onClose, initialData, isEditing, onSubmit, onSuccess }) {
   const [formData, setFormData] = useState({
     template_name: "",
     allocate_payment_based_on_terms: false,
@@ -360,15 +250,33 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
   const [showPaymentTermModal, setShowPaymentTermModal] = useState(false);
   const [editingPaymentTermId, setEditingPaymentTermId] = useState(null);
   const [activeRowIndex, setActiveRowIndex] = useState(null);
-  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
-  const [advSearchOptions, setAdvSearchOptions] = useState([]);
-  const [currentAdvSearchField, setCurrentAdvSearchField] = useState("");
+  const errorRef = useRef(null);
+
+  const scrollErrorIntoView = () => {
+    setTimeout(() => {
+      if (errorRef.current) {
+        errorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }, 50);
+  };
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const navigate = useNavigate();
+  const location = useLocation();
   const currentPathRef = useRef(window.location.pathname + window.location.search);
-  
-  const isPage = window.location.pathname.includes('/create-payment-terms-template') || 
-                 window.location.pathname.includes('/edit-payment-terms-template');
+
+  const isPage = window.location.pathname.includes('/create-payment-terms-template') ||
+    window.location.pathname.includes('/edit-payment-terms-template');
+
+  const handleClose = () => {
+    if (location.state?.returnUrl || location.state?.returnTo) {
+      navigate(location.state.returnUrl || location.state.returnTo);
+    } else if (onClose) {
+      onClose();
+    } else {
+      navigate(-1);
+    }
+  };
 
   // Save modal state before navigation
   const saveModalState = () => {
@@ -388,31 +296,27 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
         setFormData(parsedData);
         calculateTotal(parsedData.rows);
         sessionStorage.removeItem('navigatingFromPaymentTermsTemplate');
-        sessionStorage.removeItem('paymentTermsTemplateFormData');
-        return true;
-      } catch (err) {
-        console.error("Error restoring form data:", err);
+      } catch (e) {
+        console.error("Failed to restore modal state", e);
       }
     }
-    return false;
   };
 
   // Handle browser back button
   useEffect(() => {
     const handlePopState = (event) => {
-      if (showPaymentTermModal || showAdvancedSearch) {
+      if (showPaymentTermModal) {
         setShowPaymentTermModal(false);
-        setShowAdvancedSearch(false);
         window.history.replaceState(null, '', currentPathRef.current);
         event.preventDefault();
       } else if (!isPage && isOpen) {
-        onClose();
+        handleClose();
       }
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showPaymentTermModal, showAdvancedSearch, isOpen, onClose, isPage]);
+  }, [showPaymentTermModal, isOpen, isPage]);
 
   // Track modal open/close for history
   useEffect(() => {
@@ -433,7 +337,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
       sessionStorage.removeItem('paymentTermsTemplateIsOpen');
       sessionStorage.removeItem('navigatingFromPaymentTermsTemplate');
     }
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -450,7 +354,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
             term_name: row.payment_term?.term_name || "",
             due_date_based_on: row.payment_term?.due_date_based_on || "",
             credit_days: row.payment_term?.credit_days || 0,
-            discount_info: row.payment_term?.discount_value 
+            discount_info: row.payment_term?.discount_value
               ? `${row.payment_term.discount_value}${row.payment_term.discount_type === "Percentage" ? "%" : " fixed"} discount`
               : ""
           })) || [{ ...INITIAL_ROW }]
@@ -479,7 +383,6 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
       if (response.ok) {
         const data = await response.json();
         setPaymentTerms(data);
-        setAdvSearchOptions(data.map(term => term.term_name));
         return data;
       }
     } catch (e) {
@@ -490,31 +393,55 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
 
   const calculateTotal = (rows) => {
     const total = rows.reduce((sum, row) => sum + (parseFloat(row.invoice_portion) || 0), 0);
-    setTotalPortion(total);
-    return total;
+    const rounded = Math.round(total * 100) / 100;
+    setTotalPortion(rounded);
+    return rounded;
+  };
+
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleRowChange = (index, field, value) => {
     const updatedRows = [...formData.rows];
-    
+
     if (field === 'payment_term_id') {
-      const selectedTerm = paymentTerms.find(term => term.id === parseInt(value));
-      if (selectedTerm) {
+      if (!value) {
         updatedRows[index] = {
-          payment_term_id: selectedTerm.id,
-          invoice_portion: updatedRows[index].invoice_portion || 0,
-          term_name: selectedTerm.term_name,
-          due_date_based_on: selectedTerm.due_date_based_on,
-          credit_days: selectedTerm.credit_days,
-          discount_info: selectedTerm.discount_value 
-            ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
-            : ""
+          ...updatedRows[index],
+          payment_term_id: "",
+          term_name: "",
+          due_date_based_on: "",
+          credit_days: 0,
+          discount_info: ""
         };
+      } else {
+        const selectedTerm = paymentTerms.find(term => String(term.id) === String(value));
+        if (selectedTerm) {
+          updatedRows[index] = {
+            ...updatedRows[index],
+            payment_term_id: selectedTerm.id,
+            term_name: selectedTerm.term_name,
+            due_date_based_on: selectedTerm.due_date_based_on,
+            credit_days: selectedTerm.credit_days,
+            discount_info: selectedTerm.discount_value
+              ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
+              : ""
+          };
+        } else {
+          updatedRows[index] = {
+            ...updatedRows[index],
+            payment_term_id: value
+          };
+        }
       }
     } else if (field === 'invoice_portion') {
-      updatedRows[index].invoice_portion = parseFloat(value) || 0;
+      updatedRows[index] = {
+        ...updatedRows[index],
+        invoice_portion: value
+      };
     }
-    
+
     setFormData(prev => ({ ...prev, rows: updatedRows }));
     calculateTotal(updatedRows);
   };
@@ -529,6 +456,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
   const removeRow = (index) => {
     if (formData.rows.length === 1) {
       setError("At least one payment term is required");
+      scrollErrorIntoView();
       return;
     }
     const updatedRows = formData.rows.filter((_, i) => i !== index);
@@ -536,93 +464,120 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
     calculateTotal(updatedRows);
   };
 
-  const handleAdvancedSearch = () => {
-    window.history.pushState({ modal: 'advSearch' }, '');
-    setShowAdvancedSearch(true);
-  };
-
-  const handleAdvancedSearchSelect = (selectedValue) => {
-    const foundTerm = paymentTerms.find(term => term.term_name === selectedValue);
-    if (foundTerm && formData.rows[0]) {
-      handleRowChange(0, 'payment_term_id', foundTerm.id);
-    }
-    setShowAdvancedSearch(false);
-    window.history.replaceState(null, '', currentPathRef.current);
-  };
-
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+    if (e && e.preventDefault) e.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!formData.template_name.trim()) {
-      setError("Template name is required");
-      setLoading(false);
+    if (!formData.template_name?.trim()) {
+      setError("Please enter a Template Name");
+      scrollErrorIntoView();
       return;
     }
 
-    if (totalPortion !== 100) {
-      setError(`Invoice portions must total 100%. Current total: ${totalPortion}%`);
-      setLoading(false);
+    if (!formData.rows || formData.rows.length === 0) {
+      setError("At least one payment term row is required");
+      scrollErrorIntoView();
       return;
     }
 
     for (let i = 0; i < formData.rows.length; i++) {
-      if (!formData.rows[i].payment_term_id) {
+      const row = formData.rows[i];
+      if (!row.payment_term_id) {
         setError(`Row ${i + 1}: Please select a payment term`);
-        setLoading(false);
+        scrollErrorIntoView();
         return;
       }
-      if (!formData.rows[i].invoice_portion || formData.rows[i].invoice_portion <= 0) {
-        setError(`Row ${i + 1}: Invoice portion must be greater than 0`);
-        setLoading(false);
+      const portionVal = parseFloat(row.invoice_portion);
+      if (isNaN(portionVal) || portionVal <= 0) {
+        setError(`Row ${i + 1}: Invoice portion must be greater than 0%`);
+        scrollErrorIntoView();
         return;
       }
     }
 
+    const currentTotal = formData.rows.reduce((sum, row) => sum + (parseFloat(row.invoice_portion) || 0), 0);
+    const roundedTotal = Math.round(currentTotal * 100) / 100;
+    if (Math.abs(roundedTotal - 100) > 0.01) {
+      setError(`Invoice portions must sum to 100%. Current total: ${roundedTotal}%`);
+      scrollErrorIntoView();
+      return;
+    }
+
+    setLoading(true);
+
+    const authToken = localStorage.getItem('access_token') || localStorage.getItem('token');
     const payload = {
-      template_name: formData.template_name,
-      allocate_payment_based_on_terms: formData.allocate_payment_based_on_terms,
-      description: formData.description,
-      is_active: formData.is_active,
+      template_name: formData.template_name.trim(),
+      allocate_payment_based_on_terms: !!formData.allocate_payment_based_on_terms,
+      description: formData.description || "",
+      is_active: formData.is_active !== undefined ? !!formData.is_active : true,
       rows: formData.rows.map(row => ({
-        payment_term_id: parseInt(row.payment_term_id),
+        payment_term_id: parseInt(row.payment_term_id, 10),
         invoice_portion: parseFloat(row.invoice_portion)
       }))
     };
 
     try {
-      const url = isEditing
+      const url = isEditing && initialData?.id
         ? `${API_BASE_URL}/payment-terms-templates/${initialData.id}`
         : `${API_BASE_URL}/payment-terms-templates`;
-      
-      const method = isEditing ? "PUT" : "POST";
+
+      const method = isEditing && initialData?.id ? "PUT" : "POST";
 
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${authToken}`
         },
         body: JSON.stringify(payload)
       });
 
       if (response.ok) {
+        const createdData = await response.json();
         setSuccess(isEditing ? "Template updated successfully!" : "Template created successfully!");
-        if (!isEditing) {
+        if (!isEditing && formData.template_name) {
           sessionStorage.setItem('newlyCreatedPaymentTermsTemplate', formData.template_name);
         }
         setTimeout(() => {
-          onClose();
-        }, 1500);
+          if (onSubmit) onSubmit(createdData);
+          if (onSuccess) onSuccess(createdData);
+          if (location.state?.returnUrl || location.state?.returnTo) {
+            navigate(location.state.returnUrl || location.state.returnTo, {
+              state: { ...location.state, newPaymentTermsTemplate: createdData.template_name }
+            });
+          } else if (onClose) {
+            onClose(createdData);
+          } else {
+            navigate(-1);
+          }
+        }, 600);
       } else {
-        const errorData = await response.json();
-        setError(errorData.detail || "Failed to save template");
+        let errorMsg = "Failed to save template";
+        try {
+          const errorData = await response.json();
+          if (typeof errorData?.detail === 'string') {
+            errorMsg = errorData.detail;
+          } else if (Array.isArray(errorData?.detail)) {
+            errorMsg = errorData.detail
+              .map(d => (typeof d === 'string' ? d : d.msg || JSON.stringify(d)))
+              .join(', ');
+          } else if (errorData?.detail && typeof errorData.detail === 'object') {
+            errorMsg = errorData.detail.msg || JSON.stringify(errorData.detail);
+          } else if (errorData?.message) {
+            errorMsg = errorData.message;
+          }
+        } catch {
+          errorMsg = `Server error (${response.status}): ${response.statusText}`;
+        }
+        setError(errorMsg);
+        scrollErrorIntoView();
       }
     } catch (err) {
       console.error(err);
       setError("Error connecting to server");
+      scrollErrorIntoView();
     } finally {
       setLoading(false);
     }
@@ -653,21 +608,20 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
   const handleClosePaymentTermModal = async (newTermId) => {
     setShowPaymentTermModal(false);
     setEditingPaymentTermId(null);
-    const updatedTerms = await fetchPaymentTerms(); // Refresh the list
+    const updatedTerms = await fetchPaymentTerms();
     window.history.replaceState(null, '', currentPathRef.current);
 
     if (newTermId && activeRowIndex !== null && updatedTerms) {
-      // Find the term in the updated list
-      const selectedTerm = updatedTerms.find(term => term.id === parseInt(newTermId));
+      const selectedTerm = updatedTerms.find(term => String(term.id) === String(newTermId));
       if (selectedTerm) {
         const updatedRows = [...formData.rows];
         updatedRows[activeRowIndex] = {
+          ...updatedRows[activeRowIndex],
           payment_term_id: selectedTerm.id,
-          invoice_portion: updatedRows[activeRowIndex].invoice_portion || 0,
           term_name: selectedTerm.term_name,
           due_date_based_on: selectedTerm.due_date_based_on,
           credit_days: selectedTerm.credit_days,
-          discount_info: selectedTerm.discount_value 
+          discount_info: selectedTerm.discount_value
             ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
             : ""
         };
@@ -680,871 +634,803 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
 
   if (!isOpen) return null;
 
-  const totalColor = totalPortion > 100 ? "#ef4444" : totalPortion === 100 ? "#10b981" : "#f59e0b";
-
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .template-overlay {
-          ${isPage ? `
-          width: 100%;
-          height: calc(100vh - 64px); /* Adjust based on navbar height */
+        .ptt-modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(15, 23, 42, 0.5);
+          backdrop-filter: blur(4px);
+          z-index: 1050;
           display: flex;
-          background: transparent;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        .ptt-modal-overlay.is-inline-page {
           position: relative;
           z-index: 1;
-          ` : `
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(5px);
-          `}
+          background: transparent;
+          backdrop-filter: none;
         }
 
-        .template-modal {
-          background: #f5f4fb;
+        .ptt-modal-overlay .clp-page {
+          height: 100vh;
           width: 100%;
-          height: 100%;
           display: flex;
           flex-direction: column;
+          background: var(--clp-bg, #F8FAFC);
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
           overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: slide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        @keyframes slide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .template-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .template-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .template-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .template-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .template-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .template-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .template-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .template-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        .template-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .template-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .template-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .template-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        .template-content {
-          width: 100%;
-        }
-
-        .template-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: hidden;
-          margin-bottom: 24px;
-        }
-
-        .template-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-        }
-
-        .template-card-number {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .template-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .template-card-body {
-          padding: 24px;
-        }
-
-        .template-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 20px;
-        }
-
-        .template-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .template-group-full {
-          grid-column: span 2;
-        }
-
-        .template-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .template-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .template-input,
-        .template-select,
-        .template-textarea {
-          height: 44px;
-          padding: 0 14px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .template-textarea {
-          height: auto;
-          padding: 12px 14px;
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .template-input:focus,
-        .template-select:focus,
-        .template-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .template-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          background: #faf9fd;
-          padding: 12px 16px;
-          border-radius: 10px;
-          border: 1.5px solid #e4e2f0;
-          transition: all 0.15s;
-        }
-
-        .template-checkbox:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .template-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #0e8a66;
-          cursor: pointer;
-        }
-
-        .template-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        .helper-text {
-          font-size: 11px;
-          color: #9b98b8;
-          margin-top: 4px;
-        }
-
-        .table-container {
-          overflow-x: auto;
-          width: 100%;
-        }
-
-        .terms-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-
-        .terms-table th {
-          text-align: left;
-          padding: 12px 8px;
-          background: #faf9fd;
-          color: #6b6884;
-          font-weight: 600;
-          font-size: 11px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          border-bottom: 1px solid #e4e2f0;
-        }
-
-        .terms-table td {
-          padding: 8px;
-          border-bottom: 1px solid #f0eef8;
-          vertical-align: middle;
-        }
-
-        .term-select {
-          width: 100%;
-          min-width: 200px;
-          padding: 8px 12px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 8px;
-          font-size: 13px;
-          font-family: 'DM Sans', sans-serif;
-          background: #fff;
-          outline: none;
-          cursor: pointer;
-        }
-
-        .term-select:focus {
-          border-color: #0e8a66;
-        }
-
-        .searchable-dropdown {
-          position: fixed !important;
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-          overflow: hidden;
-          z-index: 99999;
-        }
-
-        .dropdown-search-wrapper {
-          display: flex;
-          align-items: center;
-          padding: 8px 12px;
-          border-bottom: 1px solid #f0eef8;
-          background: #faf9fd;
-        }
-
-        .dropdown-search-icon {
-          color: #9b98b8;
-          margin-right: 8px;
-        }
-
-        .dropdown-search-input {
-          flex: 1;
-          border: none;
-          outline: none;
-          font-size: 13px;
-          background: transparent;
-        }
-
-        .dropdown-list-items {
-          max-height: 200px;
-          overflow-y: auto;
-        }
-
-        .dropdown-item {
-          padding: 10px 12px;
-          cursor: pointer;
-          border-bottom: 1px solid #f0eef8;
-          transition: all 0.15s;
-        }
-
-        .dropdown-item:hover {
-          background: #f8fafc;
-        }
-
-        .dropdown-item-name {
-          font-weight: 600;
-          font-size: 13px;
-          color: #1c1b2e;
-        }
-
-        .dropdown-item-detail {
-          font-size: 11px;
-          color: #9b98b8;
-          margin-top: 2px;
-        }
-
-        .dropdown-item-empty {
-          padding: 20px;
-          text-align: center;
-          color: #9b98b8;
-          font-size: 13px;
-        }
-
-        .dropdown-footer {
-          border-top: 1px solid #f0eef8;
-          padding: 8px;
-        }
-
-        .dropdown-footer-item {
-          padding: 8px 12px;
-          cursor: pointer;
-          color: #0e8a66;
-          font-size: 13px;
-          font-weight: 600;
+        .ptt-alert-error {
           display: flex;
           align-items: center;
           gap: 8px;
+          padding: 10px 14px;
           border-radius: 8px;
-          transition: all 0.15s;
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          color: #b91c1c;
+          font-size: 13px;
+          margin-bottom: 14px;
         }
 
-        .dropdown-footer-item:hover {
-          background: #e0f2e9;
-        }
-
-        .view-details-btn {
-          height: 38px;
-          width: 38px;
-          padding: 0;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 8px;
-          background: #fff;
-          cursor: pointer;
+        .ptt-alert-success {
           display: flex;
           align-items: center;
-          justify-content: center;
-          transition: all 0.15s;
-          flex-shrink: 0;
-        }
-
-        .view-details-btn:hover {
-          border-color: #0e8a66;
-          color: #0e8a66;
-        }
-
-        .portion-input {
-          width: 100px;
-          padding: 8px 10px;
-          border: 1.5px solid #e4e2f0;
+          gap: 8px;
+          padding: 10px 14px;
           border-radius: 8px;
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+          color: #15803d;
           font-size: 13px;
-          text-align: right;
+          margin-bottom: 14px;
         }
 
-        .portion-input:focus {
-          border-color: #0e8a66;
-        }
-
-        .remove-row-btn {
-          background: none;
-          border: none;
-          cursor: pointer;
-          color: #e74c3c;
-          padding: 6px;
-          border-radius: 6px;
-          transition: all 0.15s;
-        }
-
-        .remove-row-btn:hover {
-          background: #fee2e2;
-        }
-
-        .add-row-btn {
-          margin-top: 16px;
-          padding: 10px 16px;
-          background: #f5f4fb;
-          border: 1.5px dashed #c0bde0;
-          border-radius: 10px;
-          cursor: pointer;
+        .ptt-checkbox-wrap {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          font-size: 13px;
+          cursor: pointer;
+          font-size: 12.5px;
           font-weight: 500;
-          color: #0e8a66;
-          transition: all 0.15s;
+          color: var(--clp-text-primary, #0f172a);
+          padding-top: 4px;
         }
 
-        .add-row-btn:hover {
-          background: #edeaf8;
-          border-color: #0e8a66;
+        .ptt-checkbox-wrap input[type="checkbox"] {
+          width: 15px;
+          height: 15px;
+          accent-color: var(--clp-primary, #2563EB);
+          cursor: pointer;
+          border-radius: 4px;
         }
 
-        .total-bar {
-          margin-top: 16px;
-          padding: 12px 16px;
-          background: #faf9fd;
-          border-radius: 10px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .total-label {
-          font-size: 13px;
-          font-weight: 600;
-          color: #6b6884;
-        }
-
-        .total-value {
-          font-size: 18px;
-          font-weight: 700;
-        }
-
-        .total-warning {
+        .ptt-helper-text {
           font-size: 11px;
-          margin-top: 8px;
-          padding: 8px 12px;
-          border-radius: 8px;
+          color: var(--clp-text-muted, #94a3b8);
+          margin-top: 3px;
+          display: block;
         }
 
-        .alert-message {
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 20px;
+        .ptt-table-wrap {
+          width: 100%;
+          overflow-x: auto;
+          border: 1px solid var(--clp-border, #E2E8F0);
+          border-radius: 8px;
+          background: var(--clp-card-bg, #FFFFFF);
+        }
+
+        .ptt-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12px;
+        }
+
+        .ptt-table th {
+          padding: 8px 12px;
+          background: var(--clp-card-header-bg, #F8FAFC);
+          border-bottom: 1px solid var(--clp-border, #E2E8F0);
+          font-weight: 600;
+          color: var(--clp-text-secondary, #475569);
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          text-align: left;
+          white-space: nowrap;
+        }
+
+        .ptt-table td {
+          padding: 7px 10px;
+          border-bottom: 1px solid var(--clp-border-subtle, #F1F5F9);
+          vertical-align: middle;
+          color: var(--clp-text-primary, #0f172a);
+        }
+
+        .ptt-table tr:last-child td {
+          border-bottom: none;
+        }
+
+        .ptt-row-action-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 26px;
+          height: 26px;
+          border-radius: 6px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: var(--clp-text-muted, #94a3b8);
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .ptt-row-action-btn:hover {
+          color: #ef4444;
+          background: #fef2f2;
+          border-color: #fee2e2;
+        }
+
+        .clp-add-row-btn {
+          margin-top: 10px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          height: 30px;
+          padding: 0 14px;
+          border-radius: 6px;
+          border: 1px dashed var(--clp-border, #cbd5e1);
+          background: #ffffff;
+          color: #2563eb;
+          font-size: 12.5px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          font-family: inherit;
+          box-sizing: border-box;
+        }
+
+        .clp-add-row-btn:hover {
+          background: #f8fafc;
+          border-color: #2563eb;
+          color: #1d4ed8;
+        }
+
+        [data-theme="dark"] .clp-add-row-btn,
+        html[data-theme="dark"] .clp-add-row-btn {
+          border-color: #2A3B4E !important;
+          background: #0D151F !important;
+          color: #38bdf8 !important;
+        }
+
+        [data-theme="dark"] .clp-add-row-btn:hover,
+        html[data-theme="dark"] .clp-add-row-btn:hover {
+          border-color: #38bdf8 !important;
+          background: #151F2B !important;
+        }
+
+        .ptt-portion-wrapper {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .ptt-portion-input {
+          width: 76px !important;
+          text-align: right !important;
+          padding-right: 6px !important;
+        }
+
+        .ptt-portion-symbol {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--clp-text-muted, #94a3b8);
+        }
+
+        .ptt-total-bar {
+          margin-top: 14px;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background: var(--clp-card-header-bg, #F8FAFC);
+          border: 1px solid var(--clp-border, #E2E8F0);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .ptt-total-left {
           display: flex;
           align-items: center;
           gap: 10px;
-          font-size: 13px;
         }
 
-        .alert-error {
+        .ptt-total-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--clp-text-secondary, #475569);
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+        }
+
+        .ptt-total-value {
+          font-size: 15px;
+          font-weight: 700;
+          letter-spacing: -0.01em;
+        }
+
+        .ptt-status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 3px 9px;
+          border-radius: 9999px;
+          font-size: 11px;
+          font-weight: 600;
+        }
+
+        .ptt-status-perfect {
+          background: #dcfce7;
+          color: #15803d;
+          border: 1px solid #bbf7d0;
+        }
+
+        .ptt-status-excess {
           background: #fee2e2;
-          color: #991b1b;
+          color: #b91c1c;
           border: 1px solid #fecaca;
         }
 
-        .alert-success {
-          background: #e0f2e9;
-          color: #0a6b50;
-          border: 1px solid #b4dfcf;
+        .ptt-status-pending {
+          background: #fef3c7;
+          color: #b45309;
+          border: 1px solid #fde68a;
+        }
+
+        .ptt-term-select-wrap {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .ptt-view-details-btn {
+          width: 28px;
+          height: 28px;
+          border-radius: 6px;
+          border: 1px solid var(--clp-border, #E2E8F0);
+          background: var(--clp-card-bg, #FFFFFF);
+          color: var(--clp-text-secondary, #475569);
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.15s ease;
+          flex-shrink: 0;
+        }
+
+        .ptt-view-details-btn:hover {
+          border-color: var(--clp-primary, #2563EB);
+          color: var(--clp-primary, #2563EB);
+          background: var(--clp-card-hover, #F8FAFC);
+        }
+
+        /* ── PAYMENT TERM DROPDOWN (LIGHT & DARK THEMES) ── */
+        .clp-payment-term-dropdown {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          box-shadow: 0 10px 25px -5px rgba(15,23,42,0.18), 0 4px 6px -2px rgba(15,23,42,0.06);
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
+        }
+
+        .clp-payment-term-list {
+          flex: 1;
+          overflow-y: auto;
+          max-height: 200px;
+        }
+
+        .clp-payment-term-list::-webkit-scrollbar {
+          width: 5px;
+        }
+
+        .clp-payment-term-list::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+
+        .clp-payment-term-option {
+          padding: 10px 14px;
+          cursor: pointer;
+          font-size: 13px;
+          color: #0f172a;
+          border-bottom: 1px solid #f1f5f9;
+          background: transparent;
+          transition: background 0.12s ease, color 0.12s ease;
+          display: flex;
+          align-items: center;
+        }
+
+        .clp-payment-term-option:hover {
+          background: #f8fafc;
+          color: #0f172a;
+        }
+
+        .clp-payment-term-option:last-child {
+          border-bottom: none;
+        }
+
+        .clp-payment-term-empty {
+          padding: 12px 14px;
+          color: #94a3b8;
+          font-size: 12.5px;
+          font-style: italic;
+        }
+
+        .clp-payment-term-create-btn {
+          padding: 11px 14px;
+          cursor: pointer;
+          font-weight: 600;
+          color: #099268;
+          font-size: 13px;
+          border-top: 1px solid #e2e8f0;
+          background: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .clp-payment-term-create-btn:hover {
+          background: rgba(9, 146, 104, 0.08);
         }
 
         .sub-modal-overlay {
           position: fixed;
           inset: 0;
-          background: rgba(15, 14, 30, 0.5);
+          background: rgba(15, 23, 42, 0.55);
+          backdrop-filter: blur(4px);
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1100;
-          backdrop-filter: blur(4px);
+          z-index: 1150;
         }
 
-        .template-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
+        [data-theme="dark"] .ptt-table th,
+        html[data-theme="dark"] .ptt-table th {
+          background: #111C28 !important;
+          border-color: #263445 !important;
+          color: #94A3B8 !important;
         }
 
-        .template-btn {
-          height: 44px;
-          padding: 0 28px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
+        [data-theme="dark"] .ptt-table td,
+        html[data-theme="dark"] .ptt-table td {
+          border-color: #1E293B !important;
+          color: #F1F5F9 !important;
         }
 
-        .template-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
+        [data-theme="dark"] .ptt-table-wrap,
+        html[data-theme="dark"] .ptt-table-wrap {
+          border-color: #263445 !important;
+          background: #0D151F !important;
         }
 
-        .template-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
+        [data-theme="dark"] .ptt-total-bar,
+        html[data-theme="dark"] .ptt-total-bar {
+          background: #111C28 !important;
+          border-color: #263445 !important;
         }
 
-        .template-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
+        [data-theme="dark"] .ptt-view-details-btn,
+        html[data-theme="dark"] .ptt-view-details-btn {
+          background: #0D151F !important;
+          border-color: #263445 !important;
+          color: #94A3B8 !important;
         }
 
-        .template-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
+        [data-theme="dark"] .ptt-view-details-btn:hover,
+        html[data-theme="dark"] .ptt-view-details-btn:hover {
+          border-color: #00A878 !important;
+          color: #00A878 !important;
         }
 
-        .template-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
+        /* Dark Mode Overrides for Payment Term Dropdown */
+        .clp-payment-term-dropdown.dark-mode,
+        .clp-payment-term-dropdown[data-theme="dark"],
+        html[data-theme="dark"] .clp-payment-term-dropdown,
+        [data-theme="dark"] .clp-payment-term-dropdown,
+        body[data-theme="dark"] .clp-payment-term-dropdown,
+        html.dark .clp-payment-term-dropdown {
+          background: #111A24 !important;
+          border-color: #263445 !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3) !important;
         }
 
-        .template-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-list::-webkit-scrollbar-thumb,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-list::-webkit-scrollbar-thumb,
+        html[data-theme="dark"] .clp-payment-term-list::-webkit-scrollbar-thumb,
+        [data-theme="dark"] .clp-payment-term-list::-webkit-scrollbar-thumb,
+        body[data-theme="dark"] .clp-payment-term-list::-webkit-scrollbar-thumb,
+        html.dark .clp-payment-term-list::-webkit-scrollbar-thumb {
+          background: #263445 !important;
         }
 
-        @keyframes spin {
-          to { transform: rotate(360deg); }
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-option,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-option,
+        html[data-theme="dark"] .clp-payment-term-option,
+        [data-theme="dark"] .clp-payment-term-option,
+        body[data-theme="dark"] .clp-payment-term-option,
+        html.dark .clp-payment-term-option {
+          color: #F1F5F9 !important;
+          border-bottom-color: #1E293B !important;
+          background: transparent !important;
         }
 
-        @media (max-width: 768px) {
-          .template-header {
-            padding: 0 20px;
-          }
-          .template-body {
-            padding: 20px;
-          }
-          .template-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .template-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .template-grid {
-            grid-template-columns: 1fr;
-          }
-          .template-group-full {
-            grid-column: span 1;
-          }
-          .terms-table {
-            font-size: 11px;
-          }
-          .portion-input {
-            width: 70px;
-          }
-          .term-select {
-            min-width: 150px;
-          }
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-option:hover,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-option:hover,
+        html[data-theme="dark"] .clp-payment-term-option:hover,
+        [data-theme="dark"] .clp-payment-term-option:hover,
+        body[data-theme="dark"] .clp-payment-term-option:hover,
+        html.dark .clp-payment-term-option:hover {
+          background: #151F2B !important;
+          color: #00A878 !important;
+        }
+
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-empty,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-empty,
+        html[data-theme="dark"] .clp-payment-term-empty,
+        [data-theme="dark"] .clp-payment-term-empty,
+        body[data-theme="dark"] .clp-payment-term-empty,
+        html.dark .clp-payment-term-empty {
+          color: #64748B !important;
+        }
+
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-create-btn,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-create-btn,
+        html[data-theme="dark"] .clp-payment-term-create-btn,
+        [data-theme="dark"] .clp-payment-term-create-btn,
+        body[data-theme="dark"] .clp-payment-term-create-btn,
+        html.dark .clp-payment-term-create-btn {
+          color: #00A878 !important;
+          border-top-color: #263445 !important;
+          background: #111A24 !important;
+        }
+
+        .clp-payment-term-dropdown.dark-mode .clp-payment-term-create-btn:hover,
+        .clp-payment-term-dropdown[data-theme="dark"] .clp-payment-term-create-btn:hover,
+        html[data-theme="dark"] .clp-payment-term-create-btn:hover,
+        [data-theme="dark"] .clp-payment-term-create-btn:hover,
+        body[data-theme="dark"] .clp-payment-term-create-btn:hover,
+        html.dark .clp-payment-term-create-btn:hover {
+          background: rgba(0, 168, 120, 0.14) !important;
         }
       `}</style>
 
-      <div className={`template-overlay ${isPage ? 'is-page' : ''}`} onClick={!isPage ? onClose : undefined}>
-        <div className="template-modal" onClick={e => e.stopPropagation()}>
-          <div className="template-header">
-            <div className="template-header-left">
-              <div className="template-header-icon">
-                <Calendar size={18} />
+      <div className={`ptt-modal-overlay ${isPage ? 'is-inline-page' : ''}`} onClick={(e) => { if (e.target === e.currentTarget && !isPage) handleClose(); }}>
+        <div className="clp-page">
+          {/* Header */}
+          <header className="clp-header">
+            <div className="clp-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={handleClose}
+                title="Go Back"
+              >
+                <div className="green-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 1024 1024"
+                    className="back-arrow-icon"
+                  >
+                    <path
+                      d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                      fill="#ffffff"
+                    />
+                    <path
+                      d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                      fill="#ffffff"
+                    />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <div className="clp-title-row">
+                <h1 className="clp-title">
+                  {isEditing ? `Edit ${getDoctypeAlias('Payment Terms Template')}` : `New ${getDoctypeAlias('Payment Terms Template')}`}
+                </h1>
+                <span className={`clp-status-pill ${isEditing ? (formData.is_active ? 'clp-status-active' : 'clp-status-draft') : 'clp-status-draft'}`}>
+                  <span className="clp-status-dot" />
+                  {isEditing ? (formData.is_active ? "Active" : "Inactive") : "Not Saved"}
+                </span>
               </div>
-              <h2 className="template-title">
-                {isEditing ? "Edit Payment Template" : "New Payment Template"}
-                <span className="template-subtitle">— {isEditing ? "Modify payment schedule" : "Create payment schedule"}</span>
-              </h2>
             </div>
-            {!isPage && <button className="template-close" onClick={onClose}>—</button>}
-          </div>
 
-          <div className="template-body">
-            <div className="template-content">
-              {/* Card 1: Template Information */}
-              <div className="template-card">
-                <div className="template-card-header">
-                  <div className="template-card-number">1</div>
-                  <div className="template-card-title">Template Information</div>
-                </div>
-                <div className="template-card-body">
-                  <div className="template-grid">
-                    <div className="template-group template-group-full">
-                      <label className="template-label template-label-required">Template Name</label>
-                      <input
-                        type="text"
-                        className="template-input"
-                        value={formData.template_name}
-                        onChange={(e) => setFormData({ ...formData, template_name: e.target.value })}
-                        placeholder="e.g., Net 30, 50-50 Payment Plan, 30-70 Split"
-                      />
-                      <div className="helper-text">Unique name for this payment schedule</div>
-                    </div>
-
-                    <div className="template-group template-group-full">
-                      <label className="template-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={formData.allocate_payment_based_on_terms}
-                          onChange={(e) => setFormData({ ...formData, allocate_payment_based_on_terms: e.target.checked })}
-                        />
-                        <span>Allocate Payment Based On Payment Terms</span>
-                      </label>
-                      <div className="helper-text">When enabled, payments are automatically split according to payment term percentages</div>
-                    </div>
-
-                    <div className="template-group template-group-full">
-                      <label className="template-label">Description</label>
-                      <textarea
-                        className="template-textarea"
-                        rows="3"
-                        value={formData.description}
-                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        placeholder="Optional description of this payment template..."
-                      />
-                    </div>
-
-                    <div className="template-group">
-                      <label className="template-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_active}
-                          onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                        />
-                        <span>Active</span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Payment Terms */}
-              <div className="template-card">
-                <div className="template-card-header">
-                  <div className="template-card-number">2</div>
-                  <div className="template-card-title">Payment Terms</div>
-                </div>
-                <div className="template-card-body">
-                  <div className="table-container">
-                    <table className="terms-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: '30px' }}>#</th>
-                          <th>Payment Term</th>
-                          <th>Description</th>
-                          <th>Invoice Portion (%)</th>
-                          <th>Due Date Based On</th>
-                          <th>Credit Days</th>
-                          <th style={{ width: '40px' }}>✕</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {formData.rows.map((row, index) => (
-                          <tr key={index}>
-                            <td style={{ textAlign: 'center' }}>{index + 1}</td>
-                            <td>
-                              <SearchablePaymentTermSelect
-                                value={row.payment_term_id}
-                                onChange={(value) => handleRowChange(index, 'payment_term_id', value)}
-                                paymentTerms={paymentTerms}
-                                onViewDetails={handleViewPaymentTerm}
-                                onCreateNew={() => handleCreatePaymentTerm(index)}
-                                onAdvancedSearch={handleAdvancedSearch}
-                              />
-                            </td>
-                            <td>
-                              <div style={{ fontSize: '12px', color: '#6b6884', minWidth: '120px' }}>
-                                {row.discount_info || (row.term_name ? `Standard ${row.term_name}` : '—')}
-                              </div>
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                className="portion-input"
-                                value={row.invoice_portion || ''}
-                                onChange={(e) => handleRowChange(index, 'invoice_portion', e.target.value)}
-                                min="0"
-                                max="100"
-                                step="0.01"
-                              />
-                              <span style={{ marginLeft: '4px' }}>%</span>
-                            </td>
-                            <td>
-                              <div style={{ fontSize: '12px', color: '#1c1b2e', minWidth: '100px' }}>
-                                {row.due_date_based_on ? getDueDateLabel(row.due_date_based_on) : '—'}
-                              </div>
-                            </td>
-                            <td>
-                              <div style={{ fontSize: '12px', color: '#1c1b2e' }}>
-                                {row.credit_days > 0 ? `${row.credit_days} days` : '—'}
-                              </div>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className="remove-row-btn"
-                                onClick={() => removeRow(index)}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <button type="button" className="add-row-btn" onClick={addRow}>
-                    <Plus size={14} />
-                    Add Payment Term
-                  </button>
-
-                  <div className="total-bar">
-                    <span className="total-label">Total Portion:</span>
-                    <span className="total-value" style={{ color: totalColor }}>
-                      {totalPortion}%
+            <div className="clp-header-actions">
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={handleClose}
+                disabled={loading}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <span className="button-outer">
+                  <span className="button-inner">
+                    <span>
+                      {loading ? (
+                        <>
+                          <div
+                            className="clp-spinner"
+                            style={{
+                              width: '14px',
+                              height: '14px',
+                              border: '2px solid rgba(255,255,255,0.3)',
+                              borderRadius: '50%',
+                              borderTopColor: '#fff',
+                              animation: 'spin 0.8s linear infinite',
+                              display: 'inline-block'
+                            }}
+                          />
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={13} strokeWidth={2.5} />
+                          <span>{isEditing ? "Update Template" : "Save Template"}</span>
+                        </>
+                      )}
                     </span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </header>
+
+          {/* Workspace */}
+          <div className="clp-workspace">
+            <div className="clp-container">
+              <div className="clp-main-content-layout">
+                <div className="clp-form-column">
+                  {error && (
+                    <div className="ptt-alert-error" ref={errorRef}>
+                      <AlertCircle size={16} />
+                      <span>{error}</span>
+                    </div>
+                  )}
+                  {success && (
+                    <div className="ptt-alert-success">
+                      <CheckCircle2 size={16} />
+                      <span>{success}</span>
+                    </div>
+                  )}
+
+                  {/* Section 01: Template Information */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">Template Information</h3>
+                          <p className="clp-section-desc">
+                            Basic template identity, allocation rule, and description
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        {/* Template Name */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">
+                            Template Name <span className="clp-required-star">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            className="clp-input"
+                            required
+                            value={formData.template_name}
+                            onChange={e => handleChange("template_name", e.target.value)}
+                            placeholder="e.g., Net 30, 50-50 Payment Plan, 30-70 Split"
+                          />
+                          <span className="ptt-helper-text">Unique name for this payment schedule</span>
+                        </div>
+
+                        {/* Status */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Status</label>
+                          <label className="ptt-checkbox-wrap">
+                            <input
+                              type="checkbox"
+                              checked={formData.is_active}
+                              onChange={e => handleChange("is_active", e.target.checked)}
+                            />
+                            <span>Active</span>
+                          </label>
+                        </div>
+
+                        {/* Description */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Description</label>
+                          <textarea
+                            className="clp-textarea"
+                            rows="2"
+                            value={formData.description || ''}
+                            onChange={e => handleChange("description", e.target.value)}
+                            placeholder="Optional description of this payment template..."
+                          />
+                        </div>
+
+                        {/* Allocation Rule */}
+                        <div className="clp-form-group">
+                          <label className="clp-label">Allocation Rule</label>
+                          <label className="ptt-checkbox-wrap">
+                            <input
+                              type="checkbox"
+                              checked={formData.allocate_payment_based_on_terms}
+                              onChange={e => handleChange("allocate_payment_based_on_terms", e.target.checked)}
+                            />
+                            <span>Allocate Payment Based On Payment Terms</span>
+                          </label>
+                          <span className="ptt-helper-text">
+                            Automatically split payments according to term percentages
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  
-                  {totalPortion !== 100 && (
-                    <div className="total-warning" style={{ 
-                      background: totalPortion > 100 ? '#fee2e2' : '#fef3c7',
-                      color: totalPortion > 100 ? '#991b1b' : '#92400e'
-                    }}>
-                      {totalPortion > 100 
-                        ? `Total exceeds 100% by ${totalPortion - 100}%. Please reduce some portions.`
-                        : `Total is ${totalPortion}%. Add ${100 - totalPortion}% more to reach 100%.`
-                      }
+
+                  {/* Section 02: Payment Terms Schedule */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">Payment Terms Schedule</h3>
+                          <p className="clp-section-desc">
+                            Configure terms split, invoice portion percentages, and due dates
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                  )}
-                  
-                  {totalPortion === 100 && totalPortion > 0 && (
-                    <div className="total-warning" style={{ 
-                      background: '#e0f2e9',
-                      color: '#0a6b50'
-                    }}>
-                      ? Perfect! Total portion equals 100%
+                    <div className="clp-section-body">
+                      <div className="ptt-table-wrap">
+                        <table className="ptt-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: '36px', textAlign: 'center' }}>#</th>
+                              <th style={{ minWidth: '220px' }}>Payment Term <span className="clp-required-star">*</span></th>
+                              <th style={{ minWidth: '140px' }}>Description</th>
+                              <th style={{ width: '130px' }}>Invoice Portion (%) <span className="clp-required-star">*</span></th>
+                              <th style={{ minWidth: '150px' }}>Due Date Based On</th>
+                              <th style={{ width: '100px' }}>Credit Days</th>
+                              <th style={{ width: '40px', textAlign: 'center' }}>✕</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {formData.rows.map((row, index) => (
+                              <tr key={index}>
+                                <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)', fontWeight: 600 }}>
+                                  {index + 1}
+                                </td>
+                                <td>
+                                  <SearchablePaymentTermSelect
+                                    value={row.payment_term_id}
+                                    onChange={(value) => handleRowChange(index, 'payment_term_id', value)}
+                                    paymentTerms={paymentTerms}
+                                    onViewDetails={handleViewPaymentTerm}
+                                    onCreateNew={() => handleCreatePaymentTerm(index)}
+                                  />
+                                </td>
+                                <td>
+                                  <span style={{ fontSize: '11.5px', color: 'var(--clp-text-secondary, #64748b)' }}>
+                                    {row.discount_info || (row.term_name ? `Standard ${row.term_name}` : '—')}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div className="ptt-portion-wrapper">
+                                    <input
+                                      type="number"
+                                      className="clp-input ptt-portion-input"
+                                      value={row.invoice_portion !== undefined && row.invoice_portion !== null ? row.invoice_portion : ''}
+                                      onChange={(e) => handleRowChange(index, 'invoice_portion', e.target.value)}
+                                      min="0"
+                                      max="100"
+                                      step="any"
+                                      placeholder="0"
+                                    />
+                                    <span className="ptt-portion-symbol">%</span>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span style={{ fontSize: '12px' }}>
+                                    {row.due_date_based_on ? getDueDateLabel(row.due_date_based_on) : '—'}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span style={{ fontSize: '12px' }}>
+                                    {row.credit_days > 0 ? `${row.credit_days} days` : '—'}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="ptt-row-action-btn"
+                                    onClick={() => removeRow(index)}
+                                    title="Remove term"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Add Row Button */}
+                      <button
+                        type="button"
+                        className="clp-add-row-btn"
+                        onClick={addRow}
+                      >
+                        <Plus size={13} strokeWidth={2.5} style={{ marginRight: '6px' }} />
+                        Add Payment Term
+                      </button>
+
+                      {/* Total Portion Bar */}
+                      <div className="ptt-total-bar">
+                        <div className="ptt-total-left">
+                          <span className="ptt-total-label">Total Portion:</span>
+                          <span
+                            className="ptt-total-value"
+                            style={{
+                              color: totalPortion === 100 ? '#10b981' : totalPortion > 100 ? '#ef4444' : '#f59e0b'
+                            }}
+                          >
+                            {totalPortion}%
+                          </span>
+                        </div>
+
+                        <div className="ptt-total-status">
+                          {totalPortion === 100 && (
+                            <div className="ptt-status-pill ptt-status-perfect">
+                              <CheckCircle2 size={13} />
+                              <span>Balanced (100%)</span>
+                            </div>
+                          )}
+                          {totalPortion !== 100 && (
+                            <div className={`ptt-status-pill ${totalPortion > 100 ? 'ptt-status-excess' : 'ptt-status-pending'}`}>
+                              <AlertCircle size={13} />
+                              <span>
+                                {totalPortion > 100
+                                  ? `Exceeds by ${(totalPortion - 100).toFixed(2).replace(/\.00$/, '')}%`
+                                  : `Add ${(100 - totalPortion).toFixed(2).replace(/\.00$/, '')}% more`}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
             </div>
-
-            {error && (
-              <div className="alert-message alert-error" style={{ marginTop: '20px' }}>
-                <AlertCircle size={16} />
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="alert-message alert-success" style={{ marginTop: '20px' }}>
-                <CheckCircle size={16} />
-                {success}
-              </div>
-            )}
-          </div>
-
-          <div className="template-footer">
-            <button 
-              type="button" 
-              className="template-btn template-btn-secondary" 
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button 
-              type="button" 
-              className="template-btn template-btn-primary" 
-              onClick={handleSubmit} 
-              disabled={loading || totalPortion !== 100}
-            >
-              {loading ? (
-                <>
-                  <div className="template-spinner"></div>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Calendar size={16} />
-                  {isEditing ? "Update Template" : "Create Template"}
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>
@@ -1558,23 +1444,6 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           isEditing={!!editingPaymentTermId}
         />
       )}
-
-      {/* Advanced Search Modal */}
-      {showAdvancedSearch && (
-        <AdvancedSearchModal
-          title="Payment Terms"
-          options={advSearchOptions}
-          onSelect={handleAdvancedSearchSelect}
-          onClose={() => {
-            setShowAdvancedSearch(false);
-            window.history.replaceState(null, '', currentPathRef.current);
-          }}
-        />
-      )}
     </>
   );
 }
-
-
-
-

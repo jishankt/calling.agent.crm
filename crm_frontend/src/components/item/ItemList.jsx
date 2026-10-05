@@ -1,6 +1,6 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import {
     Plus, Search, Trash2, RefreshCw, CheckCircle2, XCircle,
     Package, Building2, Edit3, Eye, Trash, CheckSquare, LayoutList, LayoutGrid,
@@ -120,11 +120,12 @@ const css = `
   .checkbox-cell input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
 
   .status-badge {
-    display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 20px;
-    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; padding: 3px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; width: 80px;
   }
   .status-active { background: #dbeafe; color: #1d4ed8; }
   .status-inactive { background: #fef3c7; color: #b45309; }
+  .status-template { background: #ffedd5; color: #c2410c; }
   .variant-badge { background: #ede9fe; color: #6d28d9; }
 
   .action-cell { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
@@ -163,6 +164,7 @@ const css = `
 export default function ItemList({ currentModule, onModuleChange }) {
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -237,7 +239,12 @@ export default function ItemList({ currentModule, onModuleChange }) {
                 const data = await response.json();
                 // Handle both array response and paginated response
                 const itemsArray = Array.isArray(data) ? data : data.items || [];
-                setItems(itemsArray.sort((a, b) => a.item_name.localeCompare(b.item_name)));
+                setItems(itemsArray.sort((a, b) => {
+                    if (a.created_at && b.created_at) {
+                        return new Date(b.created_at) - new Date(a.created_at);
+                    }
+                    return a.item_name?.localeCompare(b.item_name) || 0;
+                }));
                 // If paginated, store total count
                 if (!Array.isArray(data) && data.total) {
                     setTotalItems(data.total);
@@ -282,10 +289,11 @@ export default function ItemList({ currentModule, onModuleChange }) {
         const matchesType = typeFilter === 'all' ||
             (typeFilter === 'stock' && item.is_stock_item) ||
             (typeFilter === 'service' && !item.is_stock_item);
-        // When the "Has Variants" checkbox is checked, filter OUT items that
-        // have variants/attributes — i.e. only show plain items.
-        const matchesVariantFilter = !hasVariantsFilter || !itemHasVariantsOrAttributes(item);
-        return matchesSearch && matchesGroup && matchesType && matchesVariantFilter;
+        // When the "Has Variants" checkbox is checked, ONLY show templates (has_variants === true)
+        const matchesVariantFilter = !hasVariantsFilter || item.has_variants;
+        const variantOfParam = searchParams.get('variant_of');
+        const matchesVariantOfParam = !variantOfParam || item.variant_of === variantOfParam;
+        return matchesSearch && matchesGroup && matchesType && matchesVariantFilter && matchesVariantOfParam;
     });
 
     const handleSelectAll = (e) => {
@@ -439,7 +447,13 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                                     <td>{item.item_name}</td>
                                                     <td>{getGroupName(item.item_group_id)}</td>
                                                     <td>{item.stock_uom_name || item.stock_uom_id}</td>
-                                                    <td><span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span></td>
+                                                    <td>
+                                                        {item.has_variants ? (
+                                                            <span className="status-badge status-template">Template</span>
+                                                        ) : (
+                                                            <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span>
+                                                        )}
+                                                    </td>
                                                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                                                         <div className="action-cell">
                                                             <button className="action-btn" onClick={() => navigate(`/items/${item.item_code}`)}><Eye size={14} /></button>
@@ -483,7 +497,13 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                             <div className="card-detail"><div className="card-detail-label">Group</div><div className="card-detail-value">{getGroupName(item.item_group_id)}</div></div>
                                             <div className="card-detail"><div className="card-detail-label">UOM</div><div className="card-detail-value">{item.stock_uom_name || item.stock_uom_id}</div></div>
                                             <div className="card-detail"><div className="card-detail-label">Type</div><div className="card-detail-value">{item.is_stock_item ? 'Stock Item' : 'Service'}</div></div>
-                                            <div className="card-detail"><div className="card-detail-label">Status</div><div className="card-detail-value"><span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span></div></div>
+                                            <div className="card-detail"><div className="card-detail-label">Status</div><div className="card-detail-value">
+                                                {item.has_variants ? (
+                                                    <span className="status-badge status-template">Template</span>
+                                                ) : (
+                                                    <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span>
+                                                )}
+                                            </div></div>
                                         </div>
                                         <div className="card-footer">
                                             <button className="action-btn" onClick={(e) => { e.stopPropagation(); setEditData(item); setIsEditing(true); setShowCreateModal(true); }}><Edit3 size={14} /></button>

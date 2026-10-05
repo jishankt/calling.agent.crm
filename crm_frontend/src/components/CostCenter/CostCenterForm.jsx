@@ -1,7 +1,8 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { Tag, CheckCircle2, ArrowLeft } from "lucide-react";
+import { Tag, CheckCircle2, ArrowLeft, ChevronDown } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
 // Import the Company Modal
@@ -17,37 +18,28 @@ function SearchableSelect({
   placeholder,
   entityName,
   onCreateNew,
-  onAdvancedSearch,
-  onNavigateToDetail,
-  canNavigate = false,
   loading = false,
   label = "",
   required = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
-
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
 
-  const updateDropdownPosition = () => {
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownPosition({
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width
-      });
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchTerm("");
     }
-  };
+  }, [isOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
+      if (
+        dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
-        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -55,154 +47,264 @@ function SearchableSelect({
   }, []);
 
   useEffect(() => {
-    if (!isOpen || !inputRef.current) return;
-
-    updateDropdownPosition();
-
-    const handleScroll = () => {
-      updateDropdownPosition();
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
     };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
 
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleScroll);
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleScroll);
-    };
-  }, [isOpen]);
-
-  const displayValue = value || searchTerm;
+  const displayValue = isOpen ? searchTerm : (value || "");
 
   const filteredOptions = (options || []).filter(opt => {
-    if (!opt || opt === undefined) return false;
-    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
+    if (!opt) return false;
+    const str = opt.toString();
+    return str.toLowerCase().includes((isOpen ? searchTerm : "").toLowerCase());
   });
 
   return (
-    <div className="cc-form-group">
+    <div style={{ position: 'relative', width: '100%' }}>
       {label && (
-        <label className={`cc-label ${required ? 'cc-label-required' : ''}`}>
-          {label}
+        <label className="clp-label">
+          {label} {required && <span className="clp-required-star">*</span>}
         </label>
       )}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="cc-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
+      <div className="searchable-wrapper" style={{ position: 'relative', width: '100%', zIndex: isOpen ? 100 : 1 }}>
+        <input
+          ref={inputRef}
+          type="text"
+          className="clp-input"
+          value={displayValue}
+          onFocus={() => !loading && setIsOpen(true)}
+          onClick={() => !loading && setIsOpen(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchTerm(val);
+            if (!isOpen) setIsOpen(true);
+            if (val === "") {
+              onChange("");
+            }
+          }}
+          placeholder={loading ? `Loading ${entityName}...` : placeholder}
+          disabled={loading}
+          autoComplete="off"
+          style={{ paddingRight: '32px' }}
+        />
+        <ChevronDown
+          size={14}
+          style={{
+            position: 'absolute',
+            right: 10,
+            top: '50%',
+            transform: `translateY(-50%) ${isOpen ? 'rotate(180deg)' : ''}`,
+            transition: 'transform 0.2s ease',
+            pointerEvents: 'none',
+            color: 'var(--clp-text-muted, #94a3b8)'
+          }}
+        />
+        {isOpen && !loading && (
+          <div
+            ref={dropdownRef}
+            className="searchable-select-menu"
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              right: 0,
+              zIndex: 1100,
+              background: 'var(--clp-card-bg, #ffffff)',
+              border: '1px solid var(--clp-border, #e2e8f0)',
+              borderRadius: '8px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.1)',
+              maxHeight: '260px',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
             }}
-            placeholder={loading ? `Loading ${entityName}...` : placeholder}
-            disabled={loading}
-          />
-          {isOpen && !loading && (
-            <div
-              ref={dropdownRef}
-              style={{
-                position: 'absolute',
-                top: 'calc(100% + 4px)',
-                left: 0,
-                right: 0,
-                zIndex: 1101,
-                background: '#ffffff',
-                border: '1.5px solid #e2e8f0',
-                borderRadius: '12px',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                maxHeight: '280px',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column'
-              }}
-            >
-              <input
-                type="text"
-                className="cc-input"
-                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                autoFocus
-              />
-              <div style={{ flex: 1, overflowY: 'auto' }}>
-                {filteredOptions.length > 0 ? (
-                  filteredOptions.slice(0, 20).map(opt => (
-                    <div
-                      key={opt}
-                      className="dropdown-item"
-                      onClick={() => {
-                        onChange(opt);
-                        setIsOpen(false);
-                        setSearchTerm("");
-                      }}
-                    >
-                      {opt}
-                    </div>
-                  ))
-                ) : (
-                  <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                    No results found
+          >
+            <div className="searchable-select-options" style={{ flex: 1, overflowY: 'auto', maxHeight: '200px' }}>
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((opt) => (
+                  <div
+                    key={opt}
+                    className="searchable-select-item"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      onChange(opt);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                    style={{
+                      padding: "10px 12px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      color: "var(--clp-text-primary, #334155)",
+                      borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                      backgroundColor: "transparent",
+                      transition: "background 0.15s ease"
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)"}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                  >
+                    {opt}
                   </div>
-                )}
-              </div>
-              <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  onCreateNew?.();
-                  setIsOpen(false);
-                }}
-              >
-                + Create {getDoctypeAlias('New')} {entityName}
-              </div>
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  onAdvancedSearch?.();
-                  setIsOpen(false);
-                }}
-              >
-                🔍 Advanced Search
-              </div>
+                ))
+              ) : (
+                <div className="searchable-select-empty" style={{ padding: "10px 12px", color: "var(--clp-text-muted, #94a3b8)", fontSize: "13px", fontStyle: "italic" }}>
+                  No matches found
+                </div>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* ? INFO BUTTON REMOVED COMPLETELY HERE */}
-        {/* The canNavigate prop controls this. If false, the button never renders. */}
-
+            {onCreateNew && (
+              <div
+                className="searchable-select-footer"
+                style={{
+                  borderTop: '1px solid var(--clp-border, #e2e8f0)',
+                  background: 'var(--clp-card-bg, #ffffff)'
+                }}
+              >
+                <div
+                  className="searchable-select-action"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setIsOpen(false);
+                    onCreateNew();
+                  }}
+                  style={{
+                    padding: "12px",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                    color: "var(--clp-primary, #099268)",
+                    fontSize: "13px",
+                    backgroundColor: "transparent",
+                    transition: "background 0.15s ease"
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)"}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                >
+                  + Create a new {entityName}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 // ==========================================================
-// EMBEDDED CSS
+// EMBEDDED CSS & THEME TOKENS
 // ==========================================================
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root,
+  html[data-theme="light"] .clp-page,
+  [data-theme="light"] .clp-page,
+  .clp-page {
+    --clp-bg: #F8FAFC;
+    --clp-header-bg: #FFFFFF;
+    --clp-card-bg: #FFFFFF;
+    --clp-card-header-bg: #F8FAFC;
+    --clp-card-hover: #F8FAFC;
+    --clp-card-subtle: #F8FAFC;
+    --clp-border: #E2E8F0;
+    --clp-border-subtle: #F1F5F9;
+    --clp-input-bg: #FFFFFF;
+    --clp-input-border: #CBD5E1;
+    --clp-input-hover: #94A3B8;
+    --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+    --clp-text-primary: #0F172A;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #94A3B8;
+    --clp-primary: #2563EB;
+    --clp-primary-hover: #1D4ED8;
+    --clp-primary-tint: #EFF6FF;
+    --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  html[data-theme="dark"] .clp-page,
+  [data-theme="dark"] .clp-page,
+  html[data-theme="dark"] .cc-page,
+  [data-theme="dark"] .cc-page {
+    --clp-bg: #0B1118;
+    --clp-header-bg: #0D141D;
+    --clp-card-bg: #111A24;
+    --clp-card-header-bg: #111A24;
+    --clp-card-hover: #151F2B;
+    --clp-card-subtle: #151F2B;
+    --clp-border: #263445;
+    --clp-border-subtle: #1E293B;
+    --clp-border-focus: #00A878;
+    --clp-input-bg: #0D151F;
+    --clp-input-border: #2A3B4E;
+    --clp-input-hover: #3E546E;
+    --clp-input-focus-ring: rgba(0, 168, 120, 0.22);
+    --clp-text-primary: #F1F5F9;
+    --clp-text-secondary: #94A3B8;
+    --clp-text-muted: #64748B;
+    --clp-primary: #00A878;
+    --clp-primary-hover: #008F66;
+    --clp-primary-tint: rgba(0, 168, 120, 0.12);
+    --clp-primary-tint-hover: rgba(0, 168, 120, 0.20);
+    --clp-primary-glow: rgba(0, 168, 120, 0.30);
+    --clp-accent-blue: #00A878;
+    --clp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --clp-card-elevated-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+  }
+
+  [data-theme="dark"] .searchable-select-menu,
+  html[data-theme="dark"] .searchable-select-menu {
+    background: #111A24 !important;
+    border-color: #263445 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  [data-theme="dark"] .searchable-select-item,
+  html[data-theme="dark"] .searchable-select-item {
+    color: #F1F5F9 !important;
+    border-bottom-color: #1E293B !important;
+  }
+
+  [data-theme="dark"] .searchable-select-item:hover,
+  html[data-theme="dark"] .searchable-select-item:hover {
+    background-color: #151F2B !important;
+  }
+
+  [data-theme="dark"] .searchable-select-empty,
+  html[data-theme="dark"] .searchable-select-empty {
+    color: #64748B !important;
+  }
+
+  [data-theme="dark"] .searchable-select-footer,
+  html[data-theme="dark"] .searchable-select-footer {
+    border-top-color: #263445 !important;
+    background: #111A24 !important;
+  }
+
+  [data-theme="dark"] .searchable-select-action,
+  html[data-theme="dark"] .searchable-select-action {
+    color: #00A878 !important;
+  }
+
+  [data-theme="dark"] .searchable-select-action:hover,
+  html[data-theme="dark"] .searchable-select-action:hover {
+    background-color: #151F2B !important;
+  }
 
   .cc-page {
-    background: #f5f4fb;
+    background: var(--clp-bg, #f5f4fb);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--clp-font-family, 'DM Sans', sans-serif);
   }
 
   .cc-header {
     padding: 16px 40px;
-    border-bottom: 1px solid #e4e2f0;
-    background: #fff;
+    border-bottom: 1px solid var(--clp-border, #e4e2f0);
+    background: var(--clp-card-bg, #fff);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -210,12 +312,6 @@ const css = `
     position: sticky;
     top: 0;
     z-index: 10;
-  }
-
-  .cc-header-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
   }
 
   .cc-header-icon {
@@ -230,156 +326,180 @@ const css = `
 
   .cc-header-icon svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 2; }
 
-  .cc-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #1c1b2e;
-    margin: 0;
-  }
-
   .cc-subtitle {
     font-size: 12px;
-    color: #9b98b8;
+    color: var(--clp-text-muted, #9b98b8);
     margin-left: 8px;
     font-weight: 400;
   }
 
-  .cc-back-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #64748b;
-    padding: 8px 12px;
-    border-radius: 8px;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .cc-back-btn:hover { background: #f1f5f9; color: #0f172a; }
-
-  .cc-save-btn {
-    background: #099268;
-    color: #fff;
-    border: none;
-    padding: 10px 24px;
-    border-radius: 10px;
-    font-family: 'Sora', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
-    transition: all 0.2s;
-  }
-  .cc-save-btn:hover:not(:disabled) { background: #087f5b; transform: translateY(-1px); }
-  .cc-save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
   .cc-body {
     flex: 1;
     overflow-y: auto;
-    padding: 32px 40px;
+    padding: 24px 32px;
     position: relative;
   }
 
   .cc-body::-webkit-scrollbar { width: 6px; }
   .cc-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
 
-  .cc-section {
-    background: #fff;
-    border: 1px solid #e4e2f0;
-    border-radius: 16px;
-    overflow: visible;
-    margin-bottom: 24px;
-    max-width: 100%;
+  /* SECTION CARDS */
+  .clp-section-card, .cc-section {
+    background: var(--clp-card-bg, #ffffff) !important;
+    border: 1px solid var(--clp-border, #e2e8f0) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    margin-bottom: 16px !important;
+    overflow: visible !important;
   }
 
-  .cc-section-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 24px;
-    border-bottom: 1px solid #f0eef8;
-    background: #fefefe;
-    border-radius: 16px 16px 0 0;
+  .clp-section-header {
+    padding: 8px 18px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9) !important;
+    background: var(--clp-card-header-bg, #f8fafc) !important;
+    border-radius: 9px 9px 0 0 !important;
   }
 
-  .cc-section-number {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: #0e8a66;
-    color: #fff;
-    font-family: 'Sora', sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .clp-section-header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
   }
 
-  .cc-section-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1c1b2e;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+  .clp-section-number-badge {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 5px !important;
+    background: var(--clp-primary-tint, #eff6ff) !important;
+    color: var(--clp-primary, #2563eb) !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0 !important;
   }
 
-  .cc-section-body { padding: 24px; }
+  .clp-section-title-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1px !important;
+  }
+
+  .clp-section-title {
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: var(--clp-text-primary, #0f172a) !important;
+    margin: 0 !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  .clp-section-body {
+    padding: 13px 18px !important;
+    background: var(--clp-card-bg, #ffffff) !important;
+    overflow: visible !important;
+    border-radius: 0 0 9px 9px !important;
+  }
+
+  /* FORM INPUTS & LABELS */
+  .clp-form-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+  }
+
+  .clp-label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-secondary, #475569) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+  }
+
+  .clp-required-star {
+    color: #ef4444 !important;
+    font-weight: 700 !important;
+  }
+
+  .clp-input, .cc-input {
+    height: 32px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--clp-input-border, #cbd5e1) !important;
+    border-radius: 6px !important;
+    background: var(--clp-input-bg, #ffffff) !important;
+    color: var(--clp-text-primary, #0f172a) !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
+    outline: none !important;
+    transition: all 0.15s ease !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .clp-input:hover, .cc-input:hover {
+    border-color: var(--clp-input-hover, #94a3b8) !important;
+  }
+
+  .clp-input:focus, .cc-input:focus {
+    border-color: var(--clp-primary, #2563eb) !important;
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18)) !important;
+  }
+
+  .clp-input::placeholder, .cc-input::placeholder {
+    color: var(--clp-text-muted, #94a3b8) !important;
+  }
+
+  /* RESPONSIVE 2-COLUMN FIELD GRID */
+  .clp-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 16px !important;
+    width: 100% !important;
+  }
+
+  @media (max-width: 640px) {
+    .clp-grid-2 {
+      grid-template-columns: 1fr !important;
+    }
+  }
 
   /* FULL WIDTH COLUMN */
   .cc-grid-full {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 9px;
   }
 
-  .cc-form-group { display: flex; flex-direction: column; gap: 8px; position: relative; }
-
-  .cc-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .cc-label-required::after { content: ' *'; color: #ef4444; }
-
-  .cc-input {
-    height: 46px;
-    padding: 0 18px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    font-size: 15px;
-    font-family: 'DM Sans', sans-serif;
-    color: #1e293b;
-    background: #fff;
-    outline: none;
-    transition: all 0.2s;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .cc-input:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1); }
-
-  .cc-checkbox-group { display: flex; align-items: center; gap: 24px; padding-top: 8px; flex-wrap: wrap; }
+  .cc-checkbox-group { display: flex; align-items: center; gap: 18px; padding-top: 4px; flex-wrap: wrap; min-height: 32px; }
 
   .cc-checkbox-label {
-    display: flex; align-items: center; gap: 10px;
+    display: inline-flex; align-items: center; gap: 7px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 500;
-    color: #2d2a44;
+    color: var(--clp-text-primary, #2d2a44);
+    user-select: none;
+    line-height: 1.2;
+    transition: color 0.15s ease;
   }
-  .cc-checkbox-label input { width: 18px; height: 18px; accent-color: #099268; cursor: pointer; }
+  .cc-checkbox-label:hover {
+    color: var(--clp-primary, #2563eb);
+  }
+  .cc-checkbox-label input, .cc-checkbox {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--clp-primary, #2563eb);
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+  }
 
   .searchable-wrapper { position: relative; width: 100%; }
 
@@ -404,8 +524,20 @@ const css = `
     pointer-events: auto;
   }
 
+  .cc-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: ccSpin 0.8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes ccSpin {
+    to { transform: rotate(360deg); }
+  }
+
   @media (max-width: 768px) {
-    .cc-header { padding: 16px 20px; flex-wrap: wrap; gap: 12px; }
     .cc-body { padding: 16px 20px; }
   }
 `;
@@ -495,7 +627,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         const dataArray = Array.isArray(data) ? data : data.data || [];
         setCompaniesData(dataArray);
         setCompanies(dataArray.map((c) => c.company_name));
-        
+
         if (!isEditing && dataArray.length === 1) {
           setFormData(prev => {
             if (!prev.company_id) {
@@ -653,157 +785,217 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
     return <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>Loading Cost Center...</div>;
   }
 
+  const renderHeader = () => (
+    <div className="clp-header">
+      <div className="clp-header-left">
+        <button
+          type="button"
+          className="uiverse-back-btn"
+          onClick={() => {
+            if (isModal && onClose) {
+              onClose();
+              return;
+            }
+            const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
+            if (location.state?.returnUrl) {
+              navigate(location.state.returnUrl, { replace: true });
+            } else if (navigatingFromItem) {
+              const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
+              navigate(returnPath, { replace: true });
+            }
+            else navigate('/cost-centers');
+          }}
+          title="Go Back"
+        >
+          <div className="green-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+              <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+              <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+            </svg>
+          </div>
+          <span className="btn-label">Go Back</span>
+        </button>
+
+        <div className="clp-title-row">
+          <h1 className="clp-title">
+            {isEditing ? `Edit ${getDoctypeAlias('Cost Center')}` : "New Cost Center"}
+          </h1>
+        </div>
+      </div>
+
+      <div className="clp-header-actions">
+        <button
+          type="button"
+          className="clp-btn clp-btn-ghost"
+          onClick={() => {
+            if (isModal && onClose) {
+              onClose();
+              return;
+            }
+            navigate('/cost-centers');
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="primary-btn-3d clp-save-btn-compact"
+          onClick={handleSubmit}
+          disabled={loading || !formData.cost_center_name || !formData.company_id}
+        >
+          <span className="button-outer">
+            <span className="button-inner">
+              <span>
+                {loading ? (
+                  <>
+                    <div className="cc-spinner"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={13} strokeWidth={2.5} />
+                    <span>{isEditing ? "Update Cost Center" : "Save Cost Center"}</span>
+                  </>
+                )}
+              </span>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderFormBody = () => (
+    <form onSubmit={handleSubmit}>
+      {/* Section 1: Cost Center Details */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">01</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">{getDoctypeAlias('Cost Center')} Details</h3>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div className="clp-grid-2">
+            <div className="clp-form-group">
+              <label className="clp-label">
+                Cost Center Name <span className="clp-required-star">*</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                required
+                value={formData.cost_center_name || ""}
+                onChange={(e) => handleChange("cost_center_name", e.target.value)}
+                placeholder="e.g., Marketing, R&D, Admin"
+              />
+            </div>
+            <div className="clp-form-group">
+              <label className="clp-label">Cost Center Number</label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.cost_center_number || ""}
+                onChange={(e) => handleChange("cost_center_number", e.target.value)}
+                placeholder="Optional unique identifier"
+              />
+            </div>
+            <div className="clp-form-group" style={{ gridColumn: '1 / -1' }}>
+              <label className="clp-label">Flags</label>
+              <div className="clp-checkbox-group cc-checkbox-group">
+                <label className="clp-checkbox-label cc-checkbox-label">
+                  <input
+                    type="checkbox"
+                    className="clp-checkbox"
+                    checked={formData.is_group}
+                    onChange={(e) => handleChange("is_group", e.target.checked)}
+                  />
+                  <span>Is Group</span>
+                </label>
+                <label className="clp-checkbox-label cc-checkbox-label">
+                  <input
+                    type="checkbox"
+                    className="clp-checkbox"
+                    checked={formData.disabled}
+                    onChange={(e) => handleChange("disabled", e.target.checked)}
+                  />
+                  <span>Disabled</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Hierarchy & Company */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">02</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">Hierarchy &amp; Company</h3>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div className="clp-grid-2">
+            <div className="clp-form-group">
+              <label className="clp-label">Parent Cost Center</label>
+              <SearchableSelect
+                options={costCenters}
+                value={getCostCenterName(formData.parent_cost_center_id)}
+                onChange={(val) => handleChange("parent_cost_center_id", getCostCenterId(val))}
+                placeholder="Select parent cost center..."
+                entityName="Cost Center"
+                canNavigate={false}
+              />
+            </div>
+
+            <div className="clp-form-group">
+              <label className="clp-label">
+                Company <span className="clp-required-star">*</span>
+              </label>
+              <SearchableSelect
+                options={companies}
+                value={getCompanyName(formData.company_id)}
+                onChange={(val) => handleChange("company_id", getCompanyId(val))}
+                placeholder="Select company..."
+                entityName="Company"
+                canNavigate={false}
+                required={true}
+                onCreateNew={() => setShowCreateCompanyModal(true)}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+
   return (
     <>
       <style>{css}</style>
-      <div className="cc-page" style={isModal ? { position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 1000, background: '#f4f5fa', overflowY: 'auto' } : {}}>
-
-        {/* Sticky Header */}
-        <div className="cc-header">
-          <div className="cc-header-left">
-            <button className="cc-back-btn" onClick={() => {
-              if (isModal && onClose) {
-                onClose();
-                return;
-              }
-              const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
-              if (location.state?.returnUrl) {
-                navigate(location.state.returnUrl, { replace: true });
-              } else if (navigatingFromItem) {
-                const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
-                navigate(returnPath, { replace: true });
-              }
-              else navigate('/cost-centers');
-            }}>
-              <ArrowLeft size={18} />
-            </button>
-            <div style={{ width: '1px', height: '24px', background: '#e2e8f0', margin: '0 12px' }} />
-            <div className="cc-header-icon">
-              <Tag size={18} />
-            </div>
-            <h2 className="cc-title">
-              {isEditing ? `Edit ${getDoctypeAlias('Cost Center')}` : "New Cost Center"}
-              <span className="cc-subtitle">— {isEditing ? "Modify cost center" : "Create cost center"}</span>
-            </h2>
+      {isModal ? (
+        <div className="clp-page" style={{ position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 1000, background: 'var(--clp-bg, #f8fafc)', fontFamily: 'var(--clp-font-family)', overflowY: 'auto' }}>
+          {renderHeader()}
+          <div className="cc-body">
+            {renderFormBody()}
           </div>
-
-          {/* SAVE BUTTON AT THE TOP */}
-          <button
-            type="button"
-            className="cc-save-btn"
-            onClick={handleSubmit}
-            disabled={loading || !formData.cost_center_name || !formData.company_id}
-          >
-            {loading ? (
-              <>
-                <div className="cc-spinner"></div>
-                Saving...
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={16} />
-                {isEditing ? "Update" : "Save"}
-              </>
-            )}
-          </button>
         </div>
-
-        {/* body */}
-        <div className="cc-body">
-          <form onSubmit={handleSubmit}>
-            {/* Section 1: {getDoctypeAlias('Cost Center')} Details */}
-            <div className="cc-section">
-              <div className="cc-section-header">
-                <div className="cc-section-number">1</div>
-                <div className="cc-section-title"> {getDoctypeAlias('Cost Center')} Details </div>
-              </div>
-              <div className="cc-section-body">
-                <div className="cc-grid-full">
-                  <div className="cc-form-group">
-                    <label className="cc-label cc-label-required">Cost Center Name</label>
-                    <input
-                      type="text"
-                      className="cc-input"
-                      required
-                      value={formData.cost_center_name || ""}
-                      onChange={(e) => handleChange("cost_center_name", e.target.value)}
-                      placeholder="e.g., Marketing, R&D, Admin"
-                    />
-                  </div>
-                  <div className="cc-form-group">
-                    <label className="cc-label">Cost Center Number</label>
-                    <input
-                      type="text"
-                      className="cc-input"
-                      value={formData.cost_center_number || ""}
-                      onChange={(e) => handleChange("cost_center_number", e.target.value)}
-                      placeholder="Optional unique identifier"
-                    />
-                  </div>
-                  <div className="cc-form-group">
-                    <label className="cc-label">Flags</label>
-                    <div className="cc-checkbox-group">
-                      <label className="cc-checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_group}
-                          onChange={(e) => handleChange("is_group", e.target.checked)}
-                        />
-                        Is Group
-                      </label>
-                      <label className="cc-checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={formData.disabled}
-                          onChange={(e) => handleChange("disabled", e.target.checked)}
-                        />
-                        Disabled
-                      </label>
-                    </div>
-                  </div>
-                </div>
+      ) : (
+        <div className="clp-page">
+          {renderHeader()}
+          <div className="clp-workspace">
+            <div className="clp-container">
+              <div className="cc-body" style={{ padding: '24px 0' }}>
+                {renderFormBody()}
               </div>
             </div>
-
-            {/* Section 2: Relationships */}
-            <div className="cc-section">
-              <div className="cc-section-header">
-                <div className="cc-section-number">2</div>
-                <div className="cc-section-title">Hierarchy &amp; Company</div>
-              </div>
-              <div className="cc-section-body">
-                <div className="cc-grid-full">
-                  <div className="cc-form-group">
-                    <label className="cc-label">Parent Cost Center</label>
-                    <SearchableSelect
-                      options={costCenters}
-                      value={getCostCenterName(formData.parent_cost_center_id)}
-                      onChange={(val) => handleChange("parent_cost_center_id", getCostCenterId(val))}
-                      placeholder="Select parent cost center..."
-                      entityName="Cost Center"
-                      canNavigate={false} // ? Info button removed
-                    />
-                  </div>
-
-                  <div className="cc-form-group">
-                    <label className="cc-label cc-label-required">Company</label>
-                    <SearchableSelect
-                      options={companies}
-                      value={getCompanyName(formData.company_id)}
-                      onChange={(val) => handleChange("company_id", getCompanyId(val))}
-                      placeholder="Select company..."
-                      entityName="Company"
-                      canNavigate={false} // ? Info button removed
-                      required={true}
-                      onCreateNew={() => setShowCreateCompanyModal(true)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Sub-Modal: Create Company */}
       {showCreateCompanyModal && (

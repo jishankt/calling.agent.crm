@@ -237,8 +237,10 @@ select.so-ti option {
 `;
 
 const SalesTaxTable = ({
-    taxes = [],
-    setTaxes,
+    taxes: taxesProp,
+    sales_taxes,
+    setTaxes: setTaxesProp,
+    setSalesTaxes,
     accounts = [],
     navigate,
     handleTableChange,
@@ -251,8 +253,13 @@ const SalesTaxTable = ({
     totalTaxes = 0,
     isReadOnly = false,
     subtotal = 0,
-    totalQuantity = 0
+    totalQuantity = 0,
+    companyCurrency = "",
+    currency = ""
 }) => {
+    const taxes = taxesProp || sales_taxes || [];
+    const setTaxes = setTaxesProp || setSalesTaxes;
+
     const [showAccountModal, setShowAccountModal] = useState(false);
     const [editingRowId, setEditingRowId] = useState(null);
     const [localAccounts, setLocalAccounts] = useState([]);
@@ -350,12 +357,12 @@ const SalesTaxTable = ({
 
     const _onTableChange = (id, field, value) => {
         let actualValue = value;
-        // The useEffect will handle cascading recalculations automatically when taxes array is updated.
-        // So we just need to pass the raw value change to the parent.
         if (handleTableChange && setTaxes) {
             handleTableChange(setTaxes, id, field, actualValue);
         } else if (onTableChange) {
             onTableChange(id, field, actualValue);
+        } else if (setTaxes) {
+            setTaxes(prev => (Array.isArray(prev) ? prev.map(t => t.id === id ? { ...t, [field]: actualValue } : t) : []));
         }
     };
 
@@ -373,6 +380,22 @@ const SalesTaxTable = ({
             });
         } else if (onAddRow) {
             onAddRow();
+        } else if (setTaxes) {
+            setTaxes(prev => {
+                const prevList = Array.isArray(prev) ? prev : [];
+                const lastRow = prevList.length > 0 ? prevList[prevList.length - 1] : { type: "", account_head: "", tax_rate: 0 };
+                return [
+                    ...prevList,
+                    {
+                        id: Date.now() + Math.random(),
+                        type: "Actual",
+                        account_head: lastRow.account_head || "",
+                        tax_rate: lastRow.tax_rate || 0,
+                        amount: 0,
+                        total: 0
+                    }
+                ];
+            });
         }
     };
 
@@ -381,6 +404,8 @@ const SalesTaxTable = ({
             handleRemoveRow(setTaxes, id);
         } else if (onRemoveRow) {
             onRemoveRow(id);
+        } else if (setTaxes) {
+            setTaxes(prev => (Array.isArray(prev) ? prev.filter(t => t.id !== id) : []));
         }
     };
 
@@ -399,8 +424,8 @@ const SalesTaxTable = ({
                             <th>Type <span className="so-star">*</span></th>
                             <th>Account Head <span className="so-star">*</span></th>
                             <th style={{ textAlign: 'right' }}>Tax Rate</th>
-                            <th style={{ textAlign: 'right' }}>Amount</th>
-                            <th style={{ textAlign: 'right' }}>Total</th>
+                            <th style={{ textAlign: 'right' }}>Amount ({currency || companyCurrency || 'USD'})</th>
+                            <th style={{ textAlign: 'right' }}>Total ({currency || companyCurrency || 'USD'})</th>
                             <th style={{ width: 40 }}>
                                 <span className="so-gear">⚙️</span>
                             </th>
@@ -476,7 +501,8 @@ const SalesTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.tax_rate}
-                                        onChange={(e) => _onTableChange(row.id, 'tax_rate', e.target.value)}
+                                        onFocus={(e) => e.target.select()}
+                                        onChange={(e) => _onTableChange(row.id, 'tax_rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
                                         disabled={isReadOnly}
                                     />
                                 </td>
@@ -485,7 +511,8 @@ const SalesTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.amount}
-                                        onChange={(e) => _onTableChange(row.id, 'amount', e.target.value)}
+                                        onFocus={(e) => e.target.select()}
+                                        onChange={(e) => _onTableChange(row.id, 'amount', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
                                         disabled={isReadOnly}
                                     />
                                 </td>
@@ -494,7 +521,8 @@ const SalesTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.total}
-                                        onChange={(e) => _onTableChange(row.id, 'total', e.target.value)}
+                                        onFocus={(e) => e.target.select()}
+                                        onChange={(e) => _onTableChange(row.id, 'total', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
                                         disabled={isReadOnly}
                                     />
                                 </td>

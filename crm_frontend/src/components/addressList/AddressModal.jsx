@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -16,9 +17,9 @@ import {
   Edit3,
   MapPin,
   Link as LinkIcon,
+  ChevronDown,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import AddressFormFields from "./AddressFormFields";
 
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CountryCreateModal from "../country/CountryCreateForm"; // Adjust path as needed
@@ -62,7 +63,7 @@ const EMIRATES = [
   "Umm Al Quwain",
 ];
 
-// SearchableSelect component - same as CustomerGroupModal
+// SearchableSelect component - matches CostCenterForm and Quotation UI
 function SearchableSelect({
   options = [],
   value,
@@ -70,9 +71,6 @@ function SearchableSelect({
   placeholder,
   entityName,
   onCreateNew,
-  onAdvancedSearch,
-  onNavigateToDetail,
-  canNavigate = false,
   loading = false,
   label = "",
   required = false,
@@ -80,21 +78,12 @@ function SearchableSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState({});
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Calculate position whenever dropdown opens
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
-        width: rect.width,
-        position: "fixed",
-        zIndex: 99999,
-      });
+    if (!isOpen) {
+      setSearchTerm("");
     }
   }, [isOpen]);
 
@@ -107,184 +96,172 @@ function SearchableSelect({
         !inputRef.current.contains(event.target)
       ) {
         setIsOpen(false);
-        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Recalculate on scroll/resize
   useEffect(() => {
-    if (!isOpen) return;
-    const handleScroll = () => {
-      if (inputRef.current) {
-        const rect = inputRef.current.getBoundingClientRect();
-        setDropdownStyle({
-          top: rect.bottom + window.scrollY + 4,
-          left: rect.left + window.scrollX,
-          width: rect.width,
-          position: "fixed",
-          zIndex: 99999,
-        });
-      }
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
     };
-    window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", handleScroll);
-    return () => {
-      window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", handleScroll);
-    };
-  }, [isOpen]);
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
 
-  const displayValue = value || searchTerm;
+  const displayValue = isOpen ? searchTerm : (value || "");
 
   const filteredOptions = (options || []).filter((opt) => {
     if (!opt) return false;
-    return opt
-      .toString()
-      .toLowerCase()
-      .includes((searchTerm || "").toLowerCase());
+    const str = opt.toString();
+    return str.toLowerCase().includes((isOpen ? searchTerm : "").toLowerCase());
   });
 
   return (
-    <div className="customer-group">
+    <div style={{ position: "relative", width: "100%" }}>
       {label && (
-        <label
-          className={`customer-label ${required ? "customer-label-required" : ""}`}
-        >
-          {label}
+        <label className="clp-label">
+          {label} {required && <span className="clp-required-star">*</span>}
         </label>
       )}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div style={{ flex: 1, position: "relative" }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="customer-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
+      <div
+        className="searchable-wrapper"
+        style={{ position: "relative", width: "100%", zIndex: isOpen ? 100 : 1 }}
+      >
+        <input
+          ref={inputRef}
+          type="text"
+          className="clp-input"
+          value={displayValue}
+          onFocus={() => !loading && setIsOpen(true)}
+          onClick={() => !loading && setIsOpen(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchTerm(val);
+            if (!isOpen) setIsOpen(true);
+            if (val === "") {
+              onChange("");
+            }
+          }}
+          placeholder={loading ? `Loading ${entityName}...` : (placeholder || `Search ${entityName}...`)}
+          disabled={loading}
+          autoComplete="off"
+          style={{ paddingRight: "32px" }}
+        />
+        <ChevronDown
+          size={14}
+          style={{
+            position: 'absolute',
+            right: 10,
+            top: '50%',
+            transform: `translateY(-50%) ${isOpen ? 'rotate(180deg)' : ''}`,
+            transition: 'transform 0.2s ease',
+            pointerEvents: 'none',
+            color: 'var(--clp-text-muted, #94a3b8)'
+          }}
+        />
+        {isOpen && !loading && (
+          <div
+            ref={dropdownRef}
+            className="searchable-select-menu"
+            style={{
+              position: "absolute",
+              top: "calc(100% + 4px)",
+              left: 0,
+              right: 0,
+              zIndex: 1100,
+              background: "var(--clp-card-bg, #ffffff)",
+              border: "1px solid var(--clp-border, #e2e8f0)",
+              borderRadius: "8px",
+              boxShadow: "var(--clp-card-shadow, 0 4px 12px rgba(0,0,0,0.15))",
+              maxHeight: "260px",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
             }}
-            placeholder={loading ? `Loading ${entityName}...` : placeholder}
-            disabled={loading}
-          />
-
-          {/* Dropdown rendered via fixed positioning */}
-          {isOpen && !loading && (
-            <div
-              ref={dropdownRef}
-              className="dropdown-list"
-              style={dropdownStyle}
-            >
-              <input
-                type="text"
-                className="customer-input"
-                style={{
-                  margin: "8px",
-                  width: "calc(100% - 16px)",
-                  height: "36px",
-                  fontSize: "13px",
-                }}
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-                autoFocus
-              />
+          >
+            <div className="searchable-select-options" style={{ flex: 1, overflowY: "auto", maxHeight: "200px" }}>
               {filteredOptions.length > 0 ? (
-                filteredOptions.slice(0, 20).map((opt) => (
+                filteredOptions.map((opt) => (
                   <div
                     key={opt}
-                    className="dropdown-item"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
+                    className="searchable-select-item"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
                       onChange(opt);
                       setIsOpen(false);
                       setSearchTerm("");
                     }}
+                    style={{
+                      padding: "10px 12px",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      color: "var(--clp-text-primary, #334155)",
+                      borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                      backgroundColor: "transparent",
+                      transition: "background 0.15s ease",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
                   >
                     {opt}
                   </div>
                 ))
               ) : (
                 <div
-                  className="dropdown-item"
-                  style={{ color: "#868e96", fontStyle: "italic" }}
-                >
-                  No results found
-                </div>
-              )}
-
-              <div
-                style={{ borderTop: "1px solid #e2e8f0", margin: "4px 0" }}
-              />
-
-              {/* Conditionally render Create New button */}
-              {showCreateNew && onCreateNew && (
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#099268", fontWeight: 600 }}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onCreateNew?.();
-                    setIsOpen(false);
+                  className="searchable-select-empty"
+                  style={{
+                    padding: "10px 12px",
+                    color: "var(--clp-text-muted, #94a3b8)",
+                    fontSize: "13px",
+                    fontStyle: "italic",
                   }}
                 >
-                  + Create {getDoctypeAlias('New')} {entityName}
+                  No matches found
                 </div>
               )}
-
+            </div>
+            {showCreateNew && onCreateNew && (
               <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onAdvancedSearch?.();
-                  setIsOpen(false);
+                className="searchable-select-footer"
+                style={{
+                  borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                  background: "var(--clp-card-bg, #ffffff)",
                 }}
               >
-                🔍 Advanced Search
+                <div
+                  className="searchable-select-action"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setIsOpen(false);
+                    onCreateNew();
+                  }}
+                  style={{
+                    padding: "12px",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                    color: "var(--clp-primary, #099268)",
+                    fontSize: "13px",
+                    backgroundColor: "transparent",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.backgroundColor = "transparent")
+                  }
+                >
+                  + Create a new {entityName}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-
-        {canNavigate && onNavigateToDetail && value && (
-          <button
-            type="button"
-            onClick={onNavigateToDetail}
-            style={{
-              height: "46px",
-              width: "46px",
-              padding: "0",
-              border: "1.5px solid #e2e8f0",
-              borderRadius: "12px",
-              background: "#fff",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-            title={`View ${value} details`}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-          </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -812,1051 +789,848 @@ export default function AddressModal({
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-
-        .am-overlay {
+        .addr-modal-overlay {
           position: fixed;
-          top: 64px;
+          top: 0;
           left: 0;
           right: 0;
           bottom: 0;
-          background: #f5f4fb;
-          display: flex;
-          align-items: stretch;
-          justify-content: center;
-          z-index: 1000;
-          padding: 0;
-        }
-
-        .am-modal {
-          background: #f5f4fb;
-          width: 100%;
-          height: 100%;
+          background: rgba(15, 23, 42, 0.5);
+          backdrop-filter: blur(4px);
+          z-index: 1050;
           display: flex;
           flex-direction: column;
-          border-radius: 0;
-          font-family: 'DM Sans', sans-serif;
           overflow: hidden;
         }
 
-        .am-header {
-          padding: 20px 40px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
+        .addr-modal-overlay .clp-page {
+          height: 100vh;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          background: var(--clp-bg, #F8FAFC);
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
+          overflow: hidden;
+        }
+
+        /* Checkbox Grid for Section 03 */
+        .addr-checkbox-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px 28px;
+          padding: 4px 0;
+        }
+
+        @media (max-width: 640px) {
+          .addr-checkbox-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        .addr-checkbox-label {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .am-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .am-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .am-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .am-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .am-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .am-status-badge {
-          font-size: 11px;
-          font-weight: 600;
-          padding: 4px 12px;
-          border-radius: 20px;
-          margin-left: 10px;
-          background: #fef3c7;
-          color: #b45309;
-        }
-
-        .am-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          gap: 10px;
           cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--clp-text-primary, #0F172A);
+          user-select: none;
         }
 
-        .am-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
+        .addr-checkbox-label input[type="checkbox"] {
+          width: 17px;
+          height: 17px;
+          accent-color: var(--clp-primary, #2563EB);
+          cursor: pointer;
+          border-radius: 4px;
         }
 
-        .am-body {
-          flex: 1;
-          overflow-y: auto;
-          overflow-x: visible;
-          padding: 32px 40px;
-          scroll-behavior: smooth;
-          position: relative;
+        .addr-checkbox-text.text-danger {
+          color: #ef4444;
+          font-weight: 600;
         }
 
-        .am-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .am-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        .am-section {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
+        /* Links Table for Section 04 */
+        .addr-links-container {
+          border: 1px solid var(--clp-border, #E2E8F0);
+          border-radius: 8px;
           overflow: hidden;
-          margin-bottom: 24px;
+          background: var(--clp-card-bg, #FFFFFF);
         }
 
-        .am-section-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 16px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
+        .addr-links-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12.5px;
         }
 
-        .am-section-number {
+        .addr-links-table th {
+          padding: 9px 14px;
+          background: var(--clp-card-header-bg, #F8FAFC);
+          border-bottom: 1px solid var(--clp-border, #E2E8F0);
+          font-weight: 600;
+          color: var(--clp-text-secondary, #475569);
+          font-size: 11.5px;
+          text-align: left;
+        }
+
+        .addr-links-table td {
+          padding: 8px 12px;
+          border-bottom: 1px solid var(--clp-border-subtle, #F1F5F9);
+          vertical-align: middle;
+        }
+
+        .addr-links-table tr:last-child td {
+          border-bottom: none;
+        }
+
+        .addr-link-input {
+          height: 30px !important;
+          font-size: 12px !important;
+        }
+
+        .addr-remove-btn {
           width: 28px;
           height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
+          border: 1px solid var(--clp-border, #E2E8F0);
+          background: var(--clp-card-bg, #FFFFFF);
+          border-radius: 6px;
+          cursor: pointer;
+          color: #94A3B8;
+          transition: all 0.15s ease;
         }
 
-        .am-section-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .am-section-body {
-          padding: 24px;
-        }
-
-        .am-grid-2col {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 32px;
-        }
-
-        .am-grid-2col > div {
-          min-width: 0;
-        }
-
-        .customer-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          overflow: visible;
-          position: relative;
-        }
-
-        .customer-label {
-          font-size: 12px;
-          font-weight: 700;
-          color: #475569;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .customer-label-required::after {
-          content: ' *';
+        .addr-remove-btn:hover {
+          background: #fee2e2;
+          border-color: #fca5a5;
           color: #ef4444;
         }
 
+        .addr-empty-links {
+          padding: 28px 16px !important;
+          text-align: center;
+          color: var(--clp-text-muted, #94A3B8);
+        }
+
+        .addr-empty-icon {
+          margin: 0 auto 6px;
+          display: block;
+          opacity: 0.45;
+        }
+
+        .addr-add-row-btn {
+          font-size: 12px !important;
+          height: 30px !important;
+          padding: 0 12px !important;
+        }
+
+        .addr-links-hint {
+          font-size: 11.5px;
+          color: var(--clp-text-muted, #94A3B8);
+        }
+
+        /* Alert notifications */
+        .addr-alert-error {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          color: #b91c1c;
+          font-size: 12.5px;
+          font-weight: 500;
+          margin-bottom: 14px;
+        }
+
+        .addr-alert-success {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          color: #047857;
+          font-size: 12.5px;
+          font-weight: 500;
+          margin-bottom: 14px;
+        }
+
+        .addr-spinner {
+          width: 13px;
+          height: 13px;
+          border: 2px solid rgba(255, 255, 255, 0.35);
+          border-radius: 50%;
+          border-top-color: #ffffff;
+          animation: addrSpin 0.75s linear infinite;
+          display: inline-block;
+        }
+
+        @keyframes addrSpin {
+          to { transform: rotate(360deg); }
+        }
+
+        /* SearchableSelect support classes */
+        .customer-group {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          width: 100%;
+        }
+
+        .customer-label,
+        .clp-label {
+          font-size: 11.5px !important;
+          font-weight: 600 !important;
+          color: var(--clp-text-secondary, #475569) !important;
+          text-transform: none !important;
+          letter-spacing: normal !important;
+          display: flex !important;
+          align-items: center !important;
+          gap: 3px !important;
+          font-family: inherit !important;
+        }
+
+        .customer-label-required::after {
+          content: " *" !important;
+          color: #ef4444 !important;
+          font-weight: 700 !important;
+        }
+
         .customer-input {
-          height: 46px;
-          padding: 0 18px;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          font-size: 15px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1e293b;
-          background: #fff;
+          height: 32px;
+          padding: 0 10px;
+          border: 1px solid var(--clp-input-border, #CBD5E1);
+          border-radius: 6px;
+          background: var(--clp-input-bg, #FFFFFF);
+          color: var(--clp-text-primary, #0F172A);
+          font-size: 12px;
+          font-family: inherit;
           outline: none;
-          transition: all 0.2s;
+          transition: all 0.15s ease;
           width: 100%;
           box-sizing: border-box;
         }
 
+        .customer-input:hover {
+          border-color: var(--clp-input-hover, #94A3B8);
+        }
+
         .customer-input:focus {
-          border-color: #099268;
-          box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-        }
-
-        .customer-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          padding: 6px 0;
-        }
-
-        .customer-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #099268;
-          cursor: pointer;
-        }
-
-        .customer-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        .searchable-wrapper {
-          position: relative;
-          width: 100%;
-          z-index: 10000;
+          border-color: var(--clp-border-focus, #2563EB);
+          box-shadow: 0 0 0 2px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
         }
 
         .dropdown-list {
-          position: fixed !important;
-          z-index: 99999 !important;
-          background: #ffffff;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-          max-height: 280px;
-          overflow-y: auto;
-          min-width: 200px;
-        }
-
-        .dropdown-item {
-          padding: 12px 18px;
-          cursor: pointer;
-          font-size: 14px;
-          border-bottom: 1px solid #f1f5f9;
-          transition: all 0.15s;
-        }
-
-        .dropdown-item:hover {
-          background: #f8fafc;
-          color: #099268;
-        }
-
-        .am-section-body {
-          overflow: visible !important;
-        }
-
-        .customer-group {
-          overflow: visible !important;
-          position: relative;
-        }
-
-        .sub-modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1100;
-          backdrop-filter: blur(4px);
-        }
-
-        .links-table-container {
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          overflow: hidden;
-        }
-
-        .links-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 14px;
-        }
-
-        .links-table th {
-          background: #f8fafc;
-          padding: 12px 16px;
-          text-align: left;
-          font-size: 11px;
-          font-weight: 700;
-          color: #475569;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          border-bottom: 1px solid #e2e8f0;
-        }
-
-        .links-table td {
-          padding: 10px 16px;
-          font-size: 13px;
-          color: #1c1b2e;
-          border-bottom: 1px solid #f1f5f9;
-        }
-
-        .links-table tr:hover {
-          background: #f8fafc;
-        }
-
-        .link-input {
-          width: 100%;
-          padding: 10px 14px;
-          border: 1.5px solid #e2e8f0;
+          background: var(--clp-card-bg, #FFFFFF);
+          border: 1px solid var(--clp-border, #E2E8F0);
           border-radius: 8px;
-          font-size: 13px;
-          font-family: 'DM Sans', sans-serif;
-          outline: none;
-          transition: all 0.15s;
-        }
-
-        .link-input:focus {
-          border-color: #099268;
-          box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-        }
-
-        .link-actions {
-          display: flex;
-          gap: 4px;
-        }
-
-        .link-action-btn {
-          padding: 4px;
-          border: none;
-          background: transparent;
-          cursor: pointer;
-          color: #94a3b8;
-          border-radius: 4px;
-          transition: all 0.15s;
-        }
-
-        .link-action-btn:hover {
-          background: #f1f5f9;
-          color: #099268;
-        }
-
-        .link-action-btn.remove:hover {
-          background: #fef2f2;
-          color: #e11d48;
-        }
-
-        .add-row-btn {
-          margin-top: 16px;
-          padding: 10px 18px;
-          background: #ffffff;
-          border: 1.5px dashed #099268;
-          border-radius: 10px;
-          font-size: 13px;
-          font-weight: 600;
-          color: #099268;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.2s ease;
-        }
-
-        .add-row-btn:hover {
-          background: #ecfdf5;
-          border-color: #087f5b;
-          color: #087f5b;
-          transform: translateY(-1px);
-        }
-
-        .add-row-btn svg {
-          stroke: #099268;
-          stroke-width: 2;
-        }
-
-        .add-row-btn:hover svg {
-          stroke: #087f5b;
-        }
-
-        .am-footer {
-          padding: 16px 40px;
-          border-top: 1px solid #e2e8f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .am-btn {
-          height: 46px;
-          padding: 0 32px;
-          border-radius: 12px;
-          font-size: 15px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.2s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .am-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e2e8f0;
-          color: #475569;
-        }
-
-        .am-btn-secondary:hover {
-          background: #f8fafc;
-          border-color: #94a3b8;
-        }
-
-        .am-btn-primary {
-          background: #099268;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
-        }
-
-        .am-btn-primary:hover:not(:disabled) {
-          background: #087f5b;
-          transform: translateY(-1px);
-        }
-
-        .am-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .am-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        .am-alert-error {
-          background: #fef2f2;
-          color: #991b1b;
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 16px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          border: 1px solid #fecaca;
-          font-size: 14px;
-        }
-
-        .am-alert-success {
-          background: #f0fdf4;
-          color: #166534;
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 16px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          border: 1px solid #bbf7d0;
-          font-size: 14px;
-        }
-
-        @media (max-width: 768px) {
-          .am-header {
-            padding: 16px 20px;
-          }
-          .am-body {
-            padding: 16px 20px;
-          }
-          .am-grid-2col {
-            grid-template-columns: 1fr;
-          }
-          .am-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .am-btn {
-            width: 100%;
-            justify-content: center;
-          }
-        }
-
-        .dropdown-list {
-          position: absolute;
-          top: 100%;
-          left: 0;
-          right: 0;
-          background: #fff;
-          border: 1.5px solid #dee2e6;
-          border-radius: 12px;
-          margin-top: 8px;
-          max-height: 320px;
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+          max-height: 240px;
           overflow-y: auto;
-          z-index: 99999;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+          box-sizing: border-box;
         }
 
         .dropdown-item {
-          padding: 12px 16px;
+          padding: 8px 12px;
           cursor: pointer;
-          font-size: 14px;
-          font-weight: 400;
+          font-size: 12.5px;
+          color: var(--clp-text-primary, #0F172A);
           transition: background 0.15s;
-          color: #212529;
+          border-bottom: 1px solid var(--clp-border-subtle, #F1F5F9);
+        }
+
+        .dropdown-item:last-child {
+          border-bottom: none;
         }
 
         .dropdown-item:hover {
-          background: #f8f9fa;
-          color: #099268;
+          background: var(--clp-card-hover, #F8FAFC);
+          color: var(--clp-primary, #2563EB);
+        }
+
+        select.clp-select option,
+        select.clp-input option {
+          background-color: var(--clp-card-bg, #ffffff);
+          color: var(--clp-text-primary, #0f172a);
+        }
+
+        [data-theme="dark"] select.clp-select,
+        html[data-theme="dark"] select.clp-select,
+        [data-theme="dark"] select.clp-input,
+        html[data-theme="dark"] select.clp-input {
+          background-color: #0D151F !important;
+          color: #F1F5F9 !important;
+          border-color: #2A3B4E !important;
+        }
+
+        [data-theme="dark"] select.clp-select option,
+        html[data-theme="dark"] select.clp-select option,
+        [data-theme="dark"] select.clp-input option,
+        html[data-theme="dark"] select.clp-input option {
+          background-color: #111A24 !important;
+          color: #F1F5F9 !important;
+        }
+
+        [data-theme="dark"] .searchable-select-menu,
+        html[data-theme="dark"] .searchable-select-menu,
+        [data-theme="dark"] .dropdown-list,
+        html[data-theme="dark"] .dropdown-list {
+          background: #111A24 !important;
+          border-color: #263445 !important;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+        }
+
+        [data-theme="dark"] .searchable-select-item,
+        html[data-theme="dark"] .searchable-select-item,
+        [data-theme="dark"] .dropdown-item,
+        html[data-theme="dark"] .dropdown-item {
+          color: #F1F5F9 !important;
+          border-bottom-color: #1E293B !important;
+        }
+
+        [data-theme="dark"] .searchable-select-item:hover,
+        html[data-theme="dark"] .searchable-select-item:hover,
+        [data-theme="dark"] .dropdown-item:hover,
+        html[data-theme="dark"] .dropdown-item:hover {
+          background-color: #151F2B !important;
+        }
+
+        [data-theme="dark"] .searchable-select-empty,
+        html[data-theme="dark"] .searchable-select-empty {
+          color: #64748B !important;
+        }
+
+        [data-theme="dark"] .searchable-select-footer,
+        html[data-theme="dark"] .searchable-select-footer {
+          border-top-color: #263445 !important;
+          background: #111A24 !important;
+        }
+
+        [data-theme="dark"] .searchable-select-action,
+        html[data-theme="dark"] .searchable-select-action {
+          color: #00A878 !important;
+          background: #111A24 !important;
+          border-top-color: #263445 !important;
+        }
+
+        [data-theme="dark"] .searchable-select-action:hover,
+        html[data-theme="dark"] .searchable-select-action:hover {
+          background-color: #151F2B !important;
         }
       `}</style>
 
-      <div className="am-overlay">
-        <div className="am-modal">
+      <div className="addr-modal-overlay">
+        <div className="clp-page">
           {/* Header */}
-          <div className="am-header">
-            <div className="am-header-left">
-              <div className="am-header-icon">
-                <MapPin size={18} />
-              </div>
-              <h2 className="am-title">
-                {isEditing ? "Edit Address" : "New Address"}
-                <span className="am-subtitle">
-                  —{" "}
-                  {isEditing ? "Modify address details" : "Create new address"}
+          <header className="clp-header">
+            <div className="clp-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={onClose}
+                title="Go Back"
+              >
+                <div className="green-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 1024 1024"
+                    className="back-arrow-icon"
+                  >
+                    <path
+                      d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                      fill="#ffffff"
+                    />
+                    <path
+                      d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                      fill="#ffffff"
+                    />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <div className="clp-title-row">
+                <h1 className="clp-title">
+                  {isEditing ? "Edit Address" : "New Address"}
+                </h1>
+                <span className="clp-status-pill">
+                  <span className="clp-status-dot" />
+                  {isEditing ? "Editing" : "Not Saved"}
                 </span>
-                <span className="am-status-badge">Not Saved</span>
-              </h2>
-            </div>
-            <button className="am-close" onClick={onClose}>
-              —
-            </button>
-          </div>
-
-          {/* body */}
-          <div className="am-body">
-            {error && (
-              <div className="am-alert-error">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="am-alert-success">
-                <CheckCircle2 size={16} /> {success}
-              </div>
-            )}
-
-            {/* Section 1: Basic Information */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">1</div>
-                <div className="am-section-title">Basic Information</div>
-              </div>
-              <div className="am-section-body">
-                <div className="am-grid-2col">
-                  {/* Left Column */}
-                  <div>
-                    <div className="customer-group">
-                      <label className="customer-label">Address Title</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_title}
-                        onChange={(e) =>
-                          handleChange("address_title", e.target.value)
-                        }
-                        placeholder="e.g., Head Office"
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label customer-label-required">
-                        Address Type
-                      </label>
-                      <select
-                        className="customer-input"
-                        value={formData.address_type}
-                        onChange={(e) =>
-                          handleChange("address_type", e.target.value)
-                        }
-                      >
-                        {addressTypes.map((type) => (
-                          <option key={type}>{type}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label customer-label-required">
-                        Address Line 1
-                      </label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_line1}
-                        onChange={(e) =>
-                          handleChange("address_line1", e.target.value)
-                        }
-                        placeholder="Street address"
-                        required
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Address Line 2</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.address_line2}
-                        onChange={(e) =>
-                          handleChange("address_line2", e.target.value)
-                        }
-                        placeholder="Apartment, suite, etc."
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label customer-label-required">
-                        City/Town
-                      </label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.city}
-                        onChange={(e) => handleChange("city", e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">County</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.county}
-                        onChange={(e) => handleChange("county", e.target.value)}
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">State/Province</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.state}
-                        onChange={(e) => handleChange("state", e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Right Column */}
-                  <div>
-                    <div className="customer-group">
-                      <label className="customer-label">Email Address</label>
-                      <input
-                        type="email"
-                        className="customer-input"
-                        value={formData.email_id}
-                        onChange={(e) =>
-                          handleChange("email_id", e.target.value)
-                        }
-                        placeholder="email@example.com"
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Phone</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.phone}
-                        onChange={(e) => handleChange("phone", e.target.value)}
-                        placeholder="Phone number"
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Fax</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.fax}
-                        onChange={(e) => handleChange("fax", e.target.value)}
-                        placeholder="Fax number"
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <SearchableSelect
-                        options={taxCategories}
-                        value={formData.tax_category}
-                        onChange={(val) => handleChange("tax_category", val)}
-                        placeholder="Select tax category..."
-                        entityName="Tax Category"
-                        onCreateNew={() => {
-                          saveModalState();
-                          setShowCreateTaxCategoryModal(true);
-                        }}
-                        onAdvancedSearch={() =>
-                          handleAdvancedSearch("tax_category")
-                        }
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (
-                            formData.tax_category &&
-                            taxCategoriesData.length > 0
-                          ) {
-                            const found = taxCategoriesData.find(
-                              (c) =>
-                                (c.tax_category_name || c.name || c.title) ===
-                                formData.tax_category,
-                            );
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/tax-categories/${found.id}`);
-                            }
-                          }
-                        }}
-                        label="Tax Category"
-                        required={false}
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Emirate</label>
-                      <select
-                        className="customer-input"
-                        value={formData.emirate}
-                        onChange={(e) =>
-                          handleChange("emirate", e.target.value)
-                        }
-                      >
-                        <option value="">Select Emirate</option>
-                        {EMIRATES.map((emirate) => (
-                          <option key={emirate} value={emirate}>
-                            {emirate}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <SearchableSelect
-                        options={countries}
-                        value={formData.country}
-                        onChange={(val) => handleChange("country", val)}
-                        placeholder="Select country..."
-                        entityName="Country"
-                        showCreateNew={false} // ?? ? ??? ??? ?????? ???????
-                        onAdvancedSearch={() => handleAdvancedSearch("country")}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.country && countriesData.length > 0) {
-                            const found = countriesData.find(
-                              (c) => c.country_name === formData.country,
-                            );
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/countries/${found.id}`);
-                            }
-                          }
-                        }}
-                        label="Country"
-                        required={true}
-                      />
-                    </div>
-                    <div
-                      className="customer-group"
-                      style={{ marginTop: "16px" }}
-                    >
-                      <label className="customer-label">Postal Code</label>
-                      <input
-                        type="text"
-                        className="customer-input"
-                        value={formData.postal_code}
-                        onChange={(e) =>
-                          handleChange("postal_code", e.target.value)
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Section 2: Flags & Status */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">2</div>
-                <div className="am-section-title">Flags & Status</div>
-              </div>
-              <div className="am-section-body">
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "8px 32px",
-                  }}
-                >
-                  <label className="customer-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_primary_address}
-                      onChange={(e) =>
-                        handleChange("is_primary_address", e.target.checked)
-                      }
-                    />
-                    <span>Preferred Billing Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_shipping_address}
-                      onChange={(e) =>
-                        handleChange("is_shipping_address", e.target.checked)
-                      }
-                    />
-                    <span>Preferred Shipping Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_company_address}
-                      onChange={(e) =>
-                        handleChange("is_company_address", e.target.checked)
-                      }
-                    />
-                    <span>Is Your Company Address</span>
-                  </label>
-                  <label className="customer-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={formData.disabled}
-                      onChange={(e) =>
-                        handleChange("disabled", e.target.checked)
-                      }
-                    />
-                    <span style={{ color: "#dc2626" }}>Disabled</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Linked Entities */}
-            <div className="am-section">
-              <div className="am-section-header">
-                <div className="am-section-number">3</div>
-                <div className="am-section-title">Links</div>
-              </div>
-              <div className="am-section-body">
-                <div className="links-table-container">
-                  <table className="links-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "40px" }}>No.</th>
-                        <th>Link Document Type</th>
-                        <th>Link Name</th>
-                        <th style={{ width: "100px", textAlign: "right" }}>
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formData.links.length > 0 ? (
-                        formData.links.map((link, index) => (
-                          <tr key={index}>
-                            <td
-                              style={{ textAlign: "center", color: "#9b98b8" }}
-                            >
-                              {index + 1}
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                className="link-input"
-                                placeholder="Customer/Lead/Contact"
-                                value={link.link_doctype}
-                                onChange={(e) =>
-                                  handleLinkChange(
-                                    index,
-                                    "link_doctype",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                className="link-input"
-                                placeholder="Entity ID/Name"
-                                value={link.link_name}
-                                onChange={(e) =>
-                                  handleLinkChange(
-                                    index,
-                                    "link_name",
-                                    e.target.value,
-                                  )
-                                }
-                              />
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <div className="link-actions">
-                                <button
-                                  className="link-action-btn remove"
-                                  onClick={() => removeLinkRow(index)}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
+            <div className="clp-header-actions">
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <span className="button-outer">
+                  <span className="button-inner">
+                    <span>
+                      {loading ? (
+                        <>
+                          <div className="addr-spinner" />
+                          <span>Saving...</span>
+                        </>
                       ) : (
-                        <tr>
-                          <td
-                            colSpan="4"
-                            style={{
-                              padding: "32px",
-                              textAlign: "center",
-                              color: "#9b98b8",
-                            }}
-                          >
-                            <LinkIcon
-                              size={32}
-                              style={{
-                                margin: "0 auto 8px",
-                                display: "block",
-                                opacity: 0.5,
-                              }}
-                            />
-                            No links added
-                          </td>
-                        </tr>
+                        <>
+                          <CheckCircle2 size={13} strokeWidth={2.5} />
+                          <span>
+                            {isEditing ? "Update Address" : "Save Address"}
+                          </span>
+                        </>
                       )}
-                    </tbody>
-                  </table>
-                </div>
-                <button className="add-row-btn" onClick={addLinkRow}>
-                  <Plus size={14} />
-                  Add Row
-                </button>
-                <div
-                  style={{
-                    fontSize: "12px",
-                    color: "#9b98b8",
-                    marginTop: "8px",
-                  }}
-                >
-                  Link this address to Customers, Leads, or Contacts
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </header>
+
+          {/* Main scrollable workspace */}
+          <div className="clp-workspace">
+            <div className="clp-container">
+              <div className="clp-main-content-layout">
+                <div className="clp-form-column">
+                  {error && (
+                    <div className="addr-alert-error">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                      <span>{error}</span>
+                    </div>
+                  )}
+                  {success && (
+                    <div className="addr-alert-success">
+                      <CheckCircle2 size={16} />
+                      <span>{success}</span>
+                    </div>
+                  )}
+
+                  {/* Section 01: Basic Information */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            Basic Information
+                          </h3>
+                          <p className="clp-section-desc">
+                            Primary address details, physical location, and contact information
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        {/* Left Column: Address Details */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Address Title</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.address_title}
+                              onChange={(e) =>
+                                handleChange("address_title", e.target.value)
+                              }
+                              placeholder="e.g., Head Office"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Address Type <span className="clp-required-star">*</span>
+                            </label>
+                            <select
+                              className="clp-select"
+                              value={formData.address_type}
+                              onChange={(e) =>
+                                handleChange("address_type", e.target.value)
+                              }
+                            >
+                              {addressTypes.map((type) => (
+                                <option key={type} value={type}>{type}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Address Line 1 <span className="clp-required-star">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.address_line1}
+                              onChange={(e) =>
+                                handleChange("address_line1", e.target.value)
+                              }
+                              placeholder="Street address"
+                              required
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Address Line 2</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.address_line2}
+                              onChange={(e) =>
+                                handleChange("address_line2", e.target.value)
+                              }
+                              placeholder="Apartment, suite, unit, etc."
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              City/Town <span className="clp-required-star">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.city}
+                              onChange={(e) => handleChange("city", e.target.value)}
+                              placeholder="City / Town"
+                              required
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">County</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.county}
+                              onChange={(e) => handleChange("county", e.target.value)}
+                              placeholder="County"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">State/Province</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.state}
+                              onChange={(e) => handleChange("state", e.target.value)}
+                              placeholder="State / Province"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Right Column: Contact & Location */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Email Address</label>
+                            <input
+                              type="email"
+                              className="clp-input"
+                              value={formData.email_id}
+                              onChange={(e) =>
+                                handleChange("email_id", e.target.value)
+                              }
+                              placeholder="email@example.com"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Phone</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.phone}
+                              onChange={(e) => handleChange("phone", e.target.value)}
+                              placeholder="Phone number"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Fax</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.fax}
+                              onChange={(e) => handleChange("fax", e.target.value)}
+                              placeholder="Fax number"
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <SearchableSelect
+                              options={taxCategories}
+                              value={formData.tax_category}
+                              onChange={(val) => handleChange("tax_category", val)}
+                              placeholder="Search Tax Category..."
+                              entityName="Tax Category"
+                              onCreateNew={() => {
+                                saveModalState();
+                                setShowCreateTaxCategoryModal(true);
+                              }}
+                              label="Tax Category"
+                              required={false}
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Emirate</label>
+                            <select
+                              className="clp-select"
+                              value={formData.emirate}
+                              onChange={(e) =>
+                                handleChange("emirate", e.target.value)
+                              }
+                            >
+                              <option value="">Select Emirate</option>
+                              {EMIRATES.map((emirate) => (
+                                <option key={emirate} value={emirate}>
+                                  {emirate}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="clp-form-group">
+                            <SearchableSelect
+                              options={countries}
+                              value={formData.country}
+                              onChange={(val) => handleChange("country", val)}
+                              placeholder="Search Country..."
+                              entityName="Country"
+                              showCreateNew={false}
+                              label="Country"
+                              required={true}
+                            />
+                          </div>
+                          <div className="clp-form-group">
+                            <label className="clp-label">Postal Code</label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={formData.postal_code}
+                              onChange={(e) =>
+                                handleChange("postal_code", e.target.value)
+                              }
+                              placeholder="Postal / Zip code"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 02: Flags & Status */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            Flags &amp; Status
+                          </h3>
+                          <p className="clp-section-desc">
+                            Address usage roles, company ownership and active state
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="addr-checkbox-grid">
+                        <label className="addr-checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_primary_address}
+                            onChange={(e) =>
+                              handleChange("is_primary_address", e.target.checked)
+                            }
+                          />
+                          <span className="addr-checkbox-text">
+                            Preferred Billing Address
+                          </span>
+                        </label>
+                        <label className="addr-checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_shipping_address}
+                            onChange={(e) =>
+                              handleChange("is_shipping_address", e.target.checked)
+                            }
+                          />
+                          <span className="addr-checkbox-text">
+                            Preferred Shipping Address
+                          </span>
+                        </label>
+                        <label className="addr-checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_company_address}
+                            onChange={(e) =>
+                              handleChange("is_company_address", e.target.checked)
+                            }
+                          />
+                          <span className="addr-checkbox-text">
+                            Is Your Company Address
+                          </span>
+                        </label>
+                        <label className="addr-checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={formData.disabled}
+                            onChange={(e) =>
+                              handleChange("disabled", e.target.checked)
+                            }
+                          />
+                          <span className="addr-checkbox-text text-danger">
+                            Disabled
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 03: Links */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">03</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">Links</h3>
+                          <p className="clp-section-desc">
+                            Entities linked to this address (Customers, Leads, Contacts)
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="addr-links-container">
+                        <table className="addr-links-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: "48px", textAlign: "center" }}>
+                                No.
+                              </th>
+                              <th>Link Document Type</th>
+                              <th>Link Name</th>
+                              <th style={{ width: "80px", textAlign: "right" }}>
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {formData.links.length > 0 ? (
+                              formData.links.map((link, index) => (
+                                <tr key={index}>
+                                  <td
+                                    style={{
+                                      textAlign: "center",
+                                      color: "var(--clp-text-muted)",
+                                    }}
+                                  >
+                                    {index + 1}
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="text"
+                                      className="clp-input addr-link-input"
+                                      placeholder="Customer/Lead/Contact"
+                                      value={link.link_doctype}
+                                      onChange={(e) =>
+                                        handleLinkChange(
+                                          index,
+                                          "link_doctype",
+                                          e.target.value,
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="text"
+                                      className="clp-input addr-link-input"
+                                      placeholder="Entity ID/Name"
+                                      value={link.link_name}
+                                      onChange={(e) =>
+                                        handleLinkChange(
+                                          index,
+                                          "link_name",
+                                          e.target.value,
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td style={{ textAlign: "right" }}>
+                                    <button
+                                      type="button"
+                                      className="addr-remove-btn"
+                                      onClick={() => removeLinkRow(index)}
+                                      title="Remove link"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td
+                                  colSpan="4"
+                                  className="addr-empty-links"
+                                >
+                                  <LinkIcon
+                                    size={28}
+                                    className="addr-empty-icon"
+                                  />
+                                  <div>No links added</div>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          marginTop: "12px",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-ghost addr-add-row-btn"
+                          onClick={addLinkRow}
+                        >
+                          <Plus size={14} />
+                          Add Row
+                        </button>
+                        <span className="addr-links-hint">
+                          Link this address to Customers, Leads, or Contacts
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="am-footer">
-            <button
-              type="button"
-              className="am-btn am-btn-secondary"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="am-btn am-btn-primary"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <div className="am-spinner"></div>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={16} />
-                  {isEditing ? "Update Address" : "Save Address"}
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>
@@ -1910,5 +1684,3 @@ export default function AddressModal({
     </>
   );
 }
-
-

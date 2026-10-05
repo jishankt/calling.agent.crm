@@ -235,7 +235,7 @@ const DetailStockLedger = () => {
                         
                         <InputField label="Voucher Type" value={entry.voucher_type} />
                         <InputField label="Voucher No" value={entry.voucher_no} />
-                        <InputField label="Voucher Detail No" value={entry.id.substring(0,10)} />
+                        <InputField label="Voucher Detail No" value={entry.id} />
                         
                         <InputField label="Fiscal Year" value={entry.posting_date ? entry.posting_date.substring(0,4) : ""} />
                         

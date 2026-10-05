@@ -233,7 +233,8 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
                     actual_qty=-float(item.qty),
                     incoming_rate=float(item.valuation_rate or 0),
                     company=db_entry.company,
-                    created_by=current_user.get("email")
+                    created_by=current_user.get("email"),
+                    project=db_entry.project
                 )
                 
             # IN to target
@@ -249,7 +250,8 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
                     actual_qty=float(item.qty),
                     incoming_rate=float(item.valuation_rate or 0),
                     company=db_entry.company,
-                    created_by=current_user.get("email")
+                    created_by=current_user.get("email"),
+                    project=db_entry.project
                 )
             
     db.commit()

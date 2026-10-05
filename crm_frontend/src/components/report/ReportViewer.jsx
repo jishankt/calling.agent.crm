@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
 
@@ -12,13 +12,23 @@ const ReportViewer = () => {
     const [error, setError] = useState(null);
 
     const [reportConfig, setReportConfig] = useState(null);
-    const [filterValues, setFilterValues] = useState({});
+    const [searchParams] = useSearchParams();
+    
+    // Initialize filter values from URL params
+    const [filterValues, setFilterValues] = useState(() => {
+        const initial = {};
+        for (const [key, value] of searchParams.entries()) {
+            initial[key] = value;
+        }
+        return initial;
+    });
+    
     const [data, setData] = useState([]);
     const [filterOptions, setFilterOptions] = useState({});
 
     useEffect(() => {
         // Initial fetch to load config and data
-        fetchReportData();
+        fetchReportData(filterValues);
     }, [reportName]);
 
     const fetchReportData = async (currentFilters = {}) => {
@@ -109,10 +119,15 @@ const ReportViewer = () => {
                                 labelKey = "warehouse_name";
                                 valKey = "warehouse_name";
                                 break;
+                            case "Item":
+                                endpoint = "/items?limit=1000";
+                                labelKey = "item_name";
+                                valKey = "item_code";
+                                break;
                             case "Item Group":
-                                endpoint = "/items/groups";
-                                labelKey = "item_group_name";
-                                valKey = "item_group_name";
+                                endpoint = "/items/groups/";
+                                labelKey = "name";
+                                valKey = "name";
                                 break;
                             default:
                                 endpoint = null;
@@ -141,14 +156,24 @@ const ReportViewer = () => {
     }, [reportConfig]);
 
     const handleFilterChange = (fieldname, value) => {
-        setFilterValues(prev => ({
-            ...prev,
-            [fieldname]: value
-        }));
+        setFilterValues(prev => {
+            const newFilters = { ...prev, [fieldname]: value };
+            fetchReportData(newFilters);
+            
+            const params = new URLSearchParams();
+            Object.entries(newFilters).forEach(([k, v]) => {
+                if (v !== "" && v !== null && v !== undefined) params.append(k, v);
+            });
+            navigate(`?${params.toString()}`, { replace: true });
+            
+            return newFilters;
+        });
     };
 
     const handleRefresh = () => {
-        fetchReportData(filterValues);
+        setFilterValues({});
+        fetchReportData({});
+        navigate(window.location.pathname, { replace: true });
     };
 
     // Styling
@@ -303,8 +328,8 @@ const ReportViewer = () => {
                                     </div>
                                 ))}
                                 <div>
-                                    <button type="button" className="rv-btn rv-btn-primary" onClick={handleRefresh} disabled={executing}>
-                                        {executing ? "Refreshing..." : "Refresh"}
+                                    <button type="button" className="rv-btn rv-btn-primary" onClick={handleRefresh} disabled={executing} style={{ display: Object.keys(filterValues).length > 0 ? 'flex' : 'none', height: '38px' }}>
+                                        {executing ? "Clearing..." : "Clear Filters"}
                                     </button>
                                 </div>
                             </div>

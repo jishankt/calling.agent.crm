@@ -1,7 +1,8 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
@@ -12,6 +13,7 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 import ClickToCopy from "../common/ClickToCopy";
+import CostCenterForm from "../CostCenter/CostCenterForm";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -106,6 +108,7 @@ const DetailsSalesOrder = () => {
   const [assignedToName, setAssignedToName] = useState(""); // display name
   const [ownerOptions, setOwnerOptions] = useState([]);    // [{email, name}] list from /api/users
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
+  const [showCostCenterModal, setShowCostCenterModal] = useState(false);
   const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
   const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
   const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
@@ -404,23 +407,42 @@ const DetailsSalesOrder = () => {
       let updated = false;
       const nextState = { ...location.state };
 
-      if (nextState.newProject) {
+      const newProj = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
+      if (newProj) {
+        setFormData(prev => ({ ...prev, project: newProj }));
         delete nextState.newProject;
+        sessionStorage.removeItem('newlyCreatedProject');
         updated = true;
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+        fetch(`${API_BASE_URL}/projects`, { headers: token ? { 'Authorization': `Bearer ${token}` } : {} })
+          .then(res => res.json())
+          .then(data => {
+            if (Array.isArray(data)) setProjects(data);
+            else if (data && Array.isArray(data.data)) setProjects(data.data);
+          })
+          .catch(e => console.error("Error fetching projects:", e));
       }
-      if (nextState.newCostCenter) {
+
+      const newCc = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+      if (newCc) {
+        setFormData(prev => ({ ...prev, cost_center: newCc }));
         delete nextState.newCostCenter;
+        sessionStorage.removeItem('newlyCreatedCostCenter');
         updated = true;
       }
+
       if (nextState.newModeOfPayment) {
+        setFormData(prev => ({ ...prev, mode_of_payment: nextState.newModeOfPayment }));
         delete nextState.newModeOfPayment;
         updated = true;
       }
       if (nextState.newTaxCategory) {
+        setFormData(prev => ({ ...prev, tax_category: nextState.newTaxCategory }));
         delete nextState.newTaxCategory;
         updated = true;
       }
       if (nextState.newSalesTaxesTemplate) {
+        setFormData(prev => ({ ...prev, sales_taxes_template: nextState.newSalesTaxesTemplate }));
         delete nextState.newSalesTaxesTemplate;
         updated = true;
       }
@@ -1275,49 +1297,11 @@ const DetailsSalesOrder = () => {
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
     
-    .clp-header { height: 48px; min-height: 48px; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); width: 100%; box-sizing: border-box; }
-    .clp-header-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 auto; }
-    
-    .uiverse-back-btn { position: relative; height: 32px; width: 104px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
-    .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25); }
-    .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 24px; width: 24px; background: #2563eb; border-radius: 6px; display: flex; align-items: center; justify-content: flex-start; padding-left: 5px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease; z-index: 10; }
-    .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); background: #2563eb; }
-    .uiverse-back-btn .back-arrow-icon { width: 13px; height: 13px; fill: #ffffff; flex-shrink: 0; }
-    .uiverse-back-btn .btn-label { font-size: 11.5px; font-weight: 600; color: #0f172a; z-index: 11; transition: color 0.3s ease; user-select: none; pointer-events: none; padding-left: 24px; }
-    .uiverse-back-btn:hover .btn-label { color: #ffffff; }
-
-    .clp-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .clp-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
-    .clp-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 9999px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
-    .clp-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
-
-    .clp-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .clp-btn-ghost { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); outline: none; white-space: nowrap; }
-    .clp-btn-ghost:hover { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
-
-    .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 100em; background-color: rgba(0, 0, 0, 0.75); box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
-    .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.25; mix-blend-mode: multiply; }
-    .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25); }
-    .primary-btn-3d:hover .button-outer { box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25); }
-    .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 16px !important; height: 34px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 100em); box-shadow: 0 0 0 0 inset rgba(5, 5, 5, 0.1), -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25), 0 0 0 0 inset rgba(5, 5, 5, 0.1), 0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.15), 0.025em 0.05em 0.1em 0 inset rgba(255, 255, 255, 0.2), 0.12em 0.12em 0.12em inset rgba(255, 255, 255, 0.1), -0.075em -0.25em 0.25em 0.1em inset rgba(5, 5, 5, 0.5); }
-    .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em); }
-    .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.02em; font-weight: 700; font-size: 13.5px; color: #ffffff; display: flex; align-items: center; gap: 6px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
-    .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
-    .primary-btn-3d:active .button-inner { transform: scale(0.975); }
-
-    .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 13px !important; }
-    .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 5px !important; }
-
-    html[data-theme="light"] .clp-save-btn-compact, [data-theme="light"] .clp-save-btn-compact { background-color: rgba(37, 99, 235, 0.45) !important; box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important; }
-    html[data-theme="light"] .clp-save-btn-compact .button-outer, [data-theme="light"] .clp-save-btn-compact .button-outer { box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important; }
-    html[data-theme="light"] .clp-save-btn-compact:hover .button-outer, [data-theme="light"] .clp-save-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
-    html[data-theme="light"] .clp-save-btn-compact .button-inner, [data-theme="light"] .clp-save-btn-compact .button-inner { height: 30px !important; padding: 0 14px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important; }
-    html[data-theme="light"] .clp-save-btn-compact .button-inner span, [data-theme="light"] .clp-save-btn-compact .button-inner span { font-size: 12px !important; gap: 6px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 700 !important; }
-
-    
     .so-btn { height: 30px; min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
     .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }\n    .so-btn-create { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }\n    .so-btn-create:hover { background: #dbeafe; border-color: #93c5fd; }
+    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
+    .so-btn-create { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    .so-btn-create:hover { background: #dbeafe; border-color: #93c5fd; }
     .so-btn-primary { background: #2563eb; color: #ffffff; border: 1px solid transparent; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25); }
     .so-btn-primary:hover:not(:disabled) { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
     .so-btn-primary:active:not(:disabled) { transform: translateY(0); }
@@ -1327,16 +1311,6 @@ const DetailsSalesOrder = () => {
     
     /* HORIZONTAL TABS START */
     .so-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f4f5fa; }
-    .clp-stepper-bar { width: 100%; background: transparent; padding: 24px 32px 0 32px; border-bottom: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; box-sizing: border-box; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
-    .clp-stepper-bar::-webkit-scrollbar { display: none; }
-    .clp-step-item { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e8f0; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); box-sizing: border-box; }
-    .clp-step-item:hover { background: #f8fafc; border-color: #cbd5e1; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06); }
-    .clp-step-item.active { background: #eff6ff; border-color: #93c5fd; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15); }
-    .clp-step-badge { width: 22px; height: 22px; border-radius: 50%; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; transition: all 0.2s; flex-shrink: 0; }
-    .clp-step-item.active .clp-step-badge { background: #2563eb; color: #ffffff; }
-    .clp-step-info { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
-    .clp-step-title { font-size: 13.5px; font-weight: 600; color: #0f172a; font-family: 'DM Sans', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
     /* HORIZONTAL TABS END */
     
     .so-main { flex: 1; padding: 0; background: transparent; }
@@ -1353,7 +1327,8 @@ const DetailsSalesOrder = () => {
     .so-fg { display: flex; flex-direction: column; gap: 6px; }
     .so-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
     .so-star { color: #ef4444; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
+    .so-input, .so-select { height: 32px; padding: 0 10px; border: 1px solid var(--clp-input-border); border-radius: 6px; font-size: 12px; font-family: inherit; color: var(--clp-text-primary); background: var(--clp-input-bg); outline: none; width: 100%; transition: all 0.15s ease; box-sizing: border-box; }
+    .clp-page--detail .so-select, .clp-page--detail .searchable-input { height: 32px !important; font-size: 12px !important; border-radius: 6px !important; background: var(--clp-input-bg) !important; border: 1px solid var(--clp-input-border) !important; color: var(--clp-text-primary) !important; }
     .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
     .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
     .so-input[type="date"] { position: relative; cursor: pointer; }
@@ -1403,36 +1378,14 @@ const DetailsSalesOrder = () => {
     @media (max-width: 800px) { .so-totals-grid-split { grid-template-columns: 1fr; gap: 16px; } }
     @media (max-width: 480px) { .so-totals-split-value { min-width: 110px; } .so-totals-split-label { font-size: 12px; } }
     
-    /* Header Responsiveness */
-    @media (max-width: 1439px) and (min-width: 1024px) { .clp-header { padding: 0 20px; } }
-    @media (max-width: 1023px) and (min-width: 768px) { .clp-header { padding: 0 16px; gap: 12px; } }
     @media (max-width: 767px) { 
-      .clp-header { height: auto; min-height: 52px; padding: 12px 14px; flex-direction: column; align-items: flex-start; gap: 10px; display: flex; }
-      .clp-header-left { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; width: 100%; align-items: center; justify-content: space-between; }
-      .clp-title-row { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; width: auto; flex-wrap: wrap; justify-content: flex-end; }
-      .clp-title { font-size: 14.5px; white-space: normal; line-height: 1.2; padding: 0; }
-      .clp-header-actions { display: flex; width: 100%; justify-content: flex-end; gap: 8px; margin: 0; flex-wrap: wrap; }
-      .uiverse-back-btn { width: 88px; height: 28px; flex-shrink: 0; }
-      .uiverse-back-btn .btn-label { font-size: 11px; padding-left: 20px; }
-      .uiverse-back-btn .green-box { height: 22px; width: 22px; left: 2px; top: 2px; }
-      .clp-btn-ghost { height: 28px; min-height: 28px; padding: 0 10px; font-size: 11px; flex: 0 0 auto; }
-      .primary-btn-3d { flex: 0 0 auto; }
-      .primary-btn-3d .button-inner { height: 28px !important; padding: 0 12px !important; }
-      .primary-btn-3d .button-inner span { font-size: 11.5px !important; gap: 5px !important; }
       .so-card { padding: 16px; border-radius: 8px; margin-bottom: 16px; }
     }
     @media (max-width: 429px) { 
-      .clp-header { padding: 12px 14px; gap: 14px; } 
-      .clp-header-left { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
-      .clp-title-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; margin: 0; width: auto; }
-      .clp-title { font-size: 14px; padding-top: 4px; }
-      .clp-header-actions { justify-content: space-between; margin-top: 4px; flex-wrap: nowrap; width: 100%; gap: 10px; }
-      .clp-btn-ghost { flex: 1 1 auto; text-align: center; }
-      .primary-btn-3d { flex: 1 1 auto; }
       .so-card { padding: 14px; }
     }
     
-    /* Ã¢â€â‚¬Ã¢â€â‚¬ DARK THEME OVERRIDES FOR SALES ORDER Ã¢â€â‚¬Ã¢â€â‚¬ */
+    /* ── DARK THEME OVERRIDES FOR SALES ORDER ── */
     html[data-theme="dark"] .so-shell, [data-theme="dark"] .so-shell { background: #0B1118; color: #F1F5F9; }
     html[data-theme="dark"] .so-input[type="date"], [data-theme="dark"] .so-input[type="date"] { color-scheme: dark; accent-color: #099268; }
     
@@ -1462,30 +1415,6 @@ const DetailsSalesOrder = () => {
     html[data-theme="dark"] .so-totals-field-input.bold, [data-theme="dark"] .so-totals-field-input.bold { color: #F8FAFC; }
     html[data-theme="dark"] .so-totals-split-value.editable:focus-within, [data-theme="dark"] .so-totals-split-value.editable:focus-within { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.15); }
 
-    html[data-theme="dark"] .clp-header, [data-theme="dark"] .clp-header { background: #0D141D; border-color: #263445; }
-    html[data-theme="dark"] .clp-title, [data-theme="dark"] .clp-title { color: #F1F5F9; }
-    html[data-theme="dark"] .uiverse-back-btn, [data-theme="dark"] .uiverse-back-btn { background: #111A24; border-color: #263445; }
-    html[data-theme="dark"] .uiverse-back-btn:hover, [data-theme="dark"] .uiverse-back-btn:hover { border-color: #099268; box-shadow: 0 3px 10px rgba(9, 146, 104, 0.25); }
-    html[data-theme="dark"] .uiverse-back-btn .btn-label, [data-theme="dark"] .uiverse-back-btn .btn-label { color: #CBD5E1; }
-    html[data-theme="dark"] .uiverse-back-btn .green-box, [data-theme="dark"] .uiverse-back-btn .green-box { background: #099268; }
-    html[data-theme="dark"] .uiverse-back-btn:hover .green-box, [data-theme="dark"] .uiverse-back-btn:hover .green-box { background: #099268; }
-    html[data-theme="dark"] .clp-status-pill, [data-theme="dark"] .clp-status-pill { background: #182330; border-color: #263445; color: #94A3B8; }
-    html[data-theme="dark"] .clp-btn-ghost, [data-theme="dark"] .clp-btn-ghost { background: #182330; border-color: #263445; color: #CBD5E1; }
-    html[data-theme="dark"] .clp-btn-ghost:hover, [data-theme="dark"] .clp-btn-ghost:hover { background: #223042; color: #F1F5F9; }
-    
-    html[data-theme="dark"] .so-btn-create, [data-theme="dark"] .so-btn-create { background: rgba(0,168,120,0.15); border-color: #00A878; color: #34D399; }
-    html[data-theme="dark"] .so-btn-create:hover, [data-theme="dark"] .so-btn-create:hover { background: rgba(0,168,120,0.25); color: #6ee7b7; }
-    
-    html[data-theme="dark"] .so-body, [data-theme="dark"] .so-body { background: #0B1118; }
-    html[data-theme="dark"] .so-page-body, [data-theme="dark"] .so-page-body { background: #0B1118; }
-    /* Removed dark theme override for stepper bar */
-    html[data-theme="dark"] .clp-step-item, [data-theme="dark"] .clp-step-item { background: #151F2B; border-color: #263445; }
-    html[data-theme="dark"] .clp-step-item.active, [data-theme="dark"] .clp-step-item.active { background: rgba(0, 168, 120, 0.15); border-color: #00A878; }
-    html[data-theme="dark"] .clp-step-title, [data-theme="dark"] .clp-step-title { color: #F1F5F9; }
-    html[data-theme="dark"] .clp-step-item.active .clp-step-title, [data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34D399; }
-    html[data-theme="dark"] .clp-step-badge, [data-theme="dark"] .clp-step-badge { background: #1E293B; color: #94A3B8; }
-    html[data-theme="dark"] .clp-step-item.active .clp-step-badge, [data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878; color: #ffffff; }
-
     /* Removed .so-main dark theme override since it's transparent */
     html[data-theme="dark"] .so-card, [data-theme="dark"] .so-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
     html[data-theme="dark"] .so-card-header, [data-theme="dark"] .so-card-header { border-color: #1E293B; }
@@ -1493,8 +1422,72 @@ const DetailsSalesOrder = () => {
     html[data-theme="dark"] .so-card-title, [data-theme="dark"] .so-card-title { color: #F1F5F9; }
     html[data-theme="dark"] .so-card-desc, [data-theme="dark"] .so-card-desc { color: #94A3B8; }
     html[data-theme="dark"] .so-label, [data-theme="dark"] .so-label { color: #94A3B8; }
-    html[data-theme="dark"] .so-input, html[data-theme="dark"] .so-select, [data-theme="dark"] .so-input, [data-theme="dark"] .so-select { background: #182330; border-color: #263445; color: #F1F5F9; }
-    html[data-theme="dark"] .so-input:focus, html[data-theme="dark"] .so-select:focus, [data-theme="dark"] .so-input:focus, [data-theme="dark"] .so-select:focus { border-color: #00A878; box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-input, html[data-theme="dark"] .so-select, html[data-theme="dark"] .clp-select, html[data-theme="dark"] select,
+    [data-theme="dark"] .so-input, [data-theme="dark"] .so-select, [data-theme="dark"] .clp-select, [data-theme="dark"] select {
+      background: #182330 !important;
+      border-color: #263445 !important;
+      color: #F1F5F9 !important;
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] .so-input:focus, html[data-theme="dark"] .so-select:focus, html[data-theme="dark"] .clp-select:focus, html[data-theme="dark"] select:focus,
+    [data-theme="dark"] .so-input:focus, [data-theme="dark"] .so-select:focus, [data-theme="dark"] .clp-select:focus, [data-theme="dark"] select:focus {
+      border-color: #00A878 !important;
+      box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+    }
+    html[data-theme="dark"] select option, [data-theme="dark"] select option,
+    html[data-theme="dark"] .clp-select option, [data-theme="dark"] .clp-select option,
+    html[data-theme="dark"] .so-select option, [data-theme="dark"] .so-select option,
+    html[data-theme="dark"] .so-ti option, [data-theme="dark"] .so-ti option,
+    html[data-theme="dark"] .pst-input option, [data-theme="dark"] .pst-input option {
+      background: #111A24 !important;
+      color: #F1F5F9 !important;
+    }
+    html[data-theme="dark"] .searchable-select-menu, [data-theme="dark"] .searchable-select-menu {
+      background: #111A24 !important;
+      border-color: #263445 !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+    }
+    html[data-theme="dark"] .searchable-select-item, [data-theme="dark"] .searchable-select-item {
+      color: #F1F5F9 !important;
+      border-bottom-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .searchable-select-item:hover, [data-theme="dark"] .searchable-select-item:hover {
+      background-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .searchable-select-empty, [data-theme="dark"] .searchable-select-empty {
+      color: #94A3B8 !important;
+    }
+    html[data-theme="dark"] .searchable-select-footer, [data-theme="dark"] .searchable-select-footer {
+      background: #0D141D !important;
+      border-top-color: #263445 !important;
+    }
+    html[data-theme="dark"] .searchable-select-action, [data-theme="dark"] .searchable-select-action {
+      color: #00A878 !important;
+      border-top-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .searchable-select-action:hover, [data-theme="dark"] .searchable-select-action:hover {
+      background-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .item-table-dropdown, [data-theme="dark"] .item-table-dropdown {
+      background: #111A24 !important;
+      border-color: #263445 !important;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+    }
+    html[data-theme="dark"] .item-table-dropdown-item, [data-theme="dark"] .item-table-dropdown-item {
+      color: #F1F5F9 !important;
+      border-bottom-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .item-table-dropdown-item:hover, [data-theme="dark"] .item-table-dropdown-item:hover {
+      background-color: #1E293B !important;
+    }
+    html[data-theme="dark"] .item-table-dropdown-action, [data-theme="dark"] .item-table-dropdown-action {
+      background: #0D141D !important;
+      color: #00A878 !important;
+      border-top-color: #263445 !important;
+    }
+    html[data-theme="dark"] .item-table-dropdown-action:hover, [data-theme="dark"] .item-table-dropdown-action:hover {
+      background-color: #1E293B !important;
+    }
     html[data-theme="dark"] .so-input.ro, [data-theme="dark"] .so-input.ro { background: #151F2B; color: #64748B; }
 
     html[data-theme="dark"] .so-table-wrap, [data-theme="dark"] .so-table-wrap { border-color: #263445; }
@@ -1543,8 +1536,9 @@ const DetailsSalesOrder = () => {
     
     html[data-theme="dark"] .ro-cell, [data-theme="dark"] .ro-cell { background: #111A24 !important; color: #94A3B8 !important; }
     html[data-theme="dark"] .search-as-you-type-input-box, [data-theme="dark"] .search-as-you-type-input-box { background: #0B1118 !important; color: #F1F5F9 !important; border-color: #263445 !important; }
-    html[data-theme="dark"] .so-ti::placeholder, [data-theme="dark"] .so-ti::placeholder { color: #64748B !important; }
-    html[data-theme="dark"] .so-input, [data-theme="dark"] .so-input { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .so-input, [data-theme="dark"] .so-input,
+    html[data-theme="dark"] .so-select, [data-theme="dark"] .so-select,
+    html[data-theme="dark"] .clp-select, [data-theme="dark"] .clp-select { background: #0B1118 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
     html[data-theme="dark"] .so-input input, [data-theme="dark"] .so-input input { background: transparent !important; color: #F1F5F9 !important; border: none !important; }
     html[data-theme="dark"] .workspace-empty-grid-notice, [data-theme="dark"] .workspace-empty-grid-notice { background: #0B1118 !important; border-color: #263445 !important; color: #94A3B8 !important; }
 
@@ -1561,17 +1555,17 @@ const DetailsSalesOrder = () => {
   
   .so-layout { display: flex; gap: 28px; padding: 28px 32px 40px; max-width: 1500px; margin: 0 auto; width: 100%; align-items: flex-start; box-sizing: border-box; }
   .so-main-column { flex: 1 1 0; min-width: 0; }
-  .so-summary-column { flex: 0 0 300px; min-width: 280px; position: sticky; top: 0; display: flex; flex-direction: column; gap: 16px; }
+  .so-summary-column { flex: 0 0 300px; min-width: 280px; position: sticky; top: 0; height: calc(100vh - 170px); max-height: calc(100vh - 170px); display: flex; flex-direction: column; gap: 16px; }
   
   .so-summary-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(15,23,42,0.05); overflow: hidden; }
   .so-summary-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
   .so-summary-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .so-summary-title { font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+  .so-summary-title { font-size: 12.5px; font-weight: 700; color: var(--clp-text-primary); margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
   .so-summary-item { margin-bottom: 10px; }
   .so-summary-item:last-child { margin-bottom: 0; }
-  .so-summary-label { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; font-weight: 600; margin-bottom: 3px; letter-spacing: 0.04em; }
-  .so-summary-val { font-size: 13px; font-weight: 500; color: #1e293b; word-break: break-word; line-height: 1.4; }
-  .so-summary-val.bold { font-weight: 700; font-size: 14px; color: #0f172a; }
+  .so-summary-label { font-size: 10.5px; color: var(--clp-text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 3px; letter-spacing: 0.04em; }
+  .so-summary-val { font-size: 13px; font-weight: 500; color: var(--clp-text-primary); word-break: break-word; line-height: 1.4; }
+  .so-summary-val.bold { font-weight: 700; font-size: 14px; color: var(--clp-text-primary); }
   
   .so-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
@@ -1600,14 +1594,15 @@ const DetailsSalesOrder = () => {
   .so-tab-item { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 8px; background: transparent; border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease; white-space: nowrap; }
   .so-tab-item:hover { background: #f8fafc; border-color: #e2e8f0; }
   .so-tab-item.active { background: #eff6ff; border-color: #bfdbfe; }
-  .so-tab-num { width: 22px; height: 22px; border-radius: 6px; background: #eff6ff; color: #3b82f6; border: 1px solid rgba(59,130,246,0.25); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; transition: all 0.18s; flex-shrink: 0; }
+  .so-tab-num { width: 22px; height: 22px; border-radius: 6px; background: #eff6ff; color: #3b82f6; border: 1px solid rgba(59,130,246,0.25); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: all 0.18s; flex-shrink: 0; }
   .so-tab-item.active .so-tab-num { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-  .so-tab-label { font-size: 13px; font-weight: 600; color: #475569; font-family: 'DM Sans', sans-serif; }
+  .so-tab-label { font-size: 13px; font-weight: 600; color: #475569; }
   .so-tab-item.active .so-tab-label { color: #1d4ed8; font-weight: 700; }
 
   @media (max-width: 1024px) {
-    .so-layout { flex-direction: column; padding: 20px; gap: 20px; align-items: stretch; }\n  .so-main-column { width: 100%; flex: 1 1 auto; }
-    .so-summary-column { flex: 1 1 auto; width: 100%; min-width: 0; position: static; }
+    .so-layout { flex-direction: column; padding: 20px; gap: 20px; align-items: stretch; }
+    .so-main-column { width: 100%; flex: 1 1 auto; }
+    .so-summary-column { flex: 1 1 auto; width: 100%; min-width: 0; position: static; height: auto; max-height: none; }
     .so-tabs-bar { padding: 10px 20px; }
   }
   @media (max-width: 767px) {
@@ -1645,77 +1640,163 @@ const DetailsSalesOrder = () => {
   html[data-theme="dark"] .so-layout, [data-theme="dark"] .so-layout { background: #0B1118; }
 
   /* ===== ACCORDION LIVE SUMMARY ===== */
-  .ls-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-y: auto; max-height: calc(100vh - 120px); box-shadow: 0 1px 4px rgba(15,23,42,0.06); scrollbar-width: none; -ms-overflow-style: none; }
+  .ls-panel { background: var(--clp-card-bg); border: 1px solid var(--clp-border); border-radius: 14px; overflow-y: auto; max-height: calc(100vh - 170px); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); scrollbar-width: none; -ms-overflow-style: none; }
   .ls-panel::-webkit-scrollbar { display: none; }
-  .ls-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px 11px; border-bottom: 1px solid #f1f5f9; }
+  .ls-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--clp-border-subtle); }
   .ls-panel-title-wrap { display: flex; align-items: center; gap: 7px; }
   .ls-panel-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 6px; flex-shrink: 0; }
-  .ls-panel-heading { font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'DM Sans', sans-serif; }
-  .ls-panel-id { font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: 0.02em; }
+  .ls-panel-heading { font-size: 11px; font-weight: 800; color: var(--clp-text-primary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .ls-panel-id { font-size: 11px; font-weight: 600; color: var(--clp-text-muted); letter-spacing: 0.02em; }
 
-  .ls-section { border-bottom: 1px solid #f1f5f9; }
+  .ls-section { border-bottom: 1px solid var(--clp-border-subtle); }
   .ls-section:last-child { border-bottom: none; }
-  .ls-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; cursor: pointer; transition: background 0.15s ease; gap: 8px; user-select: none; }
-  .ls-row:hover { background: #f8fafc; }
+  .ls-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; cursor: pointer; transition: background 0.15s ease; gap: 8px; user-select: none; }
+  .ls-row:hover { background: var(--clp-card-hover); }
   .ls-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .ls-row-icon { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .ls-row-label { font-size: 12.5px; font-weight: 600; color: #334155; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+  .ls-row-label { font-size: 12px; font-weight: 700; color: var(--clp-text-primary); white-space: nowrap; }
   .ls-row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .ls-row-preview { font-size: 11.5px; font-weight: 600; color: #64748b; white-space: nowrap; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
-  .ls-chevron { width: 14px; height: 14px; color: #94a3b8; flex-shrink: 0; transition: transform 0.22s cubic-bezier(0.4,0,0.2,1); }
+  .ls-row-preview { font-size: 11.5px; font-weight: 600; color: var(--clp-text-secondary); white-space: nowrap; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .ls-chevron { width: 14px; height: 14px; color: var(--clp-text-muted); flex-shrink: 0; transition: transform 0.22s cubic-bezier(0.4,0,0.2,1); }
   .ls-chevron.open { transform: rotate(90deg); }
 
   .ls-body { overflow: hidden; max-height: 0; transition: max-height 0.28s cubic-bezier(0.4,0,0.2,1); }
   .ls-body.open { max-height: 600px; }
-  .ls-body-inner { padding: 4px 16px 12px; border-top: 1px solid #f1f5f9; }
-  .ls-kv { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #f8fafc; gap: 8px; }
+  .ls-body-inner { padding: 8px 12px 10px; border-top: 1px solid var(--clp-border-subtle); display: flex; flex-direction: column; gap: 7px; }
+  .ls-kv { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--clp-border-subtle); gap: 8px; }
   .ls-kv:last-child { border-bottom: none; }
-  .ls-k { font-size: 11px; color: #94a3b8; font-weight: 500; white-space: nowrap; }
-  .ls-v { font-size: 12px; font-weight: 600; color: #1e293b; text-align: right; word-break: break-word; max-width: 150px; }
-  .ls-grand-box { margin-top: 8px; padding: 8px 12px; background: linear-gradient(135deg, #eff6ff, #dbeafe); border-radius: 7px; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; }
-  .ls-grand-label { font-size: 10.5px; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.05em; }
-  .ls-grand-val { font-size: 14px; font-weight: 800; color: #1d4ed8; }
-
-  /* Dark mode accordion */
-  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
-  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
-  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
-  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
-  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
-  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
-  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
-  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
-  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
-  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
-  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
-  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
-  html[data-theme="dark"] .ls-grand-box, [data-theme="dark"] .ls-grand-box { background: rgba(0,168,120,0.1); border-color: rgba(0,168,120,0.28); }
-  html[data-theme="dark"] .ls-grand-label, [data-theme="dark"] .ls-grand-label { color: #34D399; }
-  html[data-theme="dark"] .ls-grand-val, [data-theme="dark"] .ls-grand-val { color: #34D399; }
+  .ls-k { font-size: 11.5px; color: var(--clp-text-muted); font-weight: 500; white-space: nowrap; }
+  .ls-v { font-size: 11.5px; font-weight: 600; color: var(--clp-text-primary); text-align: right; word-break: break-word; max-width: 150px; }
+  .ls-grand-box { margin-top: 8px; padding: 8px 12px; background: var(--clp-card-hover); border-radius: 7px; border: 1px solid var(--clp-border-subtle); display: flex; justify-content: space-between; align-items: center; }
+  .ls-grand-label { font-size: 10.5px; font-weight: 700; color: var(--clp-primary, #2563eb); text-transform: uppercase; letter-spacing: 0.05em; }
+  .ls-grand-val { font-size: 14px; font-weight: 800; color: var(--clp-primary, #2563eb); }
 
   /* Record Actions in sidebar */
-  .ls-record-wrap { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(15,23,42,0.06); }
-  .ls-record-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px 11px; border-bottom: 1px solid #f1f5f9; }
-  .ls-record-heading { font-size: 11px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'DM Sans', sans-serif; }
+  .ls-record-wrap { background: var(--clp-card-bg); border: 1px solid var(--clp-border); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(15,23,42,0.06); }
+  .ls-record-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px 11px; border-bottom: 1px solid var(--clp-border-subtle); }
+  .ls-record-heading { font-size: 11px; font-weight: 800; color: var(--clp-text-primary); text-transform: uppercase; letter-spacing: 0.06em; }
   .ls-record-body { padding: 8px 0 4px; }
-  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-  html[data-theme="dark"] .ls-record-head, [data-theme="dark"] .ls-record-head { border-color: #1E293B; }
-  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon { background: rgba(0, 168, 120, 0.15) !important; }
-  html[data-theme="dark"] .ls-panel-icon svg, html[data-theme="dark"] .ls-row-icon svg { stroke: #34D399 !important; }
-  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #CBD5E1; }
   
   /* Overrides for RecordSidebar inline styles */
   .ls-record-body > div { background: transparent !important; border: none !important; padding: 0 16px !important; }
-  .ls-record-body > div > div { border-bottom-color: #f1f5f9 !important; }
-  html[data-theme="dark"] .ls-record-body > div > div { border-bottom-color: #1E293B !important; }
-  html[data-theme="dark"] .ls-record-body span { color: #CBD5E1 !important; }
-  html[data-theme="dark"] .ls-record-body svg { stroke: #94A3B8 !important; }
-  html[data-theme="dark"] .ls-record-body button { background: #1E293B !important; }
-  html[data-theme="dark"] .ls-record-body button svg { stroke: #94A3B8 !important; }
-  html[data-theme="dark"] .ls-record-body button:hover { background: #334155 !important; }
-  html[data-theme="dark"] .ls-record-body .ls-panel-icon svg { stroke: #34D399 !important; }
-  html[data-theme="dark"] .ls-record-body .ls-panel-icon { background: rgba(0, 168, 120, 0.15) !important; }
+  .ls-record-body > div > div { border-bottom-color: var(--clp-border-subtle) !important; }
+
+  /* ===== METRIC STRIP ===== */
+  .clp-metric-strip {
+    padding: 10px 24px;
+    background: var(--clp-card-bg);
+    border-bottom: 1px solid var(--clp-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  @media (min-width: 1600px) { .clp-metric-strip { padding: 10px 28px; gap: 16px; } }
+  @media (max-width: 1599px) and (min-width: 1440px) { .clp-metric-strip { padding: 10px 20px; gap: 12px; } }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-metric-strip { padding: 8px 18px; gap: 10px; } }
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-metric-strip { padding: 8px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-metric-strip { padding: 8px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 767px) {
+    .clp-metric-strip {
+      padding: 8px 12px;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      scrollbar-width: none !important;
+      gap: 8px !important;
+    }
+    .clp-metric-strip::-webkit-scrollbar { display: none !important; }
+  }
+  @media (max-width: 429px) {
+    .clp-metric-strip {
+      padding: 6px 8px !important;
+      gap: 7px !important;
+    }
+  }
+
+  .clp-metric-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    min-width: 0;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .clp-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clp-metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--clp-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clp-metric-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+  }
+
+  @media (max-width: 1439px) {
+    .clp-metric-card {
+      padding: 8px 12px;
+      gap: 10px;
+    }
+  }
+  @media (max-width: 767px) {
+    .clp-metric-card {
+      flex: 0 0 auto !important;
+      min-width: 140px !important;
+      max-width: 185px !important;
+      padding: 7px 10px !important;
+      gap: 8px !important;
+      border-radius: 9px !important;
+    }
+    .clp-metric-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 6px !important;
+    }
+    .clp-metric-icon svg {
+      width: 14px !important;
+      height: 14px !important;
+    }
+    .clp-metric-label {
+      font-size: 9px !important;
+      letter-spacing: 0.3px !important;
+    }
+    .clp-metric-value {
+      font-size: 12px !important;
+    }
+  }
+  @media (max-width: 429px) {
+    .clp-metric-card {
+      min-width: 122px !important;
+      max-width: 165px !important;
+      padding: 5px 8px !important;
+      gap: 6px !important;
+      border-radius: 8px !important;
+    }
+  }
 `;
 
 
@@ -1725,17 +1806,28 @@ const DetailsSalesOrder = () => {
   const [openSection, setOpenSection] = useState('financials');
   const toggleSection = (key) => setOpenSection(prev => prev === key ? null : key);
 
-  const [openMainAccordion, setOpenMainAccordion] = useState('General Details');
-  const toggleMainAccordion = (key) => setOpenMainAccordion(prev => prev === key ? null : key);
+  const [openMainAccordion, setOpenMainAccordion] = useState({
+    'General Details': true,
+    'Items': true,
+    'Taxes & Totals': true,
+    'Address': true,
+    'Terms': true,
+    'More Info': true
+  });
+  const toggleMainAccordion = (key) => setOpenMainAccordion(prev => ({ ...prev, [key]: !prev[key] }));
+
+  const selectedCustomerObj = customers.find(c => String(c.customer_name || c.name || c.id).toLowerCase() === String(formData.customer || '').toLowerCase());
+  const partyPhone = selectedCustomerObj?.mobile_no || selectedCustomerObj?.phone || selectedCustomerObj?.phone_no || selectedCustomerObj?.primary_contact_number || '';
+  const partyEmail = selectedCustomerObj?.email_id || selectedCustomerObj?.email || '';
 
 
   return (
     <>
       <style>{css}</style>
-      <div className="so-shell">
+      <div className="clp-page clp-page--detail">
 
         {/* TOP BAR (clp-header style) */}
-        <div className="clp-header">
+        <header className="clp-header">
           <div className="clp-header-left">
             <button className="uiverse-back-btn" onClick={() => navigate(-1)}>
               <div className="green-box">
@@ -1747,7 +1839,7 @@ const DetailsSalesOrder = () => {
             </button>
             <div className="clp-title-row">
               <h1 className="clp-title">
-                {getDoctypeAlias('Sales Order')} <span style={{ opacity: 0.7, fontWeight: 500 }}>· {formData.series || `SO-${id}`}</span>
+                {getDoctypeAlias('Sales Order')} <span className="clp-lead-subtitle" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--clp-text-muted)' }}>· {formData.series || `SO-${id}`}</span>
               </h1>
               <div className="clp-status-pill">
                 <div className="clp-status-dot" />
@@ -1765,15 +1857,9 @@ const DetailsSalesOrder = () => {
             )}
 
             {docStatus === "Draft" && isSaved && !isDirty && (
-              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                      Submit
-                    </span>
-                  </div>
-                </div>
+              <button type="button" className="clp-btn-action clp-btn-submit" onClick={handleSubmitDocument}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                <span>Submit</span>
               </button>
             )}
 
@@ -1781,41 +1867,45 @@ const DetailsSalesOrder = () => {
               <div style={{ position: "relative" }}>
                 <button
                   type="button"
-                  className="so-btn so-btn-create"
-                  style={{ display: "flex", alignItems: "center", gap: "4px", height: "28px" }}
+                  className="top-create-dropdown-btn"
+                  style={{
+                    height: '32px', padding: '0 12px',
+                    background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', borderRadius: '8px',
+                    fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '6px'
+                  }}
                   onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
                   onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
                 >
-                  Create
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
+                  <Plus size={13} />
+                  <span>Create</span>
+                  <ChevronDown size={13} style={{ transform: isCreateDropdownOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
                 </button>
                 {isCreateDropdownOpen && (
                   <div style={{
-                    position: "absolute", top: "100%", right: 0, marginTop: "4px",
-                    background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                    position: "absolute", top: "calc(100% + 4px)", right: 0,
+                    background: "var(--clp-card-bg)", border: "1px solid var(--clp-border)", borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)", zIndex: 50, minWidth: "160px"
                   }}>
                     <div
-                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid var(--clp-border-subtle)", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                       onMouseDown={() => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                     >
                       Sales Invoice
                     </div>
                     <div
-                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid var(--clp-border-subtle)", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                       onMouseDown={() => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                     >
                       Delivery Note
                     </div>
                     <div
-                      style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                      style={{ padding: "10px 16px", cursor: "pointer", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                       onMouseDown={() => navigate(`/payment-entries/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                     >
@@ -1827,616 +1917,834 @@ const DetailsSalesOrder = () => {
             )}
 
             {docStatus === "Submitted" && (
-              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444", height: "28px" }} onClick={handleCancelDocument}>
-                Cancel
+              <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument}>
+                <span>Cancel</span>
               </button>
             )}
 
             {docStatus === "Cancelled" && (
-              <button type="button" className="so-btn so-btn-primary" style={{ height: "28px" }} onClick={handleAmendDocument}>
-                Amend
+              <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument}>
+                <span>Amend</span>
               </button>
             )}
 
           </div>
-        </div>
+        </header>
 
-        {/* PAGE BODY: tabs + layout */}
-        <div className="so-page-body">
-          {/* HORIZONTAL TABS */}
-          <div className="clp-stepper-bar">
-            {navLinks.map((step, idx) => {
-              const isActive = activeSection === step.key;
-              return (
-                <div
-                  key={step.key}
-                  className={`clp-step-item ${isActive ? "active" : ""}`}
-                  onClick={() => {
-                    setActiveSection(step.key);
-                    if (step.key === 'details') setOpenMainAccordion('General Details');
-                    else if (step.key === 'Address & Contact') setOpenMainAccordion('Address');
-                    else if (step.key === 'terms') setOpenMainAccordion('Terms');
-                    else if (step.key === 'More Info') setOpenMainAccordion('More Info');
+        {/* 2. METRIC CARDS STRIP (5 Cards) */}
+        <div className="clp-metric-strip">
+          {/* Card 1: Sales Order ID */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <FileText size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">SALES ORDER ID</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span title={formData.series || `SO-${id}`} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {formData.series || `SO-${id}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (formData.series || id) navigator.clipboard.writeText(formData.series || `SO-${id}`);
+                  }}
+                  title="Copy Sales Order ID"
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)',
+                    padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    borderRadius: '4px', flexShrink: 0
                   }}
                 >
-                  <div className="clp-step-badge">
-                    0{idx + 1}
-                  </div>
-                  <div className="clp-step-info">
-                    <span className="clp-step-title">{step.label}</span>
-                  </div>
-                </div>
-              );
-            })}
+                  <Copy size={13} />
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="so-layout">
-            {/* LEFT: MAIN CONTENT */}
-            <div className="so-main-column">
 
-              <main className="so-main">
-                <form onSubmit={handleSubmit}>
-                  <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
+          {/* Card 2: Grand Total */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <DollarSign size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">GRAND TOTAL</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {(formData.currency || 'USD')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}
+              </div>
+            </div>
+          </div>
 
-                    {/* DETAILS TAB */}
-                    {activeSection === "details" && (
-                      <>
-                        <div className="so-card">
-                          <div
-                            className="so-card-header"
-                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'General Details' ? '22px' : '0', borderBottom: openMainAccordion === 'General Details' ? '1px solid #f1f5f9' : 'none' }}
-                            onClick={() => toggleMainAccordion('General Details')}
-                          >
-                            <div className="so-section-badge">1</div>
-                            <div className="so-card-title-wrap">
-                              <h3 className="so-card-title">{getDoctypeAlias('General')} Details</h3>
+          {/* Card 3: Delivery Date */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <Calendar size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">DELIVERY DATE</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {formData.delivery_date || 'Not Set'}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Customer */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(100, 116, 139, 0.12)', color: 'var(--clp-text-secondary, #64748b)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <User size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">CUSTOMER</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {formData.customer || '—'}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Status & Type */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(100, 116, 139, 0.12)', color: 'var(--clp-text-secondary, #64748b)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <TrendingUp size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">STATUS &amp; TYPE</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {docStatus || 'Draft'} · {formData.order_type || 'Sales'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* PAGE BODY: workspace > container > layout > [form-column, summary-column] */}
+        <div className="clp-workspace">
+          <div className="clp-container">
+            <div className="clp-main-content-layout">
+              {/* LEFT: FORM COLUMN */}
+              <div className="clp-form-column">
+                {/* HORIZONTAL TABS */}
+                <div className="clp-stepper-bar">
+                  {navLinks.map((step, idx) => {
+                    const isActive = activeSection === step.key;
+                    return (
+                      <div
+                        key={step.key}
+                        className={`clp-step-item ${isActive ? "active" : ""}`}
+                        onClick={() => {
+                          setActiveSection(step.key);
+                          if (step.key === 'details') setOpenMainAccordion(prev => ({ ...prev, 'General Details': true }));
+                          else if (step.key === 'Address & Contact') setOpenMainAccordion(prev => ({ ...prev, 'Address': true }));
+                          else if (step.key === 'terms') setOpenMainAccordion(prev => ({ ...prev, 'Terms': true }));
+                          else if (step.key === 'More Info') setOpenMainAccordion(prev => ({ ...prev, 'More Info': true }));
+                        }}
+                      >
+                        <div className="clp-step-badge">
+                          0{idx + 1}
+                        </div>
+                        <div className="clp-step-info">
+                          <span className="clp-step-title">{step.label}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <main className="so-main">
+                  <form onSubmit={handleSubmit}>
+                    <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      {/* DETAILS TAB */}
+                      {activeSection === "details" && (
+                        <>
+                          <div className={`clp-section-card ${!openMainAccordion['General Details'] ? 'is-collapsed' : ''}`}>
+                            <div
+                              className="clp-section-header"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => toggleMainAccordion('General Details')}
+                            >
+                              <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">01</div>
+                                <div className="clp-section-title-wrap">
+                                  <h3 className="clp-section-title">{getDoctypeAlias('General')} Details</h3>
+                                  <p className="clp-section-desc">Basic sales order identity and classification</p>
+                                </div>
+                              </div>
+                              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                                {openMainAccordion['General Details'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                              </div>
                             </div>
-                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'General Details' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                            </div>
-                          </div>
-                          {openMainAccordion === 'General Details' && (
-                            <div className="so-two-col">
-                              <div className="so-fg so-span2">
-                                <label className="so-label">Customer <span className="so-star">*</span></label>
-                                <ClickToCopy text={formData.customer} disabled={isReadOnly}>
-                                  <SearchableSelect
-                                    value={formData.customer}
-                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                                    placeholder="Select a customer..."
-                                    isReadOnly={isReadOnly}
-                                    onCreateNew={() => navigate("/create-customer")}
-                                    createNewText="+ Create a new Customer"
-                                  />
-                                </ClickToCopy>
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">Current Date</label>
-                                <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                                <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required disabled={isReadOnly} />
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">Order Type</label>
-                                <SearchableSelect
-                                  value={formData.order_type}
-                                  onChange={(val) => handleChange({ target: { name: "order_type", value: val } })}
-                                  options={[
-                                    { value: "Sales", label: "Sales" },
-                                    { value: "Maintenance", label: "Maintenance" }
-                                  ]}
-                                  placeholder="Select Type"
-                                  isReadOnly={isReadOnly}
-                                />
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">Series</label>
-                                <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                                  {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
-                                    <input className="so-input" value={formData.series || ""} disabled />
-                                  ) : (
+                            {openMainAccordion['General Details'] && (
+                              <div className="clp-section-body">
+                                <div className="clp-grid-2">
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
+                                    <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                      <SearchableSelect
+                                        value={formData.customer}
+                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                        options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                        placeholder="Select a customer..."
+                                        isReadOnly={isReadOnly}
+                                        onCreateNew={() => navigate("/create-customer")}
+                                        createNewText="+ Create a new Customer"
+                                      />
+                                    </ClickToCopy>
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Current Date</label>
+                                    <input className="clp-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Delivery Date <span className="clp-required-star">*</span></label>
+                                    <input className="clp-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required disabled={isReadOnly} />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Order Type</label>
                                     <SearchableSelect
-                                      value={formData.series || ""}
-                                      onChange={(val) => setFormData(prev => ({ ...prev, series: val }))}
-                                      options={(Array.isArray(seriesOptions) ? seriesOptions : []).map(opt => ({ value: opt, label: opt }))}
-                                      placeholder="Select Series"
-                                      isReadOnly={false}
+                                      value={formData.order_type}
+                                      onChange={(val) => handleChange({ target: { name: "order_type", value: val } })}
+                                      options={[
+                                        { value: "Sales", label: "Sales" },
+                                        { value: "Maintenance", label: "Maintenance" }
+                                      ]}
+                                      placeholder="Select Type"
+                                      isReadOnly={isReadOnly}
                                     />
-                                  )}
-                                </ClickToCopy>
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Series</label>
+                                    <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                      {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
+                                        <input className="clp-input" value={formData.series || ""} disabled />
+                                      ) : (
+                                        <SearchableSelect
+                                          value={formData.series || ""}
+                                          onChange={(val) => setFormData(prev => ({ ...prev, series: val }))}
+                                          options={(Array.isArray(seriesOptions) ? seriesOptions : []).map(opt => ({ value: opt, label: opt }))}
+                                          placeholder="Select Series"
+                                          isReadOnly={false}
+                                        />
+                                      )}
+                                    </ClickToCopy>
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Project</label>
+                                    <SearchableSelect
+                                      value={formData.project}
+                                      onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                      options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                      placeholder="Select Project..."
+                                      isReadOnly={isReadOnly}
+                                      onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                      createNewText="+ Create a new Project"
+                                    />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label">Cost Center</label>
+                                    <SearchableSelect
+                                      value={formData.cost_center}
+                                      onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                      options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
+                                      placeholder="Select Cost Center..."
+                                      isReadOnly={isReadOnly}
+                                      onCreateNew={() => setShowCostCenterModal(true)}
+                                      createNewText="+ Create a new Cost Center"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                              <div className="so-fg">
-                                <label className="so-label">Project</label>
-                                <SearchableSelect
-                                  value={formData.project}
-                                  onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                                  options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                  placeholder="Select Project..."
-                                  isReadOnly={isReadOnly}
-                                />
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">Cost Center</label>
-                                <SearchableSelect
-                                  value={formData.cost_center}
-                                  onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                                  options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
-                                  placeholder="Select Cost Center..."
-                                  isReadOnly={isReadOnly}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* ITEMS */}
-                        <div className="so-card">
-                          <div
-                            className="so-card-header"
-                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Items' ? '22px' : '0', borderBottom: openMainAccordion === 'Items' ? '1px solid #f1f5f9' : 'none' }}
-                            onClick={() => toggleMainAccordion('Items')}
-                          >
-                            <div className="so-section-badge">2</div>
-                            <h3 className="so-card-title">Items</h3>
-                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Items' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                            </div>
+                            )}
                           </div>
-                          {openMainAccordion === 'Items' && (
-                            <div>
-                              <ItemTable
-                                items={items}
-                                setItems={setItems}
-                                availableItems={availableItems}
-                                taxCategories={taxCategories}
-                                isReadOnly={isReadOnly}
-                                companyCurrency={formData.currency || companyCurrency}
-                              />
-                            </div>
-                          )}
-                        </div>
 
-                        {/* TAXES & TOTALS */}
-                        <div className="so-card">
-                          <div
-                            className="so-card-header"
-                            style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Taxes & Totals' ? '22px' : '0', borderBottom: openMainAccordion === 'Taxes & Totals' ? '1px solid #f1f5f9' : 'none' }}
-                            onClick={() => toggleMainAccordion('Taxes & Totals')}
-                          >
-                            <div className="so-section-badge">3</div>
-                            <h3 className="so-card-title">Taxes &amp; Totals</h3>
-                            <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Taxes & Totals' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                          {/* ITEMS */}
+                          <div className={`clp-section-card ${!openMainAccordion['Items'] ? 'is-collapsed' : ''}`}>
+                            <div
+                              className="clp-section-header"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => toggleMainAccordion('Items')}
+                            >
+                              <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">02</div>
+                                <div className="clp-section-title-wrap">
+                                  <h3 className="clp-section-title">Items</h3>
+                                  <p className="clp-section-desc">Line items included in this sales order</p>
+                                </div>
+                              </div>
+                              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                                {openMainAccordion['Items'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                              </div>
                             </div>
-                          </div>
-                          {openMainAccordion === 'Taxes & Totals' && (
-                            <div>
-
-                              <div style={{ marginBottom: 20 }}>
-                                <SalesTaxTable
-                                  sales_taxes={sales_taxes}
-                                  setSalesTaxes={setSalesTaxes}
-                                  accounts={accounts}
+                            {openMainAccordion['Items'] && (
+                              <div className="clp-section-body">
+                                <ItemTable
+                                  items={items}
+                                  setItems={setItems}
+                                  availableItems={availableItems}
+                                  taxCategories={taxCategories}
                                   isReadOnly={isReadOnly}
+                                  currency={formData.currency || companyCurrency}
                                   companyCurrency={formData.currency || companyCurrency}
                                 />
                               </div>
+                            )}
+                          </div>
 
-                              <div className="so-totals-grid-split">
-                                <div className="so-totals-split-pair">
-                                  <div className="so-totals-split-label">Total Taxes and Charges</div>
-                                  <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(formData.total_taxes || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          {/* TAXES & TOTALS */}
+                          <div className={`clp-section-card ${!openMainAccordion['Taxes & Totals'] ? 'is-collapsed' : ''}`}>
+                            <div
+                              className="clp-section-header"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => toggleMainAccordion('Taxes & Totals')}
+                            >
+                              <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">03</div>
+                                <div className="clp-section-title-wrap">
+                                  <h3 className="clp-section-title">Taxes &amp; Totals</h3>
+                                  <p className="clp-section-desc">Tax charges, discount structure and payment totals</p>
+                                </div>
+                              </div>
+                              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                                {openMainAccordion['Taxes & Totals'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                              </div>
+                            </div>
+                            {openMainAccordion['Taxes & Totals'] && (
+                              <div className="clp-section-body">
+
+                                <div style={{ marginBottom: 20 }}>
+                                  <SalesTaxTable
+                                    taxes={sales_taxes}
+                                    setTaxes={setSalesTaxes}
+                                    accounts={accounts}
+                                    isReadOnly={isReadOnly}
+                                    onAddRow={handleAddTaxRow}
+                                    onRemoveRow={handleRemoveTaxRow}
+                                    onTableChange={handleTaxChange}
+                                    subtotal={formData.subtotal || 0}
+                                    totalQuantity={formData.total_quantity || 0}
+                                    companyCurrency={formData.currency || 'USD'}
+                                  />
+                                </div>
+
+                                <div className="so-totals-grid-split">
+                                  <div className="so-totals-split-pair">
+                                    <div className="so-totals-split-label">Total Taxes and Charges</div>
+                                    <div className="so-totals-split-value">
+                                      <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.total_taxes) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    </div>
+                                  </div>
+                                  <div className="so-totals-split-pair">
+                                    <div className="so-totals-split-label">Net Total</div>
+                                    <div className="so-totals-split-value">
+                                      <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.net_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    </div>
+                                  </div>
+                                  <div className="so-totals-split-pair">
+                                    <div className="so-totals-split-label">Grand Total</div>
+                                    <div className="so-totals-split-value">
+                                      <input className="so-totals-field-input bold" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.grand_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    </div>
+                                  </div>
+                                  <div className="so-totals-split-pair">
+                                    <div className="so-totals-split-label">Advance Paid</div>
+                                    <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
+                                      {isReadOnly ? (
+                                        <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.advance_paid) || 0).toFixed(2)}`} readOnly disabled />
+                                      ) : (
+                                        <>
+                                          <div className="so-totals-currency" style={{ position: "absolute", left: 12, right: "auto" }}>{(formData?.currency || 'USD')}</div>
+                                          <input
+                                            type="number"
+                                            name="advance_paid"
+                                            className="so-totals-field-input"
+                                            style={{ paddingLeft: 52, paddingRight: 12, textAlign: 'right' }}
+                                            value={formData.advance_paid === 0 || formData.advance_paid === "0" ? "" : formData.advance_paid}
+                                            placeholder="0.00"
+                                            onFocus={(e) => e.target.select()}
+                                            onChange={handleChange}
+                                          />
+                                        </>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
-                                <div className="so-totals-split-pair">
-                                  <div className="so-totals-split-label">Net Total</div>
-                                  <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(formData.net_total || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
-                                  </div>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      {/* ADDRESS TAB */}
+                      {activeSection === "Address & Contact" && (
+                        <div
+                          className={`clp-section-card ${!openMainAccordion['Address'] ? 'is-collapsed' : ''}`}
+                          style={{ overflow: 'visible' }}
+                        >
+                          <div
+                            className="clp-section-header"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => toggleMainAccordion('Address')}
+                          >
+                            <div className="clp-section-header-left">
+                              <div className="clp-section-number-badge">04</div>
+                              <div className="clp-section-title-wrap">
+                                <h3 className="clp-section-title">Address</h3>
+                                <p className="clp-section-desc">Office locations and address mappings</p>
+                              </div>
+                            </div>
+                            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                              {openMainAccordion['Address'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                            </div>
+                          </div>
+                          {openMainAccordion['Address'] && (
+                            <div className="clp-section-body" style={{ overflow: 'visible', minHeight: '260px' }}>
+                              <div className="section-title-wrapper" style={{ marginBottom: 20 }}>
+                                <h3 className="clp-section-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
+                              </div>
+                              <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* TERMS TAB */}
+                      {activeSection === "terms" && (
+                        <div className={`clp-section-card ${!openMainAccordion['Terms'] ? 'is-collapsed' : ''}`}>
+                          <div
+                            className="clp-section-header"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => toggleMainAccordion('Terms')}
+                          >
+                            <div className="clp-section-header-left">
+                              <div className="clp-section-number-badge">05</div>
+                              <div className="clp-section-title-wrap">
+                                <h3 className="clp-section-title">Terms</h3>
+                                <p className="clp-section-desc">Payment terms template, schedule and conditions</p>
+                              </div>
+                            </div>
+                            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                              {openMainAccordion['Terms'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                            </div>
+                          </div>
+                          {openMainAccordion['Terms'] && (
+                            <div className="clp-section-body">
+                              <div style={{ marginBottom: 28 }}>
+                                <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+                                <div className="clp-form-group" style={{ maxWidth: 380, marginBottom: 20 }}>
+                                  <label className="clp-label">
+                                    Payment Terms Template
+                                  </label>
+                                  <SearchableSelect
+                                    value={formData.payment_terms}
+                                    onChange={(val) => {
+                                      handleChange({ target: { name: "payment_terms", value: val } });
+                                    }}
+                                    options={paymentTermTemplates.map((item) => ({
+                                      value: item.template_name || item.name || item.id,
+                                      label: item.template_name || item.name
+                                    }))}
+                                    placeholder="Select Template..."
+                                    isReadOnly={isReadOnly}
+                                    onCreateNew={() => navigate("/create-payment-terms-template")}
+                                    createNewText="+ Create a new Template"
+                                  />
                                 </div>
-                                <div className="so-totals-split-pair">
-                                  <div className="so-totals-split-label">Grand Total</div>
-                                  <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || '')} ${(formData.grand_total || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
-                                  </div>
-                                </div>
-                                <div className="so-totals-split-pair">
-                                  <div className="so-totals-split-label">Advance Paid</div>
-                                  <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
-                                    <input type="number" name="advance_paid" className="so-totals-field-input" style={{ paddingRight: 85 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
-                                    <div className="so-totals-currency" style={{ position: "absolute", right: 12, left: "auto" }}>{(formData?.currency || companyCurrency || '')}</div>
-                                  </div>
-                                </div>
+                                <PaymentScheduleTable
+                                  payment_schedule={payment_schedule}
+                                  setPaymentSchedule={setPaymentSchedule}
+                                  paymentTermsList={paymentTermsList}
+                                  isReadOnly={isReadOnly}
+                                />
+                              </div>
+                              <hr className="so-divider" />
+                              <div className="custom-terms-wrapper">
+                                <TermsandCondition
+                                  tcName={formData.tc_name}
+                                  onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                  tcDetails={tcDetails}
+                                  onTcDetailsChange={setTcDetails}
+                                  termsList={termsList}
+                                  isReadOnly={isReadOnly}
+                                />
                               </div>
                             </div>
                           )}
                         </div>
-                      </>
-                    )}
+                      )}
 
-                    {/* ADDRESS TAB */}
-                    {activeSection === "Address & Contact" && (
-                      <div className="so-card">
-                        <div
-                          className="so-card-header"
-                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Address' ? '22px' : '0', borderBottom: openMainAccordion === 'Address' ? '1px solid #f1f5f9' : 'none' }}
-                          onClick={() => toggleMainAccordion('Address')}
-                        >
-                          <div className="so-section-badge">4</div>
-                          <span className="so-card-title">Address</span>
-                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Address' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                          </div>
-                        </div>
-                        {openMainAccordion === 'Address' && (
-                          <div>
-                            <div className="section-title-wrapper" style={{ padding: '0 20px', marginBottom: 20 }}>
-                              <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
+                      {/* MORE INFO TAB */}
+                      {activeSection === "More Info" && (
+                        <div className={`clp-section-card ${!openMainAccordion['More Info'] ? 'is-collapsed' : ''}`}>
+                          <div
+                            className="clp-section-header"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => toggleMainAccordion('More Info')}
+                          >
+                            <div className="clp-section-header-left">
+                              <div className="clp-section-number-badge">06</div>
+                              <div className="clp-section-title-wrap">
+                                <h3 className="clp-section-title">More Info</h3>
+                                <p className="clp-section-desc">Sales team assignments and details</p>
+                              </div>
                             </div>
-                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                              {openMainAccordion['More Info'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* TERMS TAB */}
-                    {activeSection === "terms" && (
-                      <div className="so-card">
-                        <div
-                          className="so-card-header"
-                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'Terms' ? '22px' : '0', borderBottom: openMainAccordion === 'Terms' ? '1px solid #f1f5f9' : 'none' }}
-                          onClick={() => toggleMainAccordion('Terms')}
-                        >
-                          <div className="so-section-badge">5</div>
-                          <span className="so-card-title">Terms</span>
-                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Terms' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                          </div>
-                        </div>
-                        {openMainAccordion === 'Terms' && (
-                          <div>
-                            <div style={{ marginBottom: 28, padding: '0 20px' }}>
-                              <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-                              <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                                  Payment Terms Template
-                                </label>
-                                <SearchableSelect
-                                  value={formData.payment_terms}
-                                  onChange={(val) => {
-                                    handleChange({ target: { name: "payment_terms", value: val } });
-                                  }}
-                                  options={paymentTermTemplates.map((item) => ({
-                                    value: item.template_name || item.name || item.id,
-                                    label: item.template_name || item.name
-                                  }))}
-                                  placeholder="Select Template..."
+                          {openMainAccordion['More Info'] && (
+                            <div className="clp-section-body">
+                              <div>
+                                <h3 className="clp-section-title" style={{ marginBottom: "16px" }}>Sales Team</h3>
+                                <SalesPersonTable
+                                  salesTeam={salesTeam}
+                                  setSalesTeam={setSalesTeam}
                                   isReadOnly={isReadOnly}
-                                  onCreateNew={() => navigate("/create-payment-terms-template")}
-                                  createNewText="+ Create a new Template"
+                                  prefix="so"
+                                  netTotal={formData.net_total || 0}
                                 />
                               </div>
-                              <PaymentScheduleTable
-                                payment_schedule={payment_schedule}
-                                setPaymentSchedule={setPaymentSchedule}
-                                paymentTermsList={paymentTermsList}
-                                isReadOnly={isReadOnly}
-                              />
                             </div>
-                            <hr className="so-divider" />
-                            <div className="custom-terms-wrapper" style={{ padding: '0 20px 20px' }}>
-                              <TermsandCondition
-                                tcName={formData.tc_name}
-                                onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                                tcDetails={tcDetails}
-                                onTcDetailsChange={setTcDetails}
-                                termsList={termsList}
-                                isReadOnly={isReadOnly}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* MORE INFO TAB */}
-                    {activeSection === "More Info" && (
-                      <div className="so-card">
-                        <div
-                          className="so-card-header"
-                          style={{ cursor: 'pointer', marginBottom: openMainAccordion === 'More Info' ? '22px' : '0', borderBottom: openMainAccordion === 'More Info' ? '1px solid #f1f5f9' : 'none' }}
-                          onClick={() => toggleMainAccordion('More Info')}
-                        >
-                          <div className="so-section-badge">6</div>
-                          <span className="so-card-title">More Info</span>
-                          <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'More Info' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                          </div>
+                          )}
                         </div>
-                        {openMainAccordion === 'More Info' && (
-                          <div>
-                            <div style={{ padding: '0 20px 20px' }}>
-                              <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Sales Team</h3>
-                              <SalesPersonTable
-                                salesTeam={salesTeam}
-                                setSalesTeam={setSalesTeam}
-                                isReadOnly={isReadOnly}
-                                prefix="so"
-                                netTotal={formData.net_total || 0}
-                              />
+                      )}
 
+                      {/* Hidden file input for Attachments */}
+                      <input
+                        type="file"
+                        id="so-attachment-upload"
+                        style={{ display: 'none' }}
+                        multiple
+                        onChange={handlePendingFileUpload}
+                        disabled={isReadOnly}
+                      />
 
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Hidden file input for Attachments */}
-                    <input
-                      type="file"
-                      id="so-attachment-upload"
-                      style={{ display: 'none' }}
-                      multiple
-                      onChange={handlePendingFileUpload}
-                      disabled={isReadOnly}
-                    />
-
-                  </fieldset>
-                </form>
-              </main>
-            </div>
-            {/* RIGHT: LIVE SUMMARY ACCORDION */}
-            <aside className="so-summary-column">
-              <div className="ls-panel">
-
-                {/* PANEL HEADER */}
-                <div className="ls-panel-head">
-                  <div className="ls-panel-title-wrap">
-                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 9h6M9 12h6M9 15h4" /></svg>
+                    </fieldset>
+                  </form>
+                </main>
+              </div>
+              {/* RIGHT: LIVE SUMMARY ACCORDION */}
+              <aside className="so-summary-column">
+                <div className="clp-live-summary-sidebar">
+                  {/* Header */}
+                  <div className="clp-summary-header">
+                    <div className="clp-summary-header-left">
+                      <Sparkles size={16} className="clp-summary-sparkle-icon" style={{ color: 'var(--clp-primary)' }} />
+                      <span>Live Summary</span>
                     </div>
-                    <span className="ls-panel-heading">Live Summary</span>
+                    <span className="clp-summary-doctype-badge">Sales Order</span>
                   </div>
-                  <span className="ls-panel-id">{formData.series || `SO-${id}`}</span>
-                </div>
 
-                {/* ── 1. FINANCIAL & TOTALS ── */}
-                <div className="ls-section">
-                  <div className="ls-row" onClick={() => toggleSection('financials')}>
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
-                      </div>
-                      <span className="ls-row-label">Financial & Totals</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{formData.currency || companyCurrency || '—'}</span>
-                      <svg className={`ls-chevron${openSection === 'financials' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
-                    </div>
+                  {/* 4 Action Buttons: Call, Email, Edit, Delete */}
+                  <div className="clp-summary-actions-grid">
+                    <a
+                      href={partyPhone ? `tel:${partyPhone}` : undefined}
+                      className="clp-summary-action-btn"
+                      title={partyPhone ? `Call: ${partyPhone}` : "No phone number configured"}
+                      style={{ pointerEvents: partyPhone ? "auto" : "none", opacity: partyPhone ? 1 : 0.45 }}
+                      onClick={(e) => !partyPhone && e.preventDefault()}
+                    >
+                      <span className="clp-summary-action-icon call">
+                        <Phone size={15} />
+                      </span>
+                      <span className="clp-summary-action-label">Call</span>
+                    </a>
+                    <button
+                      type="button"
+                      className="clp-summary-action-btn"
+                      title={partyEmail ? `Email: ${partyEmail}` : "No email address configured"}
+                      style={{ opacity: partyEmail ? 1 : 0.45 }}
+                      onClick={() => {
+                        if (partyEmail) {
+                          window.location.href = `mailto:${partyEmail}`;
+                        } else {
+                          alert("No email address configured for this record.");
+                        }
+                      }}
+                    >
+                      <span className="clp-summary-action-icon email">
+                        <Mail size={15} />
+                      </span>
+                      <span className="clp-summary-action-label">Email</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="clp-summary-action-btn"
+                      title="Edit Sales Order Details"
+                      onClick={() => setActiveSection("details")}
+                    >
+                      <span className="clp-summary-action-icon edit">
+                        <Edit3 size={15} />
+                      </span>
+                      <span className="clp-summary-action-label">Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="clp-summary-action-btn"
+                      title={docStatus === "Draft" ? "Delete Sales Order" : "Only draft sales orders can be deleted"}
+                      style={{ pointerEvents: docStatus === "Draft" ? "auto" : "none", opacity: docStatus === "Draft" ? 1 : 0.45 }}
+                      onClick={() => { }}
+                    >
+                      <span className="clp-summary-action-icon delete">
+                        <Trash2 size={15} />
+                      </span>
+                      <span className="clp-summary-action-label">Delete</span>
+                    </button>
                   </div>
-                  <div className={`ls-body${openSection === 'financials' ? ' open' : ''}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Net Total</span>
-                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.net_total || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Total Taxes</span>
-                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.total_taxes || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Advance Paid</span>
-                        <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.advance_paid || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-grand-box">
-                        <span className="ls-grand-label">Grand Total</span>
-                        <span className="ls-grand-val">{(formData.currency || companyCurrency || '')} {(formData.grand_total || 0).toFixed(2)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
 
-                {/* ── 2. CUSTOMER & ORDER DETAILS ── */}
-                <div className="ls-section">
-                  <div className="ls-row" onClick={() => toggleSection('customer')}>
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                  {/* Identity Header */}
+                  <div className="clp-summary-identity-header" style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'center', gap: '11px', borderBottom: '1px solid var(--clp-border-subtle)', background: 'var(--clp-card-bg)' }}>
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <div className="clp-summary-avatar" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(0, 168, 120, 0.15)', color: '#00A878', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {((formData.customer || formData.series || `SO-${id}`).trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'S').toUpperCase()}
                       </div>
-                      <span className="ls-row-label">Customer & Order</span>
                     </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{String(docStatus || 'Draft')}</span>
-                      <svg className={`ls-chevron${openSection === 'customer' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
-                    </div>
-                  </div>
-                  <div className={`ls-body${openSection === 'customer' ? ' open' : ''}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Customer</span>
-                        <span className="ls-v">{formData.customer || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Status</span>
-                        <span className="ls-v">{String(docStatus || 'Draft')}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Order Type</span>
-                        <span className="ls-v">{formData.order_type || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Delivery Date</span>
-                        <span className="ls-v">{formData.delivery_date || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Current Date</span>
-                        <span className="ls-v">{formData.current_date || '—'}</span>
-                      </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--clp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {formData.customer || formData.series || `SO-${id}`}
+                      </h3>
+                      <span className="clp-summary-identity-sub" style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {formData.series || `SO-${id}`} • Customer ({formData.order_type || 'Sales'})
+                      </span>
                     </div>
                   </div>
-                </div>
 
-                {/* ── 3. ITEMS & PRICING ── */}
-                <div className="ls-section">
-                  {(() => {
-                    const itemCount = items.filter(i => i.item_code || i.item_name).length;
-                    return (
-                      <>
-                        <div className="ls-row" onClick={() => toggleSection('items')}>
-                          <div className="ls-row-left">
-                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
-                            </div>
-                            <span className="ls-row-label">Items & Pricing</span>
-                          </div>
-                          <div className="ls-row-right">
-                            <span className="ls-row-preview">{itemCount} item{itemCount !== 1 ? 's' : ''}</span>
-                            <svg className={`ls-chevron${openSection === 'items' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
-                          </div>
+                  {/* Accordion Sections List */}
+                  <div className="clp-summary-accordion-list">
+
+                    {/* 1. Financial & Totals */}
+                    <div className={`clp-summary-section-box ${openSection === 'financials' ? "is-active-step" : ""}`}>
+                      <div className="clp-summary-section-header" onClick={() => toggleSection('financials')}>
+                        <div className="clp-summary-section-title-wrap">
+                          {openSection === 'financials' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+                          <span>Financial &amp; Totals</span>
                         </div>
-                        <div className={`ls-body${openSection === 'items' ? ' open' : ''}`}>
-                          <div className="ls-body-inner">
-                            <div className="ls-kv">
-                              <span className="ls-k">Item Count</span>
-                              <span className="ls-v">{itemCount}</span>
-                            </div>
-                            <div className="ls-kv">
-                              <span className="ls-k">Total Qty</span>
-                              <span className="ls-v">{items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)}</span>
-                            </div>
-                            <div className="ls-kv">
-                              <span className="ls-k">Subtotal</span>
-                              <span className="ls-v">{(formData.currency || companyCurrency || '')} {(formData.subtotal || 0).toFixed(2)}</span>
-                            </div>
-                            {formData.additional_discount_percent > 0 && (
-                              <div className="ls-kv">
-                                <span className="ls-k">Discount</span>
-                                <span className="ls-v">{formData.additional_discount_percent}%</span>
-                              </div>
-                            )}
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                          {formData.currency || 'USD'}
+                        </span>
+                      </div>
+                      {openSection === 'financials' && (
+                        <div className="clp-summary-section-body">
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Net Total</span>
+                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.net_total) || 0).toFixed(2)}</span>
                           </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-
-                {/* ── 4. ADDRESSES & TERMS ── */}
-                <div className="ls-section">
-                  {(() => {
-                    const addrCount = addresses ? addresses.length : 0;
-                    return (
-                      <>
-                        <div className="ls-row" onClick={() => toggleSection('addresses')}>
-                          <div className="ls-row-left">
-                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                            </div>
-                            <span className="ls-row-label">Addresses & Terms</span>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Total Taxes</span>
+                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.total_taxes) || 0).toFixed(2)}</span>
                           </div>
-                          <div className="ls-row-right">
-                            <span className="ls-row-preview">{addrCount} addr</span>
-                            <svg className={`ls-chevron${openSection === 'addresses' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Advance Paid</span>
+                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.advance_paid) || 0).toFixed(2)}</span>
                           </div>
-                        </div>
-                        <div className={`ls-body${openSection === 'addresses' ? ' open' : ''}`}>
-                          <div className="ls-body-inner">
-                            <div className="ls-kv">
-                              <span className="ls-k">Address Count</span>
-                              <span className="ls-v">{addrCount}</span>
-                            </div>
-                            <div className="ls-kv">
-                              <span className="ls-k">Payment Terms</span>
-                              <span className="ls-v">{formData.payment_terms || '—'}</span>
-                            </div>
-                            <div className="ls-kv">
-                              <span className="ls-k">TC Template</span>
-                              <span className="ls-v">{formData.tc_name || '—'}</span>
-                            </div>
-                            {payment_schedule && payment_schedule.length > 0 && (
-                              <div className="ls-kv">
-                                <span className="ls-k">Schedule Items</span>
-                                <span className="ls-v">{payment_schedule.length}</span>
-                              </div>
-                            )}
+                          <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '6px', marginTop: '2px' }}>
+                            <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--clp-text-primary)' }}>Grand Total</span>
+                            <span className="clp-summary-field-val" style={{ color: 'var(--clp-primary)', fontWeight: 800, fontSize: '13px' }}>{(formData.currency || 'USD')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}</span>
                           </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-
-                {/* ── 5. MORE INFORMATION ── */}
-                <div className="ls-section">
-                  <div className="ls-row" onClick={() => toggleSection('more')}>
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                      </div>
-                      <span className="ls-row-label">More Information</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{formData.currency || companyCurrency || '—'}</span>
-                      <svg className={`ls-chevron${openSection === 'more' ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6" /></svg>
-                    </div>
-                  </div>
-                  <div className={`ls-body${openSection === 'more' ? ' open' : ''}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Currency</span>
-                        <span className="ls-v">{formData.currency || companyCurrency || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Project</span>
-                        <span className="ls-v">{formData.project || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Cost Center</span>
-                        <span className="ls-v">{formData.cost_center || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Exchange Rate</span>
-                        <span className="ls-v">{formData.exchange_rate || '1'}</span>
-                      </div>
-                      {formData.amended_from && (
-                        <div className="ls-kv">
-                          <span className="ls-k">Amended From</span>
-                          <span className="ls-v">{formData.amended_from}</span>
                         </div>
                       )}
                     </div>
-                  </div>
-                </div>
 
-                {/* RECORD ACTIONS */}
-                <div className="ls-record-wrap" style={{ background: "transparent", border: "none", boxShadow: "none", borderRadius: 0, marginTop: "8px", borderTop: "1px solid #f1f5f9" }}>
-                  <div className="ls-record-head" style={{ borderBottom: "none", paddingTop: "16px" }}>
-                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    {/* 2. Customer & Order Details */}
+                    <div className={`clp-summary-section-box ${openSection === 'customer' ? "is-active-step" : ""}`}>
+                      <div className="clp-summary-section-header" onClick={() => toggleSection('customer')}>
+                        <div className="clp-summary-section-title-wrap">
+                          {openSection === 'customer' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                          <span>Customer &amp; Order</span>
+                        </div>
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                          {String(docStatus || 'Draft')}
+                        </span>
+                      </div>
+                      {openSection === 'customer' && (
+                        <div className="clp-summary-section-body">
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Customer</span>
+                            <span className="clp-summary-field-val">{formData.customer || '—'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Status</span>
+                            <span className="clp-summary-field-val">{String(docStatus || 'Draft')}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Order Type</span>
+                            <span className="clp-summary-field-val">{formData.order_type || '—'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Delivery Date</span>
+                            <span className="clp-summary-field-val">{formData.delivery_date || '—'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Current Date</span>
+                            <span className="clp-summary-field-val">{formData.current_date || '—'}</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <span className="ls-record-heading">Record Actions</span>
-                  </div>
-                  <div className="ls-record-body">
-                    <RecordSidebar
-                      doctype="sales-orders"
-                      docId={id}
-                      assignedTo={assignedTo || ""}
-                      onAssignedTo={(email) => setAssignedTo(email)}
-                      ownerOptions={ownerOptions}
-                      tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                      onTagsChange={(newTags) => {
-                        setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                      }}
-                    />
+
+                    {/* 3. Items & Pricing */}
+                    <div className={`clp-summary-section-box ${openSection === 'items' ? "is-active-step" : ""}`}>
+                      {(() => {
+                        const itemCount = items.filter(i => i.item_code || i.item_name).length;
+                        return (
+                          <>
+                            <div className="clp-summary-section-header" onClick={() => toggleSection('items')}>
+                              <div className="clp-summary-section-title-wrap">
+                                {openSection === 'items' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                                <span>Items &amp; Pricing</span>
+                              </div>
+                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                {itemCount} item{itemCount !== 1 ? 's' : ''}
+                              </span>
+                            </div>
+                            {openSection === 'items' && (
+                              <div className="clp-summary-section-body">
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">Item Count</span>
+                                  <span className="clp-summary-field-val">{itemCount}</span>
+                                </div>
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">Total Qty</span>
+                                  <span className="clp-summary-field-val">{items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)}</span>
+                                </div>
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">Subtotal</span>
+                                  <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(formData.subtotal || 0).toFixed(2)}</span>
+                                </div>
+                                {formData.additional_discount_percent > 0 && (
+                                  <div className="clp-summary-field-row">
+                                    <span className="clp-summary-field-label">Discount</span>
+                                    <span className="clp-summary-field-val">{formData.additional_discount_percent}%</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 4. Addresses & Terms */}
+                    <div className={`clp-summary-section-box ${openSection === 'addresses' ? "is-active-step" : ""}`}>
+                      {(() => {
+                        const addrCount = addresses ? addresses.length : 0;
+                        return (
+                          <>
+                            <div className="clp-summary-section-header" onClick={() => toggleSection('addresses')}>
+                              <div className="clp-summary-section-title-wrap">
+                                {openSection === 'addresses' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                                <span>Addresses &amp; Terms</span>
+                              </div>
+                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                {addrCount} addr
+                              </span>
+                            </div>
+                            {openSection === 'addresses' && (
+                              <div className="clp-summary-section-body">
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">Address Count</span>
+                                  <span className="clp-summary-field-val">{addrCount}</span>
+                                </div>
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">Payment Terms</span>
+                                  <span className="clp-summary-field-val">{formData.payment_terms || '—'}</span>
+                                </div>
+                                <div className="clp-summary-field-row">
+                                  <span className="clp-summary-field-label">TC Template</span>
+                                  <span className="clp-summary-field-val">{formData.tc_name || '—'}</span>
+                                </div>
+                                {payment_schedule && payment_schedule.length > 0 && (
+                                  <div className="clp-summary-field-row">
+                                    <span className="clp-summary-field-label">Schedule Items</span>
+                                    <span className="clp-summary-field-val">{payment_schedule.length}</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* 5. More Information */}
+                    <div className={`clp-summary-section-box ${openSection === 'more' ? "is-active-step" : ""}`}>
+                      <div className="clp-summary-section-header" onClick={() => toggleSection('more')}>
+                        <div className="clp-summary-section-title-wrap">
+                          {openSection === 'more' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                          <span>More Information</span>
+                        </div>
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                          {formData.currency || 'USD'}
+                        </span>
+                      </div>
+                      {openSection === 'more' && (
+                        <div className="clp-summary-section-body">
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Currency</span>
+                            <span className="clp-summary-field-val">{formData.currency || 'USD'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Project</span>
+                            <span className="clp-summary-field-val">{formData.project || '—'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Cost Center</span>
+                            <span className="clp-summary-field-val">{formData.cost_center || '—'}</span>
+                          </div>
+                          <div className="clp-summary-field-row">
+                            <span className="clp-summary-field-label">Exchange Rate</span>
+                            <span className="clp-summary-field-val">{formData.exchange_rate || '1'}</span>
+                          </div>
+                          {formData.amended_from && (
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Amended From</span>
+                              <span className="clp-summary-field-val">{formData.amended_from}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Record Sidebar utilities (Assigned To, Tags, Share, Attachments) */}
+                    <div style={{ marginTop: '6px' }}>
+                      <RecordSidebar
+                        doctype="sales-orders"
+                        docId={id}
+                        assignedTo={assignedTo || ""}
+                        onAssignedTo={(email) => setAssignedTo(email)}
+                        ownerOptions={ownerOptions}
+                        tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                        onTagsChange={(newTags) => {
+                          setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-
-            </aside>
+              </aside>
+            </div>
           </div>
         </div>
       </div>
@@ -2451,6 +2759,21 @@ const DetailsSalesOrder = () => {
               setAssignedToName(data.assignedTo.split('@')[0]);
             }
             setShowAddToDoModal(false);
+          }}
+        />
+      )}
+
+      {showCostCenterModal && (
+        <CostCenterForm
+          isModal={true}
+          onClose={() => setShowCostCenterModal(false)}
+          onSuccess={(newCostCenter) => {
+            setShowCostCenterModal(false);
+            if (newCostCenter) {
+              const ccName = newCostCenter.cost_center_name || newCostCenter.id;
+              setCostCenters(prev => [...prev, newCostCenter]);
+              setFormData(prev => ({ ...prev, cost_center: ccName }));
+            }
           }}
         />
       )}

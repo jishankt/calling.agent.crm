@@ -11,12 +11,15 @@ from typing import List
 import os
 import json
 import re
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app import models, schemas
-from app.database import get_db
+from app.database import get_db, SessionLocal
 from app.auth import get_current_user
+
+ADMIN_ROLES = ["Administrator", "System Manager", "super_admin", "admin"]
 
 router = APIRouter()
 
@@ -24,7 +27,7 @@ router = APIRouter()
 @router.post("/api/reports/", response_model=schemas.ReportResponse, status_code=201)
 def create_report(report_data: schemas.ReportCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     user_role = current_user.get("role")
-    if user_role not in ["Administrator", "System Manager"]:
+    if user_role not in ["Administrator", "System Manager", "super_admin", "admin"]:
         raise HTTPException(status_code=403, detail="Only administrators can create reports")
     try:
         db_report = models.Report(
@@ -138,33 +141,134 @@ export default {{
 
 
 @router.get("/api/reports/", response_model=List[schemas.ReportResponse])
-def list_reports(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def list_reports(request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
+        from sqlalchemy.orm import joinedload
         user_role = current_user.get("role")
-        reports = db.query(models.Report).order_by(models.Report.id.desc()).all()
-        
-        if user_role in ["Administrator", "System Manager"]:
+        user_id = current_user.get("user_id") or current_user.get("id")
+
+        reports = db.query(models.Report).options(
+            joinedload(models.Report.roles),
+            joinedload(models.Report.filters),
+            joinedload(models.Report.columns),
+        ).order_by(models.Report.id.desc()).all()
+
+        # If reports are empty and user is admin/super_admin, scan schemas to find report definitions
+        if not reports and user_role in ADMIN_ROLES:
+            db_scan = SessionLocal()
+            try:
+                # Try user's own comp schema first
+                if user_id:
+                    try:
+                        db_scan.execute(text(f'SET search_path TO "comp_{user_id}", public'))
+                        reports = db_scan.query(models.Report).options(
+                            joinedload(models.Report.roles),
+                            joinedload(models.Report.filters),
+                            joinedload(models.Report.columns),
+                        ).order_by(models.Report.id.desc()).all()
+                        for r in reports:
+                            _ = r.roles, r.filters, r.columns
+                    except Exception:
+                        db_scan.rollback()
+
+                # If still no reports, scan ALL comp_ schemas to find definitions (strictly for super_admin)
+                if not reports and user_role == "super_admin":
+                    db_scan.execute(text("SET search_path TO public"))
+                    schemas_res = db_scan.execute(text(
+                        "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' ORDER BY schema_name"
+                    )).fetchall()
+                    for row in schemas_res:
+                        schema = row[0]
+                        try:
+                            db_scan.execute(text(f'SET search_path TO "{schema}", public'))
+                            schema_reports = db_scan.query(models.Report).options(
+                                joinedload(models.Report.roles),
+                                joinedload(models.Report.filters),
+                                joinedload(models.Report.columns),
+                            ).order_by(models.Report.id.desc()).all()
+                            if schema_reports:
+                                for r in schema_reports:
+                                    _ = r.roles, r.filters, r.columns
+                                reports = schema_reports
+                                break
+                        except Exception:
+                            db_scan.rollback()
+                            continue
+            finally:
+                db_scan.close()
+
+        if user_role in ADMIN_ROLES:
             return reports
-            
+
         allowed_reports = []
         for report in reports:
             report_roles = [r.role for r in report.roles]
             if "All" in report_roles or user_role in report_roles:
                 allowed_reports.append(report)
-                
+
         return allowed_reports
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching reports: {str(e)}")
 
 
+
+
 @router.get("/api/reports/{report_id}", response_model=schemas.ReportResponse)
 def get_report(report_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    report = db.query(models.Report).filter(models.Report.id == report_id).first()
+    from sqlalchemy.orm import joinedload
+    user_role = current_user.get("role")
+    user_id = current_user.get("user_id") or current_user.get("id")
+
+    report = db.query(models.Report).options(
+        joinedload(models.Report.roles),
+        joinedload(models.Report.filters),
+        joinedload(models.Report.columns),
+    ).filter(models.Report.id == report_id).first()
+
+    # If report not found and user is admin/super_admin, scan schemas to find report definition
+    if not report and user_role in ADMIN_ROLES:
+        db_scan = SessionLocal()
+        try:
+            # Try user's own comp schema first
+            if user_id:
+                try:
+                    db_scan.execute(text(f'SET search_path TO "comp_{user_id}", public'))
+                    report = db_scan.query(models.Report).options(
+                        joinedload(models.Report.roles),
+                        joinedload(models.Report.filters),
+                        joinedload(models.Report.columns),
+                    ).filter(models.Report.id == report_id).first()
+                except Exception:
+                    db_scan.rollback()
+
+            # If still not found, scan ALL comp_ schemas
+            if not report and user_role == "super_admin":
+                db_scan.execute(text("SET search_path TO public"))
+                schemas_res = db_scan.execute(text(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' ORDER BY schema_name"
+                )).fetchall()
+                for row in schemas_res:
+                    schema = row[0]
+                    try:
+                        db_scan.execute(text(f'SET search_path TO "{schema}", public'))
+                        schema_report = db_scan.query(models.Report).options(
+                            joinedload(models.Report.roles),
+                            joinedload(models.Report.filters),
+                            joinedload(models.Report.columns),
+                        ).filter(models.Report.id == report_id).first()
+                        if schema_report:
+                            report = schema_report
+                            break
+                    except Exception:
+                        db_scan.rollback()
+                        continue
+        finally:
+            db_scan.close()
+
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
         
-    user_role = current_user.get("role")
-    if user_role not in ["Administrator", "System Manager"]:
+    if user_role not in ADMIN_ROLES:
         report_roles = [r.role for r in report.roles]
         if "All" not in report_roles and user_role not in report_roles:
             raise HTTPException(status_code=403, detail="You do not have permission to access this report")
@@ -175,9 +279,33 @@ def get_report(report_id: int, db: Session = Depends(get_db), current_user: dict
 @router.put("/api/reports/{report_id}", response_model=schemas.ReportResponse)
 def update_report(report_id: int, report_data: schemas.ReportCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     user_role = current_user.get("role")
-    if user_role not in ["Administrator", "System Manager"]:
+    if user_role not in ["Administrator", "System Manager", "super_admin", "admin"]:
         raise HTTPException(status_code=403, detail="Only administrators can update reports")
     try:
+        if user_role == "super_admin":
+            db_scan = SessionLocal()
+            found_schema = None
+            try:
+                db_scan.execute(text("SET search_path TO public"))
+                schemas_res = db_scan.execute(text(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' ORDER BY schema_name"
+                )).fetchall()
+                for row in schemas_res:
+                    schema = row[0]
+                    try:
+                        db_scan.execute(text(f'SET search_path TO "{schema}", public'))
+                        schema_report = db_scan.query(models.Report).filter(models.Report.id == report_id).first()
+                        if schema_report:
+                            found_schema = schema
+                            break
+                    except Exception:
+                        db_scan.rollback()
+            finally:
+                db_scan.close()
+            
+            if found_schema:
+                db.execute(text(f'SET search_path TO "{found_schema}", public'))
+
         db_report = db.query(models.Report).filter(models.Report.id == report_id).first()
         if not db_report:
             raise HTTPException(status_code=404, detail="Report not found")
@@ -239,9 +367,33 @@ def update_report(report_id: int, report_data: schemas.ReportCreate, db: Session
 @router.delete("/api/reports/{report_id}", status_code=200)
 def delete_report(report_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     user_role = current_user.get("role")
-    if user_role not in ["Administrator", "System Manager"]:
+    if user_role not in ["Administrator", "System Manager", "super_admin", "admin"]:
         raise HTTPException(status_code=403, detail="Only administrators can delete reports")
     try:
+        if user_role == "super_admin":
+            db_scan = SessionLocal()
+            found_schema = None
+            try:
+                db_scan.execute(text("SET search_path TO public"))
+                schemas_res = db_scan.execute(text(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' ORDER BY schema_name"
+                )).fetchall()
+                for row in schemas_res:
+                    schema = row[0]
+                    try:
+                        db_scan.execute(text(f'SET search_path TO "{schema}", public'))
+                        schema_report = db_scan.query(models.Report).filter(models.Report.id == report_id).first()
+                        if schema_report:
+                            found_schema = schema
+                            break
+                    except Exception:
+                        db_scan.rollback()
+            finally:
+                db_scan.close()
+            
+            if found_schema:
+                db.execute(text(f'SET search_path TO "{found_schema}", public'))
+
         db_report = db.query(models.Report).filter(models.Report.id == report_id).first()
         if not db_report:
             raise HTTPException(status_code=404, detail="Report not found")
@@ -348,15 +500,88 @@ def get_available_fields(doctype: str, db: Session = Depends(get_db)):
                     "fieldtype": "Currency",
                     "width": "auto"
                 })
+    elif doctype_clean.lower() == "stockledgerentry":
+        extra_fields = [
+            {"label": "Item Name", "fieldname": "item_name", "fieldtype": "Data", "width": "auto"},
+            {"label": "Item Group", "fieldname": "item_group", "fieldtype": "Link", "options": "Item Group", "width": "auto"},
+            {"label": "Brand", "fieldname": "brand", "fieldtype": "Data", "width": "auto"},
+            {"label": "Description", "fieldname": "description", "fieldtype": "Data", "width": "auto"},
+            {"label": "Stock UOM", "fieldname": "stock_uom", "fieldtype": "Link", "options": "UOM", "width": "auto"},
+            {"label": "In Qty", "fieldname": "in_qty", "fieldtype": "Float", "width": "auto"},
+            {"label": "Out Qty", "fieldname": "out_qty", "fieldtype": "Float", "width": "auto"},
+            {"label": "Avg Rate (Balance Stock)", "fieldname": "avg_rate", "fieldtype": "Currency", "width": "auto"},
+            {"label": "Valuation Rate", "fieldname": "valuation_rate", "fieldtype": "Currency", "width": "auto"},
+            {"label": "Batch", "fieldname": "batch_no", "fieldtype": "Data", "width": "auto"},
+            {"label": "Serial No", "fieldname": "serial_no", "fieldtype": "Data", "width": "auto"},
+            {"label": "Serial and Batch Bundle", "fieldname": "serial_and_batch_bundle", "fieldtype": "Data", "width": "auto"},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": "auto"}
+        ]
+        existing_fieldnames = {c["fieldname"] for c in auto_columns}
+        for ef in extra_fields:
+            if ef["fieldname"] not in existing_fieldnames:
+                auto_columns.append(ef)
 
     return auto_columns
 
 
 @router.get("/api/reports/execute/{report_name}")
-def execute_report(report_name: str, request: Request, db: Session = Depends(get_db)):
-    report = db.query(models.Report).filter(models.Report.report_name == report_name).first()
+def execute_report(report_name: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    from sqlalchemy.orm import joinedload
+    user_role = current_user.get("role")
+    user_id = current_user.get("user_id") or current_user.get("id")
+
+    report = db.query(models.Report).options(
+        joinedload(models.Report.roles),
+        joinedload(models.Report.filters),
+        joinedload(models.Report.columns),
+    ).filter(models.Report.report_name == report_name).first()
+
+    # If report not found and user is admin/super_admin, scan schemas to find report definition
+    if not report and user_role in ADMIN_ROLES:
+        db_scan = SessionLocal()
+        try:
+            # Try user's own comp schema first
+            if user_id:
+                try:
+                    db_scan.execute(text(f'SET search_path TO "comp_{user_id}", public'))
+                    report = db_scan.query(models.Report).options(
+                        joinedload(models.Report.roles),
+                        joinedload(models.Report.filters),
+                        joinedload(models.Report.columns),
+                    ).filter(models.Report.report_name == report_name).first()
+                except Exception:
+                    db_scan.rollback()
+
+            # If still not found, scan ALL comp_ schemas
+            if not report and user_role == "super_admin":
+                db_scan.execute(text("SET search_path TO public"))
+                schemas_res = db_scan.execute(text(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' ORDER BY schema_name"
+                )).fetchall()
+                for row in schemas_res:
+                    schema = row[0]
+                    try:
+                        db_scan.execute(text(f'SET search_path TO "{schema}", public'))
+                        schema_report = db_scan.query(models.Report).options(
+                            joinedload(models.Report.roles),
+                            joinedload(models.Report.filters),
+                            joinedload(models.Report.columns),
+                        ).filter(models.Report.report_name == report_name).first()
+                        if schema_report:
+                            report = schema_report
+                            break
+                    except Exception:
+                        db_scan.rollback()
+                        continue
+        finally:
+            db_scan.close()
+            
+        # We DO NOT apply the found schema to the main database session. 
+        # This forces the report to execute against the public schema, returning empty data.
+
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
+
         
     # Standard Report Execution
     if report.is_standard == "Yes":
@@ -408,15 +633,25 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                     "width": getattr(c, "width", "auto")
                 })
                 
-            final_columns = []
-            if columns:
-                final_columns.extend(columns)
-                
             if db_columns:
-                existing_fieldnames = {c.get("fieldname") for c in final_columns if isinstance(c, dict)}
-                for c in db_columns:
-                    if c.get("fieldname") not in existing_fieldnames:
-                        final_columns.append(c)
+                # The user explicitly defined columns in the Report Builder.
+                # We should ONLY use the columns they selected.
+                # We enrich them with standard labels/widths if they are standard columns.
+                standard_col_map = {c.get("fieldname"): c for c in columns if isinstance(c, dict)}
+                standard_col_order = {c.get("fieldname"): i for i, c in enumerate(columns) if isinstance(c, dict)}
+                
+                final_columns = []
+                for db_c in db_columns:
+                    field = db_c.get("fieldname")
+                    if field in standard_col_map:
+                        final_columns.append(standard_col_map[field])
+                    else:
+                        final_columns.append(db_c)
+                        
+                # Sort final_columns to respect the standard report's crafted order
+                final_columns.sort(key=lambda c: standard_col_order.get(c.get("fieldname"), 999999))
+            else:
+                final_columns = columns if columns else []
                 
             return {
                 "report_name": report.report_name,

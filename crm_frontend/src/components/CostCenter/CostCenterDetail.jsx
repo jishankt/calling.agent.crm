@@ -482,8 +482,8 @@ export default function CostCenterDetail() {
               <ArrowLeft size={18} />
             </button>
             <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}> {getDoctypeAlias('Cost Center')} Details <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 400, borderLeft: "1px solid #cbd5e1", paddingLeft: "10px" }}>
-                {costCenter.cost_center_name}
-              </span>
+              {costCenter.cost_center_name}
+            </span>
             </h2>
           </div>
 
@@ -800,7 +800,3 @@ export default function CostCenterDetail() {
     </>
   );
 }
-
-
-
-

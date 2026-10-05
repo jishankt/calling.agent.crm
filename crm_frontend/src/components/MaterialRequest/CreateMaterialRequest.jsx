@@ -104,9 +104,8 @@ const css = `
     .so-star { color: #ef4444; }
     .so-input, .so-select { height: 30px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    .so-input[type="date"] { position: relative; cursor: pointer; }
-    .so-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
+    .so-input[type="date"] { cursor: pointer; }
+    .so-input[type="date"]::-webkit-calendar-picker-indicator { display: none !important; -webkit-appearance: none !important; }
     .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
     .so-table th { background: #f8fafc; padding: 7px 10px; font-size: 10.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
@@ -634,14 +633,14 @@ const CreateMaterialRequest = () => {
     const handleItemChange = (index, field, value) => {
         const newItems = [...items];
         newItems[index][field] = value;
-        
+
         if (field === 'item_code' && value) {
             const selectedItem = availableItems.find(i => i.item_code === value);
             if (selectedItem) {
                 newItems[index].uom = selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || selectedItem.uom || "";
             }
         }
-        
+
         setItems(newItems);
         setIsDirty(true);
     };
@@ -839,7 +838,7 @@ const CreateMaterialRequest = () => {
                             </div>
                             <div className="so-fg">
                                 <label className="so-label">Transaction Date <span className="so-star">*</span></label>
-                                <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} className="so-input" />
+                                <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (_) { } }} className="so-input" />
                             </div>
                             <div className="so-fg">
                                 <label className="so-label">Purpose <span className="so-star">*</span></label>
@@ -853,7 +852,7 @@ const CreateMaterialRequest = () => {
                             </div>
                             <div className="so-fg">
                                 <label className="so-label">Required By</label>
-                                <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} className="so-input" />
+                                <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (_) { } }} className="so-input" />
                             </div>
                             {showCustomer && (
                                 <div className="so-fg">
@@ -958,7 +957,7 @@ const CreateMaterialRequest = () => {
                                                     createNewText="+ Create New Item"
                                                 />
                                             </td>
-                                            <td><input type="date" className="so-input" value={item.required_by} onChange={(e) => handleItemChange(index, 'required_by', e.target.value)} /></td>
+                                            <td><input type="date" className="so-input" value={item.required_by} onChange={(e) => handleItemChange(index, 'required_by', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (_) { } }} /></td>
                                             <td><input type="number" className="so-input" value={item.quantity || ''} onChange={(e) => handleItemChange(index, 'quantity', e.target.value)} /></td>
                                             <td>
                                                 <SearchableSelect
@@ -1037,3 +1036,4 @@ const CreateMaterialRequest = () => {
 };
 
 export default CreateMaterialRequest;
+

@@ -1468,6 +1468,8 @@ export default function ItemDetail() {
     // Variant creation states
     const [showCreateDropdown, setShowCreateDropdown] = useState(false);
     const createDropdownRef = useRef(null);
+    const [showViewDropdown, setShowViewDropdown] = useState(false);
+    const viewDropdownRef = useRef(null);
     const [showSingleVariantModal, setShowSingleVariantModal] = useState(false);
     const [showMultiVariantModal, setShowMultiVariantModal] = useState(false);
     const [singleVariantValues, setSingleVariantValues] = useState({});
@@ -1695,6 +1697,12 @@ export default function ItemDetail() {
         }, []);
     };
 
+    const getAbbreviationOrValue = (attributeName, value) => {
+        const opts = attributeOptions[attributeName] || [];
+        const found = opts.find(o => (typeof o === 'object' ? o.value === value : o === value));
+        return (found && found.abbreviation) ? found.abbreviation : value;
+    };
+
     const handleCreateSingleVariant = async () => {
         const attrs = (form.variant_attributes || []).filter(a => a.attribute);
         const missing = attrs.filter(a => !singleVariantValues[a.attribute]?.trim());
@@ -1704,13 +1712,14 @@ export default function ItemDetail() {
         }
         setVariantCreating(true);
         try {
-            const suffix = Object.values(singleVariantValues).join('-');
+            const suffix = attrs.map(a => getAbbreviationOrValue(a.attribute, singleVariantValues[a.attribute])).filter(v => v?.trim()).join('-');
             const variantCode = `${form.item_code}-${suffix}`;
             const variantAttrRows = attrs.map(a => ({
                 attribute: a.attribute,
                 value: singleVariantValues[a.attribute]
             }));
             const payload = {
+                ...form,
                 item_code: variantCode,
                 item_name: `${form.item_name} - ${suffix}`,
                 item_group_id: form.item_group_id,
@@ -1718,22 +1727,14 @@ export default function ItemDetail() {
                 variant_of: form.item_code,
                 has_variants: false,
                 variant_attributes: variantAttrRows,
+                id: undefined,
+                created_at: undefined,
+                updated_at: undefined
             };
-            const res = await fetch(`${API_BASE_URL}/items/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify(payload)
-            });
-            if (res.ok) {
-                alert(`Variant "${variantCode}" created successfully!`);
-                setShowSingleVariantModal(false);
-                fetchActivities();
-            } else {
-                const err = await res.json();
-                alert(err.detail || 'Failed to create variant');
-            }
+            setShowSingleVariantModal(false);
+            navigate('/items/new', { state: { initialData: payload } });
         } catch (e) {
-            alert('Network error creating variant');
+            alert('Error preparing variant');
         } finally {
             setVariantCreating(false);
         }
@@ -1752,7 +1753,7 @@ export default function ItemDetail() {
         let created = 0, failed = 0;
         for (const combody of combos) {
             try {
-                const suffix = Object.values(combody).join('-');
+                const suffix = Object.entries(combody).map(([attr, val]) => getAbbreviationOrValue(attr, val)).filter(v => v?.trim()).join('-');
                 const variantCode = `${form.item_code}-${suffix}`;
                 const variantAttrRows = Object.entries(combody).map(([attr, val]) => ({
                     attribute: attr, value: val
@@ -1805,6 +1806,9 @@ export default function ItemDetail() {
         const handleClickOutside = (e) => {
             if (createDropdownRef.current && !createDropdownRef.current.contains(e.target)) {
                 setShowCreateDropdown(false);
+            }
+            if (viewDropdownRef.current && !viewDropdownRef.current.contains(e.target)) {
+                setShowViewDropdown(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -2582,6 +2586,65 @@ export default function ItemDetail() {
                             <span className="topbar-title"></span>
                         </div>
                         <div className="topbar-right">
+                            {/* VIEW BUTTON DROPDOWN */}
+                            <div ref={viewDropdownRef} style={{ position: 'relative' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowViewDropdown(prev => !prev)}
+                                    style={{
+                                        height: '38px', padding: '0 16px', borderRadius: '8px',
+                                        border: '1.5px solid #e2e8f0', background: '#ffffff',
+                                        cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                                        fontFamily: 'Inter, sans-serif', color: '#1e293b',
+                                        display: 'flex', alignItems: 'center', gap: '6px',
+                                        transition: 'all 0.2s'
+                                    }}
+                                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#099268'; e.currentTarget.style.color = '#099268'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#1e293b'; }}
+                                >
+                                    View
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                        <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                </button>
+                                {showViewDropdown && (
+                                    <div style={{
+                                        position: 'absolute', top: 'calc(100% + 6px)', right: 0,
+                                        background: '#ffffff', border: '1.5px solid #e2e8f0',
+                                        borderRadius: '12px', boxShadow: '0 12px 32px rgba(15,14,30,0.14)',
+                                        zIndex: 9999, minWidth: '180px', overflow: 'hidden',
+                                        padding: '8px 0'
+                                    }}>
+                                        <div
+                                            onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Balance?item=${form.item_code}`); }}
+                                            style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
+                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                        >
+                                            Stock Balance
+                                        </div>
+                                        <div
+                                            onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Ledger?item_code=${form.item_code}`); }}
+                                            style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
+                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                        >
+                                            Stock Ledger
+                                        </div>
+                                        {form.has_variants && (
+                                            <div
+                                                onClick={() => { setShowViewDropdown(false); navigate(`/items?variant_of=${form.item_code}`); }}
+                                                style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
+                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                            >
+                                                Show Variants
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
                             {/* CREATE VARIANTS BUTTON */}
                             {form.has_variants && (form.variant_attributes || []).filter(a => a.attribute).length > 0 && (
                                 <div ref={createDropdownRef} style={{ position: 'relative' }}>
@@ -2698,6 +2761,12 @@ export default function ItemDetail() {
                                             <label>Alternate Name</label>
                                             <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder="Alternative name or alias" />
                                         </div>
+                                        {form.variant_of && (
+                                            <div className="form-group">
+                                                <label>Variant Of (Template)</label>
+                                                <input type="text" value={form.variant_of} disabled={true} style={{ backgroundColor: '#f8fafc' }} />
+                                            </div>
+                                        )}
                                         <div className="form-group">
                                             <label>Item Group <span className="required-star">*</span></label>
                                             <SearchableSelect
@@ -2790,6 +2859,12 @@ export default function ItemDetail() {
                                             <label className="checkbox-wrapper">
                                                 <input type="checkbox" checked={form.is_subcontracted_item} onChange={e => handleChange("is_subcontracted_item", e.target.checked)} />
                                                 <span>Subcontracted Item</span>
+                                            </label>
+                                        </div>
+                                        <div className="form-group">
+                                            <label className="checkbox-wrapper">
+                                                <input type="checkbox" checked={form.has_variants} onChange={e => handleChange("has_variants", e.target.checked)} />
+                                                <span>Has Variants (Template)</span>
                                             </label>
                                         </div>
                                     </div>
@@ -3598,7 +3673,7 @@ export default function ItemDetail() {
                                 {Object.values(singleVariantValues).some(v => v?.trim()) && (
                                     <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px 14px', fontSize: '13px', color: '#166534' }}>
                                         <span style={{ fontWeight: 600 }}>Preview: </span>
-                                        {form.item_code}-{Object.entries(singleVariantValues).filter(([, v]) => v?.trim()).map(([, v]) => v).join('-')}
+                                        {form.item_code}-{Object.entries(singleVariantValues).filter(([, v]) => v?.trim()).map(([attr, v]) => getAbbreviationOrValue(attr, v)).join('-')}
                                     </div>
                                 )}
                             </div>
@@ -3725,7 +3800,7 @@ export default function ItemDetail() {
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                                                     {combos.slice(0, 24).map((combody, ci) => (
                                                         <span key={ci} style={{ background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500 }}>
-                                                            {form.item_code}-{Object.values(combody).join('-')}
+                                                            {form.item_code}-{Object.entries(combody).map(([attr, val]) => getAbbreviationOrValue(attr, val)).filter(v => v?.trim()).join('-')}
                                                         </span>
                                                     ))}
                                                     {combos.length > 24 && (

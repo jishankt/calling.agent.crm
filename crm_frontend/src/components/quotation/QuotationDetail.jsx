@@ -5038,7 +5038,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge">01</div>
                             <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">[ 01 ] Main Information</h2>
+                              <h2 className="clp-section-title">Main Information</h2>
                               <p className="clp-section-desc">Enter details for Main Information</p>
                             </div>
                           </div>
@@ -5161,7 +5161,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge">02</div>
                             <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">[ 02 ] Currency &amp; Exchange Rate</h2>
+                              <h2 className="clp-section-title">Currency &amp; Exchange Rate</h2>
                               <p className="clp-section-desc">Configure currency and exchange rates</p>
                             </div>
                           </div>
@@ -5237,7 +5237,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge">03</div>
                             <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">[ 03 ] Item Details</h2>
+                              <h2 className="clp-section-title">Item Details</h2>
                               <p className="clp-section-desc">Manage line items and quantities</p>
                             </div>
                           </div>
@@ -5274,7 +5274,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge">04</div>
                             <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">[ 04 ] Taxes &amp; Charges</h2>
+                              <h2 className="clp-section-title">Taxes &amp; Charges</h2>
                               <p className="clp-section-desc">Configure tax categories and charges</p>
                             </div>
                           </div>
@@ -5421,7 +5421,7 @@ const QuotationDetail = () => {
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge">05</div>
                             <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">[ 05 ] Total &amp; Additional Discount</h2>
+                              <h2 className="clp-section-title">Total &amp; Additional Discount</h2>
                               <p className="clp-section-desc">Review totals and additional discount</p>
                             </div>
                           </div>

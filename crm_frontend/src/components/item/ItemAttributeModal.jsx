@@ -53,7 +53,7 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
           description: initialData.description || "",
           is_numeric: initialData.is_numeric || false,
           is_active: initialData.is_active !== false,
-          values: initialData.values || [] 
+          values: (initialData.values || []).map(v => typeof v === 'string' ? { value: v, abbreviation: '' } : v)
         });
       } else {
         setFormData(INITIAL_FORM);
@@ -85,13 +85,17 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
         : `${API_BASE_URL}/item-attributes/`;
       const method = isEditing ? "PUT" : "POST";
 
+      const requestData = {
+        ...formData
+      };
+
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(requestData)
       });
 
       if (response.ok) {
@@ -103,7 +107,17 @@ export default function ItemAttributeModal({ isOpen, onClose, onSuccess, initial
         }, 1500);
       } else {
         const errData = await response.json();
-        setError(errData.detail || "Failed to save attribute");
+        let errMsg = "Failed to save attribute";
+        if (errData.detail) {
+          if (Array.isArray(errData.detail)) {
+            errMsg = errData.detail.map(d => `${d.loc ? d.loc.join('.') : 'Field'}: ${d.msg}`).join(', ');
+          } else if (typeof errData.detail === 'string') {
+            errMsg = errData.detail;
+          } else {
+            errMsg = JSON.stringify(errData.detail);
+          }
+        }
+        setError(errMsg);
       }
     } catch (err) {
       console.error("Error:", err);

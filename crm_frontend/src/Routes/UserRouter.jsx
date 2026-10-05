@@ -289,6 +289,9 @@ import CreateIntegration from '../components/integration/CreateIntegration'
 import MaterialRequestList from '../components/MaterialRequest/MaterialRequestList'
 import CreateMaterialRequest from '../components/MaterialRequest/CreateMaterialRequest'
 import DetailsMaterialRequest from '../components/MaterialRequest/DetailsMaterialRequest'
+import StockReconciliationList from '../components/StockReconciliation/StockReconciliationList'
+import CreateStockReconciliation from '../components/StockReconciliation/CreateStockReconciliation'
+import StockReconciliationDetails from '../components/StockReconciliation/StockReconciliationDetails'
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
@@ -420,6 +423,20 @@ const UOMModalWrapper = () => {
   const navigate = useNavigate();
   return <UOMModal isOpen={true} onClose={() => navigate(-1)} onSuccess={() => navigate(-1)} />;
 };
+
+function AccountModalPageWrapper() {
+  const navigate = useNavigate();
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  if (!token) return <Navigate to="/" replace />;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+      <Navbar />
+      <div style={{ flex: 1, height: 0, overflowY: 'auto', overflowX: 'hidden', backgroundColor: '#f9fafb' }}>
+        <AccountModal isOpen={true} onClose={() => navigate('/accounts')} asPage={true} />
+      </div>
+    </div>
+  );
+}
 
 function UserRouter() {
   const location = useLocation();
@@ -567,9 +584,21 @@ function UserRouter() {
         <Route path="/states/new" element={<StateCreatePage isOpen={true} close={() => window.history.back()} />} />
         <Route path="/opportunity-types/new" element={<OpportunityTypeModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/sales-stages/create" element={<SalesStageModal isOpen={true} close={() => window.history.back()} />} />
-        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/accounts/new" element={<AccountModalPageWrapper />} />
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
-        <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => navigate('/items')} onSubmit={() => navigate('/items')} />} />
+        <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => {
+          const returnUrl = sessionStorage.getItem('itemTableReturnUrl') || sessionStorage.getItem('itemReturnUrl') || sessionStorage.getItem('returnUrl');
+          if (returnUrl) {
+            sessionStorage.removeItem('itemTableReturnUrl');
+            sessionStorage.removeItem('itemReturnUrl');
+            sessionStorage.removeItem('returnUrl');
+            navigate(returnUrl);
+          } else if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            navigate('/items');
+          }
+        }} onSubmit={() => navigate('/items')} />} />
         <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/quotations/new" element={<CreateQuotation isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/item-attributes" element={<ItemAttributeList />} />
@@ -767,6 +796,11 @@ function UserRouter() {
         <Route path="/material-requests" element={<MaterialRequestList />} />
         <Route path="/material-requests/new" element={<CreateMaterialRequest />} />
         <Route path="/material-requests/:id" element={<DetailsMaterialRequest />} />
+
+        <Route path="/stock-reconciliation" element={<StockReconciliationList />} />
+        <Route path="/stock-reconciliation/new" element={<CreateStockReconciliation />} />
+        <Route path="/stock-reconciliation/edit/:id" element={<CreateStockReconciliation />} />
+        <Route path="/stock-reconciliation/:id" element={<StockReconciliationDetails />} />
 
       </Route>
     </Routes>

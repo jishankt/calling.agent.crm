@@ -15,7 +15,8 @@ def make_stock_ledger_entry(
     actual_qty: float,
     incoming_rate: float = 0.0,
     company: str = None,
-    created_by: str = None
+    created_by: str = None,
+    project: str = None
 ):
     """
     Core function to record a stock transaction.
@@ -61,7 +62,8 @@ def make_stock_ledger_entry(
         incoming_rate=incoming_rate,
         stock_value_difference=stock_value_diff,
         company=company,
-        created_by=created_by
+        created_by=created_by,
+        project=project
     )
     db.add(sle)
     

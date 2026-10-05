@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Trash2, Edit2 } from "lucide-react";
 import AddressFormFields from "../addressList/AddressFormFields";
@@ -76,6 +76,35 @@ export default function GlobalAddressSection({ addresses, setAddresses, isReadOn
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
   const [isAddressModalEditing, setIsAddressModalEditing] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowAddressDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleCloseAll = () => {
+      setShowAddressDropdown(false);
+    };
+    document.addEventListener("close-all-searchable-selects", handleCloseAll);
+    return () => document.removeEventListener("close-all-searchable-selects", handleCloseAll);
+  }, []);
+
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setShowAddressDropdown(false);
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
 
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -133,6 +162,7 @@ export default function GlobalAddressSection({ addresses, setAddresses, isReadOn
 
   const launchDirectAddressCreationForm = () => {
     setShowAddressDropdown(false);
+    document.dispatchEvent(new Event("close-all-searchable-selects"));
     setEditingAddress(null);
     setIsAddressModalEditing(false);
     setShowAddressModal(true);
@@ -141,67 +171,150 @@ export default function GlobalAddressSection({ addresses, setAddresses, isReadOn
   return (
     <>
       {!isReadOnly && (
-        <div style={{ position: "relative", marginBottom: "20px" }}>
-          <label className="customer-label customer-label-required" style={{ marginBottom: "8px", display: "block", color: "var(--clp-text-secondary, var(--lp-text-secondary, inherit))" }}>
-            SELECT ADDRESS (BILLING/SHIPPING) *
+        <div className="clp-form-group" style={{ position: "relative", marginBottom: "16px" }} ref={dropdownRef}>
+          <label className="clp-label">
+            Select Address (Billing/Shipping)
           </label>
-          <input
-            type="text"
-            className="search-as-you-type-input-box"
-            placeholder=" Search address title or city locations..."
-            value={addressSearchQuery}
-            onFocus={() => setShowAddressDropdown(true)}
-            onClick={() => setShowAddressDropdown(true)}
-            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-            onChange={(e) => {
-              setAddressSearchQuery(e.target.value);
-              setShowAddressDropdown(true);
-            }}
-            style={{
-              width: "100%",
-              height: "40px",
-              padding: "0 12px",
-              border: "1px solid var(--clp-input-border, var(--lp-border-input, #cbd5e1))",
-              borderRadius: "6px",
-              fontSize: "13px",
-              background: "var(--clp-input-bg, var(--lp-bg-input, #ffffff))",
-              color: "var(--clp-text-primary, var(--lp-text-primary, #1e293b))",
-              outline: "none"
-            }}
-          />
+          <div style={{ position: "relative", width: "100%" }}>
+            <input
+              type="text"
+              className="clp-input searchable-input"
+              placeholder="Select Address..."
+              value={addressSearchQuery}
+              onFocus={() => setShowAddressDropdown(true)}
+              onClick={() => setShowAddressDropdown(true)}
+              onChange={(e) => {
+                setAddressSearchQuery(e.target.value);
+                setShowAddressDropdown(true);
+              }}
+              style={{
+                width: "100%",
+                paddingRight: "30px",
+                cursor: "text"
+              }}
+            />
+            <ChevronDown
+              size={14}
+              style={{
+                position: "absolute",
+                right: "10px",
+                top: "50%",
+                transform: `translateY(-50%) ${showAddressDropdown ? "rotate(180deg)" : "rotate(0deg)"}`,
+                transition: "transform 0.2s ease",
+                pointerEvents: "none",
+                color: "var(--clp-text-muted, #94a3b8)"
+              }}
+            />
 
-          {showAddressDropdown && (
-            <div className="dropdown-options-floating-matrix-box" style={{
-              position: "absolute",
-              top: "100%",
-              left: 0,
-              right: 0,
-              marginTop: "4px",
-              background: "var(--clp-header-bg, var(--lp-dropdown-bg, #ffffff))",
-              border: "1px solid var(--clp-border, var(--lp-dropdown-border, #cbd5e1))",
-              borderRadius: "8px",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
-              zIndex: 50,
-              maxHeight: "250px",
-              overflowY: "auto"
-            }}>
-              {filteredSearchOptions.length > 0 ? (
-                filteredSearchOptions.map(mAddr => (
-                  <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid var(--clp-border-subtle, var(--lp-border-subtle, #f1f5f9))" }}>
-                    <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "var(--clp-text-primary, var(--lp-text-primary, #1e293b))" }}>{mAddr.address_title || mAddr.address_type || "Address"}</div>
-                    <div className="sub-details" style={{ fontSize: "12px", color: "var(--clp-text-muted, var(--lp-text-muted, #64748b))", marginTop: "4px" }}>
-                      {[mAddr.address_line1, mAddr.city, mAddr.country].filter(Boolean).join(", ") || "No additional details"}
+            {showAddressDropdown && (
+              <div
+                className="searchable-select-menu"
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 4px)",
+                  left: 0,
+                  right: 0,
+                  background: "var(--clp-card-bg, #ffffff)",
+                  border: "1px solid var(--clp-border, #e2e8f0)",
+                  borderRadius: "6px",
+                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+                  zIndex: 1000,
+                  display: "flex",
+                  flexDirection: "column",
+                  maxHeight: "350px",
+                  overflow: "hidden"
+                }}
+              >
+                <div
+                  className="searchable-select-options"
+                  style={{
+                    overflowY: "auto",
+                    flex: 1,
+                    minHeight: 0,
+                    maxHeight: "200px"
+                  }}
+                >
+                  {filteredSearchOptions.length > 0 ? (
+                    filteredSearchOptions.map(mAddr => (
+                      <div
+                        key={mAddr.id}
+                        className="searchable-select-item"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          selectExistingAddressRow(mAddr);
+                        }}
+                        style={{
+                          padding: "10px 12px",
+                          cursor: "pointer",
+                          borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                          backgroundColor: "transparent"
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "transparent";
+                        }}
+                      >
+                        <div style={{ fontWeight: 600, fontSize: "13px", color: "var(--clp-text-primary, #1e293b)" }}>
+                          {mAddr.address_title || mAddr.address_type || "Address"}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "var(--clp-text-muted, #64748b)", marginTop: "2px" }}>
+                          {[mAddr.address_line1, mAddr.city, mAddr.country].filter(Boolean).join(", ") || "No additional details"}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div
+                      className="searchable-select-empty"
+                      style={{
+                        padding: "10px 12px",
+                        color: "var(--clp-text-muted, #94a3b8)",
+                        fontSize: "13px"
+                      }}
+                    >
+                      No matches found
                     </div>
+                  )}
+                </div>
+
+                <div
+                  className="searchable-select-footer"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                    background: "var(--clp-card-bg, #ffffff)",
+                    flexShrink: 0
+                  }}
+                >
+                  <div
+                    className="searchable-select-action"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      launchDirectAddressCreationForm();
+                    }}
+                    style={{
+                      padding: "12px",
+                      cursor: "pointer",
+                      fontWeight: 600,
+                      color: "var(--clp-primary, #099268)",
+                      fontSize: "13px",
+                      backgroundColor: "transparent"
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                    }}
+                  >
+                    + Create a new {getDoctypeAlias('Address')}
                   </div>
-                ))
-              ) : (
-                <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "var(--clp-text-muted, var(--lp-text-muted, #64748b))" }}>No matching records registered in data rows.</div>
-              )}
-              <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "var(--clp-primary, var(--lp-accent-primary, #099268))", cursor: "pointer", background: "var(--clp-card-subtle, var(--lp-bg-main, #f8fafc))", borderTop: "1px solid var(--clp-border, var(--lp-border, #e2e8f0))" }}>
-                ✨ Create New {getDoctypeAlias('Address Node Inline')} ✨
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 

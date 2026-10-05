@@ -64,12 +64,9 @@ def get_stock_ledger(
                         
         # Resolve Voucher No (Stock Entry Series)
         if entry_dict.get('voucher_type') == 'Stock Entry' and entry_dict.get('voucher_no'):
-            stock_entry = db.query(StockEntry).filter(StockEntry.id == entry_dict['voucher_no']).first()
-            if stock_entry and stock_entry.series:
-                entry_dict['voucher_no'] = stock_entry.series
-            elif stock_entry:
-                # Fallback if no series is defined: format the UUID nicely
-                entry_dict['voucher_no'] = f"STE-{str(stock_entry.id)[:8].upper()}"
+            # If the voucher_no is a UUID, format it nicely. Otherwise, leave it as is (it's already autonamed).
+            if len(entry_dict['voucher_no']) > 30:
+                entry_dict['voucher_no'] = f"STE-{entry_dict['voucher_no'][:8].upper()}"
                 
         result.append(entry_dict)
         

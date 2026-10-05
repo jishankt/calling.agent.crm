@@ -115,7 +115,7 @@ from app.api import data_import
 from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
 from app.api import item, quotations, uom, warehouse, integration, warehouse_type, account, supplier, tax_template, sales_taxes_template
 from app.api import material_requests
-
+from app.api import stock_reconciliation
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -220,9 +220,6 @@ async def poll_erp_leads():
     while True:
         try:
             print("[ERP POLLING] Fetching leads from ERP...")
-            # Multi-Tenant ERP Polling (Iterates through per-tenant integration configurations)
-            five_mins_ago = (datetime.utcnow() - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
-            filters = f'[["creation", ">", "{five_mins_ago}"]]'
             
             db_integration = SessionLocal()
             active_integrations = []
@@ -244,6 +241,20 @@ async def poll_erp_leads():
 
             for integration in active_integrations:
                 try:
+                    # Determine the timestamp to fetch leads from
+                    integration_time = integration.created_at
+                    if integration_time and integration_time.tzinfo:
+                        # Convert aware UTC to local naive for Frappe
+                        integration_time = integration_time.astimezone().replace(tzinfo=None)
+                    elif not integration_time:
+                        integration_time = datetime.now()
+                        
+                    one_day_ago = datetime.now() - timedelta(days=1)
+                    # This ensures we NEVER fetch leads older than the integration configuration
+                    sync_from = max(integration_time, one_day_ago)
+                    sync_from_str = sync_from.strftime("%Y-%m-%d %H:%M:%S")
+                    filters = f'[["creation", ">", "{sync_from_str}"]]'
+
                     erp_base_url = integration.base_url.strip().rstrip("/")
                     erp_token = integration.api_key.strip() if integration.api_key else ""
                     if integration.api_secret and not erp_token.startswith("token "):
@@ -272,7 +283,7 @@ async def poll_erp_leads():
                     import urllib.parse
                     fields_to_fetch = '["name","lead_name","salutation","first_name","middle_name","last_name","job_title","gender","source","request_type","type","email_id","mobile_no","phone","phone_ext","company_name","no_of_employees","annual_revenue","industry","territory","country","city","state","qualification_status","qualified_by","qualified_on","company","campaign_name","language","disabled","unsubscribed","blog_subscriber","custom_date","lead_owner"]'
                     order_by = urllib.parse.quote('creation desc')
-                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&order_by={order_by}&limit=10"
+                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&filters={urllib.parse.quote(filters)}&order_by={order_by}&limit=10"
                     headers = {
                         "Authorization": auth_val,
                         "Content-Type": "application/json"
@@ -676,7 +687,7 @@ app.include_router(data_import.router)
 app.include_router(stock_entry.router, prefix="/api/stock-entries", tags=["Stock Entry"])
 app.include_router(stock_entry_type.router, prefix="/api/stock-entry-type", tags=["Stock Entry Type"])
 app.include_router(stock_ledger.router, prefix="/api/stock-ledger", tags=["Stock Ledger"])
-
+app.include_router(stock_reconciliation.router, prefix="/api/stock-reconciliation", tags=["Stock Reconciliation"])
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)

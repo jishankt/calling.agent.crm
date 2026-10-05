@@ -17,13 +17,20 @@ const defaultItem = {
   total: 0.00,
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", isReadOnly = false }) => {
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false }) => {
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(
     items || [{ ...defaultItem }]
   );
 
-  const [displayCurrency, setDisplayCurrency] = useState(currency || "");
+  const [displayCurrency, setDisplayCurrency] = useState(currency || companyCurrency || "USD");
+
+  useEffect(() => {
+    const activeCurr = currency || companyCurrency || "USD";
+    if (activeCurr) {
+      setDisplayCurrency(activeCurr);
+    }
+  }, [currency, companyCurrency]);
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
@@ -262,7 +269,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
       {/* Header */}
       {!hideHeader && (
         <div className="so-card-header">
-          {sectionNumber !== undefined && <div className="so-section-badge">{sectionNumber}</div>}
+          {sectionNumber !== undefined && (
+            <div className="clp-section-number-badge">
+              {typeof sectionNumber === 'number' ? String(sectionNumber).padStart(2, '0') : sectionNumber}
+            </div>
+          )}
           <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
         </div>
       )}
@@ -331,19 +342,22 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                     )}
                   </div>
                   {activeDropdownIndex === index && (
-                    <div style={{
-                      position: 'fixed',
-                      top: dropdownPos.top + 'px',
-                      left: dropdownPos.left + 'px',
-                      width: dropdownPos.width + 'px',
-                      background: '#ffffff',
-                      border: '1.5px solid #e2e8f0',
-                      borderRadius: '10px',
-                      boxShadow: '0 8px 24px rgba(15,14,30,0.13)',
-                      zIndex: 9999,
-                      maxHeight: '260px',
-                      overflowY: 'auto',
-                    }}>
+                    <div
+                      className="item-table-dropdown"
+                      style={{
+                        position: 'fixed',
+                        top: dropdownPos.top + 'px',
+                        left: dropdownPos.left + 'px',
+                        width: dropdownPos.width + 'px',
+                        background: 'var(--clp-card-bg, #ffffff)',
+                        border: '1.5px solid var(--clp-border, #e2e8f0)',
+                        borderRadius: '10px',
+                        boxShadow: 'var(--clp-shadow, 0 8px 24px rgba(15,14,30,0.13))',
+                        zIndex: 9999,
+                        maxHeight: '260px',
+                        overflowY: 'auto',
+                      }}
+                    >
                       {availableItems
                         .filter(opt => !item.item_code ||
                           ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) ||
@@ -352,7 +366,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                         .map((opt, oIdx) => (
                           <div
                             key={opt.id || oIdx}
-                            style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid #f1f5f9', textAlign: 'left', transition: 'background 0.12s' }}
+                            className="item-table-dropdown-item"
+                            style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', textAlign: 'left', transition: 'background 0.12s' }}
                             onMouseDown={() => {
                               const val = opt.item_code || opt.name || opt.id;
                               handleItemChange(index, 'item_code', val);
@@ -365,14 +380,15 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                               handleItemChange(index, 'valuation_rate', opt.valuation_rate || 0);
                               setActiveDropdownIndex(null);
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #f8fafc)'}
                             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                           >
-                            <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
+                            <div style={{ fontWeight: 600, color: 'var(--clp-text-primary, #1e293b)', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
                           </div>
                         ))}
                       <div
-                        style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: '#099268', fontWeight: '600', textAlign: 'left', borderTop: '1px solid #e2e8f0', background: '#f0fdf8' }}
+                        className="item-table-dropdown-action"
+                        style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: 'var(--clp-primary, #099268)', fontWeight: '600', textAlign: 'left', borderTop: '1px solid var(--clp-border, #e2e8f0)', background: 'var(--clp-card-subtle, #f0fdf8)' }}
                         onMouseDown={() => {
                           if (onCreateNewItem) {
                             onCreateNewItem(index);
@@ -383,8 +399,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                           }
                           setActiveDropdownIndex(null);
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dcfce7'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f0fdf8'}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #dcfce7)'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-subtle, #f0fdf8)'}
                       >
                         + Create a new Item
                       </div>
@@ -416,14 +432,14 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                     step="0.01"
                     className="so-ti num"
                     style={{ background: isReadOnly ? 'transparent' : '' }}
-                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : (typeof item.qty === 'number' ? item.qty.toFixed(2) : item.qty)}
-                    onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
-                    onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'qty', '') }}
+                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : (item.qty ?? '')}
+                    onChange={(e) => handleItemChange(index, 'qty', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                    onFocus={(e) => { e.target.select(); }}
                     onBlur={(e) => {
-                      if (e.target.value) {
+                      if (e.target.value !== '') {
                         const val = parseFloat(e.target.value);
                         if (!isNaN(val)) {
-                          handleItemChange(index, 'qty', val.toFixed(2));
+                          handleItemChange(index, 'qty', val);
                         }
                       } else {
                         handleItemChange(index, 'qty', 0);
@@ -440,14 +456,14 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       readOnly={isReadOnly}
                       type="number"
                       style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
-                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : (typeof item.rate === 'number' ? item.rate.toFixed(2) : item.rate)}
-                      onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
-                      onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'rate', '') }}
+                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
+                      onChange={(e) => handleItemChange(index, 'rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                      onFocus={(e) => { e.target.select(); }}
                       onBlur={(e) => {
-                        if (e.target.value) {
+                        if (e.target.value !== '') {
                           const val = parseFloat(e.target.value);
                           if (!isNaN(val)) {
-                            handleItemChange(index, 'rate', val.toFixed(2));
+                            handleItemChange(index, 'rate', val);
                           }
                         } else {
                           handleItemChange(index, 'rate', 0);

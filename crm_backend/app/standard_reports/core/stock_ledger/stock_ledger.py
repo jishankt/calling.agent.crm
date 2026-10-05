@@ -32,20 +32,23 @@ def get_filters():
             "mandatory": False
         },
         {
-            "label": "Voucher Type",
-            "fieldname": "voucher_type",
-            "fieldtype": "Select",
-            "options": "Stock Entry\nPurchase Receipt\nDelivery Note\nSales Invoice\nPurchase Invoice",
+            "label": "Item Group",
+            "fieldname": "item_group",
+            "fieldtype": "Link",
+            "options": "Item Group",
             "mandatory": False
         }
     ]
 
 def get_columns():
     return [
+        {"label": "Id", "fieldname": "id", "fieldtype": "Data", "width": "auto"},
         {"label": "Date", "fieldname": "posting_date", "fieldtype": "Date", "width": "auto"},
+        {"label": "Posting Time", "fieldname": "posting_time", "fieldtype": "Data", "width": "auto"},
         {"label": "Item", "fieldname": "item_code", "fieldtype": "Link", "options": "Item", "width": "auto"},
         {"label": "Item Name", "fieldname": "item_name", "fieldtype": "Data", "width": "auto"},
         {"label": "Stock UOM", "fieldname": "stock_uom", "fieldtype": "Link", "options": "UOM", "width": "auto"},
+        {"label": "Actual Qty", "fieldname": "actual_qty", "fieldtype": "Float", "width": "auto"},
         {"label": "In Qty", "fieldname": "in_qty", "fieldtype": "Float", "width": "auto"},
         {"label": "Out Qty", "fieldname": "out_qty", "fieldtype": "Float", "width": "auto"},
         {"label": "Balance Qty", "fieldname": "qty_after_transaction", "fieldtype": "Float", "width": "auto"},
@@ -68,7 +71,7 @@ def get_columns():
     ]
 
 def execute(filters=None, db=None):
-    from app.models import ItemMaster
+    from app.models import ItemMaster, DBProject
     if not filters:
         filters = {}
         
@@ -88,15 +91,17 @@ def execute(filters=None, db=None):
     if filters.get("warehouse"):
         query = query.filter(StockLedgerEntry.warehouse == filters.get("warehouse"))
         
-    if filters.get("voucher_type"):
-        query = query.filter(StockLedgerEntry.voucher_type == filters.get("voucher_type"))
-        
     entries = query.all()
     
     # Pre-fetch warehouses, items, and stock entries for faster resolution
     warehouse_map = {}
     stock_entry_map = {}
     item_map = {}
+    project_map = {}
+    
+    projects = db.query(DBProject).all()
+    for p in projects:
+        project_map[str(p.id)] = p.project_name
     
     warehouses = db.query(Warehouse).all()
     for w in warehouses:
@@ -104,7 +109,10 @@ def execute(filters=None, db=None):
         
     stock_entries = db.query(StockEntry).all()
     for se in stock_entries:
-        stock_entry_map[se.id] = se.series if se.series else f"STE-{str(se.id)[:8].upper()}"
+        if len(str(se.id)) > 30:
+            stock_entry_map[se.id] = f"STE-{str(se.id)[:8].upper()}"
+        else:
+            stock_entry_map[se.id] = se.id
         
     items = db.query(ItemMaster).all()
     for itm in items:
@@ -126,13 +134,19 @@ def execute(filters=None, db=None):
             "stock_uom": uom_name
         }
         
+    item_group_filter = filters.get("item_group")
+
     data = []
     for entry in entries:
+        itm_info = item_map.get(entry.item_code, {})
+        
+        # Apply Item Group filter
+        if item_group_filter and itm_info.get("item_group", "") != item_group_filter:
+            continue
+
         qty = float(entry.actual_qty or 0)
         in_qty = qty if qty > 0 else 0
         out_qty = abs(qty) if qty < 0 else 0
-        
-        itm_info = item_map.get(entry.item_code, {})
         
         row = {
             "posting_date": entry.posting_date.isoformat() if entry.posting_date else "",
@@ -156,9 +170,15 @@ def execute(filters=None, db=None):
             "batch_no": getattr(entry, "batch_no", ""),
             "serial_no": getattr(entry, "serial_no", ""),
             "serial_and_batch_bundle": "",
-            "project": getattr(entry, "project", ""),
+            "project": project_map.get(str(getattr(entry, "project", "")), getattr(entry, "project", "")),
             "company": entry.company or ""
         }
+        
+        # Add all dynamic/custom fields from the model
+        for model_col in StockLedgerEntry.__table__.columns:
+            if model_col.name not in row:
+                row[model_col.name] = getattr(entry, model_col.name, None)
+                
         data.append(row)
         
     return columns, data

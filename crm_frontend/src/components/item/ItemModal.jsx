@@ -1,3 +1,4 @@
+﻿import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React from "react";
 import { createPortal } from "react-dom";
@@ -58,7 +59,7 @@ import ItemAttributeModal from "./ItemAttributeModal";
 import CostCenterForm from "./CostCenterForm";
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
 
   *, *::before, *::after { 
     box-sizing: border-box; 
@@ -66,9 +67,9 @@ const modalCss = `
     padding: 0; 
   }
 
-  Body {
+  body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 14px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -77,17 +78,17 @@ const modalCss = `
 
   .modal-overlay {
     position: fixed;
-    top: 72px;
+    top: 64px;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 14, 30, 0.35);
+    background: rgba(15, 23, 42, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 999;
-    backdrop-filter: blur(8px);
-    animation: fadeIn 0.3s ease-out;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.25s ease-out;
   }
 
   @keyframes fadeIn {
@@ -96,27 +97,29 @@ const modalCss = `
   }
 
   .modal-container {
-    background: #f8fafc;
+    background: var(--clp-bg, #f8fafc);
+    color: var(--clp-text-primary, #0f172a);
     width: 100vw;
     height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     position: relative;
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
+    from { opacity: 0; transform: translateY(20px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
   .modal-header {
-    height: 64px;
-    padding: 0 40px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -126,9 +129,9 @@ const modalCss = `
 
   .modal-header h2 {
     font-family: 'Inter', sans-serif;
-    font-size: 20px;
-    font-weight: 600;
-    color: #0f172a;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--clp-text-primary, #0f172a);
     letter-spacing: -0.01em;
     margin: 0;
   }
@@ -137,18 +140,33 @@ const modalCss = `
     display: flex;
     flex: 1;
     overflow: hidden;
-    background: #f8fafc;
+    background: var(--clp-bg, #f8fafc);
+  }
+
+  .clp-stepper-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    box-sizing: border-box;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar {
+    display: none;
   }
 
   .modal-tabs-sidebar {
-    width: 240px;
-    min-width: 240px;
-    background: #ffffff;
-    border-right: 1px solid #e2e8f0;
-    padding: 24px 16px;
+    width: 220px;
+    min-width: 220px;
+    background: var(--clp-card-bg, #ffffff);
+    border-right: 1px solid var(--clp-border, #e2e8f0);
+    padding: 16px 12px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     overflow-y: auto;
     flex-shrink: 0;
   }
@@ -160,42 +178,43 @@ const modalCss = `
     background: transparent;
   }
   .modal-tabs-sidebar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--clp-border, #cbd5e1);
     border-radius: 10px;
   }
 
   .sidebar-tab-btn {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
+    gap: 10px;
+    padding: 8px 12px;
     border: none;
     background: transparent;
-    border-radius: 8px;
-    color: #64748b;
+    border-radius: 7px;
+    color: var(--clp-text-secondary, #64748b);
     font-weight: 500;
-    font-size: 14px;
+    font-size: 13px;
     font-family: 'Inter', sans-serif;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
     width: 100%;
     text-align: left;
   }
 
   .sidebar-tab-btn:hover {
-    background: #f1f5f9;
-    color: #1e293b;
+    background: var(--clp-card-hover, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
   }
 
   .sidebar-tab-btn.active {
-    background: #ebfbee;
-    color: #099268;
+    background: var(--clp-primary-tint, #eff6ff);
+    color: var(--clp-primary, #2563eb);
     font-weight: 600;
+    border-left: 3px solid var(--clp-primary, #2563eb);
   }
 
   .sidebar-tab-btn .tab-icon {
-    font-size: 16px;
-    width: 20px;
+    font-size: 15px;
+    width: 18px;
     text-align: center;
     flex-shrink: 0;
     color: currentColor;
@@ -204,8 +223,8 @@ const modalCss = `
   .modal-content-area {
     flex: 1;
     overflow-y: auto;
-    padding: 28px 36px;
-    background: #f8fafc;
+    padding: 20px 28px;
+    background: var(--clp-bg, #f8fafc);
   }
 
   .modal-content-area::-webkit-scrollbar {
@@ -215,200 +234,216 @@ const modalCss = `
     background: transparent;
   }
   .modal-content-area::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--clp-border, #cbd5e1);
     border-radius: 10px;
   }
   .modal-content-area::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: var(--clp-input-hover, #94a3b8);
   }
 
   .close-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #64748b;
-    font-size: 18px;
+    color: var(--clp-text-muted, #64748b);
+    font-size: 16px;
     font-weight: 600;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
   }
 
   .close-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    border-color: #cbd5e1;
+    background: var(--clp-card-hover, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    border-color: var(--clp-border-focus, #cbd5e1);
   }
 
   .two-col-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 28px;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px 16px !important;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .three-col-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 20px 28px;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px 16px !important;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .form-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
+    margin-bottom: 0;
+    width: 100%;
   }
 
   .form-group label {
-    font-size: 14px;
-    font-weight: 500;
-    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-secondary, #475569);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .required-star {
     color: #ef4444;
-    font-size: 16px;
+    font-size: 13px;
     font-weight: 700;
   }
 
   .form-group input,
   .form-group select,
   .form-group .searchable-input {
-    height: 42px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 14px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 6px;
+    font-size: 12px;
     font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    transition: all 0.15s ease;
     outline: none;
     width: 100%;
-    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
+
+  .form-group input:hover,
+  .form-group select:hover,
+  .form-group .searchable-input:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
   }
 
   .form-group input:focus,
   .form-group select:focus,
   .form-group .searchable-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.12);
-    background: #ffffff;
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+    background: var(--clp-input-bg, #ffffff);
   }
 
-  .form-group input::placeholder {
-    color: #94a3b8;
+  .form-group input::placeholder,
+  .form-group .searchable-input::placeholder {
+    color: var(--clp-text-muted, #94a3b8);
   }
 
   .searchable-wrapper {
     position: relative;
+    width: 100%;
   }
 
   .dropdown-list {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 4px);
     left: 0;
     right: 0;
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
     border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.08);
+    box-shadow: var(--clp-card-elevated-shadow, 0 4px 12px rgba(0, 0, 0, 0.08));
     z-index: 100;
     overflow-y: auto;
     max-height: 250px;
-    animation: dropdownFade 0.2s ease;
+    animation: dropdownFade 0.15s ease;
   }
 
   @keyframes dropdownFade {
-    from { opacity: 0; transform: translateY(-8px); }
+    from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
   .dropdown-item {
-    padding: 10px 14px;
+    padding: 10px 12px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 13px;
     font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    transition: background 0.15s;
-    border-bottom: 1px solid #f1f5f9;
+    color: var(--clp-text-primary, #334155);
+    transition: background 0.15s ease;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
   }
 
   .dropdown-item:hover {
-    background: #f8fafc;
-    color: #099268;
+    background: var(--clp-card-hover, #f8fafc);
+    color: var(--clp-primary, #2563eb);
   }
 
   .modal-footer {
-    height: 60px;
-    padding: 0 40px;
-    border-top: 1px solid #e2e8f0;
-    background: #ffffff;
+    height: 52px;
+    padding: 0 24px;
+    border-top: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-end;
+    gap: 10px;
     flex-shrink: 0;
     z-index: 10;
   }
 
   .modal-footer span {
-    font-size: 13px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--clp-text-muted, #64748b);
     font-weight: 400;
   }
 
   .btn {
-    height: 42px;
-    padding: 0 24px;
-    border-radius: 8px;
-    font-size: 14px;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 7px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     font-family: 'Inter', sans-serif;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     border: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     outline: none;
+    box-sizing: border-box;
   }
 
   .btn-secondary {
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    color: #475569;
+    background: var(--clp-btn-ghost-bg, #f1f5f9);
+    border: 1px solid var(--clp-border, #cbd5e1);
+    color: var(--clp-btn-ghost-text, #334155);
   }
 
   .btn-secondary:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
-    color: #0f172a;
+    background: var(--clp-btn-ghost-hover, #e2e8f0);
+    border-color: var(--clp-input-hover, #94a3b8);
+    color: var(--clp-text-primary, #0f172a);
   }
 
   .btn-primary {
-    background: #099268;
+    background: var(--clp-primary, #2563eb);
     color: #ffffff;
     font-weight: 600;
-    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2);
+    box-shadow: 0 2px 6px var(--clp-primary-glow, rgba(37, 99, 235, 0.25));
   }
 
   .btn-primary:hover {
-    background: #087f5b;
-    box-shadow: 0 6px 16px rgba(9, 146, 104, 0.3);
+    background: var(--clp-primary-hover, #1d4ed8);
+    box-shadow: 0 4px 12px var(--clp-primary-glow, rgba(37, 99, 235, 0.35));
     transform: translateY(-1px);
   }
 
   .sub-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    background: rgba(15, 23, 42, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -417,128 +452,165 @@ const modalCss = `
   }
 
   .form-section-card {
-    background: #ffffff;
-    border: 1px solid #e9ecf2;
-    border-radius: 12px;
-    padding: 24px 28px;
-    margin-bottom: 24px;
-    box-shadow: 0 1px 3px rgba(15, 14, 30, 0.04);
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 10px;
+    padding: 0;
+    margin-bottom: 16px;
+    box-shadow: var(--clp-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.03));
+    overflow: visible;
+  }
+
+  .form-section-card > .two-col-grid,
+  .form-section-card > .three-col-grid,
+  .form-section-card > .checkbox-grid,
+  .form-section-card > div:not(.section-title-wrapper):not(.clp-section-header) {
+    padding: 13px 18px !important;
+    box-sizing: border-box !important;
   }
 
   .section-title-wrapper {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #f1f5f9;
+    gap: 10px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    background: var(--clp-card-header-bg, #f8fafc);
+    border-radius: 9px 9px 0 0;
+    margin-bottom: 0;
   }
 
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .clp-section-title,
   .section-title-wrapper h3 {
     font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--clp-text-primary, #0f172a);
     margin: 0;
     letter-spacing: -0.01em;
   }
 
+  .clp-section-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--clp-text-secondary, #64748b);
+    margin: 0;
+    font-weight: 400;
+  }
+
   .section-number {
-    background: #099268;
-    color: #ffffff;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    font-size: 13px;
-    font-weight: 600;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--clp-primary-tint, #eff6ff);
+    color: var(--clp-primary, #2563eb);
+    font-size: 11px;
+    font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid var(--clp-primary-glow, rgba(37, 99, 235, 0.25));
     flex-shrink: 0;
+  }
+
+  .section-body-content {
+    padding: 13px 18px;
+    background: var(--clp-card-bg, #ffffff);
+    border-radius: 0 0 9px 9px;
+    box-sizing: border-box;
+    width: 100%;
   }
 
   .checkbox-wrapper {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     cursor: pointer;
     padding: 2px 0;
     font-weight: 500;
-    font-size: 14px;
-    color: #1e293b;
+    font-size: 12.5px;
+    color: var(--clp-text-primary, #0f172a);
     font-family: 'Inter', sans-serif;
   }
 
   .checkbox-wrapper input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: #099268;
+    width: 15px;
+    height: 15px;
+    accent-color: var(--clp-primary, #2563eb);
     cursor: pointer;
     margin: 0;
     flex-shrink: 0;
   }
 
   .image-upload-container {
-    border: 2px dashed #e2e8f0;
-    border-radius: 10px;
-    padding: 32px;
+    border: 2px dashed var(--clp-input-border, #cbd5e1);
+    border-radius: 8px;
+    padding: 24px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
   }
 
   .image-upload-container:hover {
-    border-color: #099268;
-    background: #f8fafc;
+    border-color: var(--clp-primary, #2563eb);
+    background: var(--clp-card-hover, #f8fafc);
   }
 
   .image-preview {
-    max-width: 200px;
-    max-height: 200px;
+    max-width: 180px;
+    max-height: 180px;
     object-fit: contain;
     border-radius: 8px;
     margin: 0 auto;
   }
 
   .rich-editor-container {
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
+    border: 1px solid var(--clp-border, #cbd5e1);
+    border-radius: 6px;
     overflow: hidden;
+    background: var(--clp-card-bg, #ffffff);
   }
 
   .rich-editor-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding: 8px 12px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 10px;
+    background: var(--clp-card-header-bg, #f8fafc);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
   }
 
   .rich-editor-toolbar button {
     padding: 4px 8px;
-    border: 1px solid #e2e8f0;
-    background: white;
-    border-radius: 6px;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-bg, white);
+    border-radius: 5px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     font-size: 12px;
     transition: all 0.15s;
-    color: #475569;
+    color: var(--clp-text-secondary, #475569);
   }
 
   .rich-editor-toolbar button:hover {
-    background: #f1f5f9;
-    border-color: #099268;
-    color: #099268;
+    background: var(--clp-card-hover, #f1f5f9);
+    border-color: var(--clp-primary, #2563eb);
+    color: var(--clp-primary, #2563eb);
   }
 
   .toolbar-divider {
     width: 1px;
-    height: 24px;
-    background: #e2e8f0;
+    height: 20px;
+    background: var(--clp-border, #e2e8f0);
     margin: 0 4px;
   }
 
@@ -551,12 +623,12 @@ const modalCss = `
     top: 100%;
     left: 0;
     margin-top: 4px;
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: var(--clp-card-bg, white);
+    border: 1px solid var(--clp-border, #e2e8f0);
     border-radius: 8px;
     padding: 8px;
     z-index: 100;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
   }
 
   .color-grid {
@@ -570,25 +642,27 @@ const modalCss = `
     height: 24px;
     border-radius: 4px;
     cursor: pointer;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--clp-border, #e2e8f0);
   }
 
   .color-option:hover {
     transform: scale(1.1);
-    box-shadow: 0 0 0 2px #099268;
+    box-shadow: 0 0 0 2px var(--clp-primary, #2563eb);
   }
 
   .rich-editor-content {
-    min-height: 120px;
-    padding: 12px;
+    min-height: 100px;
+    padding: 10px;
     outline: none;
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 12.5px;
+    line-height: 1.5;
     font-family: 'Inter', sans-serif;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
   }
 
   .child-table-container {
-    border: 1.5px solid #e2e8f0;
+    border: 1px solid var(--clp-border, #e2e8f0);
     border-radius: 8px;
     overflow: hidden;
     margin-top: 8px;
@@ -597,27 +671,25 @@ const modalCss = `
   .child-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 12px;
     font-family: 'Inter', sans-serif;
   }
 
   .child-table th {
-    background: #f8fafc;
-    padding: 10px 14px;
+    background: var(--clp-card-header-bg, #f8fafc);
+    padding: 8px 12px;
     text-align: left;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    color: #475569;
-    border-bottom: 1.5px solid #e2e8f0;
-    font-variant-numeric: tabular-nums;
+    color: var(--clp-text-secondary, #475569);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
   }
 
   .child-table td {
-    padding: 8px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 13px;
-    font-weight: 400;
-    color: #1e293b;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    font-size: 12px;
+    color: var(--clp-text-primary, #0f172a);
   }
 
   .child-table tr:last-child td {
@@ -627,46 +699,45 @@ const modalCss = `
   .child-table td input,
   .child-table td select {
     width: 100%;
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 400;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 5px;
+    font-size: 12px;
     font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
     outline: none;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
   }
 
   .child-table td input:focus,
   .child-table td select:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
   }
 
   .add-row-btn {
-    margin-top: 12px;
-    padding: 8px 16px;
-    background: white;
-    border: 1.5px dashed #099268;
-    border-radius: 8px;
-    color: #099268;
-    font-size: 14px;
-    font-weight: 500;
+    margin-top: 10px;
+    padding: 6px 14px;
+    background: var(--clp-card-bg, white);
+    border: 1.5px dashed var(--clp-primary, #2563eb);
+    border-radius: 7px;
+    color: var(--clp-primary, #2563eb);
+    font-size: 12px;
+    font-weight: 600;
     font-family: 'Inter', sans-serif;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.2s;
+    transition: all 0.15s;
   }
 
   .add-row-btn:hover {
-    background: #ecfdf5;
-    border-color: #087f5b;
-    color: #087f5b;
+    background: var(--clp-primary-tint, #eff6ff);
+    border-color: var(--clp-primary-hover, #1d4ed8);
+    color: var(--clp-primary-hover, #1d4ed8);
   }
 
   .delete-row-btn {
@@ -679,73 +750,33 @@ const modalCss = `
   }
 
   .delete-row-btn:hover {
-    background: #fef2f2;
+    background: rgba(239, 68, 68, 0.12);
   }
 
   .child-table-empty {
-    padding: 40px 20px;
+    padding: 30px 20px;
     text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
+    color: var(--clp-text-muted, #94a3b8);
+    font-size: 12.5px;
   }
 
   .rich-editor-content:empty::before {
     content: attr(data-placeholder);
-    color: #94a3b8;
+    color: var(--clp-text-muted, #94a3b8);
     pointer-events: none;
   }
 
   .helper-text {
-    font-size: 12px;
-    color: #94a3b8;
-    margin-top: 4px;
-    font-weight: 400;
-  }
-
-  .profile-avatar {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 700;
-    font-size: 24px;
-    font-family: 'Inter', sans-serif;
-    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    margin: 0 auto 8px auto;
-  }
-
-  .profile-avatar:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
-  }
-
-  .profile-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1e293b;
-    margin-top: 4px;
-    text-align: center;
-    font-family: 'Inter', sans-serif;
-  }
-
-  .profile-role {
-    font-size: 13px;
-    color: #64748b;
-    text-align: center;
-    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--clp-text-muted, #94a3b8);
+    margin-top: 3px;
     font-weight: 400;
   }
 
   .adv-search-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    background: rgba(15, 23, 42, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -754,203 +785,160 @@ const modalCss = `
   }
 
   .adv-search-modal {
-    background: white;
-    border-radius: 16px;
+    background: var(--clp-card-bg, white);
+    border-radius: 12px;
     width: 600px;
     max-width: 90vw;
     max-height: 80vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-    animation: advModalSlideIn 0.2s ease-out;
-  }
-
-  @keyframes advModalSlideIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--clp-border, #e2e8f0);
   }
 
   .adv-search-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px 24px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
   }
 
   .adv-search-header h4 {
     margin: 0;
     font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-    color: #0f172a;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--clp-text-primary, #0f172a);
   }
 
   .adv-search-close {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    font-size: 20px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: var(--clp-card-subtle, #f8fafc);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    font-size: 18px;
     cursor: pointer;
-    color: #64748b;
+    color: var(--clp-text-muted, #64748b);
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s;
+    transition: all 0.15s;
   }
 
   .adv-search-close:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    border-color: #cbd5e1;
+    background: var(--clp-card-hover, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    border-color: var(--clp-border-focus, #cbd5e1);
   }
 
   .adv-search-body {
-    padding: 24px;
+    padding: 20px;
     flex: 1;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    background: #f8fafc;
-  }
-
-  .adv-search-field {
-    margin-bottom: 8px;
+    gap: 16px;
+    background: var(--clp-bg, #f8fafc);
   }
 
   .adv-search-field label {
-    font-size: 13px;
+    font-size: 11.5px;
     font-weight: 600;
-    color: #475569;
+    color: var(--clp-text-secondary, #475569);
     display: block;
-    margin-bottom: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    margin-bottom: 4px;
   }
 
   .adv-search-input {
     width: 100%;
-    height: 42px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 14px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 6px;
+    font-size: 12px;
     font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
     outline: none;
   }
 
   .adv-search-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
   }
 
   .adv-search-hint {
-    font-size: 13px;
-    color: #94a3b8;
-    margin-top: 6px;
+    font-size: 11px;
+    color: var(--clp-text-muted, #94a3b8);
+    margin-top: 4px;
     display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    font-family: 'Inter', sans-serif;
   }
 
   .adv-search-hint code {
-    background: #f1f5f9;
-    padding: 2px 6px;
+    background: var(--clp-card-subtle, #f1f5f9);
+    padding: 1px 4px;
     border-radius: 4px;
-    font-size: 12px;
-    color: #099268;
-    font-weight: 600;
+    color: var(--clp-primary, #2563eb);
   }
 
   .adv-search-results {
-    flex: 1;
+    max-height: 250px;
     overflow-y: auto;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 10px;
-    background: #ffffff;
-    min-height: 200px;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 6px;
+    background: var(--clp-card-bg, #ffffff);
   }
 
   .adv-search-result-item {
-    padding: 12px 16px;
-    cursor: pointer;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    transition: all 0.15s;
+    padding: 8px 12px;
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12.5px;
   }
 
   .adv-search-result-item:hover {
-    background: #f8fafc;
-    color: #099268;
-  }
-
-  .adv-search-result-item:last-child {
-    border-bottom: none;
-  }
-
-  .adv-search-result-text {
-    flex: 1;
+    background: var(--clp-card-hover, #f8fafc);
+    color: var(--clp-primary, #2563eb);
   }
 
   .adv-search-result-icon {
-    opacity: 0;
-    transition: opacity 0.15s;
-    color: #099268;
-  }
-
-  .adv-search-result-item:hover .adv-search-result-icon {
-    opacity: 1;
+    color: var(--clp-primary, #2563eb);
   }
 
   .adv-search-empty {
-    padding: 60px 20px;
+    padding: 24px;
     text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
+    color: var(--clp-text-muted, #94a3b8);
+    font-size: 12.5px;
   }
 
   .adv-search-footer {
     display: flex;
-    gap: 12px;
     justify-content: flex-end;
-    padding-top: 8px;
-  }
-
-  .adv-search-footer .btn {
-    height: 40px;
-    padding: 0 24px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .tab-badge {
-    margin-left: auto;
-    background: #e2e8f0;
-    color: #64748b;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
+    gap: 8px;
+    margin-top: 8px;
   }
 
   .sidebar-tab-btn.active .tab-badge {
-    background: #099268;
+    background: var(--clp-primary, #2563eb);
     color: white;
+  }
+
+  .checkbox-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
   }
 
   .status-badge {
@@ -958,8 +946,8 @@ const modalCss = `
     font-weight: 600;
     padding: 4px 12px;
     border-radius: 6px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--clp-card-subtle, #f1f5f9);
+    color: var(--clp-text-secondary, #475569);
   }
 
   .date-input-wrapper {
@@ -993,19 +981,7 @@ const modalCss = `
     cursor: pointer;
   }
 
-  .checkbox-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 28px;
-  }
-
-  .checkbox-grid .checkbox-wrapper {
-    padding: 4px 0;
-  }
-
   @media (max-width: 1024px) {
-    .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
-    .checkbox-grid { grid-template-columns: 1fr; }
     .modal-tabs-sidebar {
       width: 180px;
       min-width: 180px;
@@ -1018,8 +994,8 @@ const modalCss = `
   }
 
   @media (max-width: 768px) {
-    .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
-    .checkbox-grid { grid-template-columns: 1fr; }
+    .two-col-grid, .three-col-grid { grid-template-columns: 1fr !important; }
+    .checkbox-grid { grid-template-columns: 1fr !important; }
     .modal-tabs-sidebar {
       width: 64px;
       min-width: 64px;
@@ -1043,6 +1019,425 @@ const modalCss = `
     .modal-footer {
       padding: 0 16px;
     }
+  }
+
+  /* ═════════════════════════════════════════════════════════
+     EXPLICIT DARK THEME OVERRIDES FOR ITEM MODAL
+     ═════════════════════════════════════════════════════════ */
+  html[data-theme="dark"] .modal-overlay,
+  [data-theme="dark"] .modal-overlay,
+  html[data-theme="dark"] .sub-modal-overlay,
+  [data-theme="dark"] .sub-modal-overlay,
+  html[data-theme="dark"] .adv-search-overlay,
+  [data-theme="dark"] .adv-search-overlay {
+    background: rgba(0, 0, 0, 0.75);
+  }
+
+  html[data-theme="dark"] .modal-container,
+  [data-theme="dark"] .modal-container {
+    background: #0B1118 !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .modal-header,
+  [data-theme="dark"] .modal-header {
+    background: #0D141D !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .modal-header h2,
+  [data-theme="dark"] .modal-header h2 {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .modal-body-wrapper,
+  [data-theme="dark"] .modal-body-wrapper {
+    background: #0B1118 !important;
+  }
+
+  html[data-theme="dark"] .modal-tabs-sidebar,
+  [data-theme="dark"] .modal-tabs-sidebar {
+    background: #111A24 !important;
+    border-right: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .sidebar-tab-btn,
+  [data-theme="dark"] .sidebar-tab-btn {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .sidebar-tab-btn:hover,
+  [data-theme="dark"] .sidebar-tab-btn:hover {
+    background: #151F2B !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .sidebar-tab-btn.active,
+  [data-theme="dark"] .sidebar-tab-btn.active {
+    background: rgba(0, 168, 120, 0.14) !important;
+    color: #00A878 !important;
+    border-left: 3px solid #00A878 !important;
+  }
+
+  html[data-theme="dark"] .modal-content-area,
+  [data-theme="dark"] .modal-content-area {
+    background: #0B1118 !important;
+  }
+
+  html[data-theme="dark"] .close-btn,
+  [data-theme="dark"] .close-btn {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .close-btn:hover,
+  [data-theme="dark"] .close-btn:hover {
+    background: #151F2B !important;
+    color: #F1F5F9 !important;
+    border-color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .form-group label,
+  [data-theme="dark"] .form-group label {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .form-group input,
+  html[data-theme="dark"] .form-group select,
+  html[data-theme="dark"] .form-group .searchable-input,
+  [data-theme="dark"] .form-group input,
+  [data-theme="dark"] .form-group select,
+  [data-theme="dark"] .form-group .searchable-input {
+    background: #0D151F !important;
+    border-color: #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .form-group input:hover,
+  html[data-theme="dark"] .form-group select:hover,
+  html[data-theme="dark"] .form-group .searchable-input:hover,
+  [data-theme="dark"] .form-group input:hover,
+  [data-theme="dark"] .form-group select:hover,
+  [data-theme="dark"] .form-group .searchable-input:hover {
+    border-color: #3E546E !important;
+  }
+
+  html[data-theme="dark"] .form-group input:focus,
+  html[data-theme="dark"] .form-group select:focus,
+  html[data-theme="dark"] .form-group .searchable-input:focus,
+  [data-theme="dark"] .form-group input:focus,
+  [data-theme="dark"] .form-group select:focus,
+  [data-theme="dark"] .form-group .searchable-input:focus {
+    background: #0D151F !important;
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .form-group input::placeholder,
+  html[data-theme="dark"] .form-group .searchable-input::placeholder,
+  [data-theme="dark"] .form-group input::placeholder,
+  [data-theme="dark"] .form-group .searchable-input::placeholder {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .dropdown-list,
+  [data-theme="dark"] .dropdown-list {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  html[data-theme="dark"] .dropdown-item,
+  [data-theme="dark"] .dropdown-item {
+    color: #F1F5F9 !important;
+    border-bottom: 1px solid #1E293B !important;
+  }
+
+  html[data-theme="dark"] .dropdown-item:hover,
+  [data-theme="dark"] .dropdown-item:hover {
+    background: #151F2B !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .modal-footer,
+  [data-theme="dark"] .modal-footer {
+    background: #0D141D !important;
+    border-top: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .btn-secondary,
+  [data-theme="dark"] .btn-secondary {
+    background: #182330 !important;
+    border: 1px solid #263445 !important;
+    color: #CBD5E1 !important;
+  }
+
+  html[data-theme="dark"] .btn-secondary:hover,
+  [data-theme="dark"] .btn-secondary:hover {
+    background: #223042 !important;
+    border-color: #3E546E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .form-section-card,
+  [data-theme="dark"] .form-section-card {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  html[data-theme="dark"] .section-title-wrapper,
+  [data-theme="dark"] .section-title-wrapper {
+    background: #111A24 !important;
+    border-bottom: 1px solid #1E293B !important;
+  }
+
+  html[data-theme="dark"] .clp-section-title,
+  html[data-theme="dark"] .section-title-wrapper h3,
+  [data-theme="dark"] .clp-section-title,
+  [data-theme="dark"] .section-title-wrapper h3 {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .clp-section-desc,
+  [data-theme="dark"] .clp-section-desc {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .section-number,
+  [data-theme="dark"] .section-number {
+    background: rgba(0, 168, 120, 0.14) !important;
+    color: #00A878 !important;
+    border-color: rgba(0, 168, 120, 0.3) !important;
+  }
+
+  html[data-theme="dark"] .section-body-content,
+  [data-theme="dark"] .section-body-content {
+    background: #111A24 !important;
+  }
+
+  html[data-theme="dark"] .checkbox-wrapper,
+  [data-theme="dark"] .checkbox-wrapper {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .image-upload-container,
+  [data-theme="dark"] .image-upload-container {
+    border-color: #2A3B4E !important;
+    background: #0D151F !important;
+  }
+
+  html[data-theme="dark"] .image-upload-container:hover,
+  [data-theme="dark"] .image-upload-container:hover {
+    background: #151F2B !important;
+    border-color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .rich-editor-container,
+  [data-theme="dark"] .rich-editor-container {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .rich-editor-toolbar,
+  [data-theme="dark"] .rich-editor-toolbar {
+    background: #111A24 !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .rich-editor-toolbar button,
+  [data-theme="dark"] .rich-editor-toolbar button {
+    background: #0D151F !important;
+    border-color: #263445 !important;
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .rich-editor-toolbar button:hover,
+  [data-theme="dark"] .rich-editor-toolbar button:hover {
+    background: #151F2B !important;
+    border-color: #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .toolbar-divider,
+  [data-theme="dark"] .toolbar-divider {
+    background: #263445 !important;
+  }
+
+  html[data-theme="dark"] .color-picker-dropdown,
+  [data-theme="dark"] .color-picker-dropdown {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .color-option,
+  [data-theme="dark"] .color-option {
+    border-color: #263445 !important;
+  }
+
+  html[data-theme="dark"] .rich-editor-content,
+  [data-theme="dark"] .rich-editor-content {
+    background: #0D151F !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .child-table-container,
+  [data-theme="dark"] .child-table-container {
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .child-table th,
+  [data-theme="dark"] .child-table th {
+    background: #111A24 !important;
+    color: #94A3B8 !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .child-table td,
+  [data-theme="dark"] .child-table td {
+    border-bottom: 1px solid #1E293B !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .child-table td input,
+  html[data-theme="dark"] .child-table td select,
+  [data-theme="dark"] .child-table td input,
+  [data-theme="dark"] .child-table td select {
+    background: #0D151F !important;
+    border: 1px solid #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .child-table td input:focus,
+  html[data-theme="dark"] .child-table td select:focus,
+  [data-theme="dark"] .child-table td input:focus,
+  [data-theme="dark"] .child-table td select:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .add-row-btn,
+  [data-theme="dark"] .add-row-btn {
+    background: #111A24 !important;
+    border: 1.5px dashed #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .add-row-btn:hover,
+  [data-theme="dark"] .add-row-btn:hover {
+    background: rgba(0, 168, 120, 0.14) !important;
+    border-color: #008F66 !important;
+    color: #008F66 !important;
+  }
+
+  html[data-theme="dark"] .delete-row-btn:hover,
+  [data-theme="dark"] .delete-row-btn:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+  }
+
+  html[data-theme="dark"] .child-table-empty,
+  [data-theme="dark"] .child-table-empty {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .helper-text,
+  [data-theme="dark"] .helper-text {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .adv-search-modal,
+  [data-theme="dark"] .adv-search-modal {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-header,
+  [data-theme="dark"] .adv-search-header {
+    background: #0D141D !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-header h4,
+  [data-theme="dark"] .adv-search-header h4 {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-close,
+  [data-theme="dark"] .adv-search-close {
+    background: #151F2B !important;
+    border: 1px solid #263445 !important;
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .adv-search-close:hover,
+  [data-theme="dark"] .adv-search-close:hover {
+    background: #1A2737 !important;
+    color: #F1F5F9 !important;
+    border-color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-body,
+  [data-theme="dark"] .adv-search-body {
+    background: #0B1118 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-field label,
+  [data-theme="dark"] .adv-search-field label {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-input,
+  [data-theme="dark"] .adv-search-input {
+    background: #0D151F !important;
+    border: 1px solid #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-input:focus,
+  [data-theme="dark"] .adv-search-input:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .adv-search-hint,
+  [data-theme="dark"] .adv-search-hint {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .adv-search-hint code,
+  [data-theme="dark"] .adv-search-hint code {
+    background: #151F2B !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-results,
+  [data-theme="dark"] .adv-search-results {
+    border-color: #263445 !important;
+    background: #111A24 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-result-item,
+  [data-theme="dark"] .adv-search-result-item {
+    border-bottom-color: #1E293B !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-result-item:hover,
+  [data-theme="dark"] .adv-search-result-item:hover {
+    background: #151F2B !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-empty,
+  [data-theme="dark"] .adv-search-empty {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .status-badge,
+  [data-theme="dark"] .status-badge {
+    background: #151F2B !important;
+    color: #94A3B8 !important;
   }
 `;
 
@@ -1323,7 +1718,7 @@ function SearchableSelect({
     });
 
     return (
-        <div className="form-group">
+        <div style={{ position: 'relative', width: '100%' }}>
             {label && (
                 <label>
                     {label}
@@ -1372,10 +1767,10 @@ function SearchableSelect({
                                 left: dropdownPosition.left + 'px',
                                 width: dropdownPosition.width + 'px',
                                 zIndex: 999999,
-                                background: '#ffffff',
-                                border: '1.5px solid #e2e8f0',
+                                background: 'var(--clp-card-bg, #ffffff)',
+                                border: '1.5px solid var(--clp-border, #e2e8f0)',
                                 borderRadius: '8px',
-                                boxShadow: '0 10px 25px rgba(15, 14, 30, 0.08)',
+                                boxShadow: 'var(--clp-card-elevated-shadow, 0 10px 25px rgba(15, 14, 30, 0.08))',
                                 overflow: 'hidden',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1403,16 +1798,16 @@ function SearchableSelect({
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="dropdown-item" style={{ color: "#94a3b8", fontStyle: "italic" }}>
+                                    <div className="dropdown-item" style={{ color: "var(--clp-text-muted, #94a3b8)", fontStyle: "italic" }}>
                                         {searchTerm.trim() ? "No results found" : "Type to search..."}
                                     </div>
                                 )}
                             </div>
-                            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                            <div style={{ borderTop: '1px solid var(--clp-border-subtle, #e2e8f0)', margin: '4px 0' }} />
                             {onCreateNew && (
                                 <div
                                     className="dropdown-item"
-                                    style={{ color: "#099268", fontWeight: 600 }}
+                                    style={{ color: "var(--clp-primary, #099268)", fontWeight: 600 }}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         onCreateNew();
@@ -1728,7 +2123,6 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     placeholder={col.placeholder || "Select..."}
                                                     entityName={col.entityName || ""}
                                                     onCreateNew={col.onCreateNew ? () => col.onCreateNew(index) : undefined}
-                                                    onAdvancedSearch={col.onAdvancedSearch}
                                                     canNavigate={col.canNavigate}
                                                     onNavigateToDetail={col.onNavigateToDetail ? () => col.onNavigateToDetail(row) : undefined}
                                                 />
@@ -2191,6 +2585,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const handleMainClose = () => {
+        const returnUrl = location.state?.returnUrl ||
+            sessionStorage.getItem('itemTableReturnUrl') ||
+            sessionStorage.getItem('itemReturnUrl') ||
+            sessionStorage.getItem('returnUrl');
+
         sessionStorage.removeItem('itemModalFormData');
         sessionStorage.removeItem('itemModalOpen');
         sessionStorage.removeItem('navigatingFromItemModal');
@@ -2199,10 +2598,18 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         if (window.location.hash === '#itemModal') {
             window.location.hash = '';
         }
-        if (onClose) {
+
+        if (returnUrl) {
+            sessionStorage.removeItem('itemTableReturnUrl');
+            sessionStorage.removeItem('itemReturnUrl');
+            sessionStorage.removeItem('returnUrl');
+            navigate(returnUrl);
+        } else if (onClose) {
             onClose();
-        } else {
+        } else if (window.history.length > 1 && location.key !== 'default') {
             navigate(-1);
+        } else {
+            navigate('/items');
         }
     };
 
@@ -2796,7 +3203,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         try {
                             const ig = JSON.parse(lastIG);
                             if (ig?.id) parsedData.item_group_id = ig.id;
-                        } catch (_) {}
+                        } catch (_) { }
                         sessionStorage.removeItem('newlyCreatedItemGroup');
                     }
 
@@ -2825,7 +3232,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     parsedData.sales_uom = uom.uom_name;
                                 }
                             }
-                        } catch (_) {}
+                        } catch (_) { }
                         sessionStorage.removeItem('newlyCreatedUOM');
                         sessionStorage.removeItem('itemModalPendingUomField');
                     }
@@ -3343,47 +3750,48 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     handleMainClose();
                 }
             }}>
-                <div className="modal-container" onClick={e => e.stopPropagation()}>
+                <div className="modal-container clp-page" onClick={e => e.stopPropagation()}>
 
                     {/* HEADER */}
-                    <div className="modal-header">
-                        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                            <button onClick={handleMainClose} style={{
-                                width: "36px",
-                                height: "36px",
-                                borderRadius: "8px",
-                                border: "none",
-                                background: "transparent",
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "#64748b"
-                            }}>
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M19 12H5" />
-                                    <polyline points="12 19 5 12 12 5" />
-                                </svg>
+                    <div className="clp-header">
+                        <div className="clp-header-left">
+                            <button
+                                type="button"
+                                className="uiverse-back-btn"
+                                onClick={handleMainClose}
+                                title="Go Back"
+                            >
+                                <div className="green-box">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                        <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                        <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                    </svg>
+                                </div>
+                                <span className="btn-label">Go Back</span>
                             </button>
 
-                            <h2>
-                                {isEditing ? `Edit ${getDoctypeAlias('Item')}` : "New Item"}
-                            </h2>
-
-                            <span className="status-badge">
-                                Not Saved
-                            </span>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <div className="clp-title-row">
+                                    <h1 className="clp-title">
+                                        {isEditing ? `Edit ${getDoctypeAlias('Item')}` : "New Item"}
+                                    </h1>
+                                    <span className="clp-status-pill">
+                                        <span className="clp-status-dot" />
+                                        Not Saved
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
-                        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                        <div className="clp-header-actions" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                             {/* CREATE VARIANT BUTTON — only shown when has_variants is true and attributes exist */}
                             {formData.has_variants && (formData.variant_attributes || []).filter(a => a.attribute).length > 0 && (
                                 <div ref={createDropdownRef} style={{ position: 'relative' }}>
                                     <button
                                         type="button"
                                         onClick={() => setShowCreateDropdown(prev => !prev)}
-                                        className="btn btn-secondary"
-                                        style={{ height: "38px", padding: "0 16px", fontSize: "14px", display: 'flex', alignItems: 'center', gap: '6px' }}
+                                        className="clp-btn clp-btn-ghost"
+                                        style={{ height: "30px", padding: "0 14px", fontSize: "12px", display: 'flex', alignItems: 'center', gap: '6px' }}
                                     >
                                         Create
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -3393,8 +3801,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     {showCreateDropdown && (
                                         <div style={{
                                             position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-                                            background: '#ffffff', border: '1.5px solid #e2e8f0',
-                                            borderRadius: '10px', boxShadow: '0 10px 30px rgba(15,14,30,0.12)',
+                                            background: 'var(--clp-card-bg, #ffffff)', border: '1.5px solid var(--clp-border, #e2e8f0)',
+                                            borderRadius: '10px', boxShadow: 'var(--clp-card-elevated-shadow, 0 10px 30px rgba(15,14,30,0.12))',
                                             zIndex: 9999, minWidth: '200px', overflow: 'hidden',
                                             animation: 'dropdownFade 0.15s ease'
                                         }}>
@@ -3402,32 +3810,32 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 onClick={openSingleVariant}
                                                 style={{
                                                     padding: '12px 16px', cursor: 'pointer', fontSize: '14px',
-                                                    color: '#1e293b', display: 'flex', alignItems: 'center', gap: '10px',
-                                                    borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s'
+                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '10px',
+                                                    borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', transition: 'background 0.15s'
                                                 }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--clp-card-hover, #f8fafc)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
                                                 <span style={{ fontSize: '18px' }}>✕</span>
                                                 <div>
                                                     <div style={{ fontWeight: 600 }}>Single Variant</div>
-                                                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Create one variant</div>
+                                                    <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Create one variant</div>
                                                 </div>
                                             </div>
                                             <div
                                                 onClick={openMultiVariant}
                                                 style={{
                                                     padding: '12px 16px', cursor: 'pointer', fontSize: '14px',
-                                                    color: '#1e293b', display: 'flex', alignItems: 'center', gap: '10px',
+                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '10px',
                                                     transition: 'background 0.15s'
                                                 }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--clp-card-hover, #f8fafc)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
                                                 <span style={{ fontSize: '18px' }}>✕</span>
                                                 <div>
                                                     <div style={{ fontWeight: 600 }}>Multiple Variants</div>
-                                                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Generate all combinations</div>
+                                                    <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Generate all combinations</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -3436,65 +3844,74 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             )}
 
                             <button
-                                type="submit"
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                onClick={handleMainClose}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className="btn btn-primary"
-                                style={{ height: "38px", padding: "0 20px", fontSize: "14px" }}
                             >
-                                {loading ? (
-                                    <><span style={{ animation: "spin 1s linear infinite" }}>✕</span>{isEditing ? "Saving..." : "Creating..."}</>
-                                ) : "Save"}
+                                <span className="button-outer">
+                                    <span className="button-inner">
+                                        <span>
+                                            {loading ? (
+                                                <>
+                                                    <div className="cc-spinner"></div>
+                                                    Saving...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <CheckCircle2 size={13} strokeWidth={2.5} />
+                                                    <span>{isEditing ? "Update Item" : "Save Item"}</span>
+                                                </>
+                                            )}
+                                        </span>
+                                    </span>
+                                </span>
                             </button>
                         </div>
                     </div>
 
-                    <div className="modal-body-wrapper">
-                        {/* LEFT SIDEBAR */}
-                        <div className="modal-tabs-sidebar">
-                            <div style={{
-                                padding: "16px 0 20px 0",
-                                borderBottom: "1px solid #e2e8f0",
-                                marginBottom: "16px",
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "center"
-                            }}>
-                                <div className="profile-avatar" onClick={() => navigate('/users/profile')}>
-                                    {permissions?.email ? permissions.email.charAt(0).toUpperCase() : "U"}
-                                </div>
-                                <div className="profile-name">
-                                    {permissions?.email?.split('@')[0] || getDoctypeAlias('User')}
-                                </div>
-                                <div className="profile-role">
-                                    {permissions?.role || ""}
-                                </div>
-                            </div>
-
-                            {visibleTabs.map(tab => (
-                                <button
+                    {/* TOP HORIZONTAL TABS BAR */}
+                    <div className="clp-stepper-bar" style={{ padding: "12px 24px 10px 24px", background: "var(--clp-header-bg, #ffffff)", borderBottom: "1px solid var(--clp-border, #e2e8f0)", flexShrink: 0 }}>
+                        {visibleTabs.map((tab, idx) => {
+                            const isActive = activeTab === tab.id;
+                            const num = (idx + 1).toString().padStart(2, '0');
+                            return (
+                                <div
                                     key={tab.id}
-                                    type="button"
-                                    className={`sidebar-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                                    className={`clp-step-item ${isActive ? "active" : ""}`}
                                     onClick={() => setActiveTab(tab.id)}
                                 >
-                                    <span className="tab-icon">{tab.icon}</span>
-                                    <span>{tab.label}</span>
-                                </button>
-                            ))}
-                        </div>
+                                    <div className="clp-step-badge">
+                                        {num}
+                                    </div>
+                                    <div className="clp-step-info">
+                                        <span className="clp-step-title">{tab.label}</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
 
+                    <div className="modal-body-wrapper">
                         {/* CONTENT area */}
-                        <div className="modal-content-area">
+                        <div className="modal-content-area" style={{ width: "100%", padding: "24px 32px" }}>
                             <form onSubmit={handleSubmit}>
                                 {error && (
                                     <div style={{
-                                        background: "#fff5f5", color: "#e03131", border: "1px solid #ffc9c9",
+                                        background: "rgba(239, 68, 68, 0.12)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.3)",
                                         borderRadius: "8px", padding: "12px 16px", marginBottom: "20px",
                                         display: "flex", justifyContent: "space-between", fontSize: "14px"
                                     }}>
                                         <span>{error}</span>
-                                        <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px" }}>—</button>
+                                        <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "inherit" }}>—</button>
                                     </div>
                                 )}
 
@@ -3504,8 +3921,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Basic Information */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Basic Information</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Basic Information</h3>
+                                                    <p className="clp-section-desc">Primary item code, name, group, brand, and core identity</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3605,8 +4025,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Item Type Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Item Type Settings</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Item Type Settings</h3>
+                                                    <p className="clp-section-desc">Configure stock, service, asset, and manufacturing item flags</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3645,8 +4068,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 3: Tracking & Lifespan */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">3</div>
-                                                <h3>Tracking & Lifespan</h3>
+                                                <div className="section-number">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Tracking & Lifespan</h3>
+                                                    <p className="clp-section-desc">Batch, serial number, expiry date, and warranty tracking options</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3679,8 +4105,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 4: Item Options */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">4</div>
-                                                <h3>Item Options</h3>
+                                                <div className="section-number">04</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Item Options</h3>
+                                                    <p className="clp-section-desc">Stock maintenance, variant settings, and tax exemption status</p>
+                                                </div>
                                             </div>
                                             <div className="checkbox-grid">
                                                 <label className="checkbox-wrapper">
@@ -3724,8 +4153,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 5: Initial Values */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">5</div>
-                                                <h3>Initial Values</h3>
+                                                <div className="section-number">05</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Initial Values</h3>
+                                                    <p className="clp-section-desc">Opening stock quantity, valuation rate, and standard selling rate</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3758,8 +4190,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 6: Description */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">6</div>
-                                                <h3>Description</h3>
+                                                <div className="section-number">06</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Description</h3>
+                                                    <p className="clp-section-desc">Detailed item description and technical specifications</p>
+                                                </div>
                                             </div>
                                             <RichTextEditor
                                                 value={formData.description}
@@ -3771,8 +4206,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 7: Image */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">7</div>
-                                                <h3>Image</h3>
+                                                <div className="section-number">07</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Image</h3>
+                                                    <p className="clp-section-desc">Primary item image upload and preview</p>
+                                                </div>
                                             </div>
                                             <div className="form-group">
                                                 {imagePreview ? (
@@ -3804,9 +4242,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     </div>
                                                 ) : (
                                                     <div className="image-upload-container" onClick={() => fileInputRef.current?.click()} style={{ padding: '40px' }}>
-                                                        <Upload size={32} color="#9ca3af" style={{ margin: '0 auto' }} />
-                                                        <div style={{ fontSize: '14px', color: '#9ca3af', marginTop: '12px' }}>Click to upload image</div>
-                                                        <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '4px' }}>JPG, PNG, GIF (Max 5MB)</div>
+                                                        <Upload size={32} color="currentColor" style={{ margin: '0 auto', color: 'var(--clp-text-muted, #9ca3af)' }} />
+                                                        <div style={{ fontSize: '14px', color: 'var(--clp-text-muted, #9ca3af)', marginTop: '12px' }}>Click to upload image</div>
+                                                        <div style={{ fontSize: '13px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '4px' }}>JPG, PNG, GIF (Max 5MB)</div>
                                                     </div>
                                                 )}
                                                 <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
@@ -3821,8 +4259,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Stock Control */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Stock Control</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Stock Control</h3>
+                                                    <p className="clp-section-desc">Base stock UOM, valuation method, and negative stock controls</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3834,7 +4275,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select stock UOM..."
                                                         entityName="UOM"
                                                         onCreateNew={() => { saveModalState('stock_uom'); navigate('/uom/new'); }}
-                                                        onAdvancedSearch={() => { setPendingUomField('stock_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.stock_uom_id)}
                                                         required={true}
@@ -3881,8 +4321,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Reordering & Safety */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Reordering & Safety</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Reordering & Safety</h3>
+                                                    <p className="clp-section-desc">Reorder level, reorder quantity, safety stock, and lead time</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -3943,7 +4386,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 3: UOM Conversions */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">3</div>
+                                                <div className="section-number">03</div>
                                                 <h3>UOM Conversions</h3>
                                                 <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '400', marginLeft: 'auto' }}>
                                                     All conversions are relative to Stock UOM
@@ -3979,8 +4422,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 4: Warehouse Defaults */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">4</div>
-                                                <h3>Warehouse Defaults</h3>
+                                                <div className="section-number">04</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Warehouse Defaults</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <SearchableSelect
@@ -3990,7 +4436,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select default warehouse..."
                                                     entityName="Warehouse"
                                                     onCreateNew={() => { setPendingWarehouseField('default_warehouse'); setShowWarehouseModal(true); }}
-                                                    onAdvancedSearch={() => { setPendingWarehouseField('default_warehouse'); openAdvSearch('warehouse'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_warehouse)}
                                                     label="Default Warehouse"
@@ -4002,7 +4447,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select purchase warehouse..."
                                                     entityName="Warehouse"
                                                     onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); setShowWarehouseModal(true); }}
-                                                    onAdvancedSearch={() => { setPendingWarehouseField('purchase_warehouse'); openAdvSearch('warehouse'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_purchase_warehouse)}
                                                     label="Default Purchase Warehouse"
@@ -4014,7 +4458,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select sales warehouse..."
                                                     entityName="Warehouse"
                                                     onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); setShowWarehouseModal(true); }}
-                                                    onAdvancedSearch={() => { setPendingWarehouseField('sales_warehouse'); openAdvSearch('warehouse'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_sales_warehouse)}
                                                     label="Default Sales Warehouse"
@@ -4026,7 +4469,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select transit warehouse..."
                                                     entityName="Warehouse"
                                                     onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); setShowWarehouseModal(true); }}
-                                                    onAdvancedSearch={() => { setPendingWarehouseField('transit_warehouse'); openAdvSearch('warehouse'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.transit_warehouse)}
                                                     label="Transit Warehouse"
@@ -4037,8 +4479,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 5: Barcodes */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">5</div>
-                                                <h3>Barcodes</h3>
+                                                <div className="section-number">05</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Barcodes</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4082,8 +4527,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 6: Auto Reorder */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">6</div>
-                                                <h3>Auto Reorder</h3>
+                                                <div className="section-number">06</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Auto Reorder</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4153,8 +4601,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Variant Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Variant Settings</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Variant Settings</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4190,8 +4641,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {formData.variant_based_on === "Item Attribute" && (
                                             <div className="form-section-card">
                                                 <div className="section-title-wrapper">
-                                                    <div className="section-number">2</div>
-                                                    <h3>Variant Attributes</h3>
+                                                    <div className="section-number">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Variant Attributes</h3>
+                                                        <p className="clp-section-desc">Basic details and specifications</p>
+                                                    </div>
                                                 </div>
 
                                                 <DataTable
@@ -4225,8 +4679,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Purchasing Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Purchasing Settings</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Purchasing Settings</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4238,7 +4695,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select purchase UOM..."
                                                         entityName="UOM"
                                                         onCreateNew={() => { saveModalState('purchase_uom'); navigate('/uom/new'); }}
-                                                        onAdvancedSearch={() => { setPendingUomField('purchase_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.purchase_uom_id)}
                                                     />
@@ -4253,7 +4709,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select preferred supplier..."
                                                         entityName="Supplier"
                                                         onCreateNew={handleNavigateToCreateSupplier}
-                                                        onAdvancedSearch={() => openAdvSearch('supplier')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => {
                                                             const found = suppliersData.find(s => s.supplier_name === formData.preferred_supplier);
@@ -4322,8 +4777,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: {getDoctypeAlias('Supplier')} Details */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3> {getDoctypeAlias('Supplier')} Details </h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title"> {getDoctypeAlias('Supplier')} Details </h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4358,8 +4816,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 3: Foreign Trade */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">3</div>
-                                                <h3>Foreign Trade</h3>
+                                                <div className="section-number">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Foreign Trade</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4387,8 +4848,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Sales Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Sales Settings</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Sales Settings</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4400,7 +4864,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select sales UOM..."
                                                         entityName="UOM"
                                                         onCreateNew={() => { saveModalState('sales_uom'); navigate('/uom/new'); }}
-                                                        onAdvancedSearch={() => { setPendingUomField('sales_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.sales_uom_id)}
                                                     />
@@ -4453,8 +4916,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Customer Items */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Customer Items</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Customer Items</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4498,8 +4964,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Price Management */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Price Management</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Price Management</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4549,7 +5018,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         }}
                                                         placeholder="Search currencies..."
                                                         entityName="Currency"
-                                                        onAdvancedSearch={() => openAdvSearch('currency')}
                                                         required={false}
                                                     />
                                                     <div className="helper-text">Default currency for pricing</div>
@@ -4560,8 +5028,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Price Lists */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Price Lists</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Price Lists</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4596,8 +5067,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Tax Configuration */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Tax Configuration</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Tax Configuration</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <SearchableSelect
@@ -4607,7 +5081,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select tax category..."
                                                     entityName="Tax Category"
                                                     onCreateNew={() => { setPendingTaxCategoryField('tax_category'); saveModalState(); navigate('/create-tax-category'); }}
-                                                    onAdvancedSearch={() => { setPendingTaxCategoryField('tax_category'); openAdvSearch('tax_category'); }}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToTaxCategory(formData.tax_category)}
                                                     label="Tax Category"
@@ -4638,8 +5111,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Tax Mappings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Tax Mappings</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Tax Mappings</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -4671,8 +5147,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     <>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Manufacturing Settings</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Manufacturing Settings</h3>
+                                                    <p className="clp-section-desc">Basic details and specifications</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <div className="form-group">
@@ -4696,7 +5175,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select production UOM..."
                                                         entityName="UOM"
                                                         onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }}
-                                                        onAdvancedSearch={() => { setPendingUomField('production_uom'); openAdvSearch('uom'); }}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.production_uom_id)}
                                                     />
@@ -4745,8 +5223,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 {activeTab === "quality" && (
                                     <div className="form-section-card">
                                         <div className="section-title-wrapper">
-                                            <div className="section-number">1</div>
-                                            <h3>Quality Settings</h3>
+                                            <div className="section-number">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Quality Settings</h3>
+                                                <p className="clp-section-desc">Basic details and specifications</p>
+                                            </div>
                                         </div>
                                         <div className="two-col-grid">
                                             <div className="form-group">
@@ -4783,8 +5264,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 1: Deferred Accounting */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">1</div>
-                                                <h3>Deferred Accounting</h3>
+                                                <div className="section-number">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Deferred Accounting</h3>
+                                                    <p className="clp-section-desc">Deferred revenue and deferred expense settings</p>
+                                                </div>
                                             </div>
                                             <div className="checkbox-grid">
                                                 <label className="checkbox-wrapper">
@@ -4803,8 +5287,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 2: Default Accounts */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">2</div>
-                                                <h3>Default Accounts</h3>
+                                                <div className="section-number">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Default Accounts</h3>
+                                                    <p className="clp-section-desc">Income, expense, inventory accounts, and cost center</p>
+                                                </div>
                                             </div>
                                             <div className="two-col-grid">
                                                 <SearchableSelect
@@ -4814,7 +5301,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select income account..."
                                                     entityName="Account"
                                                     onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }}
-                                                    onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Income Account"
                                                 />
                                                 <SearchableSelect
@@ -4824,7 +5310,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select expense account..."
                                                     entityName="Account"
                                                     onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }}
-                                                    onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Expense Account"
                                                 />
                                                 <SearchableSelect
@@ -4834,7 +5319,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     placeholder="Select inventory account..."
                                                     entityName="Account"
                                                     onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }}
-                                                    onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Inventory Account"
                                                 />
                                                 {/* Replace the existing text input for Cost Center */}
@@ -4847,7 +5331,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select cost center..."
                                                         entityName="Cost Center"
                                                         onCreateNew={handleNavigateToCreateCostCenter}
-                                                        onAdvancedSearch={() => openAdvSearch('cost_center')}
                                                     />
                                                     <div className="helper-text">Default cost center for accounting</div>
                                                 </div>
@@ -4863,8 +5346,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         {/* Card 3: Company Defaults */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
-                                                <div className="section-number">3</div>
-                                                <h3>Company Defaults</h3>
+                                                <div className="section-number">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Company Defaults</h3>
+                                                    <p className="clp-section-desc">Company-specific default accounts and warehouses</p>
+                                                </div>
                                             </div>
                                             <DataTable
                                                 columns={[
@@ -5257,29 +5743,30 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     {/* SINGLE VARIANT MODAL */}
                     {showSingleVariantModal && createPortal(
                         <div style={{
-                            position: 'fixed', inset: 0, background: 'rgba(15,14,30,0.55)',
+                            position: 'fixed', inset: 0, background: 'rgba(15,14,30,0.65)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             zIndex: 1200, backdropFilter: 'blur(6px)'
                         }} onClick={() => setShowSingleVariantModal(false)}>
                             <div onClick={e => e.stopPropagation()} style={{
-                                background: '#ffffff', borderRadius: '16px', width: '480px',
-                                maxWidth: '90vw', boxShadow: '0 25px 60px rgba(0,0,0,0.2)',
+                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '16px', width: '480px',
+                                maxWidth: '90vw', boxShadow: 'var(--clp-card-elevated-shadow, 0 25px 60px rgba(0,0,0,0.2))',
+                                border: '1px solid var(--clp-border, #e2e8f0)',
                                 animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)',
                                 overflow: 'hidden'
                             }}>
                                 {/* Header */}
                                 <div style={{
-                                    padding: '20px 24px', borderBottom: '1px solid #e2e8f0',
+                                    padding: '20px 24px', borderBottom: '1px solid var(--clp-border, #e2e8f0)',
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between'
                                 }}>
                                     <div>
-                                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Create Single Variant</div>
-                                        <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>Select a value for each attribute</div>
+                                        <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--clp-text-primary, #0f172a)' }}>Create Single Variant</div>
+                                        <div style={{ fontSize: '13px', color: 'var(--clp-text-muted, #64748b)', marginTop: '2px' }}>Select a value for each attribute</div>
                                     </div>
                                     <button onClick={() => setShowSingleVariantModal(false)} style={{
-                                        background: '#f1f5f9', border: 'none', borderRadius: '8px',
+                                        background: 'var(--clp-btn-ghost-bg, #f1f5f9)', border: 'none', borderRadius: '8px',
                                         width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px',
-                                        color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                        color: 'var(--clp-btn-ghost-text, #64748b)', display: 'flex', alignItems: 'center', justifyContent: 'center'
                                     }}>—</button>
                                 </div>
 
@@ -5287,7 +5774,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                     {(formData.variant_attributes || []).filter(a => a.attribute).map((attr, idx) => (
                                         <div key={idx} className="form-group">
-                                            <label style={{ fontSize: '14px', fontWeight: 600, color: '#334155', marginBottom: '6px', display: 'block' }}>
+                                            <label style={{ fontSize: '14px', fontWeight: 600, color: 'var(--clp-text-secondary, #334155)', marginBottom: '6px', display: 'block' }}>
                                                 {attr.attribute} <span style={{ color: '#ef4444' }}>*</span>
                                             </label>
                                             {(attributeOptions[attr.attribute] || []).length > 0 ? (
@@ -5295,7 +5782,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     className="searchable-input"
                                                     value={singleVariantValues[attr.attribute] || ''}
                                                     onChange={e => setSingleVariantValues(prev => ({ ...prev, [attr.attribute]: e.target.value }))}
-                                                    style={{ width: '100%', height: '42px', padding: '0 14px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none' }}
+                                                    style={{ width: '100%', height: '42px', padding: '0 14px', border: '1.5px solid var(--clp-input-border, #e2e8f0)', borderRadius: '8px', fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none', background: 'var(--clp-input-bg, #ffffff)', color: 'var(--clp-text-primary, #0f172a)' }}
                                                 >
                                                     <option value="">Select {attr.attribute}...</option>
                                                     {(attributeOptions[attr.attribute] || []).map((val, vi) => (
@@ -5311,12 +5798,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     value={singleVariantValues[attr.attribute] || ''}
                                                     onChange={e => setSingleVariantValues(prev => ({ ...prev, [attr.attribute]: e.target.value }))}
                                                     placeholder={`Enter ${attr.attribute} value...`}
-                                                    style={{ width: '100%', height: '42px', padding: '0 14px', border: '1.5px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none' }}
+                                                    style={{ width: '100%', height: '42px', padding: '0 14px', border: '1.5px solid var(--clp-input-border, #e2e8f0)', borderRadius: '8px', fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none', background: 'var(--clp-input-bg, #ffffff)', color: 'var(--clp-text-primary, #0f172a)' }}
                                                 />
                                             )}
                                             {attr.value && (
-                                                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
-                                                    Suggested: <span style={{ color: '#099268', fontWeight: 500, cursor: 'pointer' }}
+                                                <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '4px' }}>
+                                                    Suggested: <span style={{ color: 'var(--clp-primary, #099268)', fontWeight: 500, cursor: 'pointer' }}
                                                         onClick={() => setSingleVariantValues(prev => ({ ...prev, [attr.attribute]: attr.value }))}>
                                                         {attr.value}
                                                     </span>
@@ -5328,8 +5815,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     {/* Preview */}
                                     {Object.values(singleVariantValues).some(v => v) && (
                                         <div style={{
-                                            background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px',
-                                            padding: '12px 14px', fontSize: '13px', color: '#166534'
+                                            background: 'rgba(0, 168, 120, 0.12)', border: '1px solid rgba(0, 168, 120, 0.3)', borderRadius: '8px',
+                                            padding: '12px 14px', fontSize: '13px', color: 'var(--clp-primary, #166534)'
                                         }}>
                                             <span style={{ fontWeight: 600 }}>Preview: </span>
                                             {formData.item_code}-{Object.entries(singleVariantValues).filter(([, v]) => v).map(([, v]) => v).join('-')}
@@ -5339,8 +5826,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
                                 {/* Footer */}
                                 <div style={{
-                                    padding: '16px 24px', borderTop: '1px solid #e2e8f0',
-                                    display: 'flex', justifyContent: 'flex-end', gap: '10px', background: '#f8fafc'
+                                    padding: '16px 24px', borderTop: '1px solid var(--clp-border, #e2e8f0)',
+                                    display: 'flex', justifyContent: 'flex-end', gap: '10px', background: 'var(--clp-card-header-bg, #f8fafc)'
                                 }}>
                                     <button onClick={() => setShowSingleVariantModal(false)} className="btn btn-secondary"
                                         style={{ height: '38px', padding: '0 20px', fontSize: '14px' }}>
@@ -5359,31 +5846,32 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     {/* MULTIPLE VARIANTS MODAL */}
                     {showMultiVariantModal && createPortal(
                         <div style={{
-                            position: 'fixed', inset: 0, background: 'rgba(15,14,30,0.55)',
+                            position: 'fixed', inset: 0, background: 'rgba(15,14,30,0.65)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             zIndex: 1200, backdropFilter: 'blur(6px)'
                         }} onClick={() => setShowMultiVariantModal(false)}>
                             <div onClick={e => e.stopPropagation()} style={{
-                                background: '#ffffff', borderRadius: '16px', width: '560px',
+                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '16px', width: '560px',
                                 maxWidth: '90vw', maxHeight: '80vh', display: 'flex', flexDirection: 'column',
-                                boxShadow: '0 25px 60px rgba(0,0,0,0.2)',
+                                boxShadow: 'var(--clp-card-elevated-shadow, 0 25px 60px rgba(0,0,0,0.2))',
+                                border: '1px solid var(--clp-border, #e2e8f0)',
                                 animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)', overflow: 'hidden'
                             }}>
                                 {/* Header */}
                                 <div style={{
-                                    padding: '20px 24px', borderBottom: '1px solid #e2e8f0', flexShrink: 0,
+                                    padding: '20px 24px', borderBottom: '1px solid var(--clp-border, #e2e8f0)', flexShrink: 0,
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between'
                                 }}>
                                     <div>
-                                        <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Create Multiple Variants</div>
-                                        <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
+                                        <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--clp-text-primary, #0f172a)' }}>Create Multiple Variants</div>
+                                        <div style={{ fontSize: '13px', color: 'var(--clp-text-muted, #64748b)', marginTop: '2px' }}>
                                             Select values — all combinations will be generated
                                         </div>
                                     </div>
                                     <button onClick={() => setShowMultiVariantModal(false)} style={{
-                                        background: '#f1f5f9', border: 'none', borderRadius: '8px',
+                                        background: 'var(--clp-btn-ghost-bg, #f1f5f9)', border: 'none', borderRadius: '8px',
                                         width: '32px', height: '32px', cursor: 'pointer', fontSize: '18px',
-                                        color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                        color: 'var(--clp-btn-ghost-text, #64748b)', display: 'flex', alignItems: 'center', justifyContent: 'center'
                                     }}>—</button>
                                 </div>
 
@@ -5403,9 +5891,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                                     marginBottom: '12px'
                                                 }}>
-                                                    <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+                                                    <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--clp-text-primary, #0f172a)' }}>
                                                         {attr.attribute}
-                                                        <span style={{ fontSize: '12px', fontWeight: 400, color: '#94a3b8', marginLeft: '8px' }}>
+                                                        <span style={{ fontSize: '12px', fontWeight: 400, color: 'var(--clp-text-muted, #94a3b8)', marginLeft: '8px' }}>
                                                             {selected.length} selected
                                                         </span>
                                                     </div>
@@ -5421,7 +5909,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                             }}
                                                             style={{
                                                                 background: 'none', border: 'none', cursor: 'pointer',
-                                                                fontSize: '13px', color: '#099268', fontWeight: 600,
+                                                                fontSize: '13px', color: 'var(--clp-primary, #099268)', fontWeight: 600,
                                                                 fontFamily: 'Inter, sans-serif'
                                                             }}
                                                         >
@@ -5441,10 +5929,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                 <label key={oi} style={{
                                                                     display: 'flex', alignItems: 'center', gap: '8px',
                                                                     padding: '10px 12px', borderRadius: '8px', cursor: 'pointer',
-                                                                    border: `1.5px solid ${isChecked ? '#099268' : '#e2e8f0'}`,
-                                                                    background: isChecked ? '#f0fdf4' : '#ffffff',
+                                                                    border: `1.5px solid ${isChecked ? 'var(--clp-primary, #099268)' : 'var(--clp-border, #e2e8f0)'}`,
+                                                                    background: isChecked ? 'var(--clp-primary-tint, #f0fdf4)' : 'var(--clp-card-bg, #ffffff)',
                                                                     transition: 'all 0.15s', fontSize: '14px',
-                                                                    color: isChecked ? '#099268' : '#1e293b', fontWeight: isChecked ? 600 : 400
+                                                                    color: isChecked ? 'var(--clp-primary, #099268)' : 'var(--clp-text-primary, #1e293b)', fontWeight: isChecked ? 600 : 400
                                                                 }}>
                                                                     <input
                                                                         type="checkbox"
@@ -5472,24 +5960,25 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                             placeholder={`Type ${attr.attribute} values separated by commas (e.g. Red, Blue, Green)`}
                                                             style={{
                                                                 width: '100%', height: '42px', padding: '0 14px',
-                                                                border: '1.5px solid #e2e8f0', borderRadius: '8px',
-                                                                fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none'
+                                                                border: '1.5px solid var(--clp-input-border, #e2e8f0)', borderRadius: '8px',
+                                                                fontSize: '14px', fontFamily: 'Inter, sans-serif', outline: 'none',
+                                                                background: 'var(--clp-input-bg, #ffffff)', color: 'var(--clp-text-primary, #0f172a)'
                                                             }}
                                                             onBlur={e => {
                                                                 const vals = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
                                                                 setMultiVariantValues(prev => ({ ...prev, [attr.attribute]: vals }));
                                                             }}
                                                             onFocus={e => {
-                                                                e.target.style.borderColor = '#099268';
+                                                                e.target.style.borderColor = 'var(--clp-primary, #099268)';
                                                                 e.target.style.boxShadow = '0 0 0 3px rgba(9,146,104,0.12)';
                                                             }}
                                                             onBlurCapture={e => {
-                                                                e.target.style.borderColor = '#e2e8f0';
+                                                                e.target.style.borderColor = 'var(--clp-input-border, #e2e8f0)';
                                                                 e.target.style.boxShadow = 'none';
                                                             }}
                                                             defaultValue={(multiVariantValues[attr.attribute] || []).join(', ')}
                                                         />
-                                                        <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                                                        <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '4px' }}>
                                                             Separate multiple values with commas
                                                         </div>
                                                     </div>
@@ -5513,23 +6002,23 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
                                         return (
                                             <div style={{
-                                                background: '#f0fdf4', border: '1px solid #bbf7d0',
+                                                background: 'rgba(0, 168, 120, 0.12)', border: '1px solid rgba(0, 168, 120, 0.3)',
                                                 borderRadius: '10px', padding: '16px'
                                             }}>
-                                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534', marginBottom: '10px' }}>
+                                                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--clp-primary, #166534)', marginBottom: '10px' }}>
                                                     {combos.length} variant{combos.length !== 1 ? 's' : ''} will be created:
                                                 </div>
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                                                     {combos.slice(0, 20).map((combody, ci) => (
                                                         <span key={ci} style={{
-                                                            background: '#dcfce7', color: '#166534', padding: '3px 10px',
+                                                            background: 'rgba(0, 168, 120, 0.2)', color: 'var(--clp-primary, #166534)', padding: '3px 10px',
                                                             borderRadius: '20px', fontSize: '12px', fontWeight: 500
                                                         }}>
                                                             {formData.item_code}-{Object.values(combody).join('-')}
                                                         </span>
                                                     ))}
                                                     {combos.length > 20 && (
-                                                        <span style={{ fontSize: '12px', color: '#64748b', padding: '3px 8px' }}>
+                                                        <span style={{ fontSize: '12px', color: 'var(--clp-text-muted, #64748b)', padding: '3px 8px' }}>
                                                             +{combos.length - 20} more
                                                         </span>
                                                     )}
@@ -5541,10 +6030,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
                                 {/* Footer */}
                                 <div style={{
-                                    padding: '16px 24px', borderTop: '1px solid #e2e8f0', flexShrink: 0,
-                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc'
+                                    padding: '16px 24px', borderTop: '1px solid var(--clp-border, #e2e8f0)', flexShrink: 0,
+                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--clp-card-header-bg, #f8fafc)'
                                 }}>
-                                    <div style={{ fontSize: '13px', color: '#64748b' }}>
+                                    <div style={{ fontSize: '13px', color: 'var(--clp-text-muted, #64748b)' }}>
                                         {(() => {
                                             const attrs = (formData.variant_attributes || []).filter(a => a.attribute);
                                             const total = attrs.reduce((acc, a) => acc * Math.max((multiVariantValues[a.attribute] || []).length, 1), 1);

@@ -104,9 +104,8 @@ const css = `
     .so-star { color: #ef4444; }
     .so-input, .so-select { height: 30px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    .so-input[type="date"] { position: relative; cursor: pointer; }
-    .so-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
+    .so-input[type="date"] { cursor: pointer; }
+    .so-input[type="date"]::-webkit-calendar-picker-indicator { display: none !important; -webkit-appearance: none !important; }
     .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
     .so-table th { background: #f8fafc; padding: 7px 10px; font-size: 10.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
@@ -528,7 +527,7 @@ const css = `
   }
 `;
 
-function CreateDropdown({ onChange }) {
+function CreateDropdown({ options = [], onChange }) {
     const [open, setOpen] = React.useState(false);
     const ref = React.useRef(null);
 
@@ -537,12 +536,6 @@ function CreateDropdown({ onChange }) {
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
     }, []);
-
-    const options = [
-        { label: 'Purchase Order', value: 'po' },
-        { label: 'Request for Quotation', value: 'rfq' },
-        { label: 'Supplier Quotation', value: 'sq' },
-    ];
 
     return (
         <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
@@ -897,7 +890,7 @@ const DetailsMaterialRequest = () => {
                                 </div>
                                 <span className="btn-label">Go Back</span>
                             </button>
-                            <h1 className="clp-title">{id}</h1>
+                            <h1 className="clp-title">{formData.series || id}</h1>
                             <div className="clp-status-pill">
                                 <div className="clp-status-dot" style={{ background: docStatus === 'Submitted' ? '#10B981' : docStatus === 'Cancelled' ? '#EF4444' : '#F59E0B' }} />
                                 {docStatus === "Draft" && isDirty ? "Draft (Unsaved)" : docStatus}
@@ -907,13 +900,67 @@ const DetailsMaterialRequest = () => {
 
                     <div className="clp-header-actions">
                         <div style={{ position: 'relative', display: 'inline-block' }}>
-                            <CreateDropdown onChange={(val) => {
-                                if (val === "po") navigate("/purchase-orders/new", { state: { sourceData: { ...formData, items, tags: `Material Request:${id}` } } });
-                                if (val === "sq") navigate("/supplier-quotations/new", { state: { sourceData: { ...formData, items, tags: `Material Request:${id}` } } });
-                                if (val === "rfq") {
-                                    // Not implemented yet - UI only
-                                }
-                            }} />
+                            <CreateDropdown
+                                options={(function () {
+                                    const p = formData.purpose;
+                                    if (p === 'Material Transfer') {
+                                        return [
+                                            { label: 'Pick List', value: 'pick_list' },
+                                            { label: 'Material Transfer', value: 'material_transfer' },
+                                            { label: 'Material Transfer (In Transit)', value: 'material_transfer_in_transit' }
+                                        ];
+                                    } else if (p === 'Material Issue') {
+                                        return [{ label: 'Issue Material', value: 'issue_material' }];
+                                    } else if (p === 'Manufacture') {
+                                        return [{ label: 'Work Order', value: 'work_order' }];
+                                    } else if (p === 'Customer Provided') {
+                                        return [{ label: 'Material Receipt', value: 'material_receipt' }];
+                                    }
+                                    return [
+                                        { label: 'Purchase Order', value: 'po' },
+                                        { label: 'Request for Quotation', value: 'rfq' },
+                                        { label: 'Supplier Quotation', value: 'sq' },
+                                    ];
+                                })()}
+                                onChange={(val) => {
+                                    if (val === "po" || val === "sq") {
+                                        const statePayload = { state: { sourceData: { ...formData, items, tags: `Material Request:${id}` } } };
+                                        if (val === "po") navigate("/purchase-orders/new", statePayload);
+                                        if (val === "sq") navigate("/supplier-quotations/new", statePayload);
+                                    }
+                                    else if (val === "material_transfer" || val === "issue_material" || val === "material_receipt") {
+                                        let entryType = "Material Transfer";
+                                        if (val === "issue_material") entryType = "Material Issue";
+                                        if (val === "material_receipt") entryType = "Material Receipt";
+
+                                        const seItems = (items || []).map(item => ({
+                                            item_code: item.item_code,
+                                            qty: item.qty,
+                                            uom: item.uom,
+                                            source_warehouse_id: (val === "material_transfer" || val === "issue_material") ? (formData.set_source_warehouse || item.warehouse || "") : "",
+                                            target_warehouse_id: (val === "material_transfer" || val === "material_receipt") ? (formData.set_target_warehouse || item.warehouse || "") : "",
+                                            valuation_rate: item.rate || item.valuation_rate || 0,
+                                            amount: item.amount || 0
+                                        }));
+
+                                        const sePayload = {
+                                            state: {
+                                                sourceData: {
+                                                    entry_type: entryType,
+                                                    project: formData.project || "",
+                                                    remarks: `Created from Material Request: ${id}`,
+                                                    items: seItems,
+                                                    company: formData.company || ""
+                                                }
+                                            }
+                                        };
+                                        navigate("/stock-entries/new", sePayload);
+                                    }
+                                    else {
+                                        // Not implemented yet - UI only
+                                    }
+                                }}
+                            />
                         </div>
                         {docStatus === "Draft" && isDirty && (
                             <button className="primary-btn-3d clp-save-btn-compact" onClick={handleSave}>
@@ -1000,7 +1047,7 @@ const DetailsMaterialRequest = () => {
                                                 {(formData.transaction_date || !isReadOnly) && (
                                                     <div className="so-fg">
                                                         <label className="so-label">Date <span className="so-star">*</span></label>
-                                                        <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
+                                                        <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
                                                     </div>
                                                 )}
                                                 {(formData.purpose || !isReadOnly) && (
@@ -1019,7 +1066,7 @@ const DetailsMaterialRequest = () => {
                                                 {(formData.required_by || !isReadOnly) && (
                                                     <div className="so-fg">
                                                         <label className="so-label">Required By <span className="so-star">*</span></label>
-                                                        <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
+                                                        <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
                                                     </div>
                                                 )}
 
@@ -1144,7 +1191,7 @@ const DetailsMaterialRequest = () => {
                                                                             isReadOnly={isReadOnly}
                                                                         />
                                                                     </td>
-                                                                    <td><input type="date" value={item.required_by ? item.required_by.split('T')[0] : ''} onChange={e => handleItemChange(index, "required_by", e.target.value)} className="so-ti" disabled={isReadOnly} /></td>
+                                                                    <td><input type="date" value={item.required_by ? item.required_by.split('T')[0] : ''} onChange={e => handleItemChange(index, "required_by", e.target.value)} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className="so-ti" disabled={isReadOnly} /></td>
                                                                     <td><input type="number" min="0.01" step="0.01" value={item.quantity || ''} onChange={e => handleItemChange(index, "quantity", parseFloat(e.target.value) || 0)} className="so-ti num" disabled={isReadOnly} /></td>
                                                                     <td>
                                                                         <SearchableSelect
@@ -1401,7 +1448,7 @@ const DetailsMaterialRequest = () => {
                                         </div>
                                         <span className="ls-panel-heading">Live Summary</span>
                                     </div>
-                                    <span className="ls-panel-id">{id}</span>
+                                    <span className="ls-panel-id">{formData.series || id}</span>
                                 </div>
 
                                 <div className="ls-section">

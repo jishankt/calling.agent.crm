@@ -1981,6 +1981,8 @@ class ItemMasterCreate(BaseModel):
     tags:           Optional[str] = None
     qr_code:        Optional[str] = None
     status:         Optional[str] = "Active"
+    has_variants:   Optional[bool] = False
+    variant_of:     Optional[str] = None
 
     # Classification
     is_stock_item:         Optional[bool] = True
@@ -2142,6 +2144,8 @@ class ItemMasterUpdate(BaseModel):
     tags:           Optional[str] = None
     qr_code:        Optional[str] = None
     status:         Optional[str] = None
+    has_variants:   Optional[bool] = None
+    variant_of:     Optional[str] = None
 
     is_stock_item:         Optional[bool] = None
     is_service_item:       Optional[bool] = None
@@ -2291,6 +2295,8 @@ class ItemMasterResponse(BaseModel):
     tags:           Optional[str] = None
     qr_code:        Optional[str] = None
     status:         Optional[str] = None
+    has_variants:   Optional[bool] = None
+    variant_of:     Optional[str] = None
 
     is_stock_item:    Optional[bool] = None
     is_service_item:  Optional[bool] = None
@@ -2559,14 +2565,14 @@ class ItemAttributeCreate(BaseModel):
     description: Optional[str] = None
     is_numeric: Optional[bool] = False
     is_active: Optional[bool] = True
-    values: Optional[List[str]] = []  # list of value strings
+    values: Optional[List[ItemAttributeValueBase]] = []
 
 class ItemAttributeUpdate(BaseModel):
     attribute_name: Optional[str] = None
     description: Optional[str] = None
     is_numeric: Optional[bool] = None
     is_active: Optional[bool] = None
-    values: Optional[List[str]] = None
+    values: Optional[List[ItemAttributeValueBase]] = None
 
 class ItemAttributeResponse(BaseModel):
     id: str
@@ -2577,7 +2583,7 @@ class ItemAttributeResponse(BaseModel):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     created_by: Optional[str] = None
-    values: Optional[List[str]] = []  # flattened for frontend dropdown
+    values: Optional[List[ItemAttributeValueBase]] = []
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -5773,8 +5779,8 @@ class StockEntryBase(BaseModel):
     purchase_order: Optional[str] = None
     subcontracting_order: Optional[str] = None
     remarks: Optional[str] = None
-    project: Optional[str] = None
-    cost_center: Optional[str] = None
+    project: Optional[Union[str, int]] = None
+    cost_center: Optional[Union[str, int]] = None
     add_to_transit: Optional[bool] = False
     amended_from: Optional[str] = None
 
@@ -5914,5 +5920,56 @@ class MaterialRequestResponse(MaterialRequestBase):
     id: str
     created_at: datetime
     items: List[MaterialRequestItemResponse]
+    class Config:
+        from_attributes = True
+
+
+class StockReconciliationItemBase(BaseModel):
+    item_code: str
+    warehouse: str
+    system_qty: float = 0.0
+    actual_qty: float = 0.0
+    difference_qty: float = 0.0
+    valuation_rate: float = 0.0
+    amount: float = 0.0
+    uom: Optional[str] = None
+
+class StockReconciliationItemCreate(StockReconciliationItemBase):
+    pass
+
+class StockReconciliationItemResponse(StockReconciliationItemBase):
+    id: str
+    stock_reconciliation_id: str
+    
+    class Config:
+        from_attributes = True
+
+class StockReconciliationBase(BaseModel):
+    series: Optional[str] = None
+    posting_date: date
+    posting_time: Optional[str] = None
+    edit_posting_date_and_time: Optional[bool] = False
+    company: Optional[str] = None
+    purpose: str
+    default_warehouse: Optional[str] = None
+    difference_account: Optional[str] = None
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+
+class StockReconciliationCreate(StockReconciliationBase):
+    items: List[StockReconciliationItemCreate]
+
+class StockReconciliationUpdate(StockReconciliationBase):
+    items: Optional[List[StockReconciliationItemCreate]] = None
+
+class StockReconciliationResponse(StockReconciliationBase):
+    id: str
+    created_by: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    items: List[StockReconciliationItemResponse] = []
+
     class Config:
         from_attributes = True

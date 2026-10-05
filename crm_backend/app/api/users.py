@@ -728,6 +728,15 @@ async def change_password(
     return {"success": True, "message": "Password updated successfully"}
 
 
+@router.get("/api/roles/")
+async def get_roles(db: Session = Depends(get_db)):
+    # Get distinct roles from RolePermission table
+    roles = db.query(RolePermission.role_name).distinct().all()
+    # Add some default roles just in case
+    role_list = set([r[0] for r in roles if r[0]])
+    role_list.update(["Administrator", "System Manager", "super_admin", "user"])
+    return list(role_list)
+
 
 @router.get("/api/role-permissions/{role_name}")
 async def get_role_permissions(role_name: str, db: Session = Depends(get_db)):

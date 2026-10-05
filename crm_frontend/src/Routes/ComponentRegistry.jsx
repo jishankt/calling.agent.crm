@@ -114,7 +114,8 @@ import DetailsEmployee from '../components/employee/DetailsEmployee';
 
 import StockEntryList from '../components/StockEntry/StockEntryList';
 import CreateStockEntry from '../components/StockEntry/CreateStockEntry';
-
+import StockReconciliationList from '../components/StockReconciliation/StockReconciliationList';
+import CreateStockReconciliation from '../components/StockReconciliation/CreateStockReconciliation';
 /**
  * ComponentRegistry maps DocType names (from the Database) to React Components.
  * This allows the Dynamic Router to know which page to load when a user visits /app/:module/:doctype
@@ -129,17 +130,17 @@ export const ComponentRegistry = {
     "SalesOrder": ListSalesOrder,
     "SalesInvoice": ListSalesInvoice,
     "DeliveryNote": ListDeliveryNote,
-    
+
     "Customer": CustomerListScreen,
     "CustomerGroup": CustomerGroupList,
     "Contact": ContactList,
     "Address": AddressList,
-    
+
     "User": UserListScreen,
     "Employee": ListEmployee,
     "SalesPerson": SalesPersonList,
     "Department": ListDepartment,
-    
+
     "Item": ItemList,
     "ItemGroup": ItemGroupList,
     "Uom": UOMList,
@@ -150,10 +151,10 @@ export const ComponentRegistry = {
     "StockEntryType": StockEntryList,
     "WorkOrder": StockEntryList,
     "SubcontractingOrder": StockEntryList,
-    
+
     "Supplier": SupplierList,
     "SupplierGroup": SupplierGroupList,
-    
+
     "Company": CompanyCreationList,
     "Country": CountryList,
     "State": StatesList,
@@ -174,7 +175,7 @@ export const ComponentRegistry = {
     "SalesTaxesTemplate": ListSalesTaxesTemplate,
     "ProjectType": ListProjectType,
     "PurchaseTaxesTemplate": ListPurchaseChargeTemplate,
-    
+
     "Account": AccountList,
     "PaymentEntry": ListPaymentEntry,
     "Bank": ListBank,
@@ -185,7 +186,7 @@ export const ComponentRegistry = {
     "TaxCategory": TaxCategoryList,
     "ModeOfPayment": ModeOfPaymentList,
     "FiscalYear": FiscalYearList,
-    
+
     "Project": ListProject,
     "Term": ListTerms,
     "LeaveBlockList": ListLeaveBlockList,
@@ -200,27 +201,27 @@ export const ComponentRegistry = {
     "SalesInvoiceForm": DetailsSalesInvoice,
     "DeliveryNoteForm": DetailsDeliveryNote,
 
-    
+
     "CustomerForm": CustomerDetailScreen,
     "CustomerGroupForm": CustomerGroupDetail,
     "ContactForm": ContactDetailsPage,
     "AddressForm": AddressDetail,
-    
+
     "UserForm": UserDetailPage,
     "EmployeeForm": DetailsEmployee,
     "SalesPersonForm": SalesPersonDetail,
     "DepartmentForm": DetailDepartment,
-    
+
     "ItemForm": ItemDetail,
     "ItemGroupForm": ItemGroupDetail,
     "UomForm": UOMDetail,
     "WarehouseForm": WarehouseDetail,
     "ItemAttributeForm": ItemAttributeDetail,
     "StockEntryForm": CreateStockEntry,
-    
+
     "SupplierForm": SupplierDeatails,
     "SupplierGroupForm": SupplierGroupDetailsPage,
-    
+
     "CompanyForm": CompanyCreationDetails,
     "CountryForm": CountryDetailsPage,
     "StateForm": StateDetailsPage,
@@ -241,7 +242,7 @@ export const ComponentRegistry = {
     "SalesTaxesTemplateForm": DetailSalesTaxesTemplate,
     "ProjectTypeForm": DetailProjectType,
     "PurchaseTaxesTemplateForm": DetailPurchaseChargeTemplate,
-    
+
     "AccountForm": AccountDetail,
     "PaymentEntryForm": DetailsPaymentEntry,
     "BankForm": DetailsBank,
@@ -252,10 +253,14 @@ export const ComponentRegistry = {
     "TaxCategoryForm": TaxCategoryDetail,
     "ModeOfPaymentForm": ModeOfPaymentDetails,
     "FiscalYearForm": DetailFiscalYear,
-    
+
     "ProjectForm": DetailProject,
     "TermForm": DetailTerms,
     "LeaveBlockListForm": DetailLeaveBlockList,
+
+    "StockReconciliation": StockReconciliationList,
+
+    "StockReconciliationForm": CreateStockReconciliation,
 };
 
 // Fallback component if a DocType is clicked but not yet registered in this file

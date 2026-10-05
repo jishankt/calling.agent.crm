@@ -1,489 +1,780 @@
 ﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2 } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronRight,
+  RefreshCw,
+  MoreHorizontal,
+  SlidersHorizontal,
+  Globe,
+  CheckCircle2,
+  XCircle,
+  FolderKanban,
+  Clock,
+  Calendar,
+  Users,
+  Briefcase
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const ListProject = () => {
+export default function ListProject() {
+  const navigate = useNavigate();
+  const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  
-  // Search and Filter States
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [priorityFilter, setPriorityFilter] = useState("All Priority");
+  const [canCreate, setCanCreate] = useState(true);
+  const [canDelete, setCanDelete] = useState(true);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
-  const navigate = useNavigate();
+  const itemsPerPage = 12;
+
+  const fetchProjects = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setProjects(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error("Error fetching projects:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const token = localStorage.getItem("access_token");
-        const response = await fetch(`${API_BASE_URL}/projects`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-          throw new Error("Failed to fetch projects");
-        }
-        const data = await response.json();
-        setProjects(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchProjects();
   }, []);
 
-  const [selectedProjects, setSelectedProjects] = useState(new Set());
-
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedProjects(new Set(filteredProjects.map(p => p.id)));
-    } else {
-      setSelectedProjects(new Set());
-    }
-  };
-
-  const handleSelectOne = (e, id) => {
-    e.stopPropagation();
-    const newSet = new Set(selectedProjects);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
-    }
-    setSelectedProjects(newSet);
-  };
-
-  const handleDelete = async (e, id) => {
-    e.stopPropagation();
-    if (window.confirm("Are you sure you want to delete this project?")) {
+  useEffect(() => {
+    const checkPermissions = async () => {
+      if (!token) return;
       try {
-        const token = localStorage.getItem("access_token");
-        const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
-          method: "DELETE",
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        if (response.ok) {
-          setProjects(prev => prev.filter(p => p.id !== id));
-          const newSet = new Set(selectedProjects);
-          newSet.delete(id);
-          setSelectedProjects(newSet);
-        } else {
-          alert("Failed to delete project");
+        if (res.ok) {
+          const data = await res.json();
+          const perm = data.permissions?.find((p) => p.doctype === "Project");
+          if (perm) {
+            setCanCreate(perm.can_create !== undefined ? perm.can_create : true);
+            setCanDelete(perm.can_delete !== undefined ? perm.can_delete : true);
+          }
         }
+        setPermissionsLoaded(true);
       } catch (err) {
-        alert("Error deleting project");
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
       }
+    };
+    checkPermissions();
+  }, [token]);
+
+  const handleDelete = async (e, id, name) => {
+    e.stopPropagation();
+    if (!canDelete) return;
+    if (!window.confirm(`Permanently dissolve project "${name || id}"?`)) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        fetchProjects();
+      } else {
+        alert("Failed to delete project");
+      }
+    } catch (err) {
+      console.error("Delete project error:", err);
+      alert("Error deleting project");
     }
   };
 
   // Filter and Search Logic
   const filteredProjects = projects.filter((project) => {
-    const matchesSearch = project.project_name
-      ?.toLowerCase()
-      .includes(searchTerm.toLowerCase()) || 
-      project.series?.toLowerCase().includes(searchTerm.toLowerCase());
-      
-    const matchesStatus = statusFilter === "All" || project.status === statusFilter;
+    const term = searchTerm.toLowerCase();
+    const nameMatch = project.project_name?.toLowerCase().includes(term);
+    const seriesMatch = project.series?.toLowerCase().includes(term);
+    const companyMatch = project.company?.toLowerCase().includes(term);
+    const typeMatch = project.project_type?.toLowerCase().includes(term);
 
-    return matchesSearch && matchesStatus;
+    const matchesSearch = !searchTerm || nameMatch || seriesMatch || companyMatch || typeMatch;
+
+    let matchesStatus = true;
+    if (statusFilter !== "All Status") {
+      matchesStatus = project.status?.toLowerCase() === statusFilter.toLowerCase();
+    }
+
+    let matchesPriority = true;
+    if (priorityFilter !== "All Priority") {
+      matchesPriority = project.priority?.toLowerCase() === priorityFilter.toLowerCase();
+    }
+
+    return matchesSearch && matchesStatus && matchesPriority;
   });
 
-  // Badge Color Helper
-  const getStatusBadgeClass = (status) => {
-    switch (status) {
-      case "Open": return "badge-open";
-      case "Completed": return "badge-completed";
-      case "Cancelled": return "badge-cancelled";
-      default: return "badge-default";
+  const totalPages = Math.ceil(filteredProjects.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentItems = filteredProjects.slice(startIndex, startIndex + itemsPerPage);
+
+  const getPriorityBadgeClass = (priority) => {
+    switch (priority?.toLowerCase()) {
+      case "high":
+        return "badge-priority-high";
+      case "medium":
+        return "badge-priority-medium";
+      case "low":
+        return "badge-priority-low";
+      default:
+        return "";
     }
   };
 
-  // Embedded CSS for full screen
-  const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-    
-    /* Reset and Full Screen Setup */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { 
-      height: 100%; 
-      margin: 0; 
-      padding: 0;
-      background-color: #f3f7fa;
-      font-family: 'Inter', sans-serif;
-      overflow: hidden;
+  const renderStatus = (status) => {
+    const s = status?.toLowerCase();
+    if (s === "open" || s === "operational" || s === "in progress") {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#16a34a', fontWeight: 700, fontSize: '13px' }}>
+          <CheckCircle2 size={14} />
+          {status?.toUpperCase() || "OPEN"}
+        </div>
+      );
     }
-    #root {
-      height: 100%;
+    if (s === "completed") {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#2563eb', fontWeight: 700, fontSize: '13px' }}>
+          <CheckCircle2 size={14} />
+          COMPLETED
+        </div>
+      );
     }
-    
-    .list-container { 
-      width: 100%; 
-      height: 100vh;
-      height: 100dvh; /* For mobile viewport height */
-      display: flex;
-      flex-direction: column;
-      font-family: 'Inter', sans-serif; 
-      padding: 24px 32px;
-      background: #f3f7fa;
-      overflow: hidden;
+    if (s === "cancelled" || s === "closed") {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e11d48', fontWeight: 700, fontSize: '13px' }}>
+          <XCircle size={14} />
+          {status?.toUpperCase() || "CANCELLED"}
+        </div>
+      );
     }
-    
-    /* Header area */
-    .list-header { 
-      display: flex; 
-      justify-content: space-between; 
-      align-items: center; 
-      margin-bottom: 24px;
-      flex-shrink: 0;
-    }
-    .list-title { 
-      font-size: 24px; 
-      font-weight: 600; 
-      color: #1e293b; 
-    }
-    .btn-create { 
-      background: #1e293b; 
-      color: #fff; 
-      border: none; 
-      padding: 10px 24px; 
-      border-radius: 6px; 
-      font-size: 14px; 
-      font-weight: 600; 
-      cursor: pointer; 
-      text-decoration: none;
-      transition: 0.2s;
-    }
-    .btn-create:hover { 
-      background: #0f172a; 
-    }
-
-    /* Controls (Search & Filter) */
-    .list-controls { 
-      display: flex; 
-      gap: 16px; 
-      background: #fff; 
-      padding: 16px 20px; 
-      border-radius: 8px; 
-      border: 1px solid #e2e8f0; 
-      margin-bottom: 20px; 
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      flex-shrink: 0;
-    }
-    .search-input { 
-      flex: 1; 
-      height: 40px; 
-      padding: 0 14px; 
-      border: 1px solid #cbd5e1; 
-      border-radius: 6px; 
-      font-size: 14px; 
-      outline: none;
-      font-family: 'Inter', sans-serif;
-    }
-    .filter-select { 
-      width: 200px; 
-      height: 40px; 
-      padding: 0 14px; 
-      border: 1px solid #cbd5e1; 
-      border-radius: 6px; 
-      font-size: 14px; 
-      background: #fff; 
-      outline: none;
-      font-family: 'Inter', sans-serif;
-    }
-    .search-input:focus, .filter-select:focus { 
-      border-color: #3b82f6; 
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    /* Table Styling - Takes remaining space */
-    .table-card { 
-      background: #fff; 
-      border: 1px solid #e2e8f0; 
-      border-radius: 8px; 
-      overflow: hidden; 
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0; /* Important for flex child overflow */
-    }
-    .table-wrap { 
-      overflow: auto;
-      flex: 1;
-    }
-    .proj-table { 
-      width: 100%; 
-      border-collapse: collapse; 
-      text-align: left; 
-      min-width: 800px; 
-    }
-    .proj-table th { 
-      background: #f8fafc; 
-      padding: 14px 18px; 
-      font-size: 13px; 
-      font-weight: 600; 
-      color: #64748b; 
-      border-bottom: 1px solid #e2e8f0;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #f8fafc;
-    }
-    .proj-table td { 
-      padding: 14px 18px; 
-      border-bottom: 1px solid #f1f5f9; 
-      font-size: 14px; 
-      color: #1e293b; 
-    }
-    .proj-table tr:last-child td { 
-      border-bottom: none; 
-    }
-    
-    /* Clickable rows */
-    .proj-table tr.clickable-row { 
-      cursor: pointer; 
-      transition: background-color 0.2s; 
-    }
-    .proj-table tr.clickable-row:hover { 
-      background: #f1f5f9; 
-    }
-
-    /* Badges */
-    .status-badge { 
-      font-size: 12px; 
-      padding: 4px 10px; 
-      border-radius: 4px; 
-      font-weight: 500; 
-      display: inline-block; 
-    }
-    .badge-open { 
-      background: #e0f2fe; 
-      color: #0369a1; 
-    }
-    .badge-completed { 
-      background: #dcfce7; 
-      color: #15803d; 
-    }
-    .badge-cancelled { 
-      background: #fee2e2; 
-      color: #b91c1c; 
-    }
-    .badge-default { 
-      background: #f1f5f9; 
-      color: #475569; 
-    }
-    
-    .priority-text { 
-      font-weight: 500; 
-    }
-    .priority-High { 
-      color: #ef4444; 
-    }
-    .priority-Medium { 
-      color: #f59e0b; 
-    }
-    .priority-Low { 
-      color: #10b981; 
-    }
-
-    /* Loading / Error / Empty States */
-    .state-msg { 
-      text-align: center; 
-      padding: 60px; 
-      color: #64748b; 
-      font-size: 16px; 
-      background: #fff; 
-      border-radius: 8px; 
-      border: 1px solid #e2e8f0;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Responsive Design */
-    @media (max-width: 768px) { 
-      .list-container { 
-        padding: 16px; 
-      }
-      .list-controls { 
-        flex-direction: column; 
-        gap: 12px;
-        padding: 14px 16px;
-      }
-      .filter-select { 
-        width: 100%; 
-      }
-      .list-title { 
-        font-size: 20px; 
-      }
-      .btn-create { 
-        padding: 8px 18px; 
-        font-size: 13px;
-      }
-      .proj-table th,
-      .proj-table td {
-        padding: 10px 12px;
-        font-size: 13px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .list-container { 
-        padding: 12px; 
-      }
-      .list-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-      }
-      .list-title {
-        font-size: 18px;
-        text-align: center;
-      }
-      .btn-create {
-        width: 100%;
-        text-align: center;
-      }
-      .proj-table {
-        min-width: 600px;
-      }
-      .proj-table th,
-      .proj-table td {
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-    }
-  `;
-
-  if (loading) return <><style>{css}</style><div className="list-container state-msg">Loading projects...</div></>;
-  if (error) return <><style>{css}</style><div className="list-container state-msg" style={{color: '#ef4444'}}>Error: {error}</div></>;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontWeight: 700, fontSize: '13px' }}>
+        <Clock size={14} />
+        {status?.toUpperCase() || "ACTIVE"}
+      </div>
+    );
+  };
 
   return (
-    <>
-      <style>{css}</style>
-      <div className="list-container">
+    <div className="project-list-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .project-list-root {
+          padding: 40px;
+          background: #f8fafc;
+          min-height: calc(100vh - 72px);
+          font-family: 'Inter', sans-serif;
+        }
+
+        .premium-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 40px;
+        }
+
+        .header-title-box h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1.5px;
+        }
+
+        .header-title-box p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 6px;
+          font-weight: 500;
+        }
+
+        .header-actions-p {
+          display: flex;
+          gap: 14px;
+        }
+
+        .btn-p {
+          height: 52px;
+          padding: 0 24px;
+          border-radius: 16px;
+          font-size: 15px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          cursor: pointer;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          border: none;
+        }
+
+        .btn-p-primary {
+          background: #4361ee;
+          color: white;
+          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+        }
+
+        .btn-p-primary:hover {
+          background: #3651d1;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        }
+
+        .btn-p-outline {
+          background: white;
+          color: #64748b;
+          border: 1.5px solid #e2e8f0;
+        }
+
+        .btn-p-outline:hover {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #1e293b;
+        }
+
+        .filter-ribbon-p {
+          background: white;
+          padding: 14px 20px;
+          border-radius: 24px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .search-container-p {
+          width: 420px;
+          position: relative;
+          flex-shrink: 0;
+        }
+
+        .search-icon-p {
+          position: absolute;
+          left: 18px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+        }
+
+        .search-input-p {
+          width: 100%;
+          height: 48px;
+          padding: 0 20px 0 52px;
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 16px;
+          font-size: 15px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s;
+        }
+
+        .search-input-p:focus {
+          background: white;
+          border-color: #4361ee;
+          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.08);
+        }
+
+        .advanced-filters-panel {
+          background: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          padding: 16px 24px;
+          margin-bottom: 30px;
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+          animation: slideDown 0.2s ease-out;
+        }
+
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .filter-select-p {
+          height: 42px;
+          padding: 0 16px;
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #334155;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .filter-select-p:focus {
+          border-color: #4361ee;
+        }
+
+        .glass-table-box {
+          background: white;
+          border-radius: 32px;
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .premium-table {
+          width: 100%;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .premium-table th {
+          padding: 22px 32px;
+          background: #f8fafc;
+          font-family: 'Outfit', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .premium-table td {
+          padding: 22px 32px;
+          font-size: 15px;
+          color: #1e293b;
+          border-bottom: 1px solid #f1f5f9;
+          font-weight: 500;
+        }
+
+        .premium-table tr:hover { 
+          background: #f8fafc; 
+          cursor: pointer; 
+        }
+
+        .project-cell {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .project-icon-box {
+          width: 44px;
+          height: 44px;
+          background: #eef2ff;
+          color: #4361ee;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #e0e7ff;
+          flex-shrink: 0;
+        }
+
+        .project-name-container {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .project-name { 
+          font-weight: 700; 
+          color: #0f172a; 
+          font-size: 16px; 
+        }
+
+        .project-series-sub {
+          font-size: 12px;
+          color: #94a3b8;
+          font-family: monospace;
+          margin-top: 2px;
+        }
+
+        .badge-p {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 4px 12px;
+          background: #f1f5f9;
+          color: #475569;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .badge-priority-high { 
+          background: #fee2e2; 
+          color: #b91c1c; 
+        }
+
+        .badge-priority-medium { 
+          background: #fef3c7; 
+          color: #b45309; 
+        }
+
+        .badge-priority-low { 
+          background: #dcfce7; 
+          color: #15803d; 
+        }
+
+        .action-flex-p {
+          display: flex;
+          gap: 10px;
+          justify-content: flex-end;
+        }
+
+        .icon-btn-p {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #94a3b8;
+          transition: 0.2s;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+        }
+
+        .icon-btn-p:hover { 
+          background: #f1f5f9; 
+          color: #1e293b; 
+        }
+
+        .icon-btn-delete-p:hover { 
+          background: #fff1f2; 
+          color: #e11d48; 
+        }
+
+        .pagination-container-p {
+          padding: 20px 32px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: white;
+          border-top: 1px solid #e2e8f0;
+        }
+
+        .pagination-btn-p {
+          padding: 8px 18px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 700;
+          background: white;
+          border: 1.5px solid #e2e8f0;
+          cursor: pointer;
+          transition: 0.2s;
+          color: #64748b;
+        }
+
+        .pagination-btn-p:hover:not(:disabled) { 
+          background: #f8fafc; 
+          border-color: #cbd5e1; 
+          color: #1e293b; 
+        }
         
-        {/* Title and Top Action */}
-        <div className="list-header">
-          <h1 className="list-title">Projects</h1>
-          <button className="btn-create" onClick={() => window.location.href = '/create-project'}>
-            + New Project
+        .pagination-btn-p:disabled { 
+          opacity: 0.5; 
+          cursor: not-allowed; 
+        }
+
+        .spinner-container-p {
+          padding: 100px;
+          text-align: center;
+        }
+
+        .loader-premium-p {
+          width: 48px; 
+          height: 48px; 
+          border: 5px solid #f1f5f9; 
+          border-top-color: #4361ee;
+          border-radius: 50%; 
+          animation: spin 0.8s linear infinite;
+          margin: 0 auto 24px;
+        }
+
+        @keyframes spin { 
+          to { transform: rotate(360deg); } 
+        }
+      `}</style>
+
+      {/* Header */}
+      <div className="premium-header">
+        <div className="header-title-box">
+          <h1>Project Registry</h1>
+          <p>Portfolio tracking, operational status, and delivery milestones</p>
+        </div>
+        <div className="header-actions-p">
+          <button className="btn-p btn-p-outline" onClick={fetchProjects}>
+            <RefreshCw size={18} />
+            Sync Repository
+          </button>
+          {(!permissionsLoaded || canCreate) && (
+            <button className="btn-p btn-p-primary" onClick={() => navigate('/create-project')}>
+              <Plus size={18} />
+              Establish Project
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Filter Ribbon */}
+      <div className="filter-ribbon-p">
+        <div className="search-container-p">
+          <Search className="search-icon-p" size={20} />
+          <input
+            className="search-input-p"
+            placeholder="Search project identifiers, series, company..."
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+          />
+        </div>
+
+        <div style={{ marginLeft: "auto", display: "flex", gap: "10px", alignItems: "center" }}>
+          {(statusFilter !== "All Status" || priorityFilter !== "All Priority") && (
+            <span style={{ fontSize: "13px", fontWeight: 700, color: "#4361ee" }}>
+              Active Filters
+            </span>
+          )}
+          <button
+            className="icon-btn-p"
+            style={{ color: showAdvancedFilters ? "#4361ee" : undefined }}
+            title="Toggle Filters"
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+          >
+            <SlidersHorizontal size={20} />
+          </button>
+          <button className="icon-btn-p" title="Global Scope">
+            <Globe size={20} />
           </button>
         </div>
+      </div>
 
-        {/* Search & Filters */}
-        <div className="list-controls">
-          <input 
-            type="text" 
-            className="search-input" 
-            placeholder="Search by project name or series..." 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          <select 
-            className="filter-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="All">All Status</option>
-            <option value="Open">Open</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-
-        {/* Projects Table View */}
-        {filteredProjects.length === 0 ? (
-          <div className="state-msg">No projects found.</div>
-        ) : (
-          <div className="table-card">
-            <div className="table-wrap">
-              <table className="proj-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: '40px', textAlign: 'center' }}>
-                      <input 
-                        type="checkbox" 
-                        onChange={handleSelectAll}
-                        checked={filteredProjects.length > 0 && selectedProjects.size === filteredProjects.length}
-                        style={{ cursor: 'pointer' }}
-                      />
-                    </th>
-                    <th>Series</th>
-                    <th>Project Name</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Expected Start Date</th>
-                    <th>Company</th>
-                    <th>Users</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredProjects.map((project) => (
-                    <tr 
-                      key={project.id} 
-                      className="clickable-row" 
-                      onClick={() => navigate(`/projects/${project.id}`)}
-                    >
-                      <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                        <input 
-                          type="checkbox" 
-                          checked={selectedProjects.has(project.id)}
-                          onChange={(e) => handleSelectOne(e, project.id)}
-                          style={{ cursor: 'pointer' }}
-                        />
-                      </td>
-                      <td style={{ fontWeight: 500, color: '#475569' }}>{project.series || "-"}</td>
-                      <td style={{ fontWeight: 600 }}>{project.project_name}</td>
-                      <td>
-                        <span className={`status-badge ${getStatusBadgeClass(project.status)}`}>
-                          {project.status}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`priority-text priority-${project.priority}`}>
-                          {project.priority}
-                        </span>
-                      </td>
-                      <td>{project.expected_start_date ? project.expected_start_date : "-"}</td>
-                      <td>{project.company}</td>
-                      <td style={{ color: "#64748b" }}>
-                        {project.users && project.users.length > 0 
-                          ? `${project.users.length} User(s)` 
-                          : "None"}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button 
-                          onClick={(e) => handleDelete(e, project.id)}
-                          style={{
-                            background: 'none', border: 'none', cursor: 'pointer',
-                            color: '#cbd5e1', display: 'inline-flex', alignItems: 'center'
-                          }}
-                          title="Delete Project"
-                          onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
-                          onMouseLeave={e => e.currentTarget.style.color = '#cbd5e1'}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+      {/* Advanced Filter Drawer */}
+      {showAdvancedFilters && (
+        <div className="advanced-filters-panel">
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>Status:</span>
+            <select
+              className="filter-select-p"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="All Status">All Status</option>
+              <option value="Open">Open</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
           </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>Priority:</span>
+            <select
+              className="filter-select-p"
+              value={priorityFilter}
+              onChange={(e) => {
+                setPriorityFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="All Priority">All Priority</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+
+          {(statusFilter !== "All Status" || priorityFilter !== "All Priority" || searchTerm) && (
+            <button
+              onClick={() => {
+                setStatusFilter("All Status");
+                setPriorityFilter("All Priority");
+                setSearchTerm("");
+                setCurrentPage(1);
+              }}
+              style={{
+                marginLeft: "auto",
+                border: "none",
+                background: "transparent",
+                color: "#e11d48",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Table Box */}
+      <div className="glass-table-box">
+        {loading ? (
+          <div className="spinner-container-p">
+            <div className="loader-premium-p"></div>
+            <p style={{ color: "#64748b", fontWeight: 700, fontSize: "15px" }}>
+              Retrieving project repository data...
+            </p>
+          </div>
+        ) : (
+          <>
+            <table className="premium-table">
+              <thead>
+                <tr>
+                  <th>Project Identifier</th>
+                  <th>Organization / Team</th>
+                  <th>Timeline</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: "right" }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentItems.map((project) => (
+                  <tr
+                    key={project.id}
+                    onClick={() => navigate(`/projects/${project.id}`)}
+                  >
+                    <td>
+                      <div className="project-cell">
+                        <div className="project-icon-box">
+                          <FolderKanban size={20} />
+                        </div>
+                        <div className="project-name-container">
+                          <div className="project-name">{project.project_name}</div>
+                          {project.series && (
+                            <div className="project-series-sub">{project.series}</div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div>
+                        <span style={{ fontWeight: 600, color: "#475569" }}>
+                          {project.company || "General"}
+                        </span>
+                        {project.users && project.users.length > 0 && (
+                          <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "2px" }}>
+                            {project.users.length} assigned member{project.users.length > 1 ? "s" : ""}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#64748b", fontSize: "14px", fontWeight: 500 }}>
+                        <Calendar size={14} style={{ color: "#94a3b8" }} />
+                        <span>{project.expected_start_date || "Not scheduled"}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`badge-p ${getPriorityBadgeClass(project.priority)}`}>
+                        {project.priority || "Normal"}
+                      </span>
+                    </td>
+                    <td>{renderStatus(project.status)}</td>
+                    <td>
+                      <div className="action-flex-p">
+                        <button
+                          className="icon-btn-p"
+                          title="View Details"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/projects/${project.id}`);
+                          }}
+                        >
+                          <MoreHorizontal size={20} />
+                        </button>
+                        <button
+                          className="icon-btn-p"
+                          title="Open Project"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/projects/${project.id}`);
+                          }}
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                        {(!permissionsLoaded || canDelete) && (
+                          <button
+                            className="icon-btn-p icon-btn-delete-p"
+                            title="Delete Project"
+                            onClick={(e) => handleDelete(e, project.id, project.project_name)}
+                          >
+                            <Trash2 size={20} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {currentItems.length === 0 && (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: "center", padding: "100px", color: "#94a3b8" }}>
+                      <Briefcase size={48} style={{ marginBottom: "16px", opacity: 0.3 }} />
+                      <p style={{ fontSize: "16px", fontWeight: 600 }}>No projects found in repository.</p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+
+            {filteredProjects.length > itemsPerPage && (
+              <div className="pagination-container-p">
+                <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 700 }}>
+                  Displaying {startIndex + 1} -{" "}
+                  {Math.min(startIndex + itemsPerPage, filteredProjects.length)} of{" "}
+                  {filteredProjects.length} projects
+                </span>
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <button
+                    className="pagination-btn-p"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => p - 1)}
+                  >
+                    Prev
+                  </button>
+                  <button
+                    className="pagination-btn-p"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
-    </>
+    </div>
   );
-};
-
-export default ListProject;
-
-
+}

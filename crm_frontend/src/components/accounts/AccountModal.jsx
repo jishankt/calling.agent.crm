@@ -1,19 +1,20 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
     Building2,
     AlertCircle,
     CheckCircle2,
-    Save,
     Eye,
+    ChevronDown,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 
 // ---------------------------------------------
-//  SearchableSelect — with scroll handling and navigation fix
+//  SearchableSelect with CLP-compatible styling
 // ---------------------------------------------
 function SearchableSelect({
     options = [],
@@ -22,7 +23,6 @@ function SearchableSelect({
     placeholder,
     entityName,
     onCreateNew,
-    onAdvancedSearch,
     onNavigateToDetail,
     canNavigate = false,
     loading = false,
@@ -41,7 +41,7 @@ function SearchableSelect({
             setDropdownPosition({
                 top: rect.bottom + window.scrollY + 4,
                 left: rect.left + window.scrollX,
-                width: rect.width
+                width: rect.width,
             });
         }
     };
@@ -52,12 +52,12 @@ function SearchableSelect({
         const handleScroll = () => calculatePosition();
         const handleResize = () => calculatePosition();
 
-        window.addEventListener('scroll', handleScroll, true);
-        window.addEventListener('resize', handleResize);
+        window.addEventListener("scroll", handleScroll, true);
+        window.addEventListener("resize", handleResize);
 
         return () => {
-            window.removeEventListener('scroll', handleScroll, true);
-            window.removeEventListener('resize', handleResize);
+            window.removeEventListener("scroll", handleScroll, true);
+            window.removeEventListener("resize", handleResize);
         };
     }, [isOpen]);
 
@@ -86,18 +86,19 @@ function SearchableSelect({
     };
 
     return (
-        <div className="ac-group" ref={wrapperRef}>
+        <div className="clp-form-group" ref={wrapperRef} style={{ position: "relative" }}>
             {label && (
-                <label className={`ac-label${required ? " ac-label-req" : ""}`}>
-                    {label}
+                <label className="clp-label">
+                    {label} {required && <span className="clp-required-star">*</span>}
                 </label>
             )}
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <div style={{ flex: 1, position: "relative" }}>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center", width: "100%" }}>
+                <div style={{ flex: 1, position: "relative", display: "flex", alignItems: "center" }}>
                     <input
                         ref={inputRef}
                         type="text"
-                        className="ac-input"
+                        className="clp-input"
+                        style={{ width: "100%", paddingRight: "30px" }}
                         value={isOpen ? searchTerm : displayValue}
                         onClick={handleOpen}
                         onChange={(e) => {
@@ -109,9 +110,20 @@ function SearchableSelect({
                         disabled={loading}
                         autoComplete="off"
                     />
+                    <ChevronDown
+                        size={14}
+                        style={{
+                            position: "absolute",
+                            right: "10px",
+                            pointerEvents: "none",
+                            color: "var(--clp-text-muted, #94a3b8)",
+                            transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                            transition: "transform 0.15s ease",
+                        }}
+                    />
+
                     {isOpen && !loading && (
                         <div
-                            className="ac-dropdown"
                             style={{
                                 position: "fixed",
                                 top: dropdownPosition.top,
@@ -122,30 +134,51 @@ function SearchableSelect({
                                 overflow: "hidden",
                                 display: "flex",
                                 flexDirection: "column",
-                                background: "#fff",
-                                border: "1.5px solid #e2e8f0",
-                                borderRadius: "12px",
-                                boxShadow: "0 10px 25px rgba(0,0,0,0.15)"
+                                background: "var(--clp-card-bg, #ffffff)",
+                                border: "1px solid var(--clp-border, #e2e8f0)",
+                                borderRadius: "8px",
+                                boxShadow: "0 10px 25px rgba(0,0,0,0.15)",
                             }}
                         >
-                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
+                            <div
+                                style={{
+                                    padding: "6px 8px",
+                                    borderBottom: "1px solid var(--clp-border, #e2e8f0)",
+                                    background: "var(--clp-card-subtle, #f8fafc)",
+                                    flexShrink: 0,
+                                }}
+                            >
                                 <input
                                     type="text"
-                                    className="ac-input"
-                                    style={{ height: 36, fontSize: 13 }}
-                                    placeholder="Search..."
+                                    className="clp-input"
+                                    style={{ height: "30px", fontSize: "12px", width: "100%" }}
+                                    placeholder={`Search ${entityName}...`}
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     onClick={(e) => e.stopPropagation()}
                                     autoFocus
                                 />
                             </div>
-                            <div style={{ maxHeight: 200, overflowY: "auto", flex: 1 }}>
+
+                            <div style={{ maxHeight: "200px", overflowY: "auto", flex: 1 }}>
                                 {filtered.length > 0 ? (
-                                    filtered.slice(0, 20).map((opt) => (
+                                    filtered.slice(0, 30).map((opt) => (
                                         <div
                                             key={opt}
-                                            className="ac-dropdown-item"
+                                            style={{
+                                                padding: "8px 12px",
+                                                cursor: "pointer",
+                                                fontSize: "12.5px",
+                                                color: "var(--clp-text-primary, #1e293b)",
+                                                borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                                                transition: "background 0.12s ease",
+                                            }}
+                                            onMouseEnter={(e) =>
+                                                (e.currentTarget.style.background = "var(--clp-card-subtle, #f8fafc)")
+                                            }
+                                            onMouseLeave={(e) =>
+                                                (e.currentTarget.style.background = "transparent")
+                                            }
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
                                                 onChange(opt);
@@ -157,135 +190,70 @@ function SearchableSelect({
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="ac-dropdown-item" style={{ color: "#94a3b8", fontStyle: "italic" }}>
+                                    <div
+                                        style={{
+                                            padding: "12px",
+                                            color: "var(--clp-text-muted, #94a3b8)",
+                                            fontStyle: "italic",
+                                            fontSize: "12px",
+                                            textAlign: "center",
+                                        }}
+                                    >
                                         No results found
                                     </div>
                                 )}
                             </div>
-                            <div style={{ borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                {onCreateNew && (
-                                    <div
-                                        className="ac-dropdown-item"
-                                        style={{ color: "#0e8a66", fontWeight: 600 }}
-                                        onMouseDown={(e) => { e.preventDefault(); onCreateNew?.(); setIsOpen(false); }}
-                                    >
-                                        + Create {getDoctypeAlias('New')} {entityName}
-                                    </div>
-                                )}
-                                {onAdvancedSearch && (
-                                    <div
-                                        className="ac-dropdown-item"
-                                        style={{ color: "#0e8a66", fontWeight: 600 }}
-                                        onMouseDown={(e) => { e.preventDefault(); onAdvancedSearch(); setIsOpen(false); }}
-                                    >
-                                        🔍 Advanced Search
-                                    </div>
-                                )}
-                            </div>
+
+                            {onCreateNew && (
+                                <div
+                                    style={{
+                                        borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                                        padding: "8px 12px",
+                                        cursor: "pointer",
+                                        fontSize: "12px",
+                                        fontWeight: 600,
+                                        color: "var(--clp-primary, #2563eb)",
+                                        background: "var(--clp-card-subtle, #f8fafc)",
+                                        transition: "background 0.12s ease",
+                                    }}
+                                    onMouseEnter={(e) =>
+                                        (e.currentTarget.style.background = "var(--clp-primary-tint, #eff6ff)")
+                                    }
+                                    onMouseLeave={(e) =>
+                                        (e.currentTarget.style.background = "var(--clp-card-subtle, #f8fafc)")
+                                    }
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        onCreateNew();
+                                        setIsOpen(false);
+                                    }}
+                                >
+                                    + Create New {entityName}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
+
                 {canNavigate && onNavigateToDetail && value && (
                     <button
                         type="button"
+                        className="clp-btn clp-btn-ghost"
                         onClick={onNavigateToDetail}
                         style={{
-                            height: 46, width: 46, padding: 0, flexShrink: 0,
-                            border: "1.5px solid #e2e8f0", borderRadius: 12,
-                            background: "#fff", cursor: "pointer",
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            transition: "all 0.2s",
+                            height: "36px",
+                            width: "36px",
+                            padding: 0,
+                            flexShrink: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
                         }}
                         title={`View ${value} details`}
                     >
-                        <Eye size={16} />
+                        <Eye size={14} />
                     </button>
                 )}
-            </div>
-        </div>
-    );
-}
-
-// ---------------------------------------------
-//  AdvancedSearchModal (with better styling)
-// ---------------------------------------------
-function AdvancedSearchModal({ title, options, onSelect, onClose }) {
-    const [pattern, setPattern] = useState("");
-    const filtered = (options || []).filter((opt) => {
-        if (!pattern.trim()) return true;
-        const p = pattern.toLowerCase();
-        const clean = p.replace(/%/g, "");
-        const s = opt.toString().toLowerCase();
-        if (p.startsWith("%") && p.endsWith("%")) return s.includes(clean);
-        if (p.startsWith("%")) return s.endsWith(clean);
-        if (p.endsWith("%")) return s.startsWith(clean);
-        return s.includes(clean);
-    });
-
-    const examplePatterns = [
-        { label: "Starts with", pattern: "Tech%" },
-        { label: "Ends with", pattern: "%Corp" },
-        { label: "Contains", pattern: "%Solutions%" },
-        { label: "Exact match", pattern: "Premium" }
-    ];
-
-    return (
-        <div className="ac-suboverlay" onClick={onClose}>
-            <div onClick={(e) => e.stopPropagation()} style={{
-                background: "white", borderRadius: "20px", width: "600px",
-                maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
-                display: "flex", flexDirection: "column",
-                boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-            }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
-                    <h4 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>Advanced Search — {title}</h4>
-                    <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer" }}>—</button>
-                </div>
-                <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                    <div style={{ marginBottom: "16px" }}>
-                        <label style={{ fontSize: "12px", fontWeight: 600, color: "#475569", textTransform: "uppercase", marginBottom: "8px", display: "block" }}>
-                            Search Pattern (use % for wildcard)
-                        </label>
-                        <input
-                            autoFocus
-                            type="text"
-                            className="ac-input"
-                            value={pattern}
-                            onChange={(e) => setPattern(e.target.value)}
-                            placeholder="Examples: Tech%, %Corp, %Solutions%"
-                        />
-                        <div style={{ fontSize: "11px", color: "#9ca3af", marginTop: "6px" }}>
-                            Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
-                        </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-                            {examplePatterns.map((ex, idx) => (
-                                <span
-                                    key={idx}
-                                    onClick={() => setPattern(ex.pattern)}
-                                    style={{ background: "#f1f5f9", padding: "4px 10px", borderRadius: "6px", fontSize: "11px", cursor: "pointer" }}
-                                >
-                                    {ex.label}: {ex.pattern}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                    <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "12px", marginBottom: "16px" }}>
-                        {filtered.length > 0 ? filtered.map((opt) => (
-                            <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
-                                style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}
-                                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                            >
-                                {opt}
-                            </div>
-                        )) : (
-                            <div style={{ padding: "40px", textAlign: "center", color: "#9ca3af" }}>No results found</div>
-                        )}
-                    </div>
-                    <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-                        <button onClick={onClose} className="ac-btn ac-btn-secondary">Cancel</button>
-                        <button onClick={onClose} className="ac-btn ac-btn-primary">Close</button>
-                    </div>
-                </div>
             </div>
         </div>
     );
@@ -308,18 +276,45 @@ const INITIAL_FORM = {
 };
 
 const ACCOUNT_TYPE_OPTIONS = [
-    "Accumulated Depreciation", "Asset Received But Not Billed", "Bank", "Cash",
-    "Chargeable", "Capital Work in Progress", "Cost of Goods Sold", "Current Asset",
-    "Current Liability", "Depreciation", "Direct Expense", "Direct Income", "Equity",
-    "Expense Account", "Expenses Included In Asset Valuation", "Fixed Asset",
-    "Income Account", "Indirect Expense", "Indirect Income", "Liability",
-    "Payable", "Receivable", "Round Off", "Stock", "Tax", "Temporary",
+    "Accumulated Depreciation",
+    "Asset Received But Not Billed",
+    "Bank",
+    "Cash",
+    "Chargeable",
+    "Capital Work in Progress",
+    "Cost of Goods Sold",
+    "Current Asset",
+    "Current Liability",
+    "Depreciation",
+    "Direct Expense",
+    "Direct Income",
+    "Equity",
+    "Expense Account",
+    "Expenses Included In Asset Valuation",
+    "Fixed Asset",
+    "Income Account",
+    "Indirect Expense",
+    "Indirect Income",
+    "Liability",
+    "Payable",
+    "Receivable",
+    "Round Off",
+    "Stock",
+    "Tax",
+    "Temporary",
 ];
 
 // ---------------------------------------------
 //  Main Component
 // ---------------------------------------------
-export default function AccountModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
+export default function AccountModal({
+    isOpen,
+    onClose,
+    onSuccess,
+    initialData,
+    isEditing,
+    asPage = false,
+}) {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -341,13 +336,11 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
-    const [activeAdvSearch, setActiveAdvSearch] = useState(null);
-    const [advSearchOptions, setAdvSearchOptions] = useState([]);
     const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
     const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
 
-    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    const currentPathRef = useRef(window.location.pathname + window.location.search);
+    const token =
+        localStorage.getItem("access_token") || localStorage.getItem("token");
     const isMounted = useRef(true);
 
     useEffect(() => {
@@ -401,7 +394,8 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     };
 
     const restoreModalState = () => {
-        const navigatingBack = sessionStorage.getItem("navigatingFromAccountModal") === "true";
+        const navigatingBack =
+            sessionStorage.getItem("navigatingFromAccountModal") === "true";
         const saved = sessionStorage.getItem("accountModalFormData");
         if (navigatingBack && saved) {
             try {
@@ -410,7 +404,9 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 sessionStorage.removeItem("accountModalFormData");
                 return true;
-            } catch (e) { console.error("Failed to parse cached form data", e); }
+            } catch (e) {
+                console.error("Failed to parse cached form data", e);
+            }
         }
         return false;
     };
@@ -426,7 +422,6 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 setFormData(parsed);
                 sessionStorage.removeItem("returnToAccountModal");
                 sessionStorage.removeItem("accountModalFormData");
-                // Refresh reference data
                 fetchCompanies();
                 fetchParentAccounts();
                 fetchCurrencies();
@@ -446,15 +441,20 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     const fetchCompanies = async () => {
         setLoadingCompanies(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/companies`, { headers: { Authorization: `Bearer ${token}` } });
+            const res = await fetch(`${API_BASE_URL}/companies`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             if (res.ok) {
                 const data = await res.json();
                 setCompaniesData(data);
                 setCompanyNames(data.map((c) => c.company_name));
                 return data;
             }
-        } catch (e) { console.error(e); }
-        finally { setLoadingCompanies(false); }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoadingCompanies(false);
+        }
         return [];
     };
 
@@ -466,40 +466,52 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             });
             if (res.ok) {
                 const data = await res.json();
-                const filtered = isEditing && initialData?.id
-                    ? data.filter((a) => a.id !== initialData.id)
-                    : data;
+                const filtered =
+                    isEditing && initialData?.id
+                        ? data.filter((a) => a.id !== initialData.id)
+                        : data;
                 setParentAccountsData(filtered);
                 setParentAccountNames(filtered.map((a) => a.account_name));
                 return filtered;
             }
-        } catch (e) { console.error(e); }
-        finally { setLoadingAccounts(false); }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoadingAccounts(false);
+        }
         return [];
     };
 
     const fetchCurrencies = async () => {
         setLoadingCurrencies(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/currencies`, { headers: { Authorization: `Bearer ${token}` } });
+            const res = await fetch(`${API_BASE_URL}/currencies`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             if (res.ok) {
                 const data = await res.json();
                 setCurrenciesData(data);
                 setCurrencyNames(data.map((c) => c.currency_name));
                 return data;
             }
-        } catch (e) { console.error(e); }
-        finally { setLoadingCurrencies(false); }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoadingCurrencies(false);
+        }
         return [];
     };
 
-    // -- Browser Back Button Handling --
+    // -- Browser Back Button Popstate Handling --
     useEffect(() => {
         if (!isOpen) return;
 
-        // When the modal opens, push a hash to the URL if it doesn't already have one
-        if (window.location.hash !== '#account-modal') {
-            window.history.pushState(null, '', window.location.pathname + window.location.search + '#account-modal');
+        if (window.location.hash !== "#account-modal") {
+            window.history.pushState(
+                null,
+                "",
+                window.location.pathname + window.location.search + "#account-modal"
+            );
         }
     }, [isOpen]);
 
@@ -507,27 +519,27 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         const handlePopState = () => {
             if (!isOpen) return;
 
-            // If the hash is gone, the user clicked Back. Close the modal.
-            if (window.location.hash !== '#account-modal') {
-                // If submodals are open, close them first and restore the hash
-                if (showCreateCompanyModal || showCreateCurrencyModal || activeAdvSearch) {
+            if (window.location.hash !== "#account-modal") {
+                if (showCreateCompanyModal || showCreateCurrencyModal) {
                     setShowCreateCompanyModal(false);
                     setShowCreateCurrencyModal(false);
-                    setActiveAdvSearch(null);
-                    window.history.pushState(null, '', window.location.pathname + window.location.search + '#account-modal');
+                    window.history.pushState(
+                        null,
+                        "",
+                        window.location.pathname + window.location.search + "#account-modal"
+                    );
                 } else {
                     onClose();
                 }
             }
         };
 
-        window.addEventListener('popstate', handlePopState);
-        return () => window.removeEventListener('popstate', handlePopState);
-    }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, activeAdvSearch, onClose]);
+        window.addEventListener("popstate", handlePopState);
+        return () => window.removeEventListener("popstate", handlePopState);
+    }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, onClose]);
 
     const handleModalClose = () => {
-        // If the hash is ours, go back to remove it cleanly, which triggers popstate -> onClose()
-        if (window.location.hash === '#account-modal') {
+        if (window.location.hash === "#account-modal") {
             window.history.back();
         } else {
             onClose();
@@ -566,15 +578,23 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     }, [isOpen]);
 
     useEffect(() => {
-        if (isOpen && !isEditing && companiesData.length > 0 && !formData.company && !sessionStorage.getItem("navigatingFromAccountModal")) {
-            setFormData(prev => ({ ...prev, company: companiesData[0].id }));
+        if (
+            isOpen &&
+            !isEditing &&
+            companiesData.length > 0 &&
+            !formData.company &&
+            !sessionStorage.getItem("navigatingFromAccountModal")
+        ) {
+            setFormData((prev) => ({ ...prev, company: companiesData[0].id }));
         }
     }, [isOpen, companiesData, isEditing, formData.company]);
 
-    const handleChange = (field, value) => setFormData((p) => ({ ...p, [field]: value }));
+    const handleChange = (field, value) =>
+        setFormData((p) => ({ ...p, [field]: value }));
 
     // -- Form Submit --
-    const handleSubmit = async () => {
+    const handleSubmit = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
         setSaving(true);
         setError("");
         setSuccess("");
@@ -590,13 +610,19 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             return;
         }
 
-        const isUUID = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+        const isUUID = (v) =>
+            typeof v === "string" &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
         let companyId = formData.company;
         if (companyId && !isUUID(companyId)) {
-            const freshRes = await fetch(`${API_BASE_URL}/companies`, { headers: { Authorization: `Bearer ${token}` } });
-            const freshCompanies = freshRes.ok ? await freshRes.json() : companiesData;
-            const found = freshCompanies.find(c => c.company_name === companyId);
+            const freshRes = await fetch(`${API_BASE_URL}/companies`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const freshCompanies = freshRes.ok
+                ? await freshRes.json()
+                : companiesData;
+            const found = freshCompanies.find((c) => c.company_name === companyId);
             companyId = found?.id ?? null;
         }
 
@@ -610,7 +636,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         if (formData.account_currency) {
             const v = String(formData.account_currency);
             if (isUUID(v)) {
-                const found = currenciesData.find(c => c.id === v);
+                const found = currenciesData.find((c) => c.id === v);
                 currencyValue = found?.currency_name ?? undefined;
             } else {
                 currencyValue = v;
@@ -619,7 +645,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
         let parentId = formData.parent_account || null;
         if (parentId && !isUUID(parentId)) {
-            const found = parentAccountsData.find(a => a.account_name === parentId);
+            const found = parentAccountsData.find((a) => a.account_name === parentId);
             parentId = found?.id || null;
         }
 
@@ -635,17 +661,26 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             parent_account: parentId,
             account_type: formData.account_type || null,
             ...(currencyValue ? { account_currency: currencyValue } : {}),
-            tax_rate: formData.account_type === "Tax" && formData.tax_rate !== "" ? parseFloat(formData.tax_rate) : null,
+            tax_rate:
+                formData.account_type === "Tax" && formData.tax_rate !== ""
+                    ? parseFloat(formData.tax_rate)
+                    : null,
             balance_must_be: formData.balance_must_be || null,
         };
 
         try {
-            const url = isEditing ? `${API_BASE_URL}/accounts/${initialData.id}` : `${API_BASE_URL}/accounts/`;
-            const method = isEditing ? "PUT" : "POST";
+            const url =
+                isEditing && initialData?.id
+                    ? `${API_BASE_URL}/accounts/${initialData.id}`
+                    : `${API_BASE_URL}/accounts/`;
+            const method = isEditing && initialData?.id ? "PUT" : "POST";
 
             const res = await fetch(url, {
                 method,
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
                 body: JSON.stringify(payload),
             });
 
@@ -653,16 +688,25 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 const newAccount = await res.json();
                 sessionStorage.removeItem("accountModalFormData");
                 sessionStorage.removeItem("navigatingFromAccountModal");
-                setSuccess(isEditing ? "Account updated successfully!" : "Account created successfully!");
+                setSuccess(
+                    isEditing
+                        ? "Account updated successfully!"
+                        : "Account created successfully!"
+                );
                 setTimeout(() => {
                     if (!isMounted.current) return;
                     if (onSuccess) onSuccess(newAccount);
                     if (location.state && location.state.returnUrl) {
-                        navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccount: newAccount.account_name || newAccount.name } });
+                        navigate(location.state.returnUrl, {
+                            state: {
+                                returnTo: location.state.returnTo,
+                                newAccount: newAccount.account_name || newAccount.name,
+                            },
+                        });
                     } else if (onClose) {
                         handleModalClose();
                     }
-                }, 1500);
+                }, 1200);
             } else {
                 let errorMessage = "Failed to save account";
                 try {
@@ -689,264 +733,507 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
     return (
         <>
-            <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-                .ac-overlay { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; background: #f5f4fb; display: flex; align-items: stretch; justify-content: center; z-index: 1000; }
-                .ac-modal { background: #f5f4fb; width: 100%; height: 100%; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; overflow: hidden; }
-                .ac-header { padding: 20px 40px; border-bottom: 1px solid #e4e2f0; background: #fff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-                .ac-header-left { display: flex; align-items: center; gap: 14px; }
-                .ac-header-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; }
-                .ac-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; color: #1c1b2e; margin: 0; }
-                .ac-subtitle { font-size: 12px; color: #9b98b8; margin-left: 8px; }
-                .ac-close { width: 34px; height: 34px; border-radius: 8px; background: #f5f4fb; border: 1px solid #e4e2f0; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; color: #7a788e; transition: all 0.15s; }
-                .ac-close:hover { background: #edeaf8; color: #1c1b2e; border-color: #c0bde0; }
-                .ac-body { flex: 1; overflow-y: auto; overflow-x: visible; padding: 32px 40px; position: relative; }
-                .ac-body::-webkit-scrollbar { width: 6px; }
-                .ac-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
-                .ac-section { background: #fff; border: 1px solid #e4e2f0; border-radius: 16px; overflow: visible; margin-bottom: 24px; }
-                .ac-section-header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #f0eef8; background: #fefefe; }
-                .ac-section-num { width: 28px; height: 28px; border-radius: 8px; background: #0e8a66; color: #fff; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-                .ac-section-title { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; color: #1c1b2e; text-transform: uppercase; letter-spacing: 0.5px; }
-                .ac-section-body { padding: 24px; overflow: visible; }
-                .ac-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; overflow: visible; }
-                .ac-grid-full { grid-column: span 2; }
-                .ac-group { display: flex; flex-direction: column; gap: 8px; overflow: visible; position: relative; }
-                .ac-label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-                .ac-label-req::after { content: ' *'; color: #ef4444; }
-                .ac-input, .ac-select { height: 46px; padding: 0 18px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #fff; outline: none; transition: all 0.2s; width: 100%; box-sizing: border-box; }
-                .ac-input:focus, .ac-select:focus { border-color: #0e8a66; box-shadow: 0 0 0 3px rgba(14,138,102,0.1); }
-                .ac-input:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
-                .ac-checkbox { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 12px 16px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #faf9fd; transition: all 0.15s; }
-                .ac-checkbox:hover { background: #f5f4fb; border-color: #c0bde0; }
-                .ac-checkbox input { width: 18px; height: 18px; accent-color: #0e8a66; cursor: pointer; }
-                .ac-checkbox span { font-size: 13px; font-weight: 500; color: #2d2a44; }
-                .ac-dropdown-item { padding: 12px 18px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f1f5f9; transition: all 0.15s; }
-                .ac-dropdown-item:hover { background: #f8fafc; color: #0e8a66; }
-                .ac-alert { padding: 12px 18px; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
-                .ac-alert-error { background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444; }
-                .ac-alert-success { background: #e0f2e9; color: #0a6b50; border-left: 4px solid #0e8a66; }
-                .ac-footer { padding: 16px 40px; border-top: 1px solid #e2e8f0; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
-                .ac-footer-hint { font-size: 14px; color: #64748b; font-weight: 500; }
-                .ac-footer-hint span { color: #ef4444; }
-                .ac-footer-actions { display: flex; gap: 14px; }
-                .ac-btn { height: 46px; padding: 0 32px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif; border: none; }
-                .ac-btn-secondary { background: #fff; border: 1.5px solid #e2e8f0; color: #475569; }
-                .ac-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-                .ac-btn-primary { background: #099268; color: #fff; font-family: 'Sora', sans-serif; box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25); }
-                .ac-btn-primary:hover:not(:disabled) { background: #087f5b; transform: translateY(-1px); }
-                .ac-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-                .ac-spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: acspin 0.6s linear infinite; }
-                @keyframes acspin { to { transform: rotate(360deg); } }
-                .ac-suboverlay { position: fixed; inset: 0; background: rgba(15,14,30,0.5); display: flex; align-items: center; justify-content: center; z-index: 1100; backdrop-filter: blur(4px); }
-                @media (max-width: 768px) {
-                    .ac-header, .ac-body, .ac-footer { padding-left: 20px; padding-right: 20px; }
-                    .ac-grid { grid-template-columns: 1fr; }
-                    .ac-grid-full { grid-column: span 1; }
-                    .ac-footer { flex-direction: column-reverse; }
-                    .ac-footer-actions { width: 100%; }
-                    .ac-btn { flex: 1; justify-content: center; }
-                }
-            `}</style>
+            <div
+                className="clp-page"
+                style={asPage ? {
+                    display: "flex",
+                    flexDirection: "column",
+                    height: "100%",
+                    minHeight: "100%",
+                    overflow: "auto",
+                    background: "var(--clp-bg, #f1f5f9)",
+                } : {
+                    position: "fixed",
+                    top: "64px",
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 1000,
+                    height: "calc(100vh - 64px)",
+                    overflow: "hidden",
+                }}
+            >
+                {/* ── 1. STICKY PAGE TOP HEADER (48px standard) ── */}
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={handleModalClose}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 1024 1024"
+                                    className="back-arrow-icon"
+                                >
+                                    <path
+                                        d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                                        fill="#ffffff"
+                                    />
+                                    <path
+                                        d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                                        fill="#ffffff"
+                                    />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
 
-            <div className="ac-overlay">
-                <div className="ac-modal">
-                    {/* Header */}
-                    <div className="ac-header">
-                        <div className="ac-header-left">
-                            <div className="ac-header-icon"><Building2 size={18} color="#fff" /></div>
-                            <h2 className="ac-title">
-                                {isEditing ? "Edit Account" : "New Account"}
-                                <span className="ac-subtitle">
-                                    — {isEditing ? "Modify account details" : "Create a chart of account entry"}
+                        <div className="clp-title-row">
+                            <h1 className="clp-title">
+                                {isEditing ? "Edit Account" : `New ${getDoctypeAlias("Account")}`}
+                            </h1>
+                            <span
+                                className={`clp-status-pill ${isEditing ? "success" : "warning"
+                                    }`}
+                            >
+                                <span className="clp-status-dot" />
+                                {isEditing ? "Editing" : "Not Saved"}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        className="clp-header-actions"
+                        style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                    >
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={handleModalClose}
+                            disabled={saving}
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSubmit}
+                            disabled={saving}
+                            title="Save Account"
+                        >
+                            <span className="button-outer">
+                                <span className="button-inner">
+                                    <span>
+                                        {saving ? (
+                                            <>
+                                                <div
+                                                    className="clp-spinner"
+                                                    style={{
+                                                        width: "13px",
+                                                        height: "13px",
+                                                        border: "2px solid rgba(255,255,255,0.3)",
+                                                        borderRadius: "50%",
+                                                        borderTopColor: "#fff",
+                                                        animation: "spin 0.8s linear infinite",
+                                                        display: "inline-block",
+                                                    }}
+                                                />
+                                                <span className="save-text-desktop">
+                                                    {isEditing ? "Updating..." : "Saving..."}
+                                                </span>
+                                                <span className="save-text-mobile">
+                                                    {isEditing ? "Updating..." : "Saving..."}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <CheckCircle2 size={13} strokeWidth={2.5} />
+                                                <span className="save-text-desktop">
+                                                    {isEditing ? "Update" : "Save"}
+                                                </span>
+                                                <span className="save-text-mobile">
+                                                    {isEditing ? "Update" : "Save"}
+                                                </span>
+                                            </>
+                                        )}
+                                    </span>
                                 </span>
-                            </h2>
-                        </div>
-                        <button className="ac-close" onClick={handleModalClose}>—</button>
+                            </span>
+                        </button>
                     </div>
+                </header>
 
-                    {/* body */}
-                    <div className="ac-body">
-                        {error && <div className="ac-alert ac-alert-error"> <AlertCircle size={16} /> {error} <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>—</button></div>}
-                        {success && <div className="ac-alert ac-alert-success"><CheckCircle2 size={16} /> {success} <button onClick={() => setSuccess("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>—</button></div>}
+                {/* ── 2. WORKSPACE / MAIN BODY ── */}
+                <div className="clp-workspace">
+                    <div className="clp-container">
+                        <div className="clp-main-content-layout">
+                            <div className="clp-form-column">
+                                {error && (
+                                    <div
+                                        style={{
+                                            padding: "10px 14px",
+                                            borderRadius: "8px",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "10px",
+                                            fontSize: "13px",
+                                            marginBottom: "16px",
+                                            background: "#fef2f2",
+                                            border: "1px solid #fecaca",
+                                            color: "#991b1b",
+                                        }}
+                                    >
+                                        <AlertCircle size={16} />
+                                        <span style={{ flex: 1 }}>{error}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setError("")}
+                                            style={{
+                                                background: "none",
+                                                border: "none",
+                                                cursor: "pointer",
+                                                color: "inherit",
+                                                fontSize: "14px",
+                                            }}
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                )}
 
-                        {/* Section 1: Basic Info */}
-                        <div className="ac-section">
-                            <div className="ac-section-header">
-                                <div className="ac-section-num">1</div>
-                                <div className="ac-section-title">Basic Information</div>
-                            </div>
-                            <div className="ac-section-body">
-                                <div className="ac-grid">
-                                    <div className="ac-group">
-                                        <label className="ac-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={(!formData.parent_account || formData.parent_account === "") ? true : formData.is_group}
-                                                onChange={(e) => {
-                                                    if (formData.parent_account && formData.parent_account !== "") {
-                                                        handleChange("is_group", e.target.checked);
+                                {success && (
+                                    <div
+                                        style={{
+                                            padding: "10px 14px",
+                                            borderRadius: "8px",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "10px",
+                                            fontSize: "13px",
+                                            marginBottom: "16px",
+                                            background: "#f0fdf4",
+                                            border: "1px solid #bbf7d0",
+                                            color: "#166534",
+                                        }}
+                                    >
+                                        <CheckCircle2 size={16} />
+                                        <span>{success}</span>
+                                    </div>
+                                )}
+
+                                <form
+                                    className="clp-form-cards-wrapper"
+                                    onSubmit={handleSubmit}
+                                    style={{
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: "16px",
+                                        width: "100%",
+                                    }}
+                                >
+                                    {/* ── SECTION 01: BASIC INFORMATION ── */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">
+                                                        Basic Information
+                                                    </h3>
+                                                    <p className="clp-section-desc">
+                                                        Set up account identity, company association, currency, and grouping hierarchy
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                {/* Account Name */}
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">
+                                                        Account Name <span className="clp-required-star">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        className="clp-input"
+                                                        value={formData.account_name}
+                                                        onChange={(e) =>
+                                                            handleChange("account_name", e.target.value)
+                                                        }
+                                                        placeholder="e.g., Cash, Bank, Tax Payable, Office Equipment"
+                                                        required
+                                                    />
+                                                </div>
+
+                                                {/* Account Number */}
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Account Number</label>
+                                                    <input
+                                                        type="text"
+                                                        className="clp-input"
+                                                        value={formData.account_number}
+                                                        onChange={(e) =>
+                                                            handleChange("account_number", e.target.value)
+                                                        }
+                                                        placeholder="e.g., 1010, 2100"
+                                                    />
+                                                </div>
+
+                                                {/* Company */}
+                                                <SearchableSelect
+                                                    options={companyNames}
+                                                    value={companyDisplay}
+                                                    onChange={(val) =>
+                                                        handleChange("company", getCompanyIdFromName(val) || val)
                                                     }
-                                                }}
-                                                disabled={!formData.parent_account || formData.parent_account === ""}
-                                            />
-                                            <span>
-                                                Is Group (can have child accounts)
-                                                {(!formData.parent_account || formData.parent_account === "") && (
-                                                    <span style={{ fontSize: "11px", color: "#0e8a66", marginLeft: "8px" }}>
-                                                        (Required for root accounts - auto-enabled)
-                                                    </span>
-                                                )}
-                                            </span>
-                                        </label>
-                                    </div>
-                                    <div className="ac-group">
-                                        <label className="ac-checkbox">
-                                            <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} />
-                                            <span>Disable Account</span>
-                                        </label>
+                                                    placeholder="Select company..."
+                                                    entityName="Company"
+                                                    loading={loadingCompanies}
+                                                    onCreateNew={() => setShowCreateCompanyModal(true)}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() =>
+                                                        formData.company &&
+                                                        handleNavigateToDetail(`/company/${formData.company}`)
+                                                    }
+                                                    label="Company"
+                                                    required={true}
+                                                />
+
+                                                {/* Currency */}
+                                                <SearchableSelect
+                                                    options={currencyNames}
+                                                    value={currencyDisplay}
+                                                    onChange={(val) =>
+                                                        handleChange(
+                                                            "account_currency",
+                                                            getCurrencyIdFromName(val) || val
+                                                        )
+                                                    }
+                                                    placeholder="Select currency..."
+                                                    entityName="Currency"
+                                                    loading={loadingCurrencies}
+                                                    onCreateNew={() => setShowCreateCurrencyModal(true)}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() =>
+                                                        formData.account_currency &&
+                                                        handleNavigateToDetail(
+                                                            `/currencies/${formData.account_currency}`
+                                                        )
+                                                    }
+                                                    label="Currency"
+                                                />
+
+                                                {/* Parent Account */}
+                                                <div style={{ gridColumn: "1 / -1" }}>
+                                                    <SearchableSelect
+                                                        options={parentAccountNames}
+                                                        value={parentDisplay}
+                                                        onChange={(val) =>
+                                                            handleChange(
+                                                                "parent_account",
+                                                                getParentAccountIdFromName(val) || val
+                                                            )
+                                                        }
+                                                        placeholder="Select parent account (leave blank for root account)..."
+                                                        entityName="Parent Account"
+                                                        loading={loadingAccounts}
+                                                        canNavigate={true}
+                                                        onNavigateToDetail={() =>
+                                                            formData.parent_account &&
+                                                            handleNavigateToDetail(
+                                                                `/accounts/${formData.parent_account}`
+                                                            )
+                                                        }
+                                                        label="Parent Account"
+                                                    />
+                                                </div>
+
+                                                {/* Settings Checkboxes */}
+                                                <div
+                                                    className="clp-form-group"
+                                                    style={{ gridColumn: "1 / -1", marginTop: "4px" }}
+                                                >
+                                                    <label className="clp-label">Settings & Flags</label>
+                                                    <div className="clp-checkbox-group">
+                                                        <label className="clp-checkbox-label">
+                                                            <input
+                                                                type="checkbox"
+                                                                className="clp-checkbox"
+                                                                checked={
+                                                                    !formData.parent_account ||
+                                                                        formData.parent_account === ""
+                                                                        ? true
+                                                                        : formData.is_group
+                                                                }
+                                                                onChange={(e) => {
+                                                                    if (
+                                                                        formData.parent_account &&
+                                                                        formData.parent_account !== ""
+                                                                    ) {
+                                                                        handleChange("is_group", e.target.checked);
+                                                                    }
+                                                                }}
+                                                                disabled={
+                                                                    !formData.parent_account ||
+                                                                    formData.parent_account === ""
+                                                                }
+                                                            />
+                                                            <span>Is Group (can have child accounts)</span>
+                                                            {(!formData.parent_account ||
+                                                                formData.parent_account === "") && (
+                                                                    <span
+                                                                        style={{
+                                                                            fontSize: "11px",
+                                                                            color: "var(--clp-primary, #2563eb)",
+                                                                            marginLeft: "4px",
+                                                                        }}
+                                                                    >
+                                                                        (Root account - auto-enabled)
+                                                                    </span>
+                                                                )}
+                                                        </label>
+
+                                                        <label className="clp-checkbox-label">
+                                                            <input
+                                                                type="checkbox"
+                                                                className="clp-checkbox"
+                                                                checked={formData.disabled}
+                                                                onChange={(e) =>
+                                                                    handleChange("disabled", e.target.checked)
+                                                                }
+                                                            />
+                                                            <span>Disable Account</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
-                                    <div className="ac-group">
-                                        <label className="ac-label ac-label-req">Account Name</label>
-                                        <input type="text" className="ac-input" value={formData.account_name} onChange={(e) => handleChange("account_name", e.target.value)} placeholder="e.g., Cash, Bank, Tax Payable" />
+                                    {/* ── SECTION 02: ACCOUNTING DETAILS ── */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">
+                                                        {getDoctypeAlias("Accounting")} Details
+                                                    </h3>
+                                                    <p className="clp-section-desc">
+                                                        Configure account classification, tax rate applicability, and balance restrictions
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                {/* Account Type */}
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Account Type</label>
+                                                    <select
+                                                        className="clp-input"
+                                                        value={formData.account_type}
+                                                        onChange={(e) =>
+                                                            handleChange("account_type", e.target.value)
+                                                        }
+                                                    >
+                                                        <option value="">— Select Account Type —</option>
+                                                        {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                                                            <option key={opt} value={opt}>
+                                                                {opt}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                {/* Balance Must Be */}
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Balance Must Be</label>
+                                                    <select
+                                                        className="clp-input"
+                                                        value={formData.balance_must_be}
+                                                        onChange={(e) =>
+                                                            handleChange("balance_must_be", e.target.value)
+                                                        }
+                                                    >
+                                                        <option value="">— No Restriction —</option>
+                                                        <option value="Debit">Debit</option>
+                                                        <option value="Credit">Credit</option>
+                                                    </select>
+                                                </div>
+
+                                                {/* Tax Rate (%) */}
+                                                <div
+                                                    className="clp-form-group"
+                                                    style={{ gridColumn: "1 / -1" }}
+                                                >
+                                                    <label className="clp-label">
+                                                        Tax Rate (%)
+                                                        {formData.account_type !== "Tax" && (
+                                                            <span
+                                                                style={{
+                                                                    fontSize: "11px",
+                                                                    color: "var(--clp-text-muted, #94a3b8)",
+                                                                    marginLeft: "8px",
+                                                                    textTransform: "none",
+                                                                    fontWeight: 400,
+                                                                }}
+                                                            >
+                                                                (applicable when Account Type is "Tax")
+                                                            </span>
+                                                        )}
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        className="clp-input"
+                                                        value={formData.tax_rate}
+                                                        onChange={(e) =>
+                                                            handleChange("tax_rate", e.target.value)
+                                                        }
+                                                        placeholder="e.g., 18"
+                                                        disabled={formData.account_type !== "Tax"}
+                                                        style={
+                                                            formData.account_type !== "Tax"
+                                                                ? { opacity: 0.5, cursor: "not-allowed" }
+                                                                : {}
+                                                        }
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-
-                                    <div className="ac-group">
-                                        <label className="ac-label">Account Number</label>
-                                        <input type="text" className="ac-input" value={formData.account_number} onChange={(e) => handleChange("account_number", e.target.value)} placeholder="e.g., 1010, 2100" />
-                                    </div>
-
-                                    <SearchableSelect
-                                        options={companyNames}
-                                        value={companyDisplay}
-                                        onChange={(val) => handleChange("company", getCompanyIdFromName(val) || val)}
-                                        placeholder="Select company..."
-                                        entityName="Company"
-                                        loading={loadingCompanies}
-                                        onCreateNew={() => setShowCreateCompanyModal(true)}
-                                        onAdvancedSearch={() => { setAdvSearchOptions(companyNames); setActiveAdvSearch("company"); }}
-                                        canNavigate={true}
-                                        onNavigateToDetail={() => formData.company && handleNavigateToDetail(`/company/${formData.company}`)}
-                                        label="Company"
-                                        required={true}
-                                    />
-
-                                    <SearchableSelect
-                                        options={currencyNames}
-                                        value={currencyDisplay}
-                                        onChange={(val) => handleChange("account_currency", getCurrencyIdFromName(val) || val)}
-                                        placeholder="Select currency..."
-                                        entityName="Currency"
-                                        loading={loadingCurrencies}
-                                        onCreateNew={() => setShowCreateCurrencyModal(true)}
-                                        onAdvancedSearch={() => { setAdvSearchOptions(currencyNames); setActiveAdvSearch("currency"); }}
-                                        canNavigate={true}
-                                        onNavigateToDetail={() => formData.account_currency && handleNavigateToDetail(`/currencies/${formData.account_currency}`)}
-                                        label="Currency"
-                                    />
-
-                                    <div className="ac-grid-full">
-                                        <SearchableSelect
-                                            options={parentAccountNames}
-                                            value={parentDisplay}
-                                            onChange={(val) => handleChange("parent_account", getParentAccountIdFromName(val) || val)}
-                                            placeholder="Select parent account (leave blank for root)..."
-                                            entityName="Account"
-                                            loading={loadingAccounts}
-                                            onAdvancedSearch={() => { setAdvSearchOptions(parentAccountNames); setActiveAdvSearch("parent_account"); }}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => formData.parent_account && handleNavigateToDetail(`/accounts/${formData.parent_account}`)}
-                                            label="Parent Account"
-                                        />
-                                    </div>
-                                </div>
+                                </form>
                             </div>
-                        </div>
-
-                        {/* Section 2: Accounting Details */}
-                        <div className="ac-section">
-                            <div className="ac-section-header">
-                                <div className="ac-section-num">2</div>
-                                <div className="ac-section-title"> {getDoctypeAlias('Accounting')} Details </div>
-                            </div>
-                            <div className="ac-section-body">
-                                <div className="ac-grid">
-                                    <div className="ac-group">
-                                        <label className="ac-label">Account Type</label>
-                                        <select className="ac-select" value={formData.account_type} onChange={(e) => handleChange("account_type", e.target.value)}>
-                                            <option value="">— Select Account Type —</option>
-                                            {ACCOUNT_TYPE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                                        </select>
-                                    </div>
-
-                                    <div className="ac-group">
-                                        <label className="ac-label">
-                                            Tax Rate (%) {formData.account_type !== "Tax" && <span style={{ fontSize: 10, color: "#94a3b8", marginLeft: 6, textTransform: "none" }}>applicable when Account Type = Tax</span>}
-                                        </label>
-                                        <input
-                                            type="number"
-                                            className="ac-input"
-                                            value={formData.tax_rate}
-                                            onChange={(e) => handleChange("tax_rate", e.target.value)}
-                                            placeholder="e.g., 18"
-                                            step="0.01"
-                                            disabled={formData.account_type !== "Tax"}
-                                            style={formData.account_type !== "Tax" ? { opacity: 0.5 } : {}}
-                                        />
-                                    </div>
-
-                                    <div className="ac-group">
-                                        <label className="ac-label">Balance Must Be</label>
-                                        <select className="ac-select" value={formData.balance_must_be} onChange={(e) => handleChange("balance_must_be", e.target.value)}>
-                                            <option value="">— No Restriction —</option>
-                                            <option value="Debit">Debit</option>
-                                            <option value="Credit">Credit</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="ac-footer">
-                        <div className="ac-footer-hint">Fields marked <span>*</span> are required</div>
-                        <div className="ac-footer-actions">
-                            <button className="ac-btn ac-btn-secondary" onClick={handleModalClose}>Cancel</button>
-                            <button className="ac-btn ac-btn-primary" onClick={handleSubmit} disabled={saving}>
-                                {saving ? <><div className="ac-spinner" /> Saving...</> : <><Save size={16} /> {isEditing ? "Update Account" : "Create Account"}</>}
-                            </button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Advanced Search Overlay */}
-            {activeAdvSearch && (
-                <AdvancedSearchModal
-                    title={activeAdvSearch.replace(/_/g, " ")}
-                    options={advSearchOptions}
-                    onSelect={(val) => {
-                        if (activeAdvSearch === "company") handleChange("company", getCompanyIdFromName(val) || val);
-                        else if (activeAdvSearch === "parent_account") handleChange("parent_account", getParentAccountIdFromName(val) || val);
-                        else if (activeAdvSearch === "currency") handleChange("account_currency", getCurrencyIdFromName(val) || val);
-                        setActiveAdvSearch(null);
-                    }}
-                    onClose={() => setActiveAdvSearch(null)}
-                />
-            )}
-
             {/* Cascading Creation Modals */}
             {showCreateCompanyModal && (
-                <div className="ac-suboverlay" onClick={() => setShowCreateCompanyModal(false)}>
-                    <div onClick={(e) => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
+                <div
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        background: "rgba(15, 23, 42, 0.5)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 1100,
+                        backdropFilter: "blur(4px)",
+                    }}
+                    onClick={() => setShowCreateCompanyModal(false)}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ width: "90vw", maxWidth: "800px" }}
+                    >
                         <CompanyCreateModal
                             isOpen={showCreateCompanyModal}
                             onClose={() => setShowCreateCompanyModal(false)}
                             onSuccess={async (newCompany) => {
                                 const updated = await fetchCompanies();
                                 if (newCompany?.company_name) {
-                                    const found = updated.find((c) => c.company_name === newCompany.company_name);
+                                    const found = updated.find(
+                                        (c) => c.company_name === newCompany.company_name
+                                    );
                                     if (found) handleChange("company", found.id);
                                 }
                                 setShowCreateCompanyModal(false);
@@ -964,7 +1251,9 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                     onSuccess={async (newCurrencyName) => {
                         const updated = await fetchCurrencies();
                         if (newCurrencyName) {
-                            const found = updated.find((c) => c.currency_name === newCurrencyName);
+                            const found = updated.find(
+                                (c) => c.currency_name === newCurrencyName
+                            );
                             if (found) handleChange("account_currency", found.id);
                         }
                         setShowCreateCurrencyModal(false);
@@ -974,5 +1263,3 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         </>
     );
 }
-
-

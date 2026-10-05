@@ -1242,6 +1242,8 @@ class ItemMaster(Base):
     tags        = Column(String(500), nullable=True)
     qr_code     = Column(String(255), nullable=True)
     status      = Column(String(50), default="Active")
+    has_variants = Column(Boolean, default=False)
+    variant_of  = Column(String(140), ForeignKey("item_master.item_code", ondelete="SET NULL"), nullable=True)
  
     # ── Classification ────────────────────────────────────────
     is_stock_item    = Column(Boolean, default=True)
@@ -1622,6 +1624,7 @@ class ItemAttribute(Base):
     description = Column(Text, nullable=True)
     is_numeric = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
+    values = Column(JSON, default=list)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -4603,6 +4606,7 @@ class StockLedgerEntry(Base):
     stock_value_difference = Column(Numeric(15, 2), default=0.0)
     
     company = Column(String, nullable=True)
+    project = Column(String, nullable=True)
     is_cancelled = Column(Boolean, default=False)
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -4666,6 +4670,8 @@ class MaterialRequest(Base):
     company = Column(String)
     terms = Column(String)
     terms_and_conditions_content = Column(Text)
+    amended_from = Column(String, nullable=True)
+    doc_status = Column(String, default="Draft")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     items = relationship("MaterialRequestItem", back_populates="material_request", cascade="all, delete")
 
@@ -4682,3 +4688,44 @@ class MaterialRequestItem(Base):
     uom = Column(String, nullable=True)
     row_idx = Column(Integer, default=0)
     material_request = relationship("MaterialRequest", back_populates="items")
+
+class StockReconciliation(Base):
+    __tablename__ = "stock_reconciliations"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    series = Column(String, nullable=True)
+    posting_date = Column(Date, nullable=False)
+    posting_time = Column(String, nullable=True)
+    edit_posting_date_and_time = Column(Boolean, default=False)
+    company = Column(String, nullable=True)
+    purpose = Column(String, nullable=False)
+    default_warehouse = Column(String, nullable=True)
+    difference_account = Column(String, nullable=True)
+    cost_center = Column(String, nullable=True)
+    project = Column(String, nullable=True)
+    status = Column(String, default="Draft") # Draft, Submitted, Cancelled
+    amended_from = Column(String, nullable=True)
+    
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    items = relationship("StockReconciliationItem", back_populates="stock_reconciliation", cascade="all, delete-orphan")
+
+
+class StockReconciliationItem(Base):
+    __tablename__ = "stock_reconciliation_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    stock_reconciliation_id = Column(String, ForeignKey("stock_reconciliations.id", ondelete="CASCADE"), nullable=False)
+    
+    item_code = Column(String, nullable=False)
+    warehouse = Column(String, nullable=False)
+    system_qty = Column(Numeric(15, 4), default=0.0)
+    actual_qty = Column(Numeric(15, 4), default=0.0)
+    difference_qty = Column(Numeric(15, 4), default=0.0)
+    valuation_rate = Column(Numeric(15, 4), default=0.0)
+    amount = Column(Numeric(15, 2), default=0.0)
+    uom = Column(String, nullable=True)
+
+    stock_reconciliation = relationship("StockReconciliation", back_populates="items")

@@ -30,7 +30,7 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target) &&
-          inputRef.current && !inputRef.current.contains(e.target)) {
+        inputRef.current && !inputRef.current.contains(e.target)) {
         setIsOpen(false);
         setSearch(value || "");
       }
@@ -76,10 +76,10 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
           top: dropdownPosition.top + "px",
           left: dropdownPosition.left + "px",
           width: dropdownPosition.width + "px",
-          backgroundColor: "#fff",
-          border: "1px solid #e2e8f0",
+          backgroundColor: "var(--clp-card-bg, #fff)",
+          border: "1px solid var(--clp-border, #e2e8f0)",
           borderRadius: "6px",
-          boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+          boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1)",
           zIndex: 9999,
           maxHeight: "250px",
           display: "flex",
@@ -98,16 +98,16 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
                   cursor: "pointer",
                   borderRadius: "4px",
                   fontSize: "14px",
-                  color: "#334155",
+                  color: "var(--clp-text-primary, #334155)",
                   transition: "background-color 0.1s"
                 }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = "#f8fafc"}
+                onMouseEnter={(e) => e.target.style.backgroundColor = "var(--clp-card-hover, #f8fafc)"}
                 onMouseLeave={(e) => e.target.style.backgroundColor = "transparent"}
               >
                 {opt.sales_person_name}
               </div>
             )) : (
-              <div style={{ padding: "8px 12px", fontSize: "14px", color: "#94a3b8" }}>No matches found</div>
+              <div style={{ padding: "8px 12px", fontSize: "14px", color: "var(--clp-text-muted, #94a3b8)" }}>No matches found</div>
             )}
           </div>
           <div
@@ -116,21 +116,21 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
             }}
             style={{
               padding: "10px 12px",
-              borderTop: "1px solid #e2e8f0",
-              color: "#099268",
+              borderTop: "1px solid var(--clp-border, #e2e8f0)",
+              color: "var(--clp-primary, #099268)",
               fontWeight: 500,
               cursor: "pointer",
               fontSize: "14px",
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              backgroundColor: "#fff",
+              backgroundColor: "var(--clp-card-subtle, var(--clp-card-bg, #fff))",
               borderBottomLeftRadius: "6px",
               borderBottomRightRadius: "6px",
               transition: "background-color 0.1s"
             }}
-            onMouseEnter={(e) => e.target.style.backgroundColor = "#f0fdf4"}
-            onMouseLeave={(e) => e.target.style.backgroundColor = "#fff"}
+            onMouseEnter={(e) => e.target.style.backgroundColor = "var(--clp-card-hover, #f0fdf4)"}
+            onMouseLeave={(e) => e.target.style.backgroundColor = "var(--clp-card-subtle, var(--clp-card-bg, #fff))"}
           >
             + Create New {getDoctypeAlias('Sales Person')}
           </div>
@@ -157,10 +157,10 @@ export default function SalesPersonTable({
     const updatedTeam = salesTeam.map(row => {
       const contribution = parseFloat(row.contribution) || 0;
       const commissionRate = parseFloat(row.commission_rate) || 0;
-      
+
       const calcContributionNetTotal = (netTotal * contribution) / 100;
       const calcIncentives = (calcContributionNetTotal * commissionRate) / 100;
-      
+
       if (
         Math.abs((row.contribution_net_total || 0) - calcContributionNetTotal) > 0.001 ||
         Math.abs((row.incentives || 0) - calcIncentives) > 0.001
@@ -329,11 +329,12 @@ export default function SalesPersonTable({
                       type="number"
                       className={`${prefix}-ti num`}
                       value={row.contribution === "" ? "" : row.contribution}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) =>
                         handleSalesTeamChange(
                           row.id,
                           "contribution",
-                          e.target.value === "" ? "" : (parseFloat(e.target.value) || 0)
+                          e.target.value === "" ? "" : (parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)
                         )
                       }
                       disabled={isReadOnly}
@@ -354,11 +355,12 @@ export default function SalesPersonTable({
                       type="number"
                       className={`${prefix}-ti num`}
                       value={row.commission_rate === "" ? "" : row.commission_rate}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) =>
                         handleSalesTeamChange(
                           row.id,
                           "commission_rate",
-                          e.target.value === "" ? "" : (parseFloat(e.target.value) || 0)
+                          e.target.value === "" ? "" : (parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)
                         )
                       }
                       disabled={isReadOnly}

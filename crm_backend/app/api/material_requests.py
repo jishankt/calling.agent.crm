@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import uuid
 import traceback
 import logging
+from app.api.naming_series import make_autoname
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +17,6 @@ from app.schemas import (
     MaterialRequestResponse
 )
 from app.auth import get_current_user
-from app.api.naming_series import make_autoname
 
 router = APIRouter(prefix="/api/material-requests", tags=["Material Requests"])
 
@@ -40,13 +40,10 @@ def create_material_request(
     current_user=Depends(get_current_user)
 ):
     try:
-        generated_series = make_autoname(mr_data.series, db) if mr_data.series else None
         mr_dict = mr_data.model_dump(exclude={"items"})
-        if generated_series:
-            mr_dict["id"] = generated_series
-        # Keep the template string in the 'series' field if needed, or update it
-        # Actually in ERPNext style, 'series' holds the template, 'name'/'id' holds the auto-name.
-        # mr_dict["series"] = mr_data.series  (This is already true from mr_data.model_dump)
+        if mr_dict.get("series"):
+            mr_dict["id"] = make_autoname(mr_dict["series"], db)
+            
         new_mr = MaterialRequest(**mr_dict)
 
         for idx, item_data in enumerate(mr_data.items):

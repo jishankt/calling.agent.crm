@@ -109,8 +109,8 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
     );
 
     return (
-        <div style={overlayStyle}>
-            <div style={modalStyle}>
+        <div style={overlayStyle} onClick={onClose}>
+            <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
                 <div style={headerStyle}>
                     <div>
                         <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a", fontWeight: "700" }}>Report Builder: {refDocType}</h2>

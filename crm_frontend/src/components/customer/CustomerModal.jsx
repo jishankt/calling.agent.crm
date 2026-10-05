@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
@@ -248,20 +249,22 @@ const modalCss = `
   .clp-status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 2px 8px;
-    border-radius: 20px;
-    font-size: 11px;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 10.5px;
     font-weight: 600;
-    background: var(--clp-primary-tint);
-    color: var(--clp-primary);
+    background: var(--clp-btn-ghost-bg);
+    color: var(--clp-text-secondary);
     border: 1px solid var(--clp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
   }
   .clp-status-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--clp-primary);
+    background: #F59E0B;
   }
 
   .clp-header-actions {
@@ -343,21 +346,13 @@ const modalCss = `
     padding: 0 16px;
     height: 32px;
     border-radius: inherit;
-    background-image: linear-gradient(135deg, #10B981 0%, #00A878 50%, #008F66 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.35);
-  }
-  html[data-theme="light"] .primary-btn-3d .button-inner,
-  [data-theme="light"] .primary-btn-3d .button-inner {
-    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
   }
   .primary-btn-3d .button-inner span {
     font-size: 12.5px;
     font-weight: 700;
-    color: #ffffff;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -771,14 +766,16 @@ const modalCss = `
     flex-shrink: 0;
   }
   .clp-card-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 14.5px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
     font-weight: 700;
     color: var(--clp-text-primary);
+    letter-spacing: -0.01em;
   }
   .clp-card-subtitle {
-    font-size: 12px;
-    color: var(--clp-text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--clp-text-muted, #64748b);
     font-weight: 400;
     margin-top: 1px;
   }
@@ -801,7 +798,7 @@ const modalCss = `
   }
 
   .clp-card-body {
-    padding: 20px;
+    padding: 13px 18px;
     overflow: visible;
   }
   .clp-card-body.collapsed {
@@ -810,9 +807,9 @@ const modalCss = `
 
   /* ── 2-COLUMN FORM GRID ── */
   .clp-form-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 20px;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px 16px !important;
     width: 100%;
     box-sizing: border-box;
     overflow: visible;
@@ -824,7 +821,7 @@ const modalCss = `
   .clp-form-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
     position: relative;
     width: 100%;
     box-sizing: border-box;
@@ -832,14 +829,15 @@ const modalCss = `
   }
 
   .clp-label {
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 11.5px;
+    font-weight: 600;
     color: var(--clp-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none !important;
+    letter-spacing: normal !important;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
+    font-family: 'Inter', sans-serif;
   }
   .clp-required {
     color: #ef4444;
@@ -855,11 +853,11 @@ const modalCss = `
   }
 
   .clp-input, .clp-select, .customer-input, .customer-select, .so-select {
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-family: inherit;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: 'Inter', sans-serif;
     color: var(--clp-text-primary);
     background: var(--clp-input-bg);
     border: 1px solid var(--clp-input-border);
@@ -3021,7 +3019,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select customer group..."
                     entityName="Customer Group"
                     onCreateNew={() => openSubModal('new-customer-group')}
-                    onAdvancedSearch={() => openAdvSearch("customer_group")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.customer_group && customerGroupsData.length > 0) {
@@ -3048,7 +3045,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select territory..."
                     entityName="Territory"
                     onCreateNew={() => openSubModal('new-territory')}
-                    onAdvancedSearch={() => openAdvSearch("territory")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.territory && territoriesData.length > 0) {
@@ -3112,7 +3108,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       placeholder="Select address..."
                       entityName="Address"
                       onCreateNew={() => openSubModal('new-address')}
-                      onAdvancedSearch={() => openAdvSearch("address")}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.primary_address_id) {
@@ -3194,7 +3189,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                         saveModalState();
                         navigate('/create-contact');
                       }}
-                      onAdvancedSearch={() => openAdvSearch("contact")}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.primary_contact_id) {
@@ -3231,7 +3225,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       placeholder="Select salutation..."
                       entityName="Salutation"
                       onCreateNew={() => openSubModal('new-salutation')}
-                      onAdvancedSearch={() => openAdvSearch("salutation")}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.salutation && salutationsData.length > 0) {
@@ -3255,7 +3248,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       placeholder="Select gender..."
                       entityName="Gender"
                       onCreateNew={() => openSubModal('new-gender')}
-                      onAdvancedSearch={() => openAdvSearch("gender")}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         const genderId = genderIdMap[formData.gender];
@@ -3303,7 +3295,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select tax category..."
                     entityName="Tax Category"
                     onCreateNew={() => openSubModal('new-tax-category')}
-                    onAdvancedSearch={() => openAdvSearch("tax_category")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.tax_category && taxCategoriesData.length > 0) {
@@ -3408,8 +3399,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     onChange={(val) => handleChange("currency", val)}
                     placeholder="Select currency..."
                     entityName="Currency"
-                    onCreateNew={() => openSubModal('new-currency')}
-                    onAdvancedSearch={() => openAdvSearch("currency")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.currency && currenciesData.length > 0) {
@@ -3451,7 +3440,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       placeholder="Select price list..."
                       entityName="Price List"
                       onCreateNew={() => openSubModal('new-price-list')}
-                      onAdvancedSearch={() => openAdvSearch("price_list")}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.price_list && priceListsData.length > 0) {
@@ -3476,7 +3464,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select payment terms template..."
                     entityName="Payment Terms Template"
                     onCreateNew={() => openSubModal('new-payment-terms-template')}
-                    onAdvancedSearch={() => openAdvSearch("payment_terms_template")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
@@ -3691,7 +3678,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select lead source..."
                     entityName="Source"
                     onCreateNew={() => openSubModal('new-lead-source')}
-                    onAdvancedSearch={() => openAdvSearch("lead_source")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.lead_source && sourcesData.length > 0) {
@@ -3715,7 +3701,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select sales stage..."
                     entityName="Sales Stage"
                     onCreateNew={() => openSubModal('new-sales-stage')}
-                    onAdvancedSearch={() => openAdvSearch("sales_stage")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.sales_stage && salesStagesData.length > 0) {
@@ -3742,7 +3727,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       saveModalState();
                       navigate('/salesperson/new');
                     }}
-                    onAdvancedSearch={() => openAdvSearch("sales_person")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.sales_person && salesPersonsData.length > 0) {
@@ -3777,7 +3761,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Select campaign..."
                     entityName="Campaign"
                     onCreateNew={() => openSubModal('new-campaign')}
-                    onAdvancedSearch={() => openAdvSearch("campaign")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.campaign && campaignsData.length > 0) {

@@ -1977,6 +1977,7 @@ export const PAGES = [
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
+  { title: "Stock Reconciliation", path: "/stock-reconciliation", icon: "SR", keywords: ["stock reconciliation", "stock", "reconcile", "sr"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -2073,6 +2074,7 @@ const getPages = () => [
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Integrations", path: "/integrations", icon: "I", keywords: ["integration", "integrations", "api"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
+  { title: "Stock Reconciliation", path: "/stock-reconciliation", icon: "SR", keywords: ["stock reconciliation", "stock", "reconcile", "sr"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -2264,9 +2266,10 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
   if (pathname.includes("/reports/") && pathname !== "/reports" && pathname !== "/reports/new" && !pathname.includes("/reports/view/")) return "Report Details";
 
-  if (pathname === "/reports/view/Stock%20Balance") return "Stock Balance";
-  if (pathname === "/reports/view/Purchase%20Register") return "Purchase Register";
-  if (pathname === "/reports/view/Sales%20Register") return "Sales Register";
+  if (pathname.startsWith("/reports/view/")) {
+    return decodeURIComponent(pathname.replace("/reports/view/", ""));
+  }
+  
   if (pathname === "/work-orders") return "Work Orders";
   if (pathname === "/work-orders/new") return "Create Work Order";
   if (pathname.includes("/work-orders/") && pathname !== "/work-orders" && pathname !== "/work-orders/new") return "Work Order Details";
@@ -2291,6 +2294,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/material-requests") return "Material Requests";
   if (pathname === "/material-requests/new") return "Create Material Request";
   if (pathname.includes("/material-requests/") && pathname !== "/material-requests" && pathname !== "/material-requests/new") return "Material Request Details";
+
+  if (pathname === "/stock-reconciliation") return "Stock Reconciliation";
+  if (pathname === "/stock-reconciliation/new") return "Create Stock Reconciliation";
+  if (pathname.includes("/stock-reconciliation/") && pathname !== "/stock-reconciliation" && pathname !== "/stock-reconciliation/new") return "Stock Reconciliation Details";
 
   return "";
 };
@@ -2413,6 +2420,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Stock Entry Type": { title: "Stock Entry Types", path: "/stock-entry-types" },
     "Material Request Details": { title: "Material Requests", path: "/material-requests" },
     "Create Material Request": { title: "Material Requests", path: "/material-requests" },
+    "Stock Reconciliation Details": { title: "Stock Reconciliation", path: "/stock-reconciliation" },
+    "Create Stock Reconciliation": { title: "Stock Reconciliation", path: "/stock-reconciliation" },
   };
   return map[pageTitle] || null;
 };

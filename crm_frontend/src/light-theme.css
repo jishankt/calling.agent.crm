@@ -2352,6 +2352,13 @@ html[data-theme="light"] .status-active,
     border: 1px solid rgba(16, 185, 129, 0.3) !important;
 }
 
+html[data-theme="light"] .status-template,
+[data-theme="light"] .status-template {
+    background: rgba(245, 158, 11, 0.12) !important;
+    color: #d97706 !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
 html[data-theme="light"] .status-pending-verification,
 html[data-theme="light"] .status-pending-approval,
 [data-theme="light"] .status-pending-verification,

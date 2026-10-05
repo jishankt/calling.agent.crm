@@ -26,7 +26,8 @@ function NamingSeries() {
     "Payment Entry",
     "Journal Entry",
     "Stock Entry",
-    "Material Request"
+    "Material Request",
+    "Stock Reconciliation"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes

@@ -143,11 +143,11 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
         }
     };
 
-    const filteredCompanies = companies.filter(c => 
+    const filteredCompanies = companies.filter(c =>
         c.company_name.toLowerCase().includes(companySearch.toLowerCase())
     );
 
-    const filteredParents = costCenters.filter(cc => 
+    const filteredParents = costCenters.filter(cc =>
         cc.cost_center_name.toLowerCase().includes(parentSearch.toLowerCase())
     );
 
@@ -284,19 +284,20 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                     padding: 4px 0;
                 }
                 .cc-checkbox-label {
-                    display: flex;
+                    display: inline-flex;
                     align-items: center;
-                    gap: 8px;
-                    font-size: 14px;
+                    gap: 7px;
+                    font-size: 12px;
                     color: #334155;
                     cursor: pointer;
                     user-select: none;
                 }
                 .cc-checkbox-label input {
-                    width: 16px;
-                    height: 16px;
+                    width: 14px;
+                    height: 14px;
                     accent-color: #059669;
                     cursor: pointer;
+                    margin: 0;
                 }
                 
                 /* Custom Dropdowns */
@@ -481,7 +482,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                     <div className="cc-input-group" ref={parentRef}>
                         <label className="cc-input-label">Parent Cost Center</label>
                         <div className="cc-select-wrapper">
-                            <div 
+                            <div
                                 className="cc-select-trigger"
                                 onClick={() => !loading && setIsParentDropdownOpen(!isParentDropdownOpen)}
                             >
@@ -498,7 +499,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                                         onChange={(e) => setParentSearch(e.target.value)}
                                         onClick={e => e.stopPropagation()}
                                     />
-                                    <div 
+                                    <div
                                         className={`cc-select-option ${formData.parent_cost_center_id === null ? "cc-select-option-selected" : ""}`}
                                         onClick={() => {
                                             handleChange("parent_cost_center_id", null);
@@ -528,7 +529,7 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                     <div className="cc-input-group" ref={companyRef}>
                         <label className="cc-input-label cc-input-label-req">Company</label>
                         <div className="cc-select-wrapper">
-                            <div 
+                            <div
                                 className="cc-select-trigger"
                                 onClick={() => !loading && setIsCompanyDropdownOpen(!isCompanyDropdownOpen)}
                             >
@@ -567,9 +568,9 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
                     <button className="cc-btn cc-btn-cancel" onClick={onClose} disabled={loading}>
                         Cancel
                     </button>
-                    <button 
-                        className="cc-btn cc-btn-save" 
-                        onClick={handleSubmit} 
+                    <button
+                        className="cc-btn cc-btn-save"
+                        onClick={handleSubmit}
                         disabled={loading || !formData.cost_center_name || !formData.company_id}
                     >
                         <Save size={16} />
@@ -580,7 +581,3 @@ export default function CostCenterForm({ isOpen, onClose, onSuccess }) {
         </div>
     );
 }
-
-
-
-

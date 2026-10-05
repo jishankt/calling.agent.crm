@@ -1,40 +1,200 @@
-import { useState, useEffect } from "react";
+import "../../styles/clp-theme.css";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   CreditCard,
-  ChevronLeft,
-  Edit3,
-  Trash2,
-  Calendar,
-  Activity,
+  Building2,
   CheckCircle2,
   XCircle,
   Printer,
-  MoreVertical,
-  Save,
-  X,
+  Edit3,
+  Trash2,
   Plus,
-  Building2,
-  AlertCircle
+  AlertCircle,
+  ChevronDown
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import SearchableSelect from "../common/SearchableSelect";
 
-export default function ModeOfPaymentDetail({ isModal = false, onClose, onSuccess }) {
+// Reusable SearchableSelect component for account mapping
+function SearchableSelect({
+  options = [],
+  value,
+  onChange,
+  placeholder = "Select account...",
+  entityName = "Account",
+  loading = false,
+  disabled = false
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchTerm("");
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  const displayValue = isOpen ? searchTerm : (value || "");
+
+  const filteredOptions = (options || []).filter(opt => {
+    if (!opt) return false;
+    const str = opt.toString();
+    return str.toLowerCase().includes((isOpen ? searchTerm : "").toLowerCase());
+  });
+
+  return (
+    <div style={{ position: 'relative', width: '100%' }}>
+      <input
+        ref={inputRef}
+        type="text"
+        className="clp-input"
+        value={displayValue}
+        onFocus={() => !loading && !disabled && setIsOpen(true)}
+        onClick={() => !loading && !disabled && setIsOpen(true)}
+        onChange={(e) => {
+          const val = e.target.value;
+          setSearchTerm(val);
+          if (!isOpen) setIsOpen(true);
+          if (val === "") {
+            onChange("");
+          }
+        }}
+        placeholder={loading ? `Loading ${entityName}...` : placeholder}
+        disabled={disabled || loading}
+        autoComplete="off"
+        style={{ paddingRight: '32px' }}
+      />
+      <ChevronDown
+        size={14}
+        style={{
+          position: 'absolute',
+          right: 10,
+          top: '50%',
+          transform: `translateY(-50%) ${isOpen ? 'rotate(180deg)' : ''}`,
+          transition: 'transform 0.2s ease',
+          pointerEvents: 'none',
+          color: 'var(--clp-text-muted, #94a3b8)'
+        }}
+      />
+      {isOpen && !loading && !disabled && (
+        <div
+          ref={dropdownRef}
+          className="searchable-select-menu"
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            zIndex: 1100,
+            background: 'var(--clp-card-bg, #ffffff)',
+            border: '1px solid var(--clp-border, #e2e8f0)',
+            borderRadius: '8px',
+            boxShadow: 'var(--clp-card-shadow, 0 4px 12px rgba(0,0,0,0.15))',
+            maxHeight: '220px',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden'
+          }}
+        >
+          <div className="searchable-select-options" style={{ flex: 1, overflowY: 'auto', maxHeight: '200px' }}>
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => (
+                <div
+                  key={opt}
+                  className="searchable-select-item"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onChange(opt);
+                    setIsOpen(false);
+                    setSearchTerm("");
+                  }}
+                  style={{
+                    padding: "9px 12px",
+                    cursor: "pointer",
+                    fontSize: "12.5px",
+                    color: "var(--clp-text-primary, #334155)",
+                    borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                    backgroundColor: "transparent",
+                    transition: "background 0.15s ease"
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f8fafc)"}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div className="searchable-select-empty" style={{ padding: "10px 12px", color: "var(--clp-text-muted, #94a3b8)", fontSize: "12.5px", fontStyle: "italic" }}>
+                No matches found
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const INITIAL_FORM = {
+  mode_name: "",
+  type: "",
+  description: "",
+  is_active: true,
+  account_mappings: [{ company_id: "", company_name: "", account_name: "" }]
+};
+
+export default function ModeOfPaymentDetail({
+  isModal = false,
+  onClose,
+  onSuccess,
+  initialData = null,
+  isEditing: propIsEditing = false
+}) {
   const params = useParams();
-  const id = isModal ? 'new' : params.id;
+  const id = isModal ? (initialData?.id || 'new') : (params.id || 'new');
   const navigate = useNavigate();
   const location = useLocation();
-  const [mode, setMode] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({
-    mode_name: "",
-    type: "",
-    description: "",
-    is_active: true,
-    account_mappings: []  // CHANGED: from 'accounts' to 'account_mappings'
-  });
+
+  const [mode, setMode] = useState(initialData || null);
+  const [loading, setLoading] = useState(!initialData && id !== 'new');
+  const [isEditing, setIsEditing] = useState(propIsEditing || id === 'new');
+  const [editForm, setEditForm] = useState(
+    initialData
+      ? {
+        mode_name: initialData.mode_name || "",
+        type: initialData.type || "",
+        description: initialData.description || "",
+        is_active: initialData.is_active !== undefined ? initialData.is_active : true,
+        account_mappings: initialData.account_mappings?.length
+          ? initialData.account_mappings
+          : [{ company_id: "", company_name: "", account_name: "" }]
+      }
+      : INITIAL_FORM
+  );
   const [companies, setCompanies] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [canWrite, setCanWrite] = useState(false);
@@ -59,11 +219,13 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           type: data.type || "",
           description: data.description || "",
           is_active: data.is_active !== undefined ? data.is_active : true,
-          account_mappings: data.account_mappings || [{ company_id: "", company_name: "", account_name: "" }]  // CHANGED
+          account_mappings: data.account_mappings?.length
+            ? data.account_mappings
+            : [{ company_id: "", company_name: "", account_name: "" }]
         });
       }
-    } catch (error) {
-      console.error("Error fetching mode:", error);
+    } catch (err) {
+      console.error("Error fetching mode:", err);
     } finally {
       setLoading(false);
     }
@@ -78,8 +240,8 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         const data = await res.json();
         setCompanies(data);
       }
-    } catch (error) {
-      console.error("Error fetching companies:", error);
+    } catch (err) {
+      console.error("Error fetching companies:", err);
     }
   };
 
@@ -92,19 +254,22 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         const data = await res.json();
         setAccounts(data);
       }
-    } catch (error) {
-      console.error("Error fetching accounts:", error);
+    } catch (err) {
+      console.error("Error fetching accounts:", err);
     }
   };
 
   useEffect(() => {
     const checkPermissions = async () => {
-      const token = localStorage.getItem('access_token');
-      if (!token) return;
+      const t = localStorage.getItem('access_token');
+      if (!t) {
+        setPermissionsLoaded(true);
+        return;
+      }
       try {
-        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const decoded = JSON.parse(atob(t.split('.')[1]));
         const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${t}` }
         });
         const data = await res.json();
         const perm = data.permissions?.find(p => p.doctype === "ModeOfPayment");
@@ -116,22 +281,37 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         setPermissionsLoaded(true);
       }
     };
+
     checkPermissions();
     fetchCompanies();
     fetchAccounts();
   }, []);
 
   useEffect(() => {
-    if (id !== 'new') {
+    if (initialData) {
+      setMode(initialData);
+      setEditForm({
+        mode_name: initialData.mode_name || "",
+        type: initialData.type || "",
+        description: initialData.description || "",
+        is_active: initialData.is_active !== undefined ? initialData.is_active : true,
+        account_mappings: initialData.account_mappings?.length
+          ? initialData.account_mappings
+          : [{ company_id: "", company_name: "", account_name: "" }]
+      });
+      setIsEditing(propIsEditing || id === 'new');
+      setLoading(false);
+    } else if (id !== 'new') {
       fetchMode();
     } else {
       setIsEditing(true);
       setMode({});
       setLoading(false);
     }
-  }, [id]);
+  }, [id, initialData]);
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     setSaving(true);
     setError("");
     setSuccess("");
@@ -142,24 +322,22 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
       return;
     }
 
-    // Filter out empty rows
-    const filteredMappings = editForm.account_mappings
+    const filteredMappings = (editForm.account_mappings || [])
       .filter(mapping => mapping.company_id || mapping.account_name)
       .map(mapping => {
-        if (mapping.company_id && !mapping.company_name) {
-          const company = companies.find(c => c.id === mapping.company_id);
-          if (company) {
-            mapping.company_name = company.company_name;
-          }
+        const row = { ...mapping };
+        if (row.company_id && !row.company_name) {
+          const comp = companies.find(c => String(c.id) === String(row.company_id));
+          if (comp) row.company_name = comp.company_name;
         }
-        return mapping;
+        return row;
       });
 
     try {
       const isNew = id === 'new';
       const url = isNew ? `${API_BASE_URL}/mode-of-payment` : `${API_BASE_URL}/mode-of-payment/${id}`;
       const method = isNew ? "POST" : "PUT";
-      
+
       const response = await fetch(url, {
         method,
         headers: {
@@ -167,10 +345,10 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          mode_name: editForm.mode_name,
-          type: editForm.type,
-          description: editForm.description,
-          is_active: editForm.is_active,
+          mode_name: editForm.mode_name.trim(),
+          type: editForm.type || "",
+          description: editForm.description || "",
+          is_active: Boolean(editForm.is_active),
           account_mappings: filteredMappings
         })
       });
@@ -179,22 +357,27 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         const updated = await response.json();
         setMode(updated);
         setSuccess(isNew ? "Mode of payment created successfully" : "Mode of payment updated successfully");
+
         if (isModal && onSuccess) {
           onSuccess(updated);
           return;
         }
+
         setTimeout(() => {
           setIsEditing(false);
           setSuccess("");
           if (location.state?.returnUrl) {
-            navigate(location.state.returnUrl, { state: { ...location.state, newModeOfPayment: updated.mode_name }, replace: true });
+            navigate(location.state.returnUrl, {
+              state: { ...location.state, newModeOfPayment: updated.mode_name },
+              replace: true
+            });
           } else {
             navigate("/mode-of-payment");
           }
         }, 1500);
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || "Failed to update");
+        setError(errorData.detail || "Failed to save mode of payment");
       }
     } catch (err) {
       console.error(err);
@@ -205,6 +388,18 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
   };
 
   const handleCancel = () => {
+    if (isModal && onClose) {
+      onClose();
+      return;
+    }
+    if (id === 'new') {
+      if (location.state?.returnUrl) {
+        navigate(location.state.returnUrl, { replace: true });
+      } else {
+        navigate('/mode-of-payment');
+      }
+      return;
+    }
     setIsEditing(false);
     if (mode) {
       setEditForm({
@@ -212,7 +407,9 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         type: mode.type || "",
         description: mode.description || "",
         is_active: mode.is_active !== undefined ? mode.is_active : true,
-        account_mappings: mode.account_mappings || [{ company_id: "", company_name: "", account_name: "" }]
+        account_mappings: mode.account_mappings?.length
+          ? mode.account_mappings
+          : [{ company_id: "", company_name: "", account_name: "" }]
       });
     }
     setError("");
@@ -240,707 +437,636 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
       });
       if (res.ok) {
         navigate('/mode-of-payment');
+      } else {
+        const errData = await res.json();
+        setError(errData.detail || "Failed to delete");
       }
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
+      setError("Error deleting mode of payment");
     }
   };
 
   const handleAccountChange = (index, field, value) => {
-    const updatedMappings = [...editForm.account_mappings];  // CHANGED
-    updatedMappings[index][field] = value;
+    const updatedMappings = [...editForm.account_mappings];
+    updatedMappings[index] = { ...updatedMappings[index], [field]: value };
 
     if (field === 'company_id') {
-      const selectedCompany = companies.find(c => c.id === value);
+      const selectedCompany = companies.find(c => String(c.id) === String(value));
       if (selectedCompany) {
         updatedMappings[index].company_name = selectedCompany.company_name;
       }
     }
 
-    setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));  // CHANGED
+    setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));
   };
 
   const addAccountRow = () => {
     setEditForm(prev => ({
       ...prev,
-      account_mappings: [...prev.account_mappings, { company_id: "", company_name: "", account_name: "" }]  // CHANGED
+      account_mappings: [
+        ...prev.account_mappings,
+        { company_id: "", company_name: "", account_name: "" }
+      ]
     }));
   };
 
   const removeAccountRow = (index) => {
-    const updatedMappings = editForm.account_mappings.filter((_, i) => i !== index);  // CHANGED
-    setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));  // CHANGED
-  };
-
-  const getTypeColor = (type) => {
-    switch (type?.toLowerCase()) {
-      case 'cash': return '#10b981';
-      case 'bank': return '#3b82f6';
-      case 'card': return '#8b5cf6';
-      case 'upi': return '#f59e0b';
-      case 'wallet': return '#ef4444';
-      case 'general': return '#6b7280';
-      case 'phone': return '#f97316';
-      default: return '#6b7280';
+    if (editForm.account_mappings.length <= 1) {
+      setEditForm(prev => ({
+        ...prev,
+        account_mappings: [{ company_id: "", company_name: "", account_name: "" }]
+      }));
+      return;
     }
+    const updatedMappings = editForm.account_mappings.filter((_, i) => i !== index);
+    setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));
   };
 
-  if (loading) return (
-    <div className="loading-screen">
-      <div className="spinner"></div>
+  if (loading) {
+    return (
+      <div className="clp-page" style={{ justifyContent: 'center', alignItems: 'center' }}>
+        <div style={{ color: 'var(--clp-text-muted)', fontSize: '14px', fontWeight: 500 }}>
+          Loading Mode of Payment...
+        </div>
+      </div>
+    );
+  }
+
+  const renderHeader = () => (
+    <header className="clp-header">
+      <div className="clp-header-left">
+        <button
+          type="button"
+          className="uiverse-back-btn"
+          onClick={handleBack}
+          title="Go Back"
+        >
+          <div className="green-box">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 1024 1024"
+              className="back-arrow-icon"
+            >
+              <path
+                d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                fill="#ffffff"
+              />
+              <path
+                d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                fill="#ffffff"
+              />
+            </svg>
+          </div>
+          <span className="btn-label">Go Back</span>
+        </button>
+
+        <div className="clp-title-row">
+          <h1 className="clp-title">
+            {id === 'new'
+              ? `New ${getDoctypeAlias('Mode of Payment')}`
+              : (mode?.mode_name || `Edit ${getDoctypeAlias('Mode of Payment')}`)}
+          </h1>
+          {isEditing ? (
+            <span className="clp-status-pill clp-status-draft">
+              <span className="clp-status-dot" />
+              {id === 'new' ? "Not Saved" : "Editing"}
+            </span>
+          ) : (
+            <span className={`clp-status-pill ${mode?.is_active ? 'clp-status-submitted' : 'clp-status-cancelled'}`}>
+              <span className="clp-status-dot" />
+              {mode?.is_active ? 'Active' : 'Inactive'}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="clp-header-actions">
+        {!isEditing ? (
+          <>
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => window.print()}
+              title="Print"
+            >
+              <Printer size={15} />
+              <span>Print</span>
+            </button>
+            {permissionsLoaded && canDelete && (
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={handleDelete}
+                title="Delete Mode of Payment"
+                style={{ color: '#ef4444' }}
+              >
+                <Trash2 size={15} />
+                <span>Delete</span>
+              </button>
+            )}
+            {permissionsLoaded && canWrite && (
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={() => setIsEditing(true)}
+              >
+                <span className="button-outer">
+                  <span className="button-inner">
+                    <span>
+                      <Edit3 size={13} strokeWidth={2.5} />
+                      <span>Edit</span>
+                    </span>
+                  </span>
+                </span>
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={handleCancel}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={saving || !editForm.mode_name.trim()}
+            >
+              <span className="button-outer">
+                <span className="button-inner">
+                  <span>
+                    {saving ? (
+                      <>
+                        <div className="mop-spinner" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={13} strokeWidth={2.5} />
+                        <span>{id !== 'new' ? "Update Mode of Payment" : "Save Mode of Payment"}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </span>
+            </button>
+          </>
+        )}
+      </div>
+    </header>
+  );
+
+  const renderFormBody = () => (
+    <div className="clp-form-column">
+      {error && (
+        <div className="mop-alert-error">
+          <AlertCircle size={16} />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="mop-alert-success">
+          <CheckCircle2 size={16} />
+          <span>{success}</span>
+        </div>
+      )}
+
+      {/* Section 01: Basic Information */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">01</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">Basic Information</h3>
+              <p className="clp-section-desc">
+                Configure basic payment method information and status
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div className="clp-grid-2">
+            {/* Field 1: Mode of Payment */}
+            <div className="clp-form-group">
+              <label className="clp-label">
+                Mode of Payment <span className="clp-required-star">*</span>
+              </label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  className="clp-input"
+                  value={editForm.mode_name}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, mode_name: e.target.value }))}
+                  placeholder="Enter mode name"
+                  required
+                />
+              ) : (
+                <div className="mop-readonly-val">{mode?.mode_name || '—'}</div>
+              )}
+            </div>
+
+            {/* Field 2: Type */}
+            <div className="clp-form-group">
+              <label className="clp-label">Type</label>
+              {isEditing ? (
+                <select
+                  className="clp-input"
+                  value={editForm.type}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, type: e.target.value }))}
+                >
+                  <option value="">Select type</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank">Bank</option>
+                  <option value="General">General</option>
+                  <option value="Phone">Phone</option>
+                </select>
+              ) : (
+                <div className="mop-readonly-val">{mode?.type || '—'}</div>
+              )}
+            </div>
+
+            {/* Field 3: Status */}
+            <div className="clp-form-group">
+              <label className="clp-label">Status</label>
+              {isEditing ? (
+                <select
+                  className="clp-input"
+                  value={editForm.is_active ? "true" : "false"}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.value === "true" }))}
+                >
+                  <option value="true">Active</option>
+                  <option value="false">Inactive</option>
+                </select>
+              ) : (
+                <div className="mop-readonly-val">
+                  <span className={`clp-status-pill ${mode?.is_active ? 'clp-status-submitted' : 'clp-status-cancelled'}`}>
+                    <span className="clp-status-dot" />
+                    {mode?.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Field 4: Description */}
+            <div className="clp-form-group">
+              <label className="clp-label">Description</label>
+              {isEditing ? (
+                <textarea
+                  className="clp-input"
+                  style={{ height: '70px', padding: '8px 10px', resize: 'vertical' }}
+                  value={editForm.description}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Enter description"
+                  rows="3"
+                />
+              ) : (
+                <div className="mop-readonly-val" style={{ whiteSpace: 'pre-wrap' }}>
+                  {mode?.description || 'No description'}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 02: Account Mapping */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">02</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">Account Mapping</h3>
+              <p className="clp-section-desc">
+                Map this payment mode to default accounts per company
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div className="mop-table-container">
+            <table className="mop-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '48px', textAlign: 'center' }}>#</th>
+                  <th>Company</th>
+                  <th>Default Account</th>
+                  {isEditing && <th style={{ width: '56px', textAlign: 'center' }}>Action</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {(isEditing ? editForm.account_mappings : (mode?.account_mappings?.length ? mode.account_mappings : [{ company_id: "", account_name: "" }])).map((mapping, index) => (
+                  <tr key={index}>
+                    <td style={{ textAlign: 'center', color: 'var(--clp-text-muted)' }}>
+                      {index + 1}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <select
+                          className="clp-input"
+                          value={mapping.company_id}
+                          onChange={(e) => handleAccountChange(index, 'company_id', e.target.value)}
+                        >
+                          <option value="">Select Company</option>
+                          {companies.map(c => (
+                            <option key={c.id} value={c.id}>
+                              {c.company_name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="mop-readonly-val">
+                          {mapping.company_name || mapping.company_id || '—'}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <SearchableSelect
+                          options={accounts.filter(a => !mapping.company_id || a.company === mapping.company_id).map(a => a.account_name)}
+                          value={mapping.account_name}
+                          onChange={(val) => handleAccountChange(index, 'account_name', val)}
+                          placeholder="Select group account"
+                        />
+                      ) : (
+                        <span className="mop-readonly-val">
+                          {mapping.account_name || '—'}
+                        </span>
+                      )}
+                    </td>
+                    {isEditing && (
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          className="mop-row-delete-btn"
+                          onClick={() => removeAccountRow(index)}
+                          title="Remove row"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {isEditing && (
+            <button
+              type="button"
+              className="clp-add-row-btn"
+              onClick={addAccountRow}
+            >
+              + Add row
+            </button>
+          )}
+
+          <div style={{ marginTop: '12px', fontSize: '11.5px', color: 'var(--clp-text-muted)' }}>
+            Optional: Map this payment mode to default accounts per company.
+          </div>
+        </div>
+      </div>
     </div>
   );
 
-  if (!mode) return null;
-
   return (
-    <div className="mode-detail-page" style={isModal ? { position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 1000 } : {}}>
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        select.clp-input option {
+          background-color: var(--clp-card-bg, #ffffff);
+          color: var(--clp-text-primary, #0f172a);
+        }
 
-        .mode-detail-page {
+        [data-theme="dark"] select.clp-input,
+        html[data-theme="dark"] select.clp-input {
+          background-color: #0D151F !important;
+          color: #F1F5F9 !important;
+          border-color: #2A3B4E !important;
+        }
+
+        [data-theme="dark"] select.clp-input option,
+        html[data-theme="dark"] select.clp-input option {
+          background-color: #111A24 !important;
+          color: #F1F5F9 !important;
+        }
+
+        [data-theme="dark"] .searchable-select-menu,
+        html[data-theme="dark"] .searchable-select-menu {
+          background: #111A24 !important;
+          border-color: #263445 !important;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+        }
+
+        [data-theme="dark"] .searchable-select-item,
+        html[data-theme="dark"] .searchable-select-item {
+          color: #F1F5F9 !important;
+          border-bottom-color: #1E293B !important;
+        }
+
+        [data-theme="dark"] .searchable-select-item:hover,
+        html[data-theme="dark"] .searchable-select-item:hover {
+          background-color: #151F2B !important;
+        }
+
+        [data-theme="dark"] .searchable-select-empty,
+        html[data-theme="dark"] .searchable-select-empty {
+          color: #64748B !important;
+        }
+
+        .mop-modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(15, 23, 42, 0.5);
+          backdrop-filter: blur(4px);
+          z-index: 1050;
           display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        .mop-modal-overlay .clp-page {
           height: 100vh;
-          background: #f8f9fc;
-          font-family: 'Inter', sans-serif;
-          overflow: hidden;
-        }
-
-        .mop-sidebar {
-          width: 280px;
-          background: white;
-          border-right: 1px solid #e2e8f0;
-          display: flex;
-          flex-direction: column;
-          z-index: 10;
-        }
-
-        .sidebar-header {
-          padding: 40px 24px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 16px;
-          border-bottom: 1px solid #f1f5f9;
-        }
-
-        .mode-avatar {
-          width: 100px;
-          height: 100px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          border-radius: 24px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          box-shadow: 0 10px 25px rgba(14, 138, 102, 0.2);
-        }
-
-        .mode-avatar svg {
-          width: 42px;
-          height: 42px;
-          stroke-width: 1.5;
-        }
-
-        .mop-main-content {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-        }
-
-        .mop-topbar {
-          height: 72px;
-          background: white;
-          border-bottom: 1px solid #e2e8f0;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 32px;
-          flex-shrink: 0;
-        }
-
-        .topbar-left {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-        }
-
-        .page-title {
-          font-size: 18px;
-          font-weight: 700;
-          color: #1e293b;
-        }
-
-        .type-badge-header {
-          background: #f1f5f9;
-          color: #64748b;
-          padding: 4px 10px;
-          border-radius: 8px;
-          font-size: 12px;
-          font-weight: 700;
-        }
-
-        .topbar-right {
-          display: flex;
-          gap: 8px;
-        }
-
-        .icon-btn {
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-          border: 1px solid #e2e8f0;
-          background: white;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          color: #64748b;
-          transition: all 0.2s;
-        }
-
-        .icon-btn:hover {
-          border-color: #0e8a66;
-          color: #0e8a66;
-        }
-
-        .edit-btn {
-          padding: 0 24px;
-          background: #0e8a66;
-          color: white;
-          border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          box-shadow: 0 4px 12px rgba(14, 138, 102, 0.2);
-        }
-
-        .edit-btn:hover {
-          background: #0a6b50;
-        }
-
-        .save-btn {
-          padding: 0 24px;
-          background: #0e8a66;
-          color: white;
-          border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .cancel-btn {
-          padding: 0 24px;
-          background: #f1f5f9;
-          color: #64748b;
-          border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .delete-btn {
-          padding: 0 24px;
-          background: #ef4444;
-          color: white;
-          border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .delete-btn:hover {
-          background: #dc2626;
-        }
-
-        .scroll-area {
-          flex: 1;
-          overflow-y: auto;
-          padding: 32px 40px;
-          background: #f8fafc;
-        }
-
-        .info-card {
-          background: white;
-          border-radius: 16px;
-          border: 1px solid #e2e8f0;
-          margin-bottom: 24px;
-          overflow: visible;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        .card-header {
-          padding: 20px 24px;
-          background: #fcfcfd;
-          border-bottom: 1px solid #f1f5f9;
-          font-size: 15px;
-          font-weight: 700;
-          color: #1e293b;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          border-top-left-radius: 16px;
-          border-top-right-radius: 16px;
-        }
-
-        .card-body {
-          padding: 24px;
-        }
-
-        .data-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
-        }
-
-        .data-item {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-
-        .item-label {
-          font-size: 11px;
-          font-weight: 700;
-          color: #94a3b8;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-        }
-
-        .item-value {
-          font-size: 14px;
-          font-weight: 600;
-          color: #1e293b;
-        }
-
-        .item-value-input {
-          max-width: 300px;
-        }
-
-        .item-value-input input,
-        .item-value-input select,
-        .item-value-input textarea {
           width: 100%;
-          padding: 8px 12px;
-          border: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          background: var(--clp-bg, #F8FAFC);
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
+          overflow: hidden;
+        }
+
+        .mop-table-container {
+          border: 1px solid var(--clp-border, #E2E8F0);
           border-radius: 8px;
-          font-size: 14px;
-          font-family: 'Inter', sans-serif;
-        }
-
-        .item-value-input textarea {
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .status-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .status-active {
-          background: #f0fdf4;
-          color: #16a34a;
-        }
-
-        .status-inactive {
-          background: #fef2f2;
-          color: #dc2626;
-        }
-
-        .accounts-table-container {
           overflow: visible;
-          margin-top: 16px;
+          background: var(--clp-card-bg, #FFFFFF);
         }
 
-        .accounts-table {
+        .mop-table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 13px;
+          font-size: 12.5px;
         }
 
-        .accounts-table th {
-          text-align: left;
-          padding: 12px 8px;
-          background: #f8fafc;
-          color: #64748b;
+        .mop-table th {
+          padding: 9px 14px;
+          background: var(--clp-card-header-bg, #F8FAFC);
+          border-bottom: 1px solid var(--clp-border, #E2E8F0);
           font-weight: 600;
-          font-size: 11px;
-          text-transform: uppercase;
-          border-bottom: 1px solid #e2e8f0;
+          color: var(--clp-text-secondary, #475569);
+          font-size: 11.5px;
+          text-align: left;
         }
 
-        .accounts-table td {
-          padding: 8px;
-          border-bottom: 1px solid #f1f5f9;
+        .mop-table td {
+          padding: 8px 12px;
+          border-bottom: 1px solid var(--clp-border-subtle, #F1F5F9);
+          vertical-align: middle;
         }
 
-        .account-select,
-        .account-input {
-          width: 100%;
-          padding: 8px 10px;
-          border: 1px solid #e2e8f0;
-          border-radius: 8px;
-          font-size: 13px;
-          font-family: 'Inter', sans-serif;
-          background: white;
+        .mop-table tr:last-child td {
+          border-bottom: none;
         }
 
-        .remove-row-btn {
-          background: none;
-          border: none;
-          cursor: pointer;
-          color: #ef4444;
-          padding: 6px;
-          border-radius: 6px;
-          transition: all 0.15s;
-        }
-
-        .remove-row-btn:hover {
-          background: #fef2f2;
-        }
-
-        .add-row-btn {
-          margin-top: 16px;
-          padding: 8px 16px;
-          background: #f8fafc;
-          border: 1px dashed #cbd5e1;
-          border-radius: 8px;
-          cursor: pointer;
+        .mop-row-delete-btn {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          font-size: 13px;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          border-radius: 6px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: var(--clp-text-muted, #94A3B8);
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .mop-row-delete-btn:hover {
+          color: #ef4444;
+          background: #fef2f2;
+          border-color: #fee2e2;
+        }
+
+        .clp-add-row-btn {
+          margin-top: 10px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          height: 30px;
+          padding: 0 14px;
+          border-radius: 6px;
+          border: 1px dashed var(--clp-border, #cbd5e1);
+          background: #ffffff;
+          color: #2563eb;
+          font-size: 12.5px;
           font-weight: 500;
-          color: #0e8a66;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          font-family: inherit;
+          box-sizing: border-box;
         }
 
-        .add-row-btn:hover {
-          background: #f1f5f9;
+        .clp-add-row-btn:hover {
+          background: #f8fafc;
+          border-color: #2563eb;
+          color: #1d4ed8;
         }
 
-        .alert-message {
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 20px;
+        [data-theme="dark"] .clp-add-row-btn,
+        html[data-theme="dark"] .clp-add-row-btn {
+          border-color: #2A3B4E !important;
+          background: #0D151F !important;
+          color: #38bdf8 !important;
+        }
+
+        [data-theme="dark"] .clp-add-row-btn:hover,
+        html[data-theme="dark"] .clp-add-row-btn:hover {
+          border-color: #38bdf8 !important;
+          background: #151F2B !important;
+        }
+
+        .mop-readonly-val {
+          font-size: 13px;
+          color: var(--clp-text-primary, #0f172a);
+          font-weight: 500;
+          padding: 4px 0;
+        }
+
+        .mop-alert-error {
           display: flex;
           align-items: center;
-          gap: 10px;
-          font-size: 13px;
-        }
-
-        .alert-error {
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 8px;
           background: #fef2f2;
-          color: #991b1b;
           border: 1px solid #fecaca;
+          color: #b91c1c;
+          font-size: 13px;
+          margin-bottom: 16px;
         }
 
-        .alert-success {
+        .mop-alert-success {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 8px;
           background: #f0fdf4;
-          color: #166534;
           border: 1px solid #bbf7d0;
+          color: #15803d;
+          font-size: 13px;
+          margin-bottom: 16px;
         }
 
-        .loading-screen {
-          padding: 40px;
-          text-align: center;
-        }
-
-        .spinner {
-          width: 40px;
-          height: 40px;
-          border: 3px solid #f1f5f9;
-          border-top-color: #0e8a66;
+        .mop-spinner {
+          width: 14px;
+          height: 14px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
           border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin: 0 auto;
+          border-top-color: #fff;
+          animation: mopSpin 0.8s linear infinite;
+          display: inline-block;
         }
 
-        @keyframes spin {
+        @keyframes mopSpin {
           to { transform: rotate(360deg); }
-        }
-
-        @media (max-width: 768px) {
-          .data-grid {
-            grid-template-columns: 1fr;
-          }
-          .mop-topbar {
-            padding: 0 16px;
-            flex-direction: column;
-            height: auto;
-            gap: 12px;
-            padding: 16px;
-          }
-          .scroll-area {
-            padding: 16px;
-          }
-          .mop-sidebar {
-            display: none;
-          }
         }
       `}</style>
 
-      <div className="mop-sidebar">
-        <div className="sidebar-header">
-          <div className="mode-avatar">
-            <CreditCard size={42} />
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontWeight: 700, fontSize: '18px', color: '#1e293b' }}>{mode.mode_name}</div>
-            <div style={{ fontSize: '12px', color: '#64748b' }}>ID: {id}</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mop-main-content">
-        <div className="mop-topbar">
-          <div className="topbar-left">
-            <button className="icon-btn" onClick={() => navigate('/mode-of-payment')}>
-              <ChevronLeft size={18} />
-            </button>
-            <span className="page-title">{mode.mode_name}</span>
-            {mode.type && <span className="type-badge-header">{mode.type}</span>}
-          </div>
-          <div className="topbar-right">
-            <button className="icon-btn"><Printer size={18} /></button>
-            <button className="icon-btn"><MoreVertical size={18} /></button>
-
-            {!isEditing && permissionsLoaded && canDelete && (
-              <button className="delete-btn" onClick={handleDelete}>
-                <Trash2 size={18} /> Delete
-              </button>
-            )}
-
-            {!isEditing && permissionsLoaded && canWrite && (
-              <button className="edit-btn" onClick={() => setIsEditing(true)}>
-                <Edit3 size={18} /> Edit
-              </button>
-            )}
-
-            {isEditing && (
-              <>
-                <button className="cancel-btn" onClick={handleCancel} disabled={saving}>
-                  <X size={18} /> Cancel
-                </button>
-                <button className="save-btn" onClick={handleSave} disabled={saving}>
-                  <Save size={18} /> {saving ? "Saving..." : "Save Changes"}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="scroll-area">
-          {error && (
-            <div className="alert-message alert-error">
-              <AlertCircle size={16} />
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="alert-message alert-success">
-              <CheckCircle2 size={16} />
-              {success}
-            </div>
-          )}
-
-          {/* Basic Information */}
-          <div className="info-card">
-            <div className="card-header">
-              <CreditCard size={18} color="#0e8a66" />
-              Basic Information
-            </div>
-            <div className="card-body">
-              <div className="data-grid">
-                <div className="data-item">
-                  <div className="item-label">Mode of Payment</div>
-                  {isEditing ? (
-                    <div className="item-value-input">
-                      <input
-                        type="text"
-                        value={editForm.mode_name}
-                        onChange={(e) => setEditForm({ ...editForm, mode_name: e.target.value })}
-                        placeholder="Enter mode name"
-                      />
-                    </div>
-                  ) : (
-                    <div className="item-value">{mode.mode_name}</div>
-                  )}
-                </div>
-
-                <div className="data-item">
-                  <div className="item-label">Type</div>
-                  {isEditing ? (
-                    <div className="item-value-input">
-                      <select
-                        value={editForm.type}
-                        onChange={(e) => setEditForm({ ...editForm, type: e.target.value })}
-                      >
-                        <option value="">Select type</option>
-                        <option value="Cash">Cash</option>
-                        <option value="Bank">Bank</option>
-                        <option value="General">General</option>
-                        <option value="Phone">Phone</option>
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="item-value">{mode.type || '—'}</div>
-                  )}
-                </div>
-
-                <div className="data-item">
-                  <div className="item-label">Status</div>
-                  {isEditing ? (
-                    <div className="item-value-input">
-                      <select
-                        value={editForm.is_active}
-                        onChange={(e) => setEditForm({ ...editForm, is_active: e.target.value === 'true' })}
-                      >
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="item-value">
-                      <span className={`status-badge ${mode.is_active ? 'status-active' : 'status-inactive'}`}>
-                        {mode.is_active ? <><CheckCircle2 size={14} /> Active</> : <><XCircle size={14} /> Inactive</>}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="data-item">
-                  <div className="item-label">Description</div>
-                  {isEditing ? (
-                    <div className="item-value-input">
-                      <textarea
-                        value={editForm.description}
-                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                        placeholder="Enter description"
-                        rows="3"
-                      />
-                    </div>
-                  ) : (
-                    <div className="item-value">{mode.description || 'No description'}</div>
-                  )}
+      {isModal ? (
+        <div className="mop-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+          <div className="clp-page">
+            {renderHeader()}
+            <div className="clp-workspace">
+              <div className="clp-container">
+                <div className="clp-main-content-layout">
+                  {renderFormBody()}
                 </div>
               </div>
             </div>
           </div>
-
-          {/* Account Mapping */}
-          <div className="info-card">
-            <div className="card-header">
-              <Building2 size={18} color="#0e8a66" />
-              Account Mapping
-            </div>
-            <div className="card-body">
-              <div className="accounts-table-container">
-                <table className="accounts-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '40px' }}>#</th>
-                      <th>Company</th>
-                      <th>Default Account</th>
-                      {isEditing && <th style={{ width: '50px' }}>✕</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(isEditing ? editForm.account_mappings : (mode.account_mappings?.length ? mode.account_mappings : [{ company_id: "", account_name: "" }])).map((mapping, index) => (
-                      <tr key={index}>
-                        <td style={{ textAlign: 'center', color: '#94a3b8' }}>{index + 1}</td>
-                        <td>
-                          {isEditing ? (
-                            <select
-                              className="account-select"
-                              value={mapping.company_id}
-                              onChange={(e) => handleAccountChange(index, 'company_id', e.target.value)}
-                            >
-                              <option value="">Select Company</option>
-                              {companies.map(company => (
-                                <option key={company.id} value={company.id}>
-                                  {company.company_name}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="item-value">
-                              {mapping.company_name || mapping.company_id || '—'}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          {isEditing ? (
-                            <div style={{ minWidth: '200px' }}>
-                              <SearchableSelect
-                                options={accounts.filter(a => !mapping.company_id || a.company === mapping.company_id).map(a => a.account_name)}
-                                value={mapping.account_name}
-                                onChange={(val) => handleAccountChange(index, 'account_name', val)}
-                                placeholder="Select group account"
-                                canNavigate={false}
-                              />
-                            </div>
-                          ) : (
-                            <span className="item-value">{mapping.account_name || '—'}</span>
-                          )}
-                        </td>
-                        {isEditing && (
-                          <td>
-                            <button
-                              type="button"
-                              className="remove-row-btn"
-                              onClick={() => removeAccountRow(index)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {isEditing && (
-                <button type="button" className="add-row-btn" onClick={addAccountRow}>
-                  <Plus size={14} />
-                  Add Account Row
-                </button>
-              )}
-
-              <div style={{ marginTop: '12px', fontSize: '11px', color: '#94a3b8' }}>
-                Optional: Map this payment mode to default accounts per company.
+        </div>
+      ) : (
+        <div className="clp-page">
+          {renderHeader()}
+          <div className="clp-workspace">
+            <div className="clp-container">
+              <div className="clp-main-content-layout">
+                {renderFormBody()}
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
-
-
-
-

@@ -131,7 +131,7 @@ const CustomizeRowModal = ({
                         </div>
                         <div className="cr-fg">
                             <label className="cr-label">Required By <span className="cr-star">*</span></label>
-                            <input type="date" className="cr-input" value={localData.required_by || ''} onChange={e => handleChange('required_by', e.target.value)} disabled={isReadOnly} />
+                            <input type="date" className="cr-input" value={localData.required_by || ''} onChange={e => handleChange('required_by', e.target.value)} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} disabled={isReadOnly} />
                         </div>
                         <div className="cr-fg">
                             <label className="cr-label">Item Name</label>
@@ -482,3 +482,4 @@ const CustomizeRowModal = ({
 };
 
 export default CustomizeRowModal;
+

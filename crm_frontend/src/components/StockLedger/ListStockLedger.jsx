@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import SearchableSelect from '../common/SearchableSelect';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
 
@@ -90,19 +91,39 @@ const css = `
 
 const ListStockLedger = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const [entries, setEntries] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [filters, setFilters] = useState({
         id: '',
-        item_code: '',
-        warehouse: '',
+        item_code: searchParams.get('item_code') || '',
+        warehouse: searchParams.get('warehouse') || '',
         voucher_no: ''
     });
 
     useEffect(() => {
         fetchLedger();
     }, []);
+
+    useEffect(() => {
+        const itemCodeParam = searchParams.get('item_code');
+        const warehouseParam = searchParams.get('warehouse');
+        
+        setFilters(prev => {
+            const newFilters = { ...prev };
+            let changed = false;
+            if (itemCodeParam !== null && itemCodeParam !== prev.item_code) {
+                newFilters.item_code = itemCodeParam;
+                changed = true;
+            }
+            if (warehouseParam !== null && warehouseParam !== prev.warehouse) {
+                newFilters.warehouse = warehouseParam;
+                changed = true;
+            }
+            return changed ? newFilters : prev;
+        });
+    }, [searchParams]);
 
     const fetchLedger = async () => {
         setLoading(true);
@@ -123,6 +144,11 @@ const ListStockLedger = () => {
         setFilters(prev => ({ ...prev, [name]: value }));
     };
 
+    const handleClearFilters = () => {
+        setFilters({ id: '', item_code: '', warehouse: '', voucher_no: '' });
+        navigate(window.location.pathname, { replace: true });
+    };
+
     const filteredEntries = entries.filter(entry => {
         const matchId = !filters.id || (entry.id && entry.id.toLowerCase().includes(filters.id.toLowerCase()));
         const matchItem = !filters.item_code || (entry.item_code && entry.item_code.toLowerCase().includes(filters.item_code.toLowerCase()));
@@ -135,6 +161,9 @@ const ListStockLedger = () => {
         if (!id) return '';
         return id;
     };
+
+    const itemOptions = Array.from(new Set(entries.map(e => e.item_code).filter(Boolean))).map(item => ({ value: item, label: item }));
+    const warehouseOptions = Array.from(new Set(entries.map(e => e.warehouse).filter(Boolean))).map(wh => ({ value: wh, label: wh }));
 
     return (
         <div className="app-container stock-ledger-container">
@@ -189,23 +218,21 @@ const ListStockLedger = () => {
                             className="search-input"
                         />
                     </div>
-                    <div className="search-group" style={{ flex: 1, minWidth: '120px', maxWidth: '200px' }}>
-                        <input
-                            type="text"
-                            name="item_code"
-                            placeholder="Item Code"
+                    <div className="search-group" style={{ flex: 1, minWidth: '160px', maxWidth: '220px' }}>
+                        <SearchableSelect
                             value={filters.item_code}
-                            onChange={handleFilterChange}
+                            onChange={(val) => handleFilterChange({ target: { name: 'item_code', value: val } })}
+                            options={itemOptions}
+                            placeholder="Select Item Code..."
                             className="search-input"
                         />
                     </div>
-                    <div className="search-group" style={{ flex: 1, minWidth: '120px', maxWidth: '200px' }}>
-                        <input
-                            type="text"
-                            name="warehouse"
-                            placeholder="Warehouse"
+                    <div className="search-group" style={{ flex: 1, minWidth: '160px', maxWidth: '220px' }}>
+                        <SearchableSelect
                             value={filters.warehouse}
-                            onChange={handleFilterChange}
+                            onChange={(val) => handleFilterChange({ target: { name: 'warehouse', value: val } })}
+                            options={warehouseOptions}
+                            placeholder="Select Warehouse..."
                             className="search-input"
                         />
                     </div>
@@ -220,14 +247,34 @@ const ListStockLedger = () => {
                         />
                     </div>
                     
-                    <button className="icon-btn" style={{ marginLeft: "auto", display: "flex", gap: "6px", alignItems: "center", fontSize: "12px", width: "auto", padding: "6px 12px" }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-                        Filter
-                    </button>
-                    <button className="icon-btn" style={{ display: "flex", gap: "6px", alignItems: "center", fontSize: "12px", width: "auto", padding: "6px 12px" }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
-                        Last Updated On
-                    </button>
+                    <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
+                        <button 
+                            className="icon-btn" 
+                            onClick={(filters.id || filters.item_code || filters.warehouse || filters.voucher_no) ? handleClearFilters : undefined}
+                            style={{ 
+                                display: "flex", gap: "6px", alignItems: "center", fontSize: "12px", width: "auto", padding: "6px 12px",
+                                ...( (filters.id || filters.item_code || filters.warehouse || filters.voucher_no) 
+                                     ? { color: "#ef4444", borderColor: "#fca5a5", background: "#fef2f2" } 
+                                     : {} )
+                            }}
+                        >
+                            {(filters.id || filters.item_code || filters.warehouse || filters.voucher_no) ? (
+                                <>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    Clear Filters
+                                </>
+                            ) : (
+                                <>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                    Filter
+                                </>
+                            )}
+                        </button>
+                        <button className="icon-btn" style={{ display: "flex", gap: "6px", alignItems: "center", fontSize: "12px", width: "auto", padding: "6px 12px" }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                            Last Updated On
+                        </button>
+                    </div>
                 </div>
 
                 {/* Table */}

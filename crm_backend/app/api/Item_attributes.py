@@ -18,7 +18,17 @@ router = APIRouter(
 
 def _serialize(attr) -> dict:
     d = {c.name: getattr(attr, c.name) for c in attr.__table__.columns}
-    d["values"] = []
+    if "values" not in d or d["values"] is None:
+        d["values"] = []
+    else:
+        # Normalize legacy string elements into proper dicts for the new schema
+        normalized = []
+        for v in d["values"]:
+            if isinstance(v, str):
+                normalized.append({"value": v, "abbreviation": ""})
+            else:
+                normalized.append(v)
+        d["values"] = normalized
     return d
 
 
@@ -42,6 +52,7 @@ def create_item_attribute(
         description=attribute.description,
         is_numeric=attribute.is_numeric or False,
         is_active=attribute.is_active if attribute.is_active is not None else True,
+        values=[v.model_dump() for v in attribute.values] if attribute.values else [],
     )
 
     db.add(new_attr)
@@ -107,7 +118,7 @@ def update_item_attribute(
                 detail=f"An attribute named '{updates.attribute_name}' already exists."
             )
 
-    update_data = updates.model_dump(exclude_unset=True, exclude={"values"})
+    update_data = updates.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(attr, key, value)
 
