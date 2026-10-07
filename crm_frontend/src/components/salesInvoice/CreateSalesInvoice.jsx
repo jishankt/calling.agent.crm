@@ -553,7 +553,7 @@ const CreateSalesInvoice = () => {
                 });
                 if (res.ok) {
                     const fullCoupon = await res.json();
-                    
+
                     if (fullCoupon.coupon_type === 'Percentage') {
                         setFormData(prev => ({
                             ...prev,
@@ -1027,9 +1027,16 @@ const CreateSalesInvoice = () => {
                 fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        if (Array.isArray(data)) setCoupons(data);
-                        else if (data && Array.isArray(data.data)) setCoupons(data.data);
-                        else setCoupons([]);
+                        let fetchedCoupons = [];
+                        if (Array.isArray(data)) fetchedCoupons = data;
+                        else if (data && Array.isArray(data.data)) fetchedCoupons = data.data;
+                        setCoupons(fetchedCoupons);
+                        
+                        if (location.state?.newlyCreatedCoupon) {
+                            setFormData(prev => ({ ...prev, coupon_code: location.state.newlyCreatedCoupon }));
+                            handleCouponChange(location.state.newlyCreatedCoupon, fetchedCoupons);
+                            window.history.replaceState({}, document.title);
+                        }
                     })
                     .catch(err => console.error("Error fetching coupons:", err));
 

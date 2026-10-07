@@ -332,7 +332,7 @@ const CreateDeliveryNote = () => {
                 });
                 if (res.ok) {
                     const fullCoupon = await res.json();
-                    
+
                     if (fullCoupon.coupon_type === 'Percentage') {
                         setFormData(prev => ({
                             ...prev,
@@ -524,7 +524,14 @@ const CreateDeliveryNote = () => {
 
                 fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setCoupons(data))
+                    .then(data => {
+                        setCoupons(data);
+                        if (location.state?.newlyCreatedCoupon) {
+                            setFormData(prev => ({ ...prev, coupon_code: location.state.newlyCreatedCoupon }));
+                            handleCouponChange(location.state.newlyCreatedCoupon, data);
+                            window.history.replaceState({}, document.title);
+                        }
+                    })
                     .catch(err => console.error("Error fetching coupons:", err));
 
             } catch (err) {

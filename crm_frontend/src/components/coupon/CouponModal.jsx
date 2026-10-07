@@ -113,6 +113,7 @@ const CouponModal = ({ isOpen, onClose }) => {
             if (response.ok) {
                 alert(isEdit ? "Coupon Updated Successfully!" : "Coupon Created Successfully!");
                 if (onClose) onClose();
+                else if (location.state?.returnUrl) navigate(location.state.returnUrl, { state: { newlyCreatedCoupon: payload.coupon_code } });
                 else navigate('/coupons');
             } else {
                 const errorData = await response.json();
@@ -405,7 +406,7 @@ const CouponModal = ({ isOpen, onClose }) => {
                                     value={formData.valid_from}
                                     onChange={handleChange}
                                     onClick={(e) => {
-                                        try { e.target.showPicker(); } catch (err) {}
+                                        try { e.target.showPicker(); } catch (err) { }
                                     }}
                                 />
                             </div>
@@ -419,7 +420,7 @@ const CouponModal = ({ isOpen, onClose }) => {
                                     value={formData.valid_upto}
                                     onChange={handleChange}
                                     onClick={(e) => {
-                                        try { e.target.showPicker(); } catch (err) {}
+                                        try { e.target.showPicker(); } catch (err) { }
                                     }}
                                 />
                             </div>
