@@ -1319,6 +1319,58 @@ const QuotationDetail = () => {
     }
   };
 
+  const handleDuplicateQuotation = () => {
+    const duplicateHeader = { ...header };
+    delete duplicateHeader.id;
+    delete duplicateHeader.series; // clear series to use default
+    delete duplicateHeader.created_at;
+    delete duplicateHeader.updated_at;
+    delete duplicateHeader.name;
+    
+    // Set date to today for the duplicate
+    const today = new Date().toISOString().split('T')[0];
+    duplicateHeader.date = today;
+    
+    const cleanItems = items.map(item => {
+      const { id, quotation_id, created_at, updated_at, ...rest } = item;
+      return rest;
+    });
+
+    const cleanTaxes = taxes.map(tax => {
+      const { id, quotation_id, created_at, updated_at, ...rest } = tax;
+      return rest;
+    });
+
+    const cleanSchedules = paymentSchedules.map(ps => {
+      const { id, quotation_id, created_at, updated_at, ...rest } = ps;
+      return rest;
+    });
+
+    const cleanAddresses = addresses.map(addr => {
+      const { id, quotation_id, created_at, updated_at, ...rest } = addr;
+      return rest;
+    });
+
+    const state = {
+      header: duplicateHeader,
+      items: cleanItems,
+      addresses: cleanAddresses,
+      taxes: cleanTaxes,
+      totals,
+      termsData,
+      paymentSchedules: cleanSchedules,
+      moreInfoData,
+      activeTab: "Items",
+      selectedParty,
+      quotationTo: header.quotation_to,
+      partySearch: getSelectedPartyName(),
+      hasRestored: false
+    };
+
+    sessionStorage.setItem('quotationCreateFormState', JSON.stringify(state));
+    navigate('/quotations/new');
+  };
+
   const handleDeleteQuotation = async () => {
     if (!window.confirm("Are you sure you want to permanently delete this quotation? This action cannot be undone.")) return;
     try {
@@ -1395,11 +1447,49 @@ const QuotationDetail = () => {
   }, []);
 
   // Quick navigation to Create Sales Order
-  const handleCreateSalesOrderQuick = () => {
-    const partyObj = partyList.find(p => String(p.id) === String(header.customer));
-    const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
+  const handleCreateSalesOrderQuick = async () => {
+    let finalCustomerName = "";
+    
+    if (header.quotation_to === 'Lead') {
+      let existingCustomer = null;
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await axios.get(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+        const customers = response.data.data || response.data || [];
+        const leadObj = partyList.find(p => String(p.id) === String(header.customer));
+
+        if (leadObj) {
+          existingCustomer = customers.find(c => {
+            const cName = String(c.customer_name || '').trim().toLowerCase();
+            const lName = String(leadObj.organization_name || leadObj.company_name || leadObj.customer_name || leadObj.lead_name || leadObj.full_name || '').trim().toLowerCase();
+            const cEmail = String(c.email_id || '').trim().toLowerCase();
+            const lEmail = String(leadObj.email_id || leadObj.email || '').trim().toLowerCase();
+            const cPhone = String(c.mobile_no || c.phone_no || '').trim();
+            const lPhone = String(leadObj.mobile_no || leadObj.phone || '').trim();
+
+            return (
+              (lName && cName === lName) ||
+              (lEmail && cEmail === lEmail) ||
+              (lPhone && cPhone === lPhone)
+            );
+          });
+        }
+      } catch (err) {
+        console.error("Error checking for existing customer:", err);
+      }
+
+      if (!existingCustomer) {
+        setShowLeadAlert(true);
+        return;
+      }
+      finalCustomerName = existingCustomer.customer_name || existingCustomer.name;
+    } else {
+      const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+      finalCustomerName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
+    }
+
     const prefillData = {
-      customer: header.quotation_to === 'Customer' ? partyName : "",
+      customer: finalCustomerName,
       lead_id: header.quotation_to === 'Lead' ? header.customer : "",
       currency: header.currency,
       exchange_rate: header.exchange_rate,
@@ -4844,6 +4934,14 @@ const QuotationDetail = () => {
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
                     <Printer size={14} /> Print
+                  </div>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleDuplicateQuotation(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Copy size={14} color="var(--lp-accent-primary)" /> Duplicate
                   </div>
                   <div
                     onClick={() => { setIsMoreMenuOpen(false); setShowShareModal(true); }}

@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -17,6 +17,7 @@ import {
   ListOrdered
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 
 const CreateProject = () => {
   const navigate = useNavigate();
@@ -57,6 +58,7 @@ const CreateProject = () => {
   });
 
   const [users, setUsers] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [notesContent, setNotesContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -84,6 +86,14 @@ const CreateProject = () => {
       } catch (err) {
         console.error("Error decoding token:", err);
       }
+      // Fetch companies
+      fetch(`${API_BASE_URL}/companies?limit=500`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+            const arr = Array.isArray(data) ? data : (data.data || []);
+            setCompanies(arr);
+        })
+        .catch(console.error);
     }
   }, []);
 
@@ -1210,14 +1220,11 @@ const CreateProject = () => {
                             <label className="clp-label">
                               Company <span className="clp-required-star">*</span>
                             </label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              name="company"
-                              placeholder="Enter parent company..."
+                            <SearchableSelect
                               value={formData.company}
-                              onChange={handleChange}
-                              required
+                              onChange={(val) => setFormData({ ...formData, company: val })}
+                              options={companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name || c.id }))}
+                              placeholder="Select Company"
                             />
                           </div>
                         </div>

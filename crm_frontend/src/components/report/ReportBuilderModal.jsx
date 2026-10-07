@@ -15,6 +15,14 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
     }, [isOpen, refDocType]);
 
     const fetchFields = async () => {
+        if (!refDocType) {
+            // For reports without a refDocType (like standard Stock Ledger), use initial columns as available fields
+            setAllFields(initialColumns);
+            // Default select all if none are selected yet, otherwise use initial
+            setSelectedColumns(initialColumns.length > 0 ? initialColumns : initialColumns);
+            return;
+        }
+
         setLoading(true);
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -24,14 +32,34 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
             if (res.ok) {
                 const data = await res.json();
                 setAllFields(data);
-                
-                // By user request, customize form columns should be unchecked by default.
-                if (initialColumns.length === 0) {
-                    setSelectedColumns([]);
+
+                // If the report already has saved columns, use them. 
+                // Otherwise, check all fields by default.
+                if (refDocType === "Stock Ledger Entry") {
+                    const excludedFields = ["batch_no", "serial_no", "serial_and_batch_bundle"];
+                    // If the user has saved a custom configuration, use it!
+                    if (initialColumns && initialColumns.length > 0 && initialColumns.length !== data.length) {
+                        const selected = data.filter(d => initialColumns.some(c => c.fieldname === d.fieldname));
+                        setSelectedColumns(selected.length > 0 ? selected : initialColumns);
+                    } else {
+                        // Otherwise, it's the very first time, so check all EXCEPT the excluded ones
+                        setSelectedColumns(data.filter(f => !excludedFields.includes(f.fieldname)));
+                    }
+                } else if (initialColumns && initialColumns.length > 0) {
+                    if ((refDocType === "Purchase Invoice" || refDocType === "Sales Invoice") && initialColumns.length === data.length) {
+                        setSelectedColumns([]); // Default to unchecked for Purchase/Sales Register if all are passed
+                    } else {
+                        setSelectedColumns(initialColumns);
+                    }
+                } else {
+                    setSelectedColumns([]); // Default to unchecked for others
                 }
+            } else {
+                setAllFields(initialColumns);
             }
         } catch (error) {
             console.error("Error fetching fields:", error);
+            setAllFields(initialColumns);
         } finally {
             setLoading(false);
         }
@@ -57,7 +85,7 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
             const indexB = allFields.findIndex(f => f.fieldname === b.fieldname);
             return (indexA !== -1 ? indexA : Infinity) - (indexB !== -1 ? indexB : Infinity);
         });
-        
+
         onSave({ columns: sortedSelected, filters: initialFilters });
     };
 
@@ -92,9 +120,9 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
 
     const fieldItemStyle = (isSelected) => ({
         padding: "12px 16px", background: isSelected ? "#ebf5ff" : "#ffffff",
-        border: isSelected ? "1px solid #bfdbfe" : "1px solid #cbd5e1", 
+        border: isSelected ? "1px solid #bfdbfe" : "1px solid #cbd5e1",
         borderRadius: "8px", marginBottom: "8px",
-        cursor: "pointer", fontSize: "14px", fontWeight: "500", 
+        cursor: "pointer", fontSize: "14px", fontWeight: "500",
         color: isSelected ? "#1e3a8a" : "#334155",
         display: "flex", alignItems: "center", gap: "12px", transition: "all 0.2s"
     });
@@ -103,8 +131,8 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
         width: "18px", height: "18px", cursor: "pointer", accentColor: "#3b82f6"
     };
 
-    const filteredFields = allFields.filter(f => 
-        f.label.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    const filteredFields = allFields.filter(f =>
+        f.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
         f.fieldname.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
@@ -122,7 +150,11 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
                 <div style={boStyle}>
                     <div style={mainAreaStyle}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                            <h3 style={{ fontSize: "15px", margin: 0, color: "#0f172a" }}>Report Columns</h3>
+                            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                                <h3 style={{ fontSize: "15px", margin: 0, color: "#0f172a" }}>Report Columns</h3>
+                                <button type="button" onClick={() => setSelectedColumns(allFields)} style={{ fontSize: "12px", background: "#e2e8f0", border: "none", padding: "4px 8px", borderRadius: "4px", cursor: "pointer", color: "#334155" }}>Select All</button>
+                                <button type="button" onClick={() => setSelectedColumns([])} style={{ fontSize: "12px", background: "#e2e8f0", border: "none", padding: "4px 8px", borderRadius: "4px", cursor: "pointer", color: "#334155" }}>Deselect All</button>
+                            </div>
                             <input
                                 type="text"
                                 placeholder="Search fields..."
@@ -150,7 +182,7 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
                                                 key={field.fieldname}
                                                 style={fieldItemStyle(isSelected)}
                                             >
-                                                <input 
+                                                <input
                                                     type="checkbox"
                                                     checked={isSelected}
                                                     onChange={() => handleCheckboxChange(field)}

@@ -1,42 +1,54 @@
-import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus } from "lucide-react";
+import {
+    ChevronLeft, ChevronRight, ChevronDown, Plus, Copy,
+    Check, Settings, Printer, Share2, MoreVertical,
+    FileText, DollarSign, Calendar, User, TrendingUp, Sparkles,
+    Trash2, Edit3, Layers, MapPin, Receipt, RefreshCw, X, Package, Info,
+    Phone, Mail
+} from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
-import AddressModal from "../addressList/AddressModal";
-import RecordSidebar from "../common/RecordSidebar";
-import CustomerModal from '../customer/CustomerModal';
-import AddToDoModal from '../lead/AddToDoModal';
+import GlobalAddressSection from "../common/GlobalAddressSection";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 import ClickToCopy from "../common/ClickToCopy";
+import RecordSidebar from "../common/RecordSidebar";
+import CustomizeFormModal from "../CustomizeFormModal";
 import { API_BASE_URL } from "../../config";
-import GlobalAddressSection from "../common/GlobalAddressSection";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
-
+import "../../styles/clp-theme.css";
 
 const DetailsDeliveryNote = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
+
     const [activeSection, setActiveSection] = useState("details");
+    const [isLoading, setIsLoading] = useState(true);
 
-
-    const [isRestored] = useState(() => !!sessionStorage.getItem(`dnDetailsFormData_${id}`));
+    const STEP_CONFIG = [
+        { id: "details", num: "01", title: "Details" },
+        { id: "Address & Contact", num: "02", title: "Address & Contact" },
+        { id: "terms", num: "03", title: "Terms" },
+        { id: "More Info", num: "04", title: "More Info" }
+    ];
 
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem(`dnDetailsFormData_${id}`);
         if (saved) {
-            let parsed = JSON.parse(saved);
-            if (parsed.posting_time && typeof parsed.posting_time === 'string') {
-                const timePart = parsed.posting_time.includes('T') ? parsed.posting_time.split('T')[1] : parsed.posting_time;
-                parsed.posting_time = timePart.split('.')[0];
-            }
-            return parsed;
+            try {
+                let parsed = JSON.parse(saved);
+                if (parsed.posting_time && typeof parsed.posting_time === 'string') {
+                    const timePart = parsed.posting_time.includes('T') ? parsed.posting_time.split('T')[1] : parsed.posting_time;
+                    parsed.posting_time = timePart.split('.')[0];
+                }
+                return parsed;
+            } catch (e) { }
         }
         return {
             series: "",
@@ -63,6 +75,7 @@ const DetailsDeliveryNote = () => {
             set_source_warehouse: "",
             total_quantity: 0,
             subtotal: 0,
+            net_total: 0,
 
             // Taxes
             tax_category: "",
@@ -95,12 +108,121 @@ const DetailsDeliveryNote = () => {
             additional_discount_on: "Grand Total",
             additional_discount_percent: 0,
             additional_discount_amount: 0,
+            coupon_code: "",
+            coupon_discount_amount: 0,
         };
     });
 
+    const [items, setItems] = useState(() => {
+        let initialItems = [{ id: Date.now(), item_code: "", qty: 0, rate: 0, amount: 0, serial_batch_bundle: "" }];
+        const saved = sessionStorage.getItem(`dnDetailsItemsData_${id}`);
+        if (saved) {
+            try { initialItems = JSON.parse(saved); } catch (e) { }
+        }
+        return initialItems;
+    });
+
+    const [sales_taxes, setSalesTaxes] = useState(() => {
+        const saved = sessionStorage.getItem(`dnDetailsSalesTaxesData_${id}`);
+        if (saved) {
+            try { return JSON.parse(saved); } catch (e) { }
+        }
+        return [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+    });
+
+    // Connections State
+    const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
+    const [salesOrderCount, setSalesOrderCount] = useState(0);
+    const [salesReturnCount, setSalesReturnCount] = useState(0);
+    const [deliveryTripCount, setDeliveryTripCount] = useState(0);
+
+    // Dynamic Address & Contact States
+    const [addresses, setAddresses] = useState([]);
+    const [territories, setTerritories] = useState([]);
+
+    // Terms States
+    const [termsList, setTermsList] = useState([]);
+    const [tcDetails, setTcDetails] = useState("");
+
+    // More Info States
+    const [salesTeam, setSalesTeam] = useState([]);
+    const [letterHeads, setLetterHeads] = useState([]);
+
+    // Missing Link Fields States
+    const [customers, setCustomers] = useState([]);
+    const [warehouses, setWarehouses] = useState([]);
+    const [seriesOptions, setSeriesOptions] = useState([]);
+    const [currencies, setCurrencies] = useState([]);
+    const [priceLists, setPriceLists] = useState([]);
+    const [taxCategories, setTaxCategories] = useState([]);
+    const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
+    const [costCenters, setCostCenters] = useState([]);
+    const [projects, setProjects] = useState([]);
+    const [accounts, setAccounts] = useState([]);
+    const [ownerOptions, setOwnerOptions] = useState([]);
+    const [coupons, setCoupons] = useState([]);
+
+    // Sidebar Feature States
+    const [assignedTo, setAssignedTo] = useState("");
+    const [pendingAttachments, setPendingAttachments] = useState([]);
+    const [sidebarRefresh, setSidebarRefresh] = useState(0);
+    const [tags, setTags] = useState([]);
+
+    const [isSaved, setIsSaved] = useState(true);
+    const [isDirty, setIsDirty] = useState(false);
+    const [deliveryNoteId, setDeliveryNoteId] = useState(id);
+    const justSaved = useRef(false);
+
+    const [docStatus, setDocStatus] = useState("Draft");
+    const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showShareModal, setShowShareModal] = useState(false);
+
+    const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+
+    // Accordions for Right Summary Column (Matching QuotationDetail)
+    const [openSummarySections, setOpenSummarySections] = useState({
+        financial: true,
+        details: false,
+        items: false,
+        addresses_terms: false,
+        connections: false
+    });
+
+    const toggleSummarySection = (secKey) => {
+        setOpenSummarySections(prev => ({
+            ...prev,
+            [secKey]: !prev[secKey]
+        }));
+    };
+
+    // Sub-section collapsible states in Tab 1
+    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+    const [isDiscountOpen, setIsDiscountOpen] = useState(true);
+
+    const topCreateMenuRef = useRef(null);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (topCreateMenuRef.current && !topCreateMenuRef.current.contains(event.target)) {
+                setIsCreateDropdownOpen(false);
+            }
+            if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    // Fetch existing Delivery Note details
     useEffect(() => {
         if (!id) return;
         const fetchDeliveryNote = async () => {
+            setIsLoading(true);
             try {
                 const token = localStorage.getItem("access_token") || localStorage.getItem("token");
                 const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
@@ -121,11 +243,12 @@ const DetailsDeliveryNote = () => {
                     if (data.sales_team) setSalesTeam(data.sales_team);
                     if (data.tc_details) setTcDetails(data.tc_details);
                     if (data.assigned_to) setAssignedTo(data.assigned_to);
-                    if (data.tags) setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
+                    if (data.tags) {
+                        setTags(typeof data.tags === 'string' ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : (Array.isArray(data.tags) ? data.tags : []));
+                    }
 
                     if (data.doc_status) setDocStatus(data.doc_status);
-
-                    setDeliveryNoteId(data.id || data.name);
+                    setDeliveryNoteId(data.id || data.name || id);
                     setIsSaved(true);
 
                     // Fetch Connections
@@ -157,49 +280,14 @@ const DetailsDeliveryNote = () => {
                 }
             } catch (err) {
                 console.error(err);
+            } finally {
+                setIsLoading(false);
             }
         };
         fetchDeliveryNote();
     }, [id]);
 
-
-    const [items, setItems] = useState(() => {
-        let initialItems = [{ id: Date.now(), item_code: "", qty: 0, rate: 0, amount: 0, serial_batch_bundle: "" }];
-        const saved = sessionStorage.getItem(`dnDetailsItemsData_${id}`);
-        if (saved) {
-            try { initialItems = JSON.parse(saved); } catch (e) { }
-        }
-
-        const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
-        const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
-        if (createdItemStr && rowIndexStr !== null) {
-            try {
-                const createdItem = JSON.parse(createdItemStr);
-                const rowIndex = parseInt(rowIndexStr, 10);
-                if (initialItems[rowIndex]) {
-                    initialItems[rowIndex] = {
-                        ...initialItems[rowIndex],
-                        item_code: createdItem.item_code || createdItem.id || "",
-                        item_name: createdItem.item_name || createdItem.name || "",
-                        description: createdItem.description || "",
-                        item_group: createdItem.item_group || "",
-                        rate: createdItem.selling_price || 0,
-                    };
-                    initialItems[rowIndex].amount = (Number(initialItems[rowIndex].qty) || 0) * (Number(initialItems[rowIndex].rate) || 0);
-                }
-            } catch (err) { }
-            sessionStorage.removeItem('itemTableCreatedItem');
-            sessionStorage.removeItem('itemTableRowIndex');
-        }
-        return initialItems;
-    });
-
-    const [sales_taxes, setSalesTaxes] = useState(() => {
-        const saved = sessionStorage.getItem(`dnDetailsSalesTaxesData_${id}`);
-        if (saved) return JSON.parse(saved);
-        return [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
-    });
-
+    // Session cache update
     useEffect(() => {
         if (!id) return;
         sessionStorage.setItem(`dnDetailsFormData_${id}`, JSON.stringify(formData));
@@ -207,18 +295,7 @@ const DetailsDeliveryNote = () => {
         sessionStorage.setItem(`dnDetailsSalesTaxesData_${id}`, JSON.stringify(sales_taxes));
     }, [formData, items, sales_taxes, id]);
 
-    useEffect(() => {
-        const clearData = () => {
-            if (!id) return;
-            sessionStorage.removeItem(`dnDetailsFormData_${id}`);
-            sessionStorage.removeItem(`dnDetailsItemsData_${id}`);
-            sessionStorage.removeItem(`dnDetailsSalesTaxesData_${id}`);
-        };
-        window.addEventListener('beforeunload', clearData);
-        return () => window.removeEventListener('beforeunload', clearData);
-    }, [id]);
-
-    // Handle restoring newly created item (like in Opportunity)
+    // Handle restoring newly created item
     useEffect(() => {
         const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
         const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
@@ -236,7 +313,7 @@ const DetailsDeliveryNote = () => {
                             item_name: createdItem.item_name || createdItem.name || "",
                             description: createdItem.description || "",
                             item_group: createdItem.item_group || "",
-                            qty: 0, // Keep 0 so user can type
+                            qty: 0,
                             rate: createdItem.selling_price || 0,
                             amount: 0,
                             total: 0
@@ -250,131 +327,26 @@ const DetailsDeliveryNote = () => {
         }
     }, []);
 
-    // Connections State
-    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
-    const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
-    const [salesOrderCount, setSalesOrderCount] = useState(0);
-    const [salesReturnCount, setSalesReturnCount] = useState(0);
-    const [deliveryTripCount, setDeliveryTripCount] = useState(0);
-
-    // Dynamic Address & Contact States
-    const [addresses, setAddresses] = useState([]);
-    const [addressSearchQuery, setAddressSearchQuery] = useState('');
-    const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-    const [addressOptions, setAddressOptions] = useState([]);
-    const [addressLoading, setAddressLoading] = useState(false);
-
-    const [territories, setTerritories] = useState([]);
-
-    // Terms States
-    const [termsList, setTermsList] = useState([]);
-    const [tcDetails, setTcDetails] = useState("");
-
-    // More Info States
-    const [salesTeam, setSalesTeam] = useState([]);
-    const [letterHeads, setLetterHeads] = useState([]);
-    const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
-
-    // Missing Link Fields States
-    const [customers, setCustomers] = useState([]);
-    const [warehouses, setWarehouses] = useState([]);
-    const [seriesOptions, setSeriesOptions] = useState([]);
-    const [currencies, setCurrencies] = useState([]);
-    const [priceLists, setPriceLists] = useState([]);
-    const [paymentModes, setPaymentModes] = useState([]);
-    const [taxCategories, setTaxCategories] = useState([]);
-    const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
-    const [costCenters, setCostCenters] = useState([]);
-    const [projects, setProjects] = useState([]);
-    const [accounts, setAccounts] = useState([]);
-    const [availableItems, setAvailableItems] = useState([]);
-    const [ownerOptions, setOwnerOptions] = useState([]);
-
-    // Sidebar Feature States
-    const [assignedTo, setAssignedTo] = useState("");
-    const [assignedToName, setAssignedToName] = useState("");
-    const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
-    const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
-    const [pendingAttachments, setPendingAttachments] = useState([]);
-    const [sidebarRefresh, setSidebarRefresh] = useState(0);
-
-    // Tags state
-    const [tags, setTags] = useState([]);
-    const [tagInput, setTagInput] = useState("");
-    const [isTagInputOpen, setIsTagInputOpen] = useState(false);
-
-    // Share state
-    const [shareEmails, setShareEmails] = useState([]);
-    const [shareInput, setShareInput] = useState("");
-    const [isShareInputOpen, setIsShareInputOpen] = useState(false);
-
-    const handleAddTag = () => {
-        const trimmed = tagInput.trim();
-        if (trimmed && !tags.includes(trimmed)) {
-            setTags(prev => [...prev, trimmed]);
-        }
-        setTagInput("");
-        setIsTagInputOpen(false);
-    };
-
-    const handleRemoveTag = (tagToRemove) => {
-        setTags(prev => prev.filter(t => t !== tagToRemove));
-    };
-
-    const handleAddShare = () => {
-        const trimmed = shareInput.trim();
-        if (trimmed && !shareEmails.includes(trimmed)) {
-            setShareEmails(prev => [...prev, trimmed]);
-        }
-        setShareInput("");
-        setIsShareInputOpen(false);
-    };
-
-    const handleRemoveShare = (emailToRemove) => {
-        setShareEmails(prev => prev.filter(e => e !== emailToRemove));
-    };
-
-    const handlePendingFileUpload = (event) => {
-        const files = event.target.files;
-        if (files && files.length > 0) {
-            setPendingAttachments(prev => [...prev, ...Array.from(files)]);
-        }
-    };
-
-    const removePendingAttachment = (indexToRemove) => {
-        setPendingAttachments(prev => prev.filter((_, index) => index !== indexToRemove));
-    };
-
-    const [isSaved, setIsSaved] = useState(false);
-    const [isDirty, setIsDirty] = useState(false);
-    const [deliveryNoteId, setDeliveryNoteId] = useState(id);
-    const justSaved = useRef(false);
-
-    const [docStatus, setDocStatus] = useState("Draft");
-    const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
-    const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
-
+    // Set dirty state on form change
     useEffect(() => {
         if (justSaved.current) {
             justSaved.current = false;
             return;
         }
-        if (isSaved) {
+        if (isSaved && !isLoading) {
             setIsDirty(true);
         }
-    }, [formData, items, sales_taxes, assignedTo, salesTeam]);
+    }, [formData, items, sales_taxes, assignedTo, salesTeam, tcDetails]);
 
-    // Auto-fetch addresses when customer is selected
+    // Auto-fetch addresses when customer changes
     useEffect(() => {
         if (formData.customer) {
             const fetchLinkedAddresses = async () => {
                 try {
                     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
                     const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
                     const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
 
-                    // Set price_list from customer if not already set
                     if (selectedCustomerObj && selectedCustomerObj.price_list) {
                         setFormData(prev => ({
                             ...prev,
@@ -411,7 +383,6 @@ const DetailsDeliveryNote = () => {
                                 if (addrRes.ok) {
                                     const addrData = await addrRes.json();
                                     const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
-                                    // Normally we would filter by Delivery Note link_doctype but falling back to checking if they match formData
                                     soMapped = allAddrs.filter(a => a.address_title === formData.customer_address || a.address_title === formData.shipping_address_name || a.id === formData.customer_address || a.id === formData.shipping_address_name);
 
                                     soMapped = soMapped.map(a => ({
@@ -436,7 +407,6 @@ const DetailsDeliveryNote = () => {
                                     if (!combined.find(c => c.id === soAddr.id || c.address_title === soAddr.address_title)) {
                                         combined.push(soAddr);
                                     } else {
-                                        // Update is_primary/is_shipping flags based on saved data
                                         const existing = combined.find(c => c.id === soAddr.id || c.address_title === soAddr.address_title);
                                         if (existing) {
                                             existing.is_primary_address = existing.is_primary_address || soAddr.is_primary_address;
@@ -446,8 +416,6 @@ const DetailsDeliveryNote = () => {
                                 });
                                 return combined;
                             });
-                        } else {
-                            setAddresses([]);
                         }
                     }
                 } catch (err) {
@@ -458,66 +426,17 @@ const DetailsDeliveryNote = () => {
         }
     }, [formData.customer, customers, id, formData.customer_address, formData.shipping_address_name]);
 
-    const fetchAddresses = async () => {
-        setAddressLoading(true);
-        try {
-            const token = localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
-            if (response.ok) {
-                const data = await response.json();
-                setAddressOptions(Array.isArray(data) ? data : (data.data || []));
-            }
-        } catch (err) { console.error("Error fetching addresses:", err); }
-        finally { setAddressLoading(false); }
-    };
-
-    const filteredSearchOptions = addressOptions.filter(addr =>
-        addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-        addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-    );
-
-    const selectExistingAddressRow = (selectedAddr) => {
-        if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
-            setAddresses(prev => [...prev, {
-                address_id: selectedAddr.id,
-                address_title: selectedAddr.address_title,
-                city: selectedAddr.city,
-                country: selectedAddr.country,
-                address_type: selectedAddr.address_type || "Office",
-                is_primary_address: selectedAddr.is_primary_address || false,
-                is_shipping_address: selectedAddr.is_shipping_address || false
-            }]);
-        }
-        setAddressSearchQuery('');
-        setShowAddressDropdown(false);
-    };
-
-    const updateAddressField = (index, field, value) => {
-        setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
-    };
-
-    const launchDirectAddressCreationForm = () => {
-        setShowAddressDropdown(false);
-        navigate("/addresses/new");
-    };
-
+    // Fetch master data options
     useEffect(() => {
         const fetchAllData = async () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const headers = {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            };
+            const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 
             try {
                 fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
-                        else setTerritories([]);
-                    })
-                    .catch(err => console.error("Error fetching territories:", err));
+                    .then(data => setTerritories(Array.isArray(data) ? data : (data?.data || [])))
+                    .catch(() => setTerritories([]));
 
                 fetch(`${API_BASE_URL}/users`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : {})
@@ -529,153 +448,135 @@ const DetailsDeliveryNote = () => {
                         }));
                         setOwnerOptions(usersList);
                     })
-                    .catch(err => console.error("Error fetching users:", err));
+                    .catch(() => setOwnerOptions([]));
 
                 fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setTermsList(data);
-                        else if (data && Array.isArray(data.data)) setTermsList(data.data);
-                        else setTermsList([]);
-                    })
-                    .catch(err => console.error("Error fetching terms:", err));
+                    .then(data => setTermsList(Array.isArray(data) ? data : (data?.data || [])))
+                    .catch(() => setTermsList([]));
 
                 fetch(`${API_BASE_URL}/cost-centers?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setCostCenters(data);
-                        else if (data && Array.isArray(data.data)) setCostCenters(data.data);
-                        else setCostCenters([]);
-                    })
-                    .catch(err => console.error("Error fetching cost centers:", err));
+                    .then(data => setCostCenters(Array.isArray(data) ? data : (data?.data || [])))
+                    .catch(() => setCostCenters([]));
 
                 fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setProjects(data);
-                        else if (data && Array.isArray(data.data)) setProjects(data.data);
-                        else setProjects([]);
-                    })
-                    .catch(err => console.error("Error fetching projects:", err));
+                    .then(data => setProjects(Array.isArray(data) ? data : (data?.data || [])))
+                    .catch(() => setProjects([]));
 
                 fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setAccounts(data);
-                        else if (data && Array.isArray(data.data)) setAccounts(data.data);
-                        else setAccounts([]);
-                    })
-                    .catch(err => console.error("Error fetching accounts:", err));
-
-                fetch(`${API_BASE_URL}/items`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setAvailableItems(data);
-                        else if (data && Array.isArray(data.data)) setAvailableItems(data.data);
-                        else setAvailableItems([]);
-                    })
-                    .catch(err => console.error("Error fetching items:", err));
+                    .then(data => setAccounts(Array.isArray(data) ? data : (data?.data || [])))
+                    .catch(() => setAccounts([]));
 
                 fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setWarehouses(data))
-                    .catch(err => console.error("Error fetching warehouses:", err));
-
-
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : [];
+                        setWarehouses(list);
+                        const newWh = sessionStorage.getItem('newlyCreatedWarehouse');
+                        if (newWh) {
+                            setFormData(prev => ({ ...prev, set_source_warehouse: newWh }));
+                            sessionStorage.removeItem('newlyCreatedWarehouse');
+                        }
+                    })
+                    .catch(() => setWarehouses([]));
 
                 fetch(`${API_BASE_URL}/customers`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        setCustomers(data);
-                        if (location.state?.newlyCreatedCustomer || location.state?.newCustomer) {
-                            setFormData(prev => ({ ...prev, customer: location.state.newlyCreatedCustomer || location.state.newCustomer }));
-                            window.history.replaceState({}, document.title);
-                        }
-                    })
-                    .catch(err => console.error("Error fetching customers:", err));
+                    .then(data => setCustomers(Array.isArray(data) ? data : []))
+                    .catch(() => setCustomers([]));
 
                 fetch(`${API_BASE_URL}/naming-series-setup/Delivery Note`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : {})
                     .then(data => {
                         if (data && data.series_list) {
-                            const seriesArray = data.series_list.split('\\n').map(s => s.trim()).filter(s => s);
+                            const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(Boolean);
                             setSeriesOptions(seriesArray);
                             setFormData(prev => ({ ...prev, series: prev.series || seriesArray[0] || "" }));
-                        } else {
-                            setSeriesOptions([]);
                         }
                     })
-                    .catch(err => console.error("Error fetching series:", err));
+                    .catch(() => setSeriesOptions([]));
 
                 fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setCurrencies(data))
-                    .catch(err => console.error("Error fetching currencies:", err));
+                    .then(data => setCurrencies(Array.isArray(data) ? data : []))
+                    .catch(() => setCurrencies([]));
 
                 fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setPriceLists(data))
-                    .catch(err => console.error("Error fetching price lists:", err));
-
-                fetch(`${API_BASE_URL}/mode-of-payment`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => setPaymentModes(data))
-                    .catch(err => console.error("Error fetching payment modes:", err));
+                    .then(data => setPriceLists(Array.isArray(data) ? data : []))
+                    .catch(() => setPriceLists([]));
 
                 fetch(`${API_BASE_URL}/tax-categories`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setTaxCategories(data))
-                    .catch(err => console.error("Error fetching tax categories:", err));
+                    .then(data => setTaxCategories(Array.isArray(data) ? data : []))
+                    .catch(() => setTaxCategories([]));
 
                 fetch(`${API_BASE_URL}/sales-taxes-templates`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setSalesTaxesTemplates(data))
-                    .catch(err => console.error("Error fetching tax templates:", err));
+                    .then(data => setSalesTaxesTemplates(Array.isArray(data) ? data : []))
+                    .catch(() => setSalesTaxesTemplates([]));
+
+                fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => setCoupons(Array.isArray(data) ? data : []))
+                    .catch(() => setCoupons([]));
 
             } catch (err) {
-                console.error("Network error while fetching API data:", err);
+                console.error("Network error while fetching master data:", err);
             }
         };
-
-        fetchAllData().then(() => {
-            const updates = {};
-            if (location.state?.newCostCenter) updates.cost_center = location.state.newCostCenter;
-            if (location.state?.newProject || sessionStorage.getItem('newlyCreatedProject')) {
-                updates.project = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
-                sessionStorage.removeItem('newlyCreatedProject');
-            }
-            if (sessionStorage.getItem('newlyCreatedWarehouse')) {
-                updates.set_source_warehouse = sessionStorage.getItem('newlyCreatedWarehouse');
-                sessionStorage.removeItem('newlyCreatedWarehouse');
-            }
-            if (sessionStorage.getItem('newlyCreatedTaxCategory')) {
-                updates.tax_category = sessionStorage.getItem('newlyCreatedTaxCategory');
-                sessionStorage.removeItem('newlyCreatedTaxCategory');
-            }
-            if (sessionStorage.getItem('newlyCreatedSalesTaxesTemplate')) {
-                updates.sales_taxes_template = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
-                sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
-            }
-            if (sessionStorage.getItem('newlyCreatedPriceList')) {
-                updates.price_list = sessionStorage.getItem('newlyCreatedPriceList');
-                sessionStorage.removeItem('newlyCreatedPriceList');
-            }
-
-            if (Object.keys(updates).length > 0) {
-                setFormData(prev => ({ ...prev, ...updates }));
-            }
-        });
+        fetchAllData();
     }, []);
 
-    // Handlers
+    const handleCouponChange = async (couponCode) => {
+        setFormData(prev => ({ ...prev, coupon_code: couponCode }));
+        if (!couponCode) {
+            setFormData(prev => ({
+                ...prev,
+                coupon_discount_amount: 0,
+                additional_discount_percent: 0,
+                additional_discount_amount: 0
+            }));
+            setIsDirty(true);
+            return;
+        }
 
+        const selectedCoupon = coupons.find(c => c.coupon_code === couponCode);
+        if (selectedCoupon) {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            try {
+                const res = await fetch(`${API_BASE_URL}/coupons/${selectedCoupon.id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const fullCoupon = await res.json();
+                    
+                    if (fullCoupon.coupon_type === 'Percentage') {
+                        setFormData(prev => ({
+                            ...prev,
+                            additional_discount_percent: fullCoupon.discount_percentage || 0,
+                            additional_discount_amount: 0
+                        }));
+                        setIsDirty(true);
+                    } else if (fullCoupon.coupon_type === 'Amount') {
+                        setFormData(prev => ({
+                            ...prev,
+                            additional_discount_percent: 0,
+                            additional_discount_amount: fullCoupon.discount_amount || 0
+                        }));
+                        setIsDirty(true);
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching coupon details:", err);
+            }
+        }
+    };
 
-    // Collapsible States
-    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
-    const [isDiscountOpen, setIsDiscountOpen] = useState(true);
-
-    // Calculation Effect
+    // Fetch exchange rate calculation
     const fetchExchangeRate = async (targetCurrency) => {
         if (!targetCurrency) return;
         const targetCode = typeof targetCurrency === 'string' ? targetCurrency.trim().substring(0, 3) : '';
@@ -702,17 +603,26 @@ const DetailsDeliveryNote = () => {
             }
         } catch (error) {
             console.error("Error fetching exchange rate:", error);
-
         }
     };
 
-    React.useEffect(() => {
+    useEffect(() => {
+        if (companyCurrency && !formData.currency) {
+            setFormData(prev => ({
+                ...prev,
+                currency: prev.currency || companyCurrency,
+                base_currency: prev.base_currency || companyCurrency
+            }));
+        }
+    }, [companyCurrency, formData.currency]);
+
+    useEffect(() => {
         if (formData.currency && companyCurrency && !formData.base_currency) {
             fetchExchangeRate(formData.currency);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [formData.currency, companyCurrency, formData.base_currency]);
 
+    // Totals Calculation Effect
     useEffect(() => {
         let tQty = 0;
         let tSubtotal = 0;
@@ -727,11 +637,11 @@ const DetailsDeliveryNote = () => {
         });
 
         let netBeforeDiscount = tSubtotal + tTaxes;
-        let discount = formData.additional_discount_amount;
+        let discount = formData.additional_discount_amount || 0;
 
-        if (formData.additional_discount_percent > 0) {
-            let base = formData.additional_discount_on === "Net Total" ? (tSubtotal + tTaxes) : netBeforeDiscount;
-            discount = (base * formData.additional_discount_percent) / 100;
+        if (Number(formData.additional_discount_percent) > 0) {
+            let base = formData.additional_discount_on === "Net Total" ? tSubtotal : netBeforeDiscount;
+            discount = (base * Number(formData.additional_discount_percent)) / 100;
         }
 
         let grandTotal = netBeforeDiscount - discount;
@@ -741,6 +651,7 @@ const DetailsDeliveryNote = () => {
             if (
                 Number(prev.total_quantity) === tQty &&
                 Number(prev.subtotal) === tSubtotal &&
+                Number(prev.net_total) === tSubtotal &&
                 Number(prev.total_taxes) === tTaxes &&
                 Number(prev.grand_total) === grandTotal &&
                 Number(prev.additional_discount_amount) === discount &&
@@ -752,8 +663,9 @@ const DetailsDeliveryNote = () => {
                 ...prev,
                 total_quantity: tQty,
                 subtotal: tSubtotal,
+                net_total: tSubtotal,
                 total_taxes: tTaxes,
-                grand_total: grandTotal,
+                grand_total: Math.max(0, grandTotal),
                 additional_discount_amount: discount,
                 base_amount: newBaseAmount.toFixed(2)
             };
@@ -787,170 +699,42 @@ const DetailsDeliveryNote = () => {
         navigate('/create-item');
     };
 
-
-    const handleItemChange = (id, field, value) => {
-        setItems(prev => prev.map(item => {
-            if (item.id !== id) return item;
-            const updated = { ...item, [field]: value };
-            if (field === "qty" || field === "rate") {
-                updated.amount = Number(updated.qty || 0) * Number(updated.rate || 0);
-            }
-            return updated;
-        }));
+    const handleTableChange = (setter, rowId, field, value) => {
+        setter(prev => prev.map(row => (row.id === rowId ? { ...row, [field]: value } : row)));
+        setIsDirty(true);
     };
 
-    const handleTableChange = (setter, id, field, value) => {
-        setter(prev => prev.map(row => (row.id === id ? { ...row, [field]: value } : row)));
+    const handleAddRow = (setter, emptyRow) => {
+        setter(prev => [...prev, emptyRow]);
+        setIsDirty(true);
     };
 
-    const handleAddRow = (setter, emptyRow) => setter(prev => [...prev, emptyRow]);
-    const handleRemoveRow = (setter, id) => setter(prev => prev.filter(row => row.id !== id));
-
-    const navLinks = [
-        { key: "details", label: "Details" },
-        { key: "Address & Contact", label: "Address & Contact" },
-        { key: "terms", label: "Terms" },
-        { key: "More Info", label: "More Info" }
-    ];
-
-    const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .dn-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    
-    .dn-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .dn-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .dn-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dn-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .dn-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .dn-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .dn-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .dn-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .dn-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .dn-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .dn-btn-primary:hover { background: #087f5b; }
-    .dn-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    .dn-btn-icon:hover { background: #f8fafc; color: #1e293b; }
-    
-    .dn-body { flex: 1; display: flex; overflow: hidden; }
-    
-    .dn-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .dn-sidebar::-webkit-scrollbar { width: 4px; }
-    .dn-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    
-    .dn-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .dn-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .dn-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .dn-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .dn-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .dn-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .dn-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .dn-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    
-    .dn-meta-divider { height: 1px; background: #e2e8f0; margin: 0 20px 24px; }
-    .dn-meta-list { display: flex; flex-direction: column; gap: 16px; padding: 0 20px 30px; }
-    .dn-meta-item { display: flex; align-items: center; justify-content: space-between; }
-    .dn-meta-item-left { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: #334155; }
-    .dn-meta-icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: #64748b; }
-    .dn-meta-icon svg { width: 16px; height: 16px; }
-    .dn-meta-add { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; border: none; color: #64748b; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
-    .dn-meta-add:hover { background: #e2e8f0; color: #0f172a; }
-    
-    .dn-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .dn-main::-webkit-scrollbar { width: 6px; }
-    .dn-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    
-    .dn-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .dn-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
-    .dn-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; flex: 1; }
-    .dn-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    
-    .dn-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .dn-span2 { grid-column: span 2; }
-    .dn-fg { display: flex; flex-direction: column; gap: 6px; }
-    .dn-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .dn-star { color: #ef4444; }
-    
-    .dn-input, .dn-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .dn-input:focus, .dn-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .dn-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    
-    .dn-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .dn-table { min-width: 820px; width: 100%; border-collapse: collapse; }
-    .dn-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
-    .dn-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .dn-ti { width: 100%; min-width: 80px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .dn-ti:hover, .dn-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .dn-ti.num { border: 1px solid #e2e8f0; text-align: right; background: #fafafa; }
-    .ro-cell { display: flex; align-items: center; background: #f8fafc; border-radius: 6px; padding: 0 9px; height: 32px; color: #475569; font-size: 13px; justify-content: flex-end; }
-    .del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .del-btn:hover { color: #ef4444; background: #fef2f2; }
-    
-    .dn-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .dn-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
-    .dn-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
-    
-    .dn-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 20px 0; }
-    .dn-itemfooter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-    
-    .dn-totals-panel { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; margin-left: auto; }
-    .dn-sum-label { font-size: 12.5px; color: #64748b; font-weight: 500; margin-bottom: 4px; display: block; }
-    .dn-sum-input { height: 38px; padding: 0 11px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; background: #f8fafc; width: 100%; outline: none; }
-    .dn-sum-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
-    
-    .dn-disc-card { border: 1px solid #e9ecf2; border-radius: 9px; padding: 18px 20px; background: #fafbfc; }
-    .dn-disc-head { display: flex; align-items: center; gap: 7px; font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
-    
-    .dn-collapsible-icon { transition: transform 0.2s; color: #64748b; }
-    .dn-collapsible-icon.open { transform: rotate(180deg); }
-
-    input[type="time"] { position: relative; }
-    input[type="time"]::-webkit-calendar-picker-indicator {
-      background: transparent;
-      bottom: 0;
-      color: transparent;
-      cursor: pointer;
-      height: auto;
-      left: 0;
-      position: absolute;
-      right: 0;
-      top: 0;
-      width: auto;
-    }
-    
-    fieldset[disabled] {
-      pointer-events: none;
-      opacity: 0.8;
-    }
-  `;
+    const handleRemoveRow = (setter, rowId) => {
+        setter(prev => prev.filter(row => row.id !== rowId));
+        setIsDirty(true);
+    };
 
     const getPayload = (statusOverride) => {
         const cleanData = { ...formData };
 
-        // Remove read-only/backend fields that might cause 400 Bad Request
         const readOnlyFields = ['id', 'created_at', 'updated_at', 'owner', 'creation', 'modified', 'modified_by', 'docstatus'];
         for (let field of readOnlyFields) {
             delete cleanData[field];
         }
 
-        // Ensure numeric fields are actually numbers
         const floatFields = ['total_quantity', 'subtotal', 'total_taxes', 'grand_total', 'additional_discount_percent', 'additional_discount_amount'];
         for (let field of floatFields) {
             cleanData[field] = (cleanData[field] === "" || cleanData[field] === null) ? 0.0 : (parseFloat(cleanData[field]) || 0.0);
         }
 
-        // Ensure dates are not empty strings
         if (cleanData.date === "") cleanData.date = null;
         if (cleanData.posting_time === "") cleanData.posting_time = null;
 
-        // Determine address logic Dynamically
         const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
         const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
         const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
         const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
-        const finalDispatchAddress = finalCustomerAddress; // Default to primary
+        const finalDispatchAddress = finalCustomerAddress;
 
         return {
             ...cleanData,
@@ -964,7 +748,7 @@ const DetailsDeliveryNote = () => {
                 amount: parseFloat(item.amount) || 0,
                 serial_batch_bundle: item.serial_batch_bundle || null
             })),
-            sales_taxes: sales_taxes.map(tax => ({
+            sales_taxes: sales_taxes.filter(t => t.type && t.account_head).map(tax => ({
                 type: tax.type,
                 account_head: tax.account_head,
                 tax_rate: parseFloat(tax.tax_rate) || 0,
@@ -973,8 +757,8 @@ const DetailsDeliveryNote = () => {
             })),
             sales_team: salesTeam.map(member => ({
                 sales_person: member.sales_person,
-                allocated_percentage: parseFloat(member.allocated_percentage) || 0,
-                allocated_amount: parseFloat(member.allocated_amount) || 0
+                allocated_percentage: parseFloat(member.allocated_percentage || member.contribution) || 0,
+                allocated_amount: parseFloat(member.allocated_amount || member.contribution_net_total) || 0
             })),
             assigned_to: assignedTo,
             tags: tags.length > 0 ? tags.join(",") : null,
@@ -1013,65 +797,42 @@ const DetailsDeliveryNote = () => {
             }
         }
 
-        for (let i = 0; i < sales_taxes.length; i++) {
-            if (!sales_taxes[i].type || !sales_taxes[i].account_head) {
-                alert(`Please select both Type and Account Head for Tax Row ${i + 1}`);
-                return;
-            }
-        }
-
         try {
             const payload = getPayload();
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
 
-            if (!isSaved) {
-                const response = await fetch(`${API_BASE_URL}/delivery-notes/`, {
-                    method: "POST", headers, body: JSON.stringify(payload)
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    setDeliveryNoteId(data.id || data.name || data.delivery_note_id);
-                    justSaved.current = true;
-                    setIsSaved(true);
-                    setIsDirty(false);
-                    // alert("Delivery Note saved successfully!");
-                } else {
-                    const err = await response.json();
-                    alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);
+            const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
+                method: "PUT", headers, body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                justSaved.current = true;
+                setIsDirty(false);
+                setIsSaved(true);
+
+                // Upload pending attachments if any
+                if (pendingAttachments.length > 0 && deliveryNoteId) {
+                    const uploadToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+                    for (const file of pendingAttachments) {
+                        const formDataUpload = new FormData();
+                        formDataUpload.append("file", file);
+                        await fetch(`${API_BASE_URL}/document-attachments/delivery-notes/${deliveryNoteId}`, {
+                            method: "POST",
+                            headers: { ...(uploadToken && { "Authorization": `Bearer ${uploadToken}` }) },
+                            body: formDataUpload
+                        });
+                    }
+                    setPendingAttachments([]);
+                    setSidebarRefresh(prev => prev + 1);
                 }
-            } else if (isDirty) {
-                const response = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
-                    method: "PUT", headers, body: JSON.stringify(payload)
-                });
-                if (response.ok) {
-                    justSaved.current = true;
-                    setIsDirty(false);
-                    // alert("Delivery Note updated successfully!");
-                    // Upload pending attachments
-                    if (pendingAttachments.length > 0 && deliveryNoteId) {
-                        const uploadToken = localStorage.getItem("access_token") || localStorage.getItem("token");
-                        for (const file of pendingAttachments) {
-                            const formDataUpload = new FormData();
-                            formDataUpload.append("file", file);
-                            await fetch(`${API_BASE_URL}/document-attachments/delivery-notes/${deliveryNoteId}`, {
-                                method: "POST",
-                                headers: { ...(uploadToken && { "Authorization": `Bearer ${uploadToken}` }) },
-                                body: formDataUpload
-                            });
-                        }
-                        setPendingAttachments([]);
-                        setSidebarRefresh(prev => prev + 1);
-                    }
-                    // alert("Delivery Note updated successfully!");
-                } else {
-                    const errorText = await response.text();
-                    try {
-                        const errorData = JSON.parse(errorText);
-                        alert(`Failed to update: ${errorData.detail || errorText}`);
-                    } catch (e) {
-                        alert(`Failed to update: ${errorText}`);
-                    }
+            } else {
+                const errorText = await response.text();
+                try {
+                    const errorData = JSON.parse(errorText);
+                    alert(`Failed to update: ${errorData.detail || errorText}`);
+                } catch (e) {
+                    alert(`Failed to update: ${errorText}`);
                 }
             }
         } catch (error) {
@@ -1080,8 +841,8 @@ const DetailsDeliveryNote = () => {
     };
 
     const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
+        const confirmSubmit = window.confirm("Would you like to submit?");
+        if (!confirmSubmit) return;
 
         const requiredFields = [
             { field: 'series', name: 'Series' },
@@ -1109,13 +870,6 @@ const DetailsDeliveryNote = () => {
             }
         }
 
-        for (let i = 0; i < sales_taxes.length; i++) {
-            if (!sales_taxes[i].type || !sales_taxes[i].account_head) {
-                alert(`Please select both Type and Account Head for Tax Row ${i + 1}`);
-                return;
-            }
-        }
-
         try {
             const payload = getPayload("Submitted");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
@@ -1123,14 +877,19 @@ const DetailsDeliveryNote = () => {
             const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
-            if (res.ok) setDocStatus("Submitted");
-            else alert("Failed to submit document");
+            if (res.ok) {
+                setDocStatus("Submitted");
+                setIsDirty(false);
+            } else {
+                alert("Failed to submit document");
+            }
         } catch (e) {
             alert("Error connecting to server");
         }
     };
 
     const handleCancelDocument = async () => {
+        if (!window.confirm("Are you sure you want to cancel this delivery note?")) return;
         try {
             const payload = getPayload("Cancelled");
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
@@ -1138,8 +897,12 @@ const DetailsDeliveryNote = () => {
             const res = await fetch(`${API_BASE_URL}/delivery-notes/${deliveryNoteId}`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
-            if (res.ok) setDocStatus("Cancelled");
-            else alert("Failed to cancel document");
+            if (res.ok) {
+                setDocStatus("Cancelled");
+                setIsDirty(false);
+            } else {
+                alert("Failed to cancel document");
+            }
         } catch (e) {
             alert("Error connecting to server");
         }
@@ -1166,700 +929,2243 @@ const DetailsDeliveryNote = () => {
         }
     };
 
+    const handleDeleteDeliveryNote = async () => {
+        if (!window.confirm(`Are you sure you want to delete Delivery Note #${id}? This action cannot be undone.`)) return;
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/delivery-notes/${id}`, {
+                method: "DELETE",
+                headers: { ...(token && { "Authorization": `Bearer ${token}` }) }
+            });
+            if (res.ok) {
+                sessionStorage.removeItem(`dnDetailsFormData_${id}`);
+                sessionStorage.removeItem(`dnDetailsItemsData_${id}`);
+                sessionStorage.removeItem(`dnDetailsSalesTaxesData_${id}`);
+                navigate("/delivery-notes");
+            } else {
+                const err = await res.json();
+                alert(`Failed to delete: ${err.detail || "Unknown error"}`);
+            }
+        } catch (e) {
+            alert("Error connecting to server");
+        }
+    };
+
+    const handleTabChange = (tabId) => {
+        setActiveSection(tabId);
+        document.querySelector('.clp-workspace')?.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const renderNavButtons = () => {
+        const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
+        const hasPrev = currentIndex > 0;
+        const hasNext = currentIndex >= 0 && currentIndex < STEP_CONFIG.length - 1;
+        const isLast = currentIndex === STEP_CONFIG.length - 1;
+
+        return (
+            <div className="nav-buttons-container" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--lp-border, #e9ecf2)' }}>
+                <div>
+                    {hasPrev && (
+                        <button type="button" className="clp-btn-nav clp-btn-nav-primary" onClick={() => handleTabChange(STEP_CONFIG[currentIndex - 1].id)}>
+                            <ChevronLeft size={16} /> Previous
+                        </button>
+                    )}
+                </div>
+                <div>
+                    {hasNext && (
+                        <button type="button" className="clp-btn-nav clp-btn-nav-primary" onClick={() => handleTabChange(STEP_CONFIG[currentIndex + 1].id)}>
+                            Next <ChevronRight size={15} />
+                        </button>
+                    )}
+                    {isLast && docStatus === "Draft" && (
+                        <button type="button" className="clp-btn-nav clp-btn-nav-primary" onClick={handleSubmit}>
+                            <Check size={14} />
+                            Save Delivery Note
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    const activeCurrency = formData.currency || companyCurrency || '';
+    const grandTotalFormatted = Number(formData.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const grandTotalDisplay = `${activeCurrency} ${grandTotalFormatted}`;
+
+    const css = `
+    /* ── LP DESIGN TOKENS: LIGHT MODE ── */
+    :root,
+    html[data-theme="light"],
+    [data-theme="light"] {
+      --lp-bg-main: #f8fafc;
+      --lp-bg-header: #ffffff;
+      --lp-bg-card: #ffffff;
+      --lp-bg-card-hover: #f8fafc;
+      --lp-bg-card-secondary: #f8fafc;
+      --lp-bg-input: #ffffff;
+      --lp-bg-input-hover: #f8fafc;
+      --lp-border: #edf0f5;
+      --lp-border-subtle: #EEF1F6;
+      --lp-border-input: #e2e8f0;
+      --lp-text-primary: #0f172a;
+      --lp-text-secondary: #64748b;
+      --lp-text-muted: #94a3b8;
+      --lp-accent-primary: #2563eb;
+      --lp-accent-hover: #1d4ed8;
+      --lp-accent-soft: #eff6ff;
+      --lp-accent-soft-text: #1d4ed8;
+      --lp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --lp-metric-icon-bg-blue: #eff6ff;
+      --lp-metric-icon-color-blue: #2563eb;
+      --lp-metric-icon-bg-slate: #f1f5f9;
+      --lp-metric-icon-color-slate: #475569;
+      --lp-btn-secondary-bg: #ffffff;
+      --lp-btn-secondary-hover: #f8fafc;
+      --lp-btn-secondary-border: #E8ECF2;
+      --lp-btn-secondary-text: #0f172a;
+      --lp-dropdown-bg: #ffffff;
+      --lp-dropdown-border: #E8ECF2;
+      --lp-dropdown-hover: #f1f5f9;
+      --lp-dropdown-text: #0f172a;
+      --lp-stepper-box-bg: #ffffff;
+      --lp-uiverse-btn-bg: #ffffff;
+      --lp-uiverse-btn-border: #cbd5e1;
+      --lp-uiverse-btn-text: #1e293b;
+      --clp-bg: #F8FAFC;
+      --clp-header-bg: #FFFFFF;
+      --clp-card-bg: #FFFFFF;
+      --clp-card-header-bg: #FFFFFF;
+      --clp-card-hover: #FFFFFF;
+      --clp-card-subtle: #F8FAFC;
+      --clp-border: #E2E8F0;
+      --clp-border-subtle: #F1F5F9;
+      --clp-border-focus: #2563EB;
+      --clp-input-bg: #FFFFFF;
+      --clp-input-border: #CBD5E1;
+      --clp-input-hover: #94A3B8;
+      --clp-input-focus-ring: rgba(37, 99, 235, 0.18);
+      --clp-text-primary: #0F172A;
+      --clp-text-secondary: #475569;
+      --clp-text-muted: #94A3B8;
+      --clp-primary: #2563EB;
+      --clp-primary-hover: #1D4ED8;
+      --clp-primary-tint: #EFF6FF;
+    }
+
+    /* ── LP DESIGN TOKENS: DARK MODE (Emerald Quotation Theme) ── */
+    html[data-theme="dark"],
+    [data-theme="dark"],
+    html[data-theme="dark"] .opp-detail-page,
+    [data-theme="dark"] .opp-detail-page,
+    html[data-theme="dark"] .clp-page,
+    [data-theme="dark"] .clp-page {
+      --lp-bg-main: #0B1118;
+      --lp-bg-header: #080D13;
+      --lp-bg-card: #151D27;
+      --lp-bg-card-hover: #1A2430;
+      --lp-bg-card-secondary: #1B2634;
+      --lp-bg-input: #1B2634;
+      --lp-bg-input-hover: #202C39;
+      --lp-border: #293646;
+      --lp-border-subtle: #202C39;
+      --lp-border-input: #293646;
+      --lp-text-primary: #F1F5F9;
+      --lp-text-secondary: #94A3B8;
+      --lp-text-muted: #718096;
+      --lp-accent-primary: #00A878;
+      --lp-accent-hover: #10B981;
+      --lp-accent-soft: rgba(0, 168, 120, 0.12);
+      --lp-accent-soft-text: #34d399;
+      --lp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      --lp-metric-icon-bg-blue: rgba(37, 99, 235, 0.15);
+      --lp-metric-icon-color-blue: #60a5fa;
+      --lp-metric-icon-bg-slate: #1B2634;
+      --lp-metric-icon-color-slate: #94A3B8;
+      --lp-btn-secondary-bg: #1B2634;
+      --lp-btn-secondary-hover: #202C39;
+      --lp-btn-secondary-border: #293646;
+      --lp-btn-secondary-text: #F1F5F9;
+      --lp-dropdown-bg: #151D27;
+      --lp-dropdown-border: #293646;
+      --lp-dropdown-hover: #1B2634;
+      --lp-dropdown-text: #F1F5F9;
+      --lp-stepper-box-bg: #151D27;
+      --lp-uiverse-btn-bg: #151D27;
+      --lp-uiverse-btn-border: #293646;
+      --lp-uiverse-btn-text: #F1F5F9;
+      --clp-bg: #0B1118;
+      --clp-header-bg: #0D141D;
+      --clp-card-bg: #151D27;
+      --clp-card-header-bg: #151D27;
+      --clp-card-hover: #1A2430;
+      --clp-card-subtle: #1B2634;
+      --clp-border: #293646;
+      --clp-border-subtle: #202C39;
+      --clp-border-focus: #00A878;
+      --clp-input-bg: #1B2634;
+      --clp-input-border: #293646;
+      --clp-input-hover: #3E4F63;
+      --clp-input-focus-ring: rgba(0, 168, 120, 0.25);
+      --clp-text-primary: #F1F5F9;
+      --clp-text-secondary: #94A3B8;
+      --clp-text-muted: #718096;
+      --clp-primary: #00A878;
+      --clp-primary-hover: #10B981;
+      --clp-primary-tint: rgba(0, 168, 120, 0.12);
+      --clp-primary-tint-hover: rgba(0, 168, 120, 0.20);
+      --clp-primary-glow: rgba(0, 168, 120, 0.30);
+      --clp-accent-blue: #00A878;
+      --clp-btn-ghost-bg: #1B2634;
+      --clp-btn-ghost-text: #CBD5E1;
+      --clp-btn-ghost-hover: #202C39;
+    }
+
+    .opp-detail-page {
+      width: 100%;
+      height: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--lp-bg-main, #f8f9fc);
+      color: var(--lp-text-primary, #0f172a);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .clp-header {
+      min-height: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    .clp-metric-strip {
+      flex-shrink: 0;
+    }
+
+    .clp-workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 24px 32px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .clp-main-content-layout {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 330px !important;
+      gap: 20px !important;
+      align-items: flex-start !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    @media (max-width: 1023px) {
+      .clp-main-content-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+    }
+
+    .clp-form-column {
+      width: 100% !important;
+      min-width: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+    }
+
+    .clp-stepper-bar {
+      width: 100% !important;
+      max-width: 100% !important;
+      background: transparent !important;
+      padding: 0 0 2px 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      position: relative !important;
+      box-sizing: border-box !important;
+      overflow-x: visible !important;
+    }
+
+    .clp-btn-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid #2563eb !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      box-sizing: border-box;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    .clp-btn-nav:hover {
+      background: #1d4ed8 !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    [data-theme="dark"] .clp-btn-nav,
+    html[data-theme="dark"] .clp-btn-nav {
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+    [data-theme="dark"] .clp-btn-nav:hover,
+    html[data-theme="dark"] .clp-btn-nav:hover {
+      background: #1d4ed8 !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+    }
+
+    /* ── 3D BLUE SAVE CHANGES BUTTON ── */
+    .primary-btn-3d,
+    .clp-save-btn-compact {
+      cursor: pointer;
+    }
+    .primary-btn-3d .button-inner,
+    .clp-header .primary-btn-3d .button-inner,
+    [data-theme="dark"] .clp-header .primary-btn-3d .button-inner,
+    html[data-theme="dark"] .clp-header .primary-btn-3d .button-inner,
+    [data-theme="light"] .clp-header .primary-btn-3d .button-inner,
+    html[data-theme="light"] .clp-header .primary-btn-3d .button-inner {
+      background-image: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+      background-color: #2563eb !important;
+      border: 1px solid rgba(255, 255, 255, 0.35) !important;
+      box-shadow:
+        0 0 0 0 inset rgba(5, 5, 5, 0.1),
+        -0.05em -0.05em 0.05em 0 inset rgba(0, 0, 0, 0.25),
+        0 0.05em 0.2em inset rgba(255, 255, 255, 0.35),
+        0 2px 8px rgba(37, 99, 235, 0.4) !important;
+    }
+    .primary-btn-3d:hover .button-inner,
+    .clp-header .primary-btn-3d:hover .button-inner,
+    [data-theme="dark"] .clp-header .primary-btn-3d:hover .button-inner,
+    html[data-theme="dark"] .clp-header .primary-btn-3d:hover .button-inner,
+    [data-theme="light"] .clp-header .primary-btn-3d:hover .button-inner,
+    html[data-theme="light"] .clp-header .primary-btn-3d:hover .button-inner {
+      background-image: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+      background-color: #1d4ed8 !important;
+      box-shadow:
+        0 0 0 0 inset rgba(5, 5, 5, 0.1),
+        0 0 0.05em 0.2em inset rgba(255, 255, 255, 0.45),
+        0 4px 14px rgba(37, 99, 235, 0.5) !important;
+    }
+    .primary-btn-3d .button-inner span,
+    .clp-header .primary-btn-3d .button-inner span,
+    [data-theme="dark"] .clp-header .primary-btn-3d .button-inner span,
+    html[data-theme="dark"] .clp-header .primary-btn-3d .button-inner span,
+    [data-theme="light"] .clp-header .primary-btn-3d .button-inner span,
+    html[data-theme="light"] .clp-header .primary-btn-3d .button-inner span {
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+
+    .so-totals-grid-split { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; width: 100%; margin-top: 14px; }
+    .so-totals-split-pair { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .so-totals-split-label { flex: 2; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: #475569; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .so-totals-split-value { flex: 1; min-width: 140px; border: 1px solid #e2e8f0; border-radius: 7px; height: 38px; background: #f8fafc; display: flex; align-items: center; padding: 0 12px; position: relative; overflow: hidden; }
+    .so-totals-currency { position: absolute; left: 12px; color: #94a3b8; font-size: 13.5px; pointer-events: none; display: flex; align-items: center; height: 100%; top: 0; }
+    .so-totals-field-input { flex: 1; min-width: 0; width: 100%; border: none; background: transparent; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; outline: none; text-align: right; height: 100%; padding: 0; }
+    .so-totals-field-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
+
+    /* Right Live Summary Sidebar (QuotationDetail Style) */
+    .clp-live-summary-sidebar {
+      position: sticky !important;
+      top: 0 !important;
+      height: calc(100vh - 170px) !important;
+      max-height: calc(100vh - 170px) !important;
+      background: var(--lp-bg-card, #ffffff) !important;
+      border: 1px solid var(--lp-border, #edf0f5) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      transition: all 0.2s ease;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-height: 0 !important;
+    }
+    @media (max-width: 1023px) {
+      .clp-live-summary-sidebar {
+        position: static !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        width: 100% !important;
+      }
+    }
+
+    .clp-summary-header {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+      background: var(--lp-bg-card, #ffffff);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    .clp-summary-header-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--lp-text-primary, #0f172a);
+    }
+    .clp-summary-sparkle-icon {
+      color: #2563eb;
+    }
+    .clp-summary-doctype-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+      letter-spacing: 0.01em;
+    }
+
+    .clp-summary-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+      background: var(--lp-bg-card-secondary, #f8fafc);
+      flex-shrink: 0;
+    }
+    .clp-summary-action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: 9px;
+      background: var(--lp-bg-card, #ffffff);
+      border: 1px solid var(--lp-border, #edf0f5);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      color: var(--lp-text-secondary, #64748b);
+    }
+    .clp-summary-action-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .clp-summary-action-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--lp-text-primary, #0f172a);
+    }
+    .clp-summary-action-icon { display: flex; align-items: center; justify-content: center; }
+    .clp-summary-action-icon.call   { color: #10b981; }
+    .clp-summary-action-icon.email  { color: #3b82f6; }
+    .clp-summary-action-icon.edit   { color: #8b5cf6; }
+    .clp-summary-action-icon.delete { color: #ef4444; }
+
+    .clp-summary-accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px 24px;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .clp-summary-section-box {
+      border: 1px solid var(--lp-border, #edf0f5);
+      border-radius: 10px;
+      background: var(--lp-bg-card, #ffffff);
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: border-color 0.18s ease;
+    }
+    .clp-summary-section-box.is-active-step {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+    }
+
+    .clp-summary-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--lp-bg-card-secondary, #f8fafc);
+      transition: background 0.15s ease;
+    }
+    .clp-summary-section-header:hover {
+      background: #f1f5f9;
+    }
+
+    .clp-summary-section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lp-text-primary, #0f172a);
+    }
+
+    .clp-summary-count-badge {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .clp-summary-count-badge.has-filled {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .clp-summary-section-body {
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-top: 1px solid var(--lp-border-subtle, #EEF1F6);
+      background: var(--lp-bg-card, #ffffff);
+    }
+
+    .clp-summary-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      gap: 8px;
+    }
+    .clp-summary-field-label {
+      color: var(--lp-text-muted, #94a3b8);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .clp-summary-field-val {
+      font-weight: 600;
+      color: var(--lp-text-primary, #0f172a);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+    }
+
+    /* ── DARK MODE COMPREHENSIVE OVERRIDES ── */
+    html[data-theme="dark"] .opp-detail-page,
+    [data-theme="dark"] .opp-detail-page,
+    html[data-theme="dark"] .clp-page,
+    [data-theme="dark"] .clp-page {
+      background: #0B1118 !important;
+      color: #F1F5F9 !important;
+    }
+
+    html[data-theme="dark"] .clp-header,
+    [data-theme="dark"] .clp-header {
+      background: #080D13 !important;
+      border-bottom-color: #293646 !important;
+    }
+
+    html[data-theme="dark"] .clp-metric-strip,
+    [data-theme="dark"] .clp-metric-strip {
+      background: #0D141D !important;
+      border-bottom-color: #293646 !important;
+    }
+
+    html[data-theme="dark"] .clp-metric-card,
+    [data-theme="dark"] .clp-metric-card {
+      background: #151D27 !important;
+      border-color: #293646 !important;
+    }
+
+    html[data-theme="dark"] .clp-workspace,
+    [data-theme="dark"] .clp-workspace {
+      background: #0B1118 !important;
+    }
+
+    /* Totals */
+    html[data-theme="dark"] .so-totals-split-label, [data-theme="dark"] .so-totals-split-label { background: #0D141D !important; border-color: #263445 !important; color: #94A3B8 !important; }
+    html[data-theme="dark"] .so-totals-split-value, [data-theme="dark"] .so-totals-split-value { background: #0D141D !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .so-totals-field-input, [data-theme="dark"] .so-totals-field-input { color: #94A3B8 !important; }
+    html[data-theme="dark"] .so-totals-field-input.bold, [data-theme="dark"] .so-totals-field-input.bold { color: #F8FAFC !important; }
+
+    /* Stepper Tabs */
+    [data-theme="dark"] .clp-step-item, html[data-theme="dark"] .clp-step-item { background: #151D27 !important; border-color: #293646 !important; }
+    [data-theme="dark"] .clp-step-item.active, html[data-theme="dark"] .clp-step-item.active { background: linear-gradient(rgba(0,168,120,0.18),rgba(0,168,120,0.18)),#151D27 !important; border-color: #00A878 !important; box-shadow: 0 2px 6px rgba(0,168,120,0.2) !important; }
+    [data-theme="dark"] .clp-step-item:not(.active), html[data-theme="dark"] .clp-step-item:not(.active) { background: #151D27 !important; border-color: #293646 !important; }
+    [data-theme="dark"] .clp-step-badge, html[data-theme="dark"] .clp-step-badge { background: #1e293b !important; color: #94a3b8 !important; }
+    [data-theme="dark"] .clp-step-item.active .clp-step-badge, html[data-theme="dark"] .clp-step-item.active .clp-step-badge { background: #00A878 !important; color: #FFFFFF !important; }
+    [data-theme="dark"] .clp-step-title, html[data-theme="dark"] .clp-step-title { color: #F1F5F9 !important; }
+    [data-theme="dark"] .clp-step-item.active .clp-step-title, html[data-theme="dark"] .clp-step-item.active .clp-step-title { color: #34d399 !important; }
+
+    /* Section Cards */
+    [data-theme="dark"] .clp-section-card,
+    html[data-theme="dark"] .clp-section-card {
+      background: #151D27 !important;
+      border-color: #293646 !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+    }
+    [data-theme="dark"] .clp-section-card:hover,
+    html[data-theme="dark"] .clp-section-card:hover {
+      border-color: #00A878 !important;
+    }
+    [data-theme="dark"] .clp-section-header,
+    html[data-theme="dark"] .clp-section-header {
+      background: #151D27 !important;
+      border-bottom-color: #202C39 !important;
+    }
+    [data-theme="dark"] .clp-section-body,
+    html[data-theme="dark"] .clp-section-body {
+      background: #151D27 !important;
+    }
+    [data-theme="dark"] .clp-section-number-badge,
+    html[data-theme="dark"] .clp-section-number-badge {
+      background: rgba(0,168,120,0.12) !important;
+      color: #00A878 !important;
+      border: 1px solid rgba(0,168,120,0.25) !important;
+    }
+    [data-theme="dark"] .clp-section-title,
+    html[data-theme="dark"] .clp-section-title {
+      color: #F1F5F9 !important;
+    }
+    [data-theme="dark"] .clp-section-desc,
+    html[data-theme="dark"] .clp-section-desc {
+      color: #94A3B8 !important;
+    }
+    [data-theme="dark"] .clp-label,
+    html[data-theme="dark"] .clp-label {
+      color: #94A3B8 !important;
+    }
+
+    /* Form Inputs */
+    [data-theme="dark"] .clp-input,
+    [data-theme="dark"] .clp-select,
+    [data-theme="dark"] .searchable-input,
+    [data-theme="dark"] .so-select,
+    [data-theme="dark"] .clp-textarea,
+    html[data-theme="dark"] .clp-input,
+    html[data-theme="dark"] .clp-select,
+    html[data-theme="dark"] .searchable-input,
+    html[data-theme="dark"] .so-select,
+    html[data-theme="dark"] .clp-textarea {
+      background: #1B2634 !important;
+      border-color: #293646 !important;
+      color: #F1F5F9 !important;
+    }
+    [data-theme="dark"] .clp-input:hover,
+    [data-theme="dark"] .clp-select:hover,
+    [data-theme="dark"] .searchable-input:hover,
+    [data-theme="dark"] .so-select:hover,
+    [data-theme="dark"] .clp-textarea:hover {
+      border-color: #3E4F63 !important;
+    }
+    [data-theme="dark"] .clp-input:focus,
+    [data-theme="dark"] .clp-select:focus,
+    [data-theme="dark"] .searchable-input:focus,
+    [data-theme="dark"] .so-select:focus,
+    [data-theme="dark"] .clp-textarea:focus {
+      border-color: #00A878 !important;
+      box-shadow: 0 0 0 3px rgba(0,168,120,0.25) !important;
+    }
+    [data-theme="dark"] .clp-input:disabled,
+    [data-theme="dark"] .clp-select:disabled,
+    [data-theme="dark"] .clp-textarea:disabled,
+    html[data-theme="dark"] .clp-input:disabled,
+    html[data-theme="dark"] .clp-select:disabled,
+    html[data-theme="dark"] .clp-textarea:disabled {
+      background: #1B2634 !important;
+      color: #94A3B8 !important;
+      border-color: #293646 !important;
+    }
+
+    /* SearchableSelect Dropdowns */
+    [data-theme="dark"] .searchable-select-menu,
+    [data-theme="dark"] .searchable-dropdown-portal-menu,
+    html[data-theme="dark"] .searchable-select-menu,
+    html[data-theme="dark"] .searchable-dropdown-portal-menu {
+      background: #151D27 !important;
+      border-color: #293646 !important;
+      color: #F1F5F9 !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+    }
+    [data-theme="dark"] .searchable-select-option,
+    html[data-theme="dark"] .searchable-select-option {
+      color: #F1F5F9 !important;
+    }
+    [data-theme="dark"] .searchable-select-option:hover,
+    html[data-theme="dark"] .searchable-select-option:hover {
+      background: #1B2634 !important;
+    }
+
+    /* Live Summary Sidebar */
+    html[data-theme="dark"] .clp-live-summary-sidebar, [data-theme="dark"] .clp-live-summary-sidebar { background: #151D27 !important; border-color: #293646 !important; }
+    html[data-theme="dark"] .clp-summary-header, [data-theme="dark"] .clp-summary-header { background: #151D27 !important; border-color: #202C39 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .clp-summary-actions-grid, [data-theme="dark"] .clp-summary-actions-grid { background: #1B2634 !important; border-color: #202C39 !important; }
+    html[data-theme="dark"] .clp-summary-action-btn, [data-theme="dark"] .clp-summary-action-btn { background: #151D27 !important; border-color: #293646 !important; color: #94A3B8 !important; }
+    html[data-theme="dark"] .clp-summary-action-label, [data-theme="dark"] .clp-summary-action-label { color: #CBD5E1 !important; }
+    html[data-theme="dark"] .clp-summary-section-box, [data-theme="dark"] .clp-summary-section-box { background: #151D27 !important; border-color: #293646 !important; }
+    html[data-theme="dark"] .clp-summary-section-header, [data-theme="dark"] .clp-summary-section-header { background: #1B2634 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .clp-summary-section-header:hover, [data-theme="dark"] .clp-summary-section-header:hover { background: #202C39 !important; }
+    html[data-theme="dark"] .clp-summary-section-body, [data-theme="dark"] .clp-summary-section-body { background: #151D27 !important; border-color: #202C39 !important; }
+    html[data-theme="dark"] .clp-summary-field-val, [data-theme="dark"] .clp-summary-field-val { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .clp-summary-identity-header, [data-theme="dark"] .clp-summary-identity-header { background: #151D27 !important; border-color: #202C39 !important; }
+
+    /* Action icon colors stay vivid in dark mode */
+    html[data-theme="dark"] .clp-summary-action-icon.call, [data-theme="dark"] .clp-summary-action-icon.call { color: #34d399 !important; }
+    html[data-theme="dark"] .clp-summary-action-icon.email, [data-theme="dark"] .clp-summary-action-icon.email { color: #60a5fa !important; }
+    html[data-theme="dark"] .clp-summary-action-icon.edit, [data-theme="dark"] .clp-summary-action-icon.edit { color: #a78bfa !important; }
+    html[data-theme="dark"] .clp-summary-action-icon.delete, [data-theme="dark"] .clp-summary-action-icon.delete { color: #f87171 !important; }
+
+    /* ItemTable and Tables dark */
+    [data-theme="dark"] .so-card, html[data-theme="dark"] .so-card { background: #151D27 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .so-card-header, html[data-theme="dark"] .so-card-header { border-bottom-color: #202C39 !important; }
+    [data-theme="dark"] .so-card-title, html[data-theme="dark"] .so-card-title { color: #F1F5F9 !important; }
+    [data-theme="dark"] .so-table-wrap, html[data-theme="dark"] .so-table-wrap { border-color: #293646 !important; background: #151D27 !important; }
+    [data-theme="dark"] .so-table th, html[data-theme="dark"] .so-table th { background: #0B1118 !important; color: #94A3B8 !important; border-bottom-color: #293646 !important; }
+    [data-theme="dark"] .so-table td, html[data-theme="dark"] .so-table td { border-bottom-color: #202C39 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .so-ti, html[data-theme="dark"] .so-ti { color: #F1F5F9 !important; background: transparent !important; border-color: transparent !important; }
+    [data-theme="dark"] .so-ti:hover, [data-theme="dark"] .so-ti:focus, html[data-theme="dark"] .so-ti:hover, html[data-theme="dark"] .so-ti:focus { background: #1B2634 !important; border-color: #293646 !important; }
+    [data-theme="dark"] .so-ti.num, html[data-theme="dark"] .so-ti.num { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .so-ti.num:focus, html[data-theme="dark"] .so-ti.num:focus { border-color: #00A878 !important; }
+    [data-theme="dark"] .ro-cell, html[data-theme="dark"] .ro-cell { background: #1B2634 !important; color: #F1F5F9 !important; border: 1px solid #293646 !important; }
+    [data-theme="dark"] .so-btn-ghost, html[data-theme="dark"] .so-btn-ghost { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .so-btn-ghost:hover, html[data-theme="dark"] .so-btn-ghost:hover { background: #202C39 !important; border-color: #00A878 !important; }
+    [data-theme="dark"] .so-label, html[data-theme="dark"] .so-label { color: #94A3B8 !important; }
+    [data-theme="dark"] .so-input, html[data-theme="dark"] .so-input, [data-theme="dark"] .so-input-wrapper input, html[data-theme="dark"] .so-input-wrapper input { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+
+    /* Terms and Conditions */
+    [data-theme="dark"] .tc-toolbar, html[data-theme="dark"] .tc-toolbar { background: #151D27 !important; border-color: #293646 !important; border-bottom-color: #202C39 !important; }
+    [data-theme="dark"] .tc-select, html[data-theme="dark"] .tc-select { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .tc-editor, html[data-theme="dark"] .tc-editor { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .tc-toolbar button, html[data-theme="dark"] .tc-toolbar button { color: #94A3B8 !important; }
+    [data-theme="dark"] .tc-toolbar button:hover, html[data-theme="dark"] .tc-toolbar button:hover { background: #202C39 !important; color: #F1F5F9 !important; }
+
+    /* Global Addresses */
+    [data-theme="dark"] .search-as-you-type-input-box, html[data-theme="dark"] .search-as-you-type-input-box { background: #1B2634 !important; border-color: #293646 !important; color: #F1F5F9 !important; }
+    [data-theme="dark"] .dropdown-options-floating-matrix-box, html[data-theme="dark"] .dropdown-options-floating-matrix-box { background: #151D27 !important; border-color: #293646 !important; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important; }
+    [data-theme="dark"] .dropdown-option-row-item, html[data-theme="dark"] .dropdown-option-row-item { border-bottom-color: #202C39 !important; }
+    [data-theme="dark"] .dropdown-option-row-item:hover, html[data-theme="dark"] .dropdown-option-row-item:hover { background: #1B2634 !important; }
+    [data-theme="dark"] .dropdown-option-row-item .title-bold, html[data-theme="dark"] .dropdown-option-row-item .title-bold { color: #F1F5F9 !important; }
+    [data-theme="dark"] .dropdown-option-row-item .sub-details, html[data-theme="dark"] .dropdown-option-row-item .sub-details { color: #718096 !important; }
+
+    /* ── HEADER ACTION BUTTONS (SUBMIT, CANCEL, AMEND) ── */
+    .clp-btn-action {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      user-select: none;
+      box-sizing: border-box;
+      outline: none;
+      border: 1px solid transparent;
+    }
+    .clp-btn-action:hover {
+      transform: translateY(-1px);
+    }
+    .clp-btn-action:active {
+      transform: translateY(0);
+    }
+
+    /* Submit Button */
+    .clp-btn-submit {
+      background: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+      border: 1px solid rgba(37, 99, 235, 0.35);
+    }
+    .clp-btn-submit:hover {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+    [data-theme="dark"] .clp-btn-submit,
+    html[data-theme="dark"] .clp-btn-submit {
+      background: rgba(37, 99, 235, 0.2) !important;
+      color: #60a5fa !important;
+      border: 1px solid rgba(59, 130, 246, 0.45) !important;
+    }
+    [data-theme="dark"] .clp-btn-submit:hover,
+    html[data-theme="dark"] .clp-btn-submit:hover {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4) !important;
+    }
+
+    /* Cancel Button */
+    .clp-btn-cancel {
+      background: var(--lp-btn-secondary-bg, #ffffff);
+      color: #dc2626;
+      border: 1px solid var(--lp-btn-secondary-border, #E8ECF2);
+    }
+    .clp-btn-cancel:hover {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #ef4444;
+    }
+    [data-theme="dark"] .clp-btn-cancel,
+    html[data-theme="dark"] .clp-btn-cancel {
+      background: #1B2634 !important;
+      color: #f87171 !important;
+      border: 1px solid #374151 !important;
+    }
+    [data-theme="dark"] .clp-btn-cancel:hover,
+    html[data-theme="dark"] .clp-btn-cancel:hover {
+      background: #202C39 !important;
+      border-color: #ef4444 !important;
+      color: #f87171 !important;
+    }
+
+    /* Amend Button */
+    .clp-btn-amend {
+      background: var(--lp-btn-secondary-bg, #ffffff);
+      color: var(--lp-text-primary, #0f172a);
+      border: 1px solid var(--lp-btn-secondary-border, #E8ECF2);
+    }
+    .clp-btn-amend:hover {
+      background: var(--lp-btn-secondary-hover, #f8fafc);
+      border-color: #94a3b8;
+    }
+    [data-theme="dark"] .clp-btn-amend,
+    html[data-theme="dark"] .clp-btn-amend {
+      background: #1B2634 !important;
+      color: #F1F5F9 !important;
+      border: 1px solid #293646 !important;
+    }
+    [data-theme="dark"] .clp-btn-amend:hover,
+    html[data-theme="dark"] .clp-btn-amend:hover {
+      background: #202C39 !important;
+    }
+
+    @media (max-width: 800px) { .so-totals-grid-split { grid-template-columns: 1fr; gap: 16px; } }
+    @media (max-width: 480px) { .so-totals-split-value { min-width: 110px; } .so-totals-split-label { font-size: 12px; } }
+    `;
+
+    const displayDeliveryNoteId = (() => {
+        if (formData.series && !formData.series.includes('#') && !formData.series.includes('.YYYY.')) {
+            return formData.series;
+        }
+        if (formData.name && !formData.name.includes('#') && !formData.name.includes('.YYYY.')) {
+            return formData.name;
+        }
+        if (id && id !== 'new') {
+            if (String(id).startsWith('SAL-DN-') || String(id).startsWith('DN-') || String(id).startsWith('SAL-')) {
+                return String(id);
+            }
+            const numMatch = String(id).match(/\d+/);
+            const num = numMatch ? String(numMatch[0]).padStart(5, '0') : '00001';
+            const year = new Date().getFullYear();
+            return `SAL-DN-${year}-${num}`;
+        }
+        return formData.series || 'Draft';
+    })();
+
+    const partyDisplay = formData.customer || '';
+
+    if (isLoading) {
+        return (
+            <div className="quotation-detail-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: 'var(--lp-text-muted)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <RefreshCw className="animate-spin" size={20} />
+                    <span>Loading {getDoctypeAlias('Delivery Note')} Details...</span>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <>
             <style>{css}</style>
-            <div className="dn-shell">
+            <div className="opp-detail-page clp-page" style={{ background: 'var(--lp-bg-main, #f8f9fc)', color: 'var(--lp-text-primary)', height: '100%', flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-                <div className="dn-topbar">
-                    <div className="dn-topbar-left">
+                {/* ─── 1. TOP HEADER BAR ─── */}
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => {
+                                sessionStorage.removeItem(`dnDetailsFormData_${id}`);
+                                sessionStorage.removeItem(`dnDetailsItemsData_${id}`);
+                                sessionStorage.removeItem(`dnDetailsSalesTaxesData_${id}`);
+                                navigate('/delivery-notes');
+                            }}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
 
-                        <span className="dn-topbar-title">
-                            Edit {getDoctypeAlias('Delivery Note')} #{id}
-                            <span className="dn-topbar-sub">— Fill all required fields</span>
-                        </span>
+                        <div className="clp-lead-name-col" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+                            <div style={{
+                                width: "30px", height: "30px", borderRadius: "8px",
+                                background: "linear-gradient(135deg, var(--lp-accent-primary, #2563eb) 0%, var(--lp-accent-hover, #1d4ed8) 100%)",
+                                color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
+                                fontWeight: 700, fontSize: "13px", flexShrink: 0
+                            }}>
+                                {((partyDisplay || displayDeliveryNoteId || 'DN').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'D').toUpperCase()}
+                            </div>
+                            <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+                                <span className="clp-lead-name" title={partyDisplay || displayDeliveryNoteId} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    {partyDisplay || displayDeliveryNoteId}
+                                </span>
+                                {displayDeliveryNoteId && (
+                                    <span className="clp-lead-subtitle" title={displayDeliveryNoteId} style={{ fontSize: "12px", color: "var(--lp-text-muted, #94a3b8)", paddingLeft: "8px", borderLeft: "1px solid var(--lp-border, #cbd5e1)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: 500 }}>
+                                        {displayDeliveryNoteId}
+                                    </span>
+                                )}
+                                {docStatus && docStatus !== 'Draft' && (
+                                    <span className={`badge badge-${docStatus === 'Submitted' ? 'submitted' : docStatus === 'Cancelled' ? 'cancelled' : 'draft'}`}>
+                                        {docStatus}
+                                    </span>
+                                )}
+                                {isDirty && (
+                                    <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                                        Unsaved
+                                    </span>
+                                )}
+                            </div>
+                        </div>
                     </div>
-                    <div className="dn-topbar-right">
-                        {docStatus !== "Submitted" && docStatus !== "Cancelled" && (
-                            <button type="button" className="dn-btn dn-btn-secondary" onClick={() => navigate(-1)}>
-                                Cancel
-                            </button>
-                        )}
-                        {docStatus === "Draft" && !isSaved && (
-                            <button type="button" className="dn-btn dn-btn-primary" onClick={handleSubmit}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                Save
-                            </button>
-                        )}
 
-                        {docStatus === "Draft" && isSaved && (
-                            <button type="button" className="dn-btn dn-btn-primary" onClick={handleSubmitDocument}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                Submit
+                    <div className="clp-header-actions">
+                        {/* Status Flow Buttons */}
+                        {docStatus === "Draft" && !isDirty && (
+                            <button
+                                type="button"
+                                className="clp-btn-action clp-btn-submit"
+                                onClick={handleSubmitDocument}
+                            >
+                                <Check size={13} strokeWidth={2.5} />
+                                <span>Submit</span>
                             </button>
                         )}
 
                         {docStatus === "Submitted" && (
                             <>
-                                <div style={{ position: "relative" }}>
+                                <div className="top-create-menu-wrap" style={{ position: 'relative' }} ref={topCreateMenuRef}>
                                     <button
                                         type="button"
-                                        className="dn-btn dn-btn-primary"
-                                        style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                                        className="top-create-dropdown-btn"
                                         onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                                        onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                                        style={{
+                                            height: '32px', padding: '0 12px',
+                                            background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px',
+                                            fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer',
+                                            display: 'flex', alignItems: 'center', gap: '6px'
+                                        }}
                                     >
-                                        Create
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                            <polyline points="6 9 12 15 18 9" />
-                                        </svg>
+                                        <Plus size={13} />
+                                        <span>Create</span>
+                                        <ChevronDown size={13} style={{ transform: isCreateDropdownOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
                                     </button>
                                     {isCreateDropdownOpen && (
                                         <div style={{
-                                            position: "absolute", top: "100%", left: 0, marginTop: "4px",
-                                            background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                                            position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                            background: 'var(--lp-dropdown-bg, #ffffff)', border: '1px solid var(--lp-dropdown-border, #cbd5e1)', borderRadius: '10px',
+                                            boxShadow: 'var(--lp-card-shadow, 0 4px 12px rgba(0,0,0,0.1))', zIndex: 99,
+                                            minWidth: '170px', padding: '6px'
                                         }}>
                                             <div
-                                                onMouseDown={() => {
+                                                onClick={() => {
+                                                    setIsCreateDropdownOpen(false);
                                                     const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
                                                     const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true } } });
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
                                                 }}
-                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px 8px 0 0", borderBottom: "1px solid #f1f5f9" }}
-                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                                style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                Sales Return
+                                                <RefreshCw size={14} color="#8b5cf6" /> Sales Return
                                             </div>
                                             <div
-                                                onMouseDown={() => navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
-                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                                onClick={() => {
+                                                    setIsCreateDropdownOpen(false);
+                                                    navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } });
+                                                }}
+                                                style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                Sales Invoice
+                                                <Receipt size={14} color="#10b981" /> Sales Invoice
                                             </div>
                                             <div
-                                                onMouseDown={() => navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } })}
-                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "0 0 8px 8px" }}
-                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                                onClick={() => {
+                                                    setIsCreateDropdownOpen(false);
+                                                    navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } });
+                                                }}
+                                                style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                Delivery Trip
+                                                <TrendingUp size={14} color="#2563eb" /> Delivery Trip
                                             </div>
                                         </div>
                                     )}
                                 </div>
-                                <button type="button" className="dn-btn dn-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                                    Cancel Document
+                                <button
+                                    type="button"
+                                    className="clp-btn-action clp-btn-cancel"
+                                    onClick={handleCancelDocument}
+                                >
+                                    <span>Cancel Document</span>
                                 </button>
                             </>
                         )}
 
                         {docStatus === "Cancelled" && (
-                            <button type="button" className="dn-btn dn-btn-primary" onClick={handleAmendDocument}>
-                                Amend
+                            <button
+                                type="button"
+                                className="clp-btn-action clp-btn-amend"
+                                onClick={handleAmendDocument}
+                            >
+                                <Edit3 size={13} />
+                                <span>Amend</span>
                             </button>
                         )}
 
-                        <button type="button" className="dn-btn-icon">✕</button>
+                        {/* 3-Dots Action Menu */}
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="top-more-btn"
+                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                                style={{
+                                    width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--lp-btn-secondary-border, #cbd5e1)',
+                                    background: 'var(--lp-btn-secondary-bg, #ffffff)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    cursor: 'pointer', color: 'var(--lp-text-secondary, #64748b)'
+                                }}
+                                title="More Options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                    background: 'var(--lp-dropdown-bg, #ffffff)', border: '1px solid var(--lp-dropdown-border, #cbd5e1)', borderRadius: '10px',
+                                    boxShadow: 'var(--lp-card-shadow, 0 4px 12px rgba(0,0,0,0.1))', zIndex: 99,
+                                    minWidth: '170px', padding: '6px'
+                                }}>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Printer size={14} /> Print
+                                    </div>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); setShowShareModal(true); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Share2 size={14} /> Share
+                                    </div>
+                                    <div style={{ height: '1px', background: 'var(--lp-border-subtle, #f1f5f9)', margin: '4px 0' }} />
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleDeleteDeliveryNote(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Trash2 size={14} /> Delete Delivery Note
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
+                        {/* 3D Save Button */}
+                        {docStatus === "Draft" && isDirty && (
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSubmit}
+                                title="Save Changes"
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Check size={13} strokeWidth={2.5} />
+                                            <span>Save Changes</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
+                        )}
+                    </div>
+                </header>
+
+                {/* ─── 2. METRIC CARDS STRIP (5 Cards) ─── */}
+                <div className="clp-metric-strip">
+                    {/* Card 1: Delivery Note ID */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-blue, #eff6ff)', color: 'var(--lp-metric-icon-color-blue, #2563eb)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <FileText size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">DELIVERY NOTE ID</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span title={formData.series || id} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {formData.series || id}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (formData.series || id) navigator.clipboard.writeText(formData.series || id);
+                                    }}
+                                    title="Copy Delivery Note ID"
+                                    style={{
+                                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)',
+                                        padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                        borderRadius: '4px', flexShrink: 0
+                                    }}
+                                >
+                                    <Copy size={13} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Grand Total */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-blue, #eff6ff)', color: 'var(--lp-metric-icon-color-blue, #2563eb)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <DollarSign size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">GRAND TOTAL</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {grandTotalDisplay}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Posting Date */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-blue, #eff6ff)', color: 'var(--lp-metric-icon-color-blue, #2563eb)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <Calendar size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">POSTING DATE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {formData.date || 'Not Set'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 4: Customer */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <User size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">CUSTOMER</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {formData.customer || 'Not Specified'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 5: Status & Type */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <TrendingUp size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">STATUS &amp; TYPE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {docStatus || 'Draft'} · {formData.is_return ? 'Return' : 'Delivery'}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div className="dn-body">
-                    <aside className="dn-sidebar">
-                        <div className="dn-avatar-block">
-                            <div className="dn-avatar-box">
-                                <div className="dn-avatar-initials">{formData.customer ? formData.customer.charAt(0).toUpperCase() : "DN"}</div>
-                                <div className="dn-avatar-name">{formData.customer || getDoctypeAlias('Delivery Note')}</div>
-                            </div>
-                        </div>
+                {/* ─── 3. WORKSPACE (2 Column Layout Matching QuotationDetail) ─── */}
+                <main className="clp-workspace">
+                    <div className="clp-main-content-layout">
 
-                        <div className="dn-nav">
-                            {navLinks.map(link => (
-                                <button
-                                    key={link.key}
-                                    className={`dn-nav-link${activeSection === link.key ? " active" : ""}`}
-                                    onClick={() => setActiveSection(link.key)}
-                                >
-                                    {link.label}
-                                </button>
-                            ))}
-                            {/* ?? Connections (Dropdown in Sidebar) ?? */}
-                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
-                                <button
-                                    type="button"
-                                    className="dn-nav-link"
-                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
-                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                                >
-                                    <span>Connections</span>
-                                    <ChevronDown
-                                        size={16}
-                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
-                                    />
-                                </button>
+                        {/* ── LEFT FORM COLUMN ── */}
+                        <div className="clp-form-column">
 
-                                {isSidebarConnectionsOpen && (
-                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
-
-                                        {/* Sales Invoice */}
+                            {/* HORIZONTAL STEPPER TABS (4 Tabs) */}
+                            <div className="clp-stepper-bar">
+                                {STEP_CONFIG.map(step => {
+                                    const isActive = activeSection === step.id;
+                                    return (
                                         <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                            key={step.id}
+                                            className={`clp-step-item ${isActive ? "active" : ""}`}
+                                            onClick={() => handleTabChange(step.id)}
                                         >
-                                            <span onClick={() => { navigate(`/sales-invoices?delivery_note_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesInvoiceCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            <div className="clp-step-badge">
+                                                {step.num}
+                                            </div>
+                                            <div className="clp-step-info">
+                                                <span className="clp-step-title">{step.title}</span>
                                             </div>
                                         </div>
-
-                                        {/* Sales Order
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/sales-orders?delivery_note_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Order</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesOrderCount}</span>
-                                            </div>
-                                        </div>
-                                        */}
-
-                                        {/* Sales Return
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/delivery-notes?return_against=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Return</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesReturnCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
-                                                    const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div>
-                                        */}
-
-                                        {/* Delivery Trip */}
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/delivery-trips?delivery_note_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Trip</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryTripCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                )}
+                                    );
+                                })}
                             </div>
 
-                        </div>
+                            {/* FORM SECTIONS */}
+                            <form onSubmit={handleSubmit} style={{ margin: 0, padding: 0, width: '100%' }}>
+                                <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
-                        <div className="dn-meta-divider" />
-                        <input
-                            type="file"
-                            id="dn-attachment-upload"
-                            multiple
-                            style={{ display: 'none' }}
-                            onChange={handlePendingFileUpload}
-                        />
-
-                        <div className="dn-meta-list" style={{ padding: '16px' }}>
-                            <RecordSidebar
-                                doctype="delivery-notes"
-                                docId={id}
-                                assignedTo={assignedTo || ""}
-                                onAssignedTo={(email) => setAssignedTo(email)}
-                                ownerOptions={ownerOptions}
-                                tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                                onTagsChange={(newTags) => {
-                                    setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                                }}
-                                pendingAttachments={pendingAttachments}
-                                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                                onRemovePendingAttachment={(idx) => setPendingAttachments(prev => prev.filter((_, i) => i !== idx))}
-                                refreshTrigger={sidebarRefresh}
-                            />
-                        </div>
-                    </aside>
-
-                    <main className="dn-main">
-                        <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
-                            {activeSection === "details" && (
-                                <>
-                                    {/* 1. Details Section */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header">
-                                            <div className="dn-section-badge">1</div>
-                                            <span className="dn-card-title">Details</span>
-                                        </div>
-                                        <div className="dn-two-col">
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Series <span className="dn-star">*</span></label>
-                                                <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                                                    <select className="dn-select" name="series" value={formData.series} onChange={handleChange}>
-                                                        {formData.series && !seriesOptions.includes(formData.series) && (
-                                                            <option value={formData.series}>{formData.series}</option>
-                                                        )}
-                                                        {seriesOptions.map((s, idx) => (
-                                                            <option key={idx} value={s}>{s}</option>
-                                                        ))}
-                                                    </select>
-                                                </ClickToCopy>
-                                            </div>
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Date <span className="dn-star">*</span></label>
-                                                <ClickToCopy text={formData.date} disabled={isReadOnly}>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input type="date" className="dn-input hide-date-icon" name="date" value={formData.date} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
-                                                </ClickToCopy>
-                                            </div>
-
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Customer <span className="dn-star">*</span></label>
-                                                <ClickToCopy text={formData.customer} disabled={isReadOnly}>
-                                                    <SearchableSelect
-                                                        value={formData.customer}
-                                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                        options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                                                        placeholder="Select a customer..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-customer", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                        createNewText="+ Create a new Customer"
-                                                    />
-                                                </ClickToCopy>
-                                            </div>
-
-
-
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Posting Time <span className="dn-star">*</span></label>
-                                                <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                <input className="dn-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
-                                                <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} disabled={isReadOnly} />
-                                                    <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: '#475569' }}>Edit Posting Date & Time</label>
+                                    {/* ─── TAB 1: DETAILS ─── */}
+                                    {activeSection === "details" && (
+                                        <>
+                                            {/* 1. Details Section */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">01</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Details</h3>
+                                                            <p className="clp-section-desc">Basic delivery note identity and posting details</p>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Series <span className="clp-required-star">*</span></label>
+                                                            <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                                                <select className="clp-select" name="series" value={formData.series || ""} onChange={handleChange} disabled={isReadOnly}>
+                                                                    {formData.series && !seriesOptions.includes(formData.series) && (
+                                                                        <option value={formData.series}>{formData.series}</option>
+                                                                    )}
+                                                                    {(Array.isArray(seriesOptions) ? seriesOptions : []).map((s, idx) => (
+                                                                        <option key={idx} value={s}>{s}</option>
+                                                                    ))}
+                                                                </select>
+                                                            </ClickToCopy>
+                                                        </div>
 
-                                            <div className="dn-fg">
-                                                <div style={{ marginTop: 32, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} disabled={isReadOnly} />
-                                                    <label htmlFor="is_return" style={{ fontSize: '14px', color: '#1e293b', fontWeight: '500' }}>Is Return</label>
-                                                </div>
-                                            </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Date <span className="clp-required-star">*</span></label>
+                                                            <ClickToCopy text={formData.date} disabled={isReadOnly}>
+                                                                <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                                <input
+                                                                    type="date"
+                                                                    className="clp-input hide-date-icon"
+                                                                    name="date"
+                                                                    value={formData.date || ""}
+                                                                    onChange={handleChange}
+                                                                    readOnly={!formData.edit_posting_date}
+                                                                    style={!formData.edit_posting_date ? { background: "var(--lp-bg-card-secondary, #f1f5f9)", cursor: "not-allowed" } : { cursor: "pointer" }}
+                                                                    onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }}
+                                                                />
+                                                            </ClickToCopy>
+                                                        </div>
 
-                                        </div>
-                                    </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
+                                                            <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                                                <SearchableSelect
+                                                                    value={formData.customer}
+                                                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                                    placeholder="Select a customer..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Customer"
+                                                                />
+                                                            </ClickToCopy>
+                                                        </div>
 
-                                    {/* 2. Accounting Dimensions */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                            <div className="dn-section-badge">2</div>
-                                            <span className="dn-card-title">Accounting Dimensions</span>
-                                            <svg className={`dn-collapsible-icon ${isAccountingOpen ? 'open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="6 9 12 15 18 9"></polyline>
-                                            </svg>
-                                        </div>
-                                        {isAccountingOpen && (
-                                            <div className="dn-two-col">
-                                                <div className="dn-fg">
-                                                    <label className="dn-label">Cost Center <span className="dn-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={formData.cost_center}
-                                                        onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                                                        options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
-                                                        placeholder="Select Cost Center..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                        createNewText="+ Create a new Cost Center"
-                                                    />
-                                                </div>
-                                                <div className="dn-fg">
-                                                    <label className="dn-label">Project</label>
-                                                    <SearchableSelect
-                                                        value={formData.project}
-                                                        onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                                                        options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                                        placeholder="Select Project..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
-                                                        createNewText="+ Create a new Project"
-                                                    />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* 3. Currency and Price List */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
-                                            <div className="dn-section-badge">3</div>
-                                            <span className="dn-card-title">Currency and Price List</span>
-                                            <svg className={`dn-collapsible-icon ${isCurrencyOpen ? 'open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="6 9 12 15 18 9"></polyline>
-                                            </svg>
-                                        </div>
-                                        {isCurrencyOpen && (
-                                            <div className="dn-two-col">
-                                                <div className="dn-fg">
-                                                    <label className="dn-label">Currency <span className="dn-star">*</span></label>
-                                                    <SearchableSelect
-                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
-                                                        value={formData.currency}
-                                                        onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
-                                                        placeholder="Select Currency..."
-                                                    />
-                                                </div>
-                                                {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                                                    <>
-                                                        <div className="dn-fg">
-                                                            <label className="dn-label">Exchange Rate</label>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Posting Time <span className="clp-required-star">*</span></label>
+                                                            <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
                                                             <input
-                                                                type="number"
-                                                                className="dn-input"
-                                                                name="exchange_rate"
-                                                                value={formData.exchange_rate ?? ''}
+                                                                className="clp-input hide-time-icon"
+                                                                type="time"
+                                                                step="1"
+                                                                name="posting_time"
+                                                                value={formData.posting_time || ""}
                                                                 onChange={handleChange}
+                                                                readOnly={!formData.edit_posting_date}
+                                                                style={!formData.edit_posting_date ? { background: "var(--lp-bg-card-secondary, #f1f5f9)", cursor: "not-allowed" } : { cursor: "pointer" }}
+                                                                onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }}
                                                             />
-                                                            <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                                                1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                        </div>
+
+                                                        {/* Checkbox Row: Symmetrically Aligned */}
+                                                        <div className="clp-form-group">
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id="is_return"
+                                                                    name="is_return"
+                                                                    checked={formData.is_return || false}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                                <label htmlFor="is_return" style={{ fontSize: '13px', color: 'var(--lp-text-primary, #1e293b)', fontWeight: '500', cursor: 'pointer' }}>
+                                                                    Is Return
+                                                                </label>
                                                             </div>
                                                         </div>
-                                                        <div className="dn-fg">
-                                                            <label className="dn-label">Base Currency</label>
+
+                                                        <div className="clp-form-group">
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id="edit_posting_date"
+                                                                    name="edit_posting_date"
+                                                                    checked={formData.edit_posting_date || false}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                                <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: 'var(--lp-text-secondary, #64748b)', cursor: 'pointer' }}>
+                                                                    Edit Posting Date &amp; Time
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* 2. Accounting Dimensions */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)} style={{ cursor: 'pointer' }}>
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">02</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Accounting Dimensions</h3>
+                                                            <p className="clp-section-desc">Cost center and project classification</p>
+                                                        </div>
+                                                    </div>
+                                                    <ChevronDown size={18} style={{ transform: isAccountingOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: '0.2s', color: 'var(--lp-text-muted)' }} />
+                                                </div>
+                                                {isAccountingOpen && (
+                                                    <div className="clp-section-body">
+                                                        <div className="clp-grid-2">
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.cost_center}
+                                                                    onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                                    options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
+                                                                    placeholder="Select Cost Center..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Cost Center"
+                                                                />
+                                                            </div>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Project</label>
+                                                                <SearchableSelect
+                                                                    value={formData.project}
+                                                                    onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                                    options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                                    placeholder="Select Project..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                                    createNewText="+ Create a new Project"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* 3. Currency and Price List */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)} style={{ cursor: 'pointer' }}>
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">03</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Currency and Price List</h3>
+                                                            <p className="clp-section-desc">Pricing rules and transaction currency configuration</p>
+                                                        </div>
+                                                    </div>
+                                                    <ChevronDown size={18} style={{ transform: isCurrencyOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: '0.2s', color: 'var(--lp-text-muted)' }} />
+                                                </div>
+                                                {isCurrencyOpen && (
+                                                    <div className="clp-section-body">
+                                                        <div className="clp-grid-2">
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id }))}
+                                                                    value={formData.currency}
+                                                                    onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
+                                                                    placeholder="Select Currency..."
+                                                                    isReadOnly={isReadOnly}
+                                                                />
+                                                            </div>
+
+                                                            {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                                                <>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">Exchange Rate</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="clp-input"
+                                                                            name="exchange_rate"
+                                                                            value={formData.exchange_rate ?? ''}
+                                                                            onChange={handleChange}
+                                                                            disabled={isReadOnly}
+                                                                        />
+                                                                        <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)', marginTop: '4px' }}>
+                                                                            1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">Base Currency</label>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="clp-input"
+                                                                            name="base_currency"
+                                                                            value={formData.base_currency || ''}
+                                                                            readOnly
+                                                                            style={{ background: 'var(--lp-bg-card-secondary, #f8fafc)' }}
+                                                                        />
+                                                                    </div>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">Base Amount</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="clp-input"
+                                                                            name="base_amount"
+                                                                            value={formData.base_amount ?? ''}
+                                                                            onChange={handleChange}
+                                                                            disabled={isReadOnly}
+                                                                        />
+                                                                    </div>
+                                                                </>
+                                                            )}
+
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Price List <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.price_list}
+                                                                    onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                                                                    options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                                    placeholder="Select Price List..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Price List"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* 4. Items Section */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">04</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Items</h3>
+                                                            <p className="clp-section-desc">Line items to be delivered with quantities and rates</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2" style={{ marginBottom: 16 }}>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Scan Barcode</label>
                                                             <input
                                                                 type="text"
-                                                                className="dn-input bg-gray-50"
-                                                                name="base_currency"
-                                                                value={formData.base_currency || ''}
-                                                                readOnly
-                                                            />
-                                                        </div>
-                                                        <div className="dn-fg">
-                                                            <label className="dn-label">Base Amount</label>
-                                                            <input
-                                                                type="number"
-                                                                className="dn-input"
-                                                                name="base_amount"
-                                                                value={formData.base_amount ?? ''}
+                                                                className="clp-input"
+                                                                name="scan_barcode"
+                                                                value={formData.scan_barcode || ""}
                                                                 onChange={handleChange}
+                                                                placeholder="Scan..."
+                                                                disabled={isReadOnly}
                                                             />
                                                         </div>
-                                                    </>
-                                                )}
-                                                <div className="dn-fg">
-                                                    <label className="dn-label">Price List <span className="dn-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={formData.price_list}
-                                                        onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
-                                                        options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                                                        placeholder="Select Price List..."
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Set Source Warehouse</label>
+                                                            <SearchableSelect
+                                                                value={formData.set_source_warehouse || ""}
+                                                                onChange={(val) => handleChange({ target: { name: "set_source_warehouse", value: val } })}
+                                                                options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                                placeholder="Search Warehouse..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => {
+                                                                    sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                                    sessionStorage.setItem('warehouseReturnUrl', location.pathname);
+                                                                    navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                                }}
+                                                                createNewText="+ Create a new Warehouse"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    <div style={{ marginBottom: "16px" }}>
+                                                        <ItemTable
+                                                            items={items}
+                                                            setItems={setItems}
+                                                            currency={formData.currency || companyCurrency || ""}
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNewItem={launchItemCreationForm}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* 5. Taxes and Charges */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">05</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Taxes and Charges</h3>
+                                                            <p className="clp-section-desc">Tax category, template calculation and overall totals</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2" style={{ marginBottom: 16 }}>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Tax Category</label>
+                                                            <SearchableSelect
+                                                                value={formData.tax_category}
+                                                                onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                                placeholder="Select Tax Category..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Tax Category"
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Sales Taxes and Charges Template</label>
+                                                            <SearchableSelect
+                                                                value={formData.sales_taxes_template}
+                                                                onChange={(val) => {
+                                                                    handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                                    if (val === "") {
+                                                                        setSalesTaxes([]);
+                                                                    } else {
+                                                                        fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
+                                                                    }
+                                                                }}
+                                                                options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                                placeholder="Select Template..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Template"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    <SalesTaxTable
+                                                        taxes={sales_taxes}
+                                                        setTaxes={setSalesTaxes}
+                                                        accounts={accounts}
+                                                        navigate={navigate}
+                                                        handleTableChange={handleTableChange}
+                                                        handleAddRow={handleAddRow}
+                                                        handleRemoveRow={handleRemoveRow}
+                                                        emptyTax={{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }}
+                                                        totalTaxes={formData.total_taxes}
+                                                        subtotal={formData.subtotal || 0}
+                                                        totalQuantity={formData.total_quantity || 0}
                                                         isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                        createNewText="+ Create a new Price List"
+                                                    />
+
+                                                    {/* Integrated Totals Strip */}
+                                                    <div className="so-totals-grid-split" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--lp-border, #e2e8f0)' }}>
+                                                        <div className="so-totals-split-pair">
+                                                            <div className="so-totals-split-label">Total Taxes and Charges ({activeCurrency})</div>
+                                                            <div className="so-totals-split-value">
+                                                                <span className="so-totals-currency">{activeCurrency}</span>
+                                                                <input className="so-totals-field-input" value={(formData.total_taxes || 0).toFixed(2)} readOnly />
+                                                            </div>
+                                                        </div>
+                                                        <div className="so-totals-split-pair">
+                                                            <div className="so-totals-split-label" style={{ fontWeight: 700, color: 'var(--lp-text-primary, #0f172a)' }}>Grand Total ({activeCurrency})</div>
+                                                            <div className="so-totals-split-value">
+                                                                <span className="so-totals-currency">{activeCurrency}</span>
+                                                                <input className="so-totals-field-input bold" value={(formData.grand_total || 0).toFixed(2)} readOnly />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* 6. Additional Discount */}
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header" onClick={() => setIsDiscountOpen(!isDiscountOpen)} style={{ cursor: 'pointer' }}>
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">06</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Additional Discount</h3>
+                                                            <p className="clp-section-desc">Overall percent or amount-based discounts</p>
+                                                        </div>
+                                                    </div>
+                                                    <ChevronDown size={18} style={{ transform: isDiscountOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: '0.2s', color: 'var(--lp-text-muted)' }} />
+                                                </div>
+                                                {isDiscountOpen && (
+                                                    <div className="clp-section-body">
+                                                        <div className="clp-grid-2">
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Apply Additional Discount On</label>
+                                                                <select className="clp-select" name="additional_discount_on" value={formData.additional_discount_on || "Grand Total"} onChange={handleChange} disabled={isReadOnly}>
+                                                                    <option value="Grand Total">Grand Total</option>
+                                                                    <option value="Net Total">Net Total</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Additional Discount Percentage</label>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="clp-input"
+                                                                    name="additional_discount_percent"
+                                                                    value={formData.additional_discount_percent || 0}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                            </div>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Coupon Code</label>
+                                                                <SearchableSelect
+                                                                    value={formData.coupon_code}
+                                                                    onChange={(val) => handleCouponChange(val)}
+                                                                    options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                                                    placeholder="Select a coupon..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Coupon"
+                                                                />
+                                                            </div>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Additional Discount Amount ({activeCurrency})</label>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="clp-input"
+                                                                    name="additional_discount_amount"
+                                                                    value={formData.additional_discount_amount || 0}
+                                                                    onChange={(e) => {
+                                                                        setFormData(prev => ({
+                                                                            ...prev,
+                                                                            additional_discount_amount: parseFloat(e.target.value) || 0,
+                                                                            additional_discount_percent: 0
+                                                                        }));
+                                                                        setIsDirty(true);
+                                                                    }}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {renderNavButtons()}
+                                        </>
+                                    )}
+
+                                    {/* ─── TAB 2: ADDRESS & CONTACT ─── */}
+                                    {activeSection === "Address & Contact" && (
+                                        <>
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">01</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Address &amp; Contact</h3>
+                                                            <p className="clp-section-desc">Billing, shipping and dispatch addresses</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={isReadOnly} />
+                                                </div>
+                                            </div>
+
+                                            {renderNavButtons()}
+                                        </>
+                                    )}
+
+                                    {/* ─── TAB 3: TERMS ─── */}
+                                    {activeSection === "terms" && (
+                                        <>
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">01</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Terms and Conditions</h3>
+                                                            <p className="clp-section-desc">Legal, commercial and warranty clauses</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <TermsandCondition
+                                                        tcName={formData.tc_name}
+                                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                                        tcDetails={tcDetails}
+                                                        onTcDetailsChange={(val) => { setTcDetails(val); setIsDirty(true); }}
+                                                        termsList={termsList}
+                                                        isReadOnly={isReadOnly}
                                                     />
                                                 </div>
-
                                             </div>
-                                        )}
-                                    </div>
 
-                                    {/* 4. Items */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header">
-                                            <div className="dn-section-badge">4</div>
-                                            <span className="dn-card-title">Items</span>
-                                        </div>
+                                            {renderNavButtons()}
+                                        </>
+                                    )}
 
-                                        <div className="dn-two-col" style={{ marginBottom: 16 }}>
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Scan Barcode</label>
-                                                <input type="text" className="dn-input" name="scan_barcode" value={formData.scan_barcode} onChange={handleChange} placeholder="Scan..." />
-                                            </div>
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Set Source Warehouse</label>
-                                                <SearchableSelect
-                                                    value={formData.set_source_warehouse || ""}
-                                                    onChange={(val) => handleChange({ target: { name: "set_source_warehouse", value: val } })}
-                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
-                                                    placeholder="Search Warehouse..."
-                                                    isReadOnly={isReadOnly}
-                                                    onCreateNew={() => {
-                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                                                    }}
-                                                    createNewText="+ Create a new Warehouse"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div style={{ marginBottom: "24px" }}>
-                                            <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
-                                        </div>
-                                    </div>
-
-                                    {/* 5. Taxes and Charges */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header">
-                                            <div className="dn-section-badge">5</div>
-                                            <span className="dn-card-title">Taxes and Charges</span>
-                                        </div>
-
-                                        <div className="dn-two-col" style={{ marginBottom: 16 }}>
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Tax Category</label>
-                                                <SearchableSelect
-                                                    value={formData.tax_category}
-                                                    onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
-                                                    options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                                                    placeholder="Select Tax Category..."
-                                                    isReadOnly={isReadOnly}
-                                                    onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                    createNewText="+ Create a new Tax Category"
-                                                />
-                                            </div>
-                                            <div className="dn-fg">
-                                                <label className="dn-label">Sales Taxes and Charges Template</label>
-                                                <SearchableSelect
-                                                    value={formData.sales_taxes_template}
-                                                    onChange={(val) => {
-                                                        handleChange({ target: { name: "sales_taxes_template", value: val } });
-                                                        if (val === "") {
-                                                            setSalesTaxes([]);
-                                                        } else {
-                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
-                                                        }
-                                                    }}
-                                                    options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                    placeholder="Select Template..."
-                                                    isReadOnly={isReadOnly}
-                                                    onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                    createNewText="+ Create a new Template"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <SalesTaxTable
-                                            taxes={sales_taxes}
-                                            setTaxes={setSalesTaxes}
-                                            accounts={accounts}
-                                            navigate={navigate}
-                                            handleTableChange={handleTableChange}
-                                            handleAddRow={handleAddRow}
-                                            handleRemoveRow={handleRemoveRow}
-                                            emptyTax={{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }}
-                                            totalTaxes={formData.total_taxes}
-                                            subtotal={formData.subtotal || 0}
-                                            totalQuantity={formData.total_quantity || 0}
-                                            isReadOnly={isReadOnly}
-                                        />
-
-                                        <hr className="dn-divider" />
-
-                                        <div className="dn-totals-panel">
-                                            <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges ({formData?.currency || ''})</span>
-                                                <input className="dn-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* 6. Totals Section */}
-                                    <div className="dn-card">
-                                        <div className="dn-totals-panel">
-                                            <div>
-                                                <span className="dn-sum-label">Grand Total ({formData?.currency || ''})</span>
-                                                <input className="dn-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* 7. Additional Discount */}
-                                    <div className="dn-card">
-                                        <div className="dn-card-header" onClick={() => setIsDiscountOpen(!isDiscountOpen)}>
-                                            <div className="dn-section-badge">7</div>
-                                            <span className="dn-card-title">Additional Discount</span>
-                                            <svg className={`dn-collapsible-icon ${isDiscountOpen ? 'open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="6 9 12 15 18 9"></polyline>
-                                            </svg>
-                                        </div>
-                                        {isDiscountOpen && (
-                                            <div className="dn-disc-card">
-                                                <div className="dn-disc-head">
-                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2">
-                                                        <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" />
-                                                    </svg>
-                                                    Additional Discount
+                                    {/* ─── TAB 4: MORE INFO ─── */}
+                                    {activeSection === "More Info" && (
+                                        <>
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">01</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Sales Team</h3>
+                                                            <p className="clp-section-desc">Sales commission and incentive allocations</p>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="dn-two-col">
-                                                    <div className="dn-fg">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Apply Additional Discount On</label>
-                                                        <select className="dn-select" name="additional_discount_on" value={formData.additional_discount_on} onChange={handleChange}>
-                                                            <option value="Net Total">Net Total</option>
-                                                            <option value="Grand Total">Grand Total</option>
-                                                        </select>
+                                                <div className="clp-section-body">
+                                                    <SalesPersonTable
+                                                        salesTeam={salesTeam}
+                                                        setSalesTeam={setSalesTeam}
+                                                        isReadOnly={isReadOnly}
+                                                        prefix="so"
+                                                        netTotal={formData.subtotal || 0}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">02</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">Print Settings</h3>
+                                                            <p className="clp-section-desc">Letter head and item display options</p>
+                                                        </div>
                                                     </div>
-                                                    <div className="dn-fg">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Percentage</label>
-                                                        <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
-                                                    </div>
-                                                    <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({formData?.currency || ''})</label>
-                                                        <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
-                                                            setFormData(prev => ({
-                                                                ...prev,
-                                                                additional_discount_amount: parseFloat(e.target.value) || 0,
-                                                                additional_discount_percent: 0
-                                                            }));
-                                                        }} />
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Letter Head</label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                name="letter_head"
+                                                                value={formData.letter_head || ""}
+                                                                onChange={handleChange}
+                                                                placeholder="Select Letter Head..."
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group" style={{ display: 'flex', alignItems: 'center', marginTop: '26px' }}>
+                                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    name="group_same_items"
+                                                                    checked={formData.group_same_items || false}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                                <span style={{ fontSize: '13.5px', color: 'var(--lp-text-primary, #1e293b)' }}>Group same items</span>
+                                                            </label>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
-                                        )}
-                                    </div>
 
-                                </>
-                            )}
+                                            {renderNavButtons()}
+                                        </>
+                                    )}
 
-                            {/* -- ADDRESS & CONTACT TAB -- */}
-                            {activeSection === "Address & Contact" && (
-                                <div className="dn-card">
-                                    <div className="dn-card-header">
-                                        <div className="dn-section-badge">8</div>
-                                        <span className="dn-card-title">Address</span>
-                                    </div>
-                                    <div className="section-title-wrapper">
-                                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                                    </div>
-                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                </fieldset>
+                            </form>
+                        </div>
+
+                        {/* ── RIGHT SUMMARY COLUMN (QUOTATION DETAIL STYLE) ── */}
+                        <aside className="clp-live-summary-sidebar">
+                            {/* Sidebar Header */}
+                            <div className="clp-summary-header">
+                                <div className="clp-summary-header-left">
+                                    <Sparkles size={16} className="clp-summary-sparkle-icon" />
+                                    <span>Overview</span>
                                 </div>
-                            )}
+                                <span className="clp-summary-doctype-badge">
+                                    {getDoctypeAlias('Delivery Note')}
+                                </span>
+                            </div>
 
-                            {activeSection === "terms" && (
-                                <div className="dn-card">
-                                    <div className="dn-card-header">
-                                        <div className="dn-section-badge">8</div>
-                                        <span className="dn-card-title">Terms</span>
+                            {/* Quick Actions Grid */}
+                            <div className="clp-summary-actions-grid">
+                                <a
+                                    href={formData.contact_phone ? `tel:${formData.contact_phone}` : undefined}
+                                    className="clp-summary-action-btn"
+                                    title={formData.contact_phone ? `Call: ${formData.contact_phone}` : "No phone number configured"}
+                                    style={{ pointerEvents: formData.contact_phone ? "auto" : "none", opacity: formData.contact_phone ? 1 : 0.45 }}
+                                    onClick={(e) => !formData.contact_phone && e.preventDefault()}
+                                >
+                                    <span className="clp-summary-action-icon call"><Phone size={15} /></span>
+                                    <span className="clp-summary-action-label">Call</span>
+                                </a>
+                                <button
+                                    type="button"
+                                    className="clp-summary-action-btn"
+                                    title={formData.contact_email ? `Email: ${formData.contact_email}` : "No email configured"}
+                                    style={{ opacity: formData.contact_email ? 1 : 0.45 }}
+                                    onClick={() => {
+                                        if (formData.contact_email) {
+                                            window.location.href = `mailto:${formData.contact_email}`;
+                                        } else {
+                                            alert("No email address configured for this record.");
+                                        }
+                                    }}
+                                >
+                                    <span className="clp-summary-action-icon email"><Mail size={15} /></span>
+                                    <span className="clp-summary-action-label">Email</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="clp-summary-action-btn"
+                                    title="Edit Delivery Note Details"
+                                    onClick={() => setActiveSection("details")}
+                                >
+                                    <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                                    <span className="clp-summary-action-label">Edit</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="clp-summary-action-btn"
+                                    title="Delete Delivery Note"
+                                    onClick={handleDeleteDeliveryNote}
+                                >
+                                    <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                                    <span className="clp-summary-action-label">Delete</span>
+                                </button>
+                            </div>
+
+                            {/* Identity Header */}
+                            <div className="clp-summary-identity-header" style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'center', gap: '11px', borderBottom: '1px solid var(--lp-border-subtle, #EEF1F6)', background: 'var(--lp-bg-card, #ffffff)' }}>
+                                <div style={{ position: 'relative', flexShrink: 0 }}>
+                                    <div className="clp-summary-avatar" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(0, 168, 120, 0.15)', color: '#00A878', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        {((formData.customer || formData.series || 'D')[0] || 'D').toUpperCase()}
                                     </div>
+                                </div>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--lp-text-primary, #0f172a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {formData.customer || formData.series || 'Delivery Note'}
+                                    </h3>
+                                    <span className="clp-summary-identity-sub" style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {formData.series || id} • Customer ({formData.is_return ? 'Return' : 'Delivery'})
+                                    </span>
+                                </div>
+                            </div>
 
-                                    {/* Terms & Conditions */}
-                                    <TermsandCondition
-                                        tcName={formData.tc_name}
-                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                                        tcDetails={tcDetails}
-                                        onTcDetailsChange={setTcDetails}
-                                        termsList={termsList}
-                                        isReadOnly={isReadOnly}
+                            {/* Scrollable Summary Accordion List */}
+                            <div className="clp-summary-accordion-list">
+                                {/* 1. Financial & Totals Card */}
+                                <div className={`clp-summary-section-box ${openSummarySections.financial ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("financial")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <DollarSign size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                            <span>Financial &amp; Totals</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                                            {activeCurrency}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.financial && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Total Quantity</span>
+                                                <span className="clp-summary-field-val">{formData.total_quantity || 0}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Net Total</span>
+                                                <span className="clp-summary-field-val">{activeCurrency} {parseFloat(formData.subtotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Taxes &amp; Charges</span>
+                                                <span className="clp-summary-field-val">{activeCurrency} {parseFloat(formData.total_taxes || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                            </div>
+                                            {Number(formData.additional_discount_amount) > 0 && (
+                                                <div className="clp-summary-field-row">
+                                                    <span className="clp-summary-field-label">Discount {formData.additional_discount_percent ? `(${formData.additional_discount_percent}%)` : ''}</span>
+                                                    <span className="clp-summary-field-val" style={{ color: '#10b981' }}>- {activeCurrency} {parseFloat(formData.additional_discount_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                </div>
+                                            )}
+                                            <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--lp-border-subtle, #EEF1F6)', paddingTop: '6px', marginTop: '2px' }}>
+                                                <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--lp-text-primary)' }}>Grand Total</span>
+                                                <span className="clp-summary-field-val" style={{ color: 'var(--lp-accent-primary, #2563eb)', fontWeight: 800, fontSize: '13px' }}>{grandTotalDisplay}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 2. Delivery Note Details */}
+                                <div className={`clp-summary-section-box ${openSummarySections.details ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("details")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <FileText size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                            <span>Delivery Note Details</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                            {docStatus || 'Draft'}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.details && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Series</span>
+                                                <span className="clp-summary-field-val">{formData.series || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Customer</span>
+                                                <span className="clp-summary-field-val">{formData.customer || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Date</span>
+                                                <span className="clp-summary-field-val">{formData.date || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Posting Time</span>
+                                                <span className="clp-summary-field-val">{formData.posting_time || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Type</span>
+                                                <span className="clp-summary-field-val">{formData.is_return ? 'Return' : 'Delivery'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Cost Center</span>
+                                                <span className="clp-summary-field-val">{formData.cost_center || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Project</span>
+                                                <span className="clp-summary-field-val">{formData.project || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Price List</span>
+                                                <span className="clp-summary-field-val">{formData.price_list || '--'}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 3. Items & Pricing */}
+                                <div className={`clp-summary-section-box ${openSummarySections.items ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("items")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.items ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <Package size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                            <span>Items &amp; Pricing</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                            {items.filter(it => it.item_code || it.item_name).length} items
+                                        </span>
+                                    </div>
+                                    {openSummarySections.items && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Configured Items</span>
+                                                <span className="clp-summary-field-val">{items.filter(it => it.item_code || it.item_name).length}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Items Net Total</span>
+                                                <span className="clp-summary-field-val">{activeCurrency} {parseFloat(formData.subtotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                            </div>
+                                            {items.filter(it => it.item_code || it.item_name).length > 0 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginTop: '4px', maxHeight: '160px', overflowY: 'auto' }}>
+                                                    {items.filter(it => it.item_code || it.item_name).map((it, idx) => (
+                                                        <div key={idx} style={{ padding: '5px 7px', borderRadius: '5px', background: 'var(--lp-bg-card-secondary, #f8fafc)', border: '1px solid var(--lp-border-subtle, #f1f5f9)' }}>
+                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }} title={it.item_name || it.item_code}>
+                                                                    {it.item_name || it.item_code}
+                                                                </span>
+                                                                <span>{activeCurrency} {parseFloat(it.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                            </div>
+                                                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                                                <span>{it.qty || 0} × {activeCurrency} {parseFloat(it.rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 4. Addresses & Terms */}
+                                <div className={`clp-summary-section-box ${openSummarySections.addresses_terms ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("addresses_terms")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.addresses_terms ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <MapPin size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                            <span>Addresses &amp; Terms</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                            {addresses.length} addr
+                                        </span>
+                                    </div>
+                                    {openSummarySections.addresses_terms && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Customer Address</span>
+                                                <span className="clp-summary-field-val">{formData.customer_address || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Shipping Address</span>
+                                                <span className="clp-summary-field-val">{formData.shipping_address_name || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Terms Template</span>
+                                                <span className="clp-summary-field-val">{formData.tc_name || '--'}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 5. Connections */}
+                                <div className={`clp-summary-section-box ${openSummarySections.connections ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("connections")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.connections ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <TrendingUp size={13} color="var(--lp-accent-primary, #2563eb)" />
+                                            <span>Connections</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                            {salesInvoiceCount + deliveryTripCount + salesReturnCount}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.connections && (
+                                        <div className="clp-summary-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            {/* Sales Invoice */}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
+                                                <span onClick={() => navigate(`/sales-invoices?delivery_note_id=${formData.series || id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
+                                                    Sales Invoice
+                                                </span>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
+                                                        {salesInvoiceCount}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam } } });
+                                                        }}
+                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
+                                                        title="Create Sales Invoice"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* Delivery Trip */}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
+                                                <span onClick={() => navigate(`/delivery-trips?delivery_note_id=${id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
+                                                    Delivery Trip
+                                                </span>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
+                                                        {deliveryTripCount}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } });
+                                                        }}
+                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
+                                                        title="Create Delivery Trip"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* Sales Return */}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
+                                                <span onClick={() => navigate(`/delivery-notes?return_against=${id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
+                                                    Sales Return
+                                                </span>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
+                                                        {salesReturnCount}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                                            const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                                            navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
+                                                        }}
+                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
+                                                        title="Create Sales Return"
+                                                    >
+                                                        <Plus size={13} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Record Activity / Attachments / Sidebar Features */}
+                                <div style={{ marginTop: '6px' }}>
+                                    <RecordSidebar
+                                        doctype="delivery-notes"
+                                        docId={id}
+                                        assignedTo={assignedTo || ""}
+                                        onAssignedTo={(email) => { setAssignedTo(email); setIsDirty(true); }}
+                                        ownerOptions={ownerOptions}
+                                        tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                                        onTagsChange={(newTags) => {
+                                            setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                                            setIsDirty(true);
+                                        }}
+                                        pendingAttachments={pendingAttachments}
+                                        onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                        onRemovePendingAttachment={(idx) => setPendingAttachments(prev => prev.filter((_, i) => i !== idx))}
+                                        refreshTrigger={sidebarRefresh}
                                     />
                                 </div>
-                            )}
+                            </div>
+                        </aside>
 
-                            {activeSection === "More Info" && (
-                                <>
-                                    <div className="dn-card">
-                                        <div className="dn-card-header">
-                                            <div className="dn-section-badge">9</div>
-                                            <span className="dn-card-title">Sales Team</span>
-                                        </div>
+                    </div>
+                </main>
 
-                                        <SalesPersonTable
-                                            salesTeam={salesTeam}
-                                            setSalesTeam={setSalesTeam}
-                                            isReadOnly={isReadOnly}
-                                            prefix="dn"
-                                            netTotal={formData.net_total || 0}
-                                        />
-                                    </div>
-
-
-                                </>
-                            )}
-                        </fieldset>
-                    </main>
-                </div>
             </div>
-            {/* -- Owner / Assigned To Advanced Search Modal -- */}
-            {isOwnerAdvSearchOpen && (
+
+            {/* Customize Form Modal */}
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Delivery Note"
+                />
+            )}
+
+            {/* Share Modal */}
+            {showShareModal && (
                 <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(15, 23, 42, 0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-                    <div style={{ background: "#fff", borderRadius: "12px", width: "100%", maxWidth: "480px", overflow: "hidden", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1)" }}>
-                        <div style={{ padding: "16px 20px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600, color: "#1e293b" }}>
-                                Advanced Search: Assigned To
+                    <div style={{ background: "var(--lp-bg-card, #fff)", borderRadius: "12px", width: "100%", maxWidth: "440px", overflow: "hidden", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1)" }}>
+                        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--lp-border, #e2e8f0)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600, color: "var(--lp-text-primary, #1e293b)" }}>
+                                Share Delivery Note
                             </h3>
                             <button
                                 type="button"
-                                onClick={() => setIsOwnerAdvSearchOpen(false)}
-                                style={{ background: "transparent", border: "none", fontSize: "20px", color: "#94a3b8", cursor: "pointer" }}
+                                onClick={() => setShowShareModal(false)}
+                                style={{ background: "transparent", border: "none", fontSize: "18px", color: "var(--lp-text-muted)", cursor: "pointer" }}
                             >
-                                ?
+                                <X size={18} />
                             </button>
                         </div>
-
                         <div style={{ padding: "20px" }}>
-                            <input
-                                type="text"
-                                placeholder="Search by name or email..."
-                                value={ownerAdvSearchTerm}
-                                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
-                                style={{ width: "100%", padding: "10px 14px", border: "1px solid #cbd5e1", borderRadius: "8px", fontSize: "14px", outline: "none", marginBottom: "16px" }}
-                                autoFocus
-                            />
-
-                            <div style={{ maxHeight: "240px", overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
-                                {ownerOptions
-                                    .filter(u =>
-                                        (u.name && u.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                                        (u.email && u.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                                    )
-                                    .map((u, i) => (
-                                        <div
-                                            key={i}
-                                            onClick={() => {
-                                                setAssignedTo(u.email);
-                                                setAssignedToName(u.name);
-                                                setIsOwnerAdvSearchOpen(false);
-                                            }}
-                                            style={{ padding: "12px 16px", borderBottom: "1px solid #f1f5f9", cursor: "pointer", transition: "background 0.2s", display: "flex", flexDirection: "column" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span style={{ fontSize: "14px", fontWeight: 500, color: "#1e293b" }}>{u.name}</span>
-                                            <span style={{ fontSize: "13px", color: "#64748b" }}>{u.email}</span>
-                                        </div>
-                                    ))}
-                                {ownerOptions.filter(u =>
-                                    (u.name && u.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                                    (u.email && u.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                                ).length === 0 && (
-                                        <div style={{ padding: "16px", textAlign: "center", color: "#64748b", fontSize: "14px" }}>
-                                            No users found.
-                                        </div>
-                                    )}
+                            <p style={{ fontSize: "13px", color: "var(--lp-text-secondary)", marginBottom: "16px" }}>
+                                Copy the link below to share this delivery note with your team:
+                            </p>
+                            <div style={{ display: "flex", gap: "8px" }}>
+                                <input
+                                    type="text"
+                                    readOnly
+                                    value={window.location.href}
+                                    style={{ flex: 1, padding: "8px 12px", border: "1px solid var(--lp-border, #cbd5e1)", borderRadius: "6px", fontSize: "13px", background: "var(--lp-bg-card-secondary, #f8fafc)" }}
+                                />
+                                <button
+                                    type="button"
+                                    className="clp-btn-nav clp-btn-nav-primary"
+                                    style={{ padding: "8px 14px" }}
+                                    onClick={() => {
+                                        navigator.clipboard.writeText(window.location.href);
+                                        alert("Link copied to clipboard!");
+                                        setShowShareModal(false);
+                                    }}
+                                >
+                                    Copy
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1870,7 +3176,3 @@ const DetailsDeliveryNote = () => {
 };
 
 export default DetailsDeliveryNote;
-
-
-
-

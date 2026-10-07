@@ -59,7 +59,7 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
                         addr_id = None
                     else:
                         # Verify it actually exists in DB
-                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                        existing_addr = db.query(models.Address).filter(models.Address.id == str(addr_id)).first()
                         if not existing_addr:
                             addr_id = None
 
@@ -190,7 +190,7 @@ async def update_opportunity(
                     addr_id = None
                 else:
                     # Verify it actually exists in DB
-                    existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                    existing_addr = db.query(models.Address).filter(models.Address.id == str(addr_id)).first()
                     if not existing_addr:
                         addr_id = None
 

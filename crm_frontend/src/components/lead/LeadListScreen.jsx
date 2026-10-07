@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
@@ -1504,8 +1504,12 @@ export default function LeadListScreen({ currentModule }) {
   const [successMessage, setSuccessMessage] = useState('');
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
-  const [filters, setFilters] = useState({ id: '', name: '', organization: '' });
-  const [isFilterActive, setIsFilterActive] = useState(false);
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const initialSearchId = searchParams.get('search') || '';
+
+  const [filters, setFilters] = useState({ id: initialSearchId, name: '', organization: '' });
+  const [isFilterActive, setIsFilterActive] = useState(!!initialSearchId);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   const tableScrollContainerRef = useRef(null);
@@ -1682,7 +1686,7 @@ export default function LeadListScreen({ currentModule }) {
   // No need to re-filter here — doing so caused multi-assigned leads to be hidden.
   const filteredLeads = leads.filter(lead => {
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
-    const matchesId = filters.id === '' || lead.id?.toString().includes(filters.id);
+    const matchesId = filters.id === '' || (lead.id?.toString().includes(filters.id)) || (lead.series?.toString().includes(filters.id));
     const matchesName = filters.name === '' || lead.name?.toLowerCase().includes(filters.name.toLowerCase());
     const matchesOrg = filters.organization === '' || lead.company?.toLowerCase().includes(filters.organization.toLowerCase());
     return matchesStatus && matchesId && matchesName && matchesOrg;

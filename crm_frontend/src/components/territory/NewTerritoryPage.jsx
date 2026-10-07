@@ -1,18 +1,15 @@
+import "../../styles/clp-theme.css";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import {
+  CheckCircle2,
   Plus,
   Trash2,
-  X,
   MapPin,
-  CheckCircle2,
-  ShieldCheck,
   Globe,
   Layers,
-  BarChart3,
-  ChevronLeft,
-  Zap,
-  Info
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -24,8 +21,12 @@ function SearchableDropdown({ options = [], value, onChange, placeholder, loadin
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
       }
     };
@@ -33,17 +34,17 @@ function SearchableDropdown({ options = [], value, onChange, placeholder, loadin
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = options.filter(opt =>
+  const filteredOptions = options.filter((opt) =>
     (opt || "").toString().toLowerCase().includes((searchTerm || "").toLowerCase())
   );
 
   return (
-    <div style={{ position: 'relative', width: '100%' }} ref={dropdownRef}>
+    <div style={{ position: "relative", width: "100%" }} ref={dropdownRef}>
       <input
         ref={inputRef}
         type="text"
-        className="territory-input"
-        value={isOpen ? searchTerm : (value || "")}
+        className="clp-input"
+        value={isOpen ? searchTerm : value || ""}
         onClick={() => !loading && setIsOpen(true)}
         onChange={(e) => {
           setSearchTerm(e.target.value);
@@ -53,31 +54,51 @@ function SearchableDropdown({ options = [], value, onChange, placeholder, loadin
         disabled={loading}
       />
       {isOpen && (
-        <div style={{
-          position: 'absolute', top: '100%', left: 0, right: 0,
-          background: '#fff', border: '1.5px solid #e4e2f0',
-          borderRadius: '12px', margin: '4px 0 0 0', zIndex: 10,
-          maxHeight: '200px', overflowY: 'auto',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-        }}>
+        <div
+          className="terr-dropdown-menu"
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            right: 0,
+            borderRadius: "8px",
+            margin: "4px 0 0 0",
+            zIndex: 50,
+            maxHeight: "200px",
+            overflowY: "auto",
+            boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+          }}
+        >
           {filteredOptions.length > 0 ? (
-            filteredOptions.slice(0, 50).map(opt => (
+            filteredOptions.slice(0, 50).map((opt) => (
               <div
                 key={opt}
-                style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', borderBottom: '1px solid #f0eef8' }}
+                className="terr-dropdown-item"
+                style={{
+                  padding: "9px 14px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                }}
                 onClick={() => {
                   onChange(opt);
                   setIsOpen(false);
                   setSearchTerm("");
                 }}
-                onMouseOver={(e) => e.target.style.background = '#f5f4fb'}
-                onMouseOut={(e) => e.target.style.background = '#fff'}
               >
                 {opt}
               </div>
             ))
           ) : (
-            <div style={{ padding: '10px 16px', color: '#9b98b8', fontSize: '13px' }}>No results found</div>
+            <div
+              style={{
+                padding: "10px 14px",
+                color: "#94a3b8",
+                fontSize: "12px",
+              }}
+            >
+              No results found
+            </div>
           )}
         </div>
       )}
@@ -85,24 +106,34 @@ function SearchableDropdown({ options = [], value, onChange, placeholder, loadin
   );
 }
 
-export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
+export default function NewTerritoryPage({ isOpen = true, onClose, close, onSuccess }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const returnTo = location.state?.returnTo;
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [territoryName, setTerritoryName] = useState("");
   const [parentTerritory, setParentTerritory] = useState("");
   const [isGroup, setIsGroup] = useState(false);
   const [manager, setManager] = useState("");
   const [country, setCountry] = useState("");
-  const [targets, setTargets] = useState([{ item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
+  const [targets, setTargets] = useState([]);
   const [allTerritories, setAllTerritories] = useState([]);
 
   const [countryOptions, setCountryOptions] = useState([]);
   const [countriesLoading, setCountriesLoading] = useState(false);
+
+  const handleClose = () => {
+    if (onClose) {
+      onClose();
+    } else if (close) {
+      close();
+    } else if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/territories");
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -114,30 +145,45 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const fetchCountries = async () => {
     setCountriesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
       const response = await fetch(`${API_BASE_URL}/countries`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (response.ok) {
         const data = await response.json();
-        setCountryOptions(data.map(c => c.country_name));
+        setCountryOptions(data.map((c) => c.country_name || c.name));
       }
-    } catch (err) { console.error(err); }
-    finally { setCountriesLoading(false); }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCountriesLoading(false);
+    }
   };
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
       const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (response.ok) setAllTerritories(await response.json());
-    } catch (err) { console.error(err); }
+      if (response.ok) {
+        setAllTerritories(await response.json());
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const addTarget = () => {
-    setTargets([...targets, { item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
+    setTargets([
+      ...targets,
+      {
+        item_group: "",
+        fiscal_year: new Date().getFullYear().toString(),
+        target_qty: 0,
+        target_amount: 0,
+      },
+    ]);
   };
 
   const removeTarget = (index) => {
@@ -151,715 +197,844 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   };
 
   const handleSave = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!territoryName.trim()) {
-      setError("Territory identifier is required");
+      setError("Territory identifier is required.");
       return;
     }
     if (!country) {
-      setError("Country is required");
+      setError("Country selection is required.");
       return;
     }
 
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
+      const payload = {
+        territory_name: territoryName.trim(),
+        parent_territory: parentTerritory || null,
+        country: country || null,
+        is_group: isGroup,
+        territory_manager: manager.trim() || null,
+        targets: targets.map((t) => ({
+          item_group: t.item_group || "",
+          fiscal_year: String(t.fiscal_year || ""),
+          target_qty: Number(t.target_qty) || 0,
+          target_amount: Number(t.target_amount) || 0,
+        })),
+      };
+
       const response = await fetch(`${API_BASE_URL}/territories`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          territory_name: territoryName,
-          parent_territory: parentTerritory || null,
-          country: country || null,
-          is_group: isGroup,
-          territory_manager: manager || null,
-          targets: targets
-        }),
+        body: JSON.stringify(payload),
       });
 
-      if (response.ok) {
-        const saved = await response.json();
-        if (onSuccess) {
-          onSuccess(saved.territory_name || territoryName);
+      if (!response.ok) {
+        let detail = "Failed to establish territory";
+        try {
+          const errData = await response.json();
+          detail = errData.detail || errData.message || detail;
+        } catch {
+          detail = response.statusText || detail;
         }
-        alert("Territory Created Successfully!");
-        if (onClose) {
-          onClose();
-        } else {
-          sessionStorage.setItem('newlyCreatedTerritoryId', saved.id || '');
-          sessionStorage.setItem('newlyCreatedTerritoryName', saved.territory_name || territoryName);
-          navigate(returnTo || '/territories');
-        }
-      } else {
-        const errData = await response.json();
-        throw new Error(errData.detail || "Database collision");
+        throw new Error(detail);
       }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  const handleClose = () => {
-    setTerritoryName("");
-    setParentTerritory("");
-    setCountry("");
-    setIsGroup(false);
-    setManager("");
-    setTargets([{ item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
-    setError("");
-    if (onClose) {
-      onClose();
-    } else {
-      navigate(returnTo || -1);
+      const saved = await response.json();
+      setSuccess("Territory established successfully.");
+      if (onSuccess) {
+        onSuccess(saved.territory_name || territoryName);
+      }
+      setTimeout(() => {
+        setLoading(false);
+        handleClose();
+      }, 400);
+    } catch (err) {
+      setError(err.message || "Failed to save territory");
+      setLoading(false);
     }
   };
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .territory-overlay {
+        /* Full-screen CLP Overlay */
+        .wh-modal-overlay {
           position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 99999;
           display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(5px);
+          flex-direction: column;
+          overflow: hidden;
+          background: var(--clp-bg, #0b0e17);
         }
 
-        .territory-modal {
-          background: #f5f4fb;
+        .wh-modal-overlay .clp-page {
+          height: 100vh;
           width: 100%;
-          height: 100%;
           display: flex;
           flex-direction: column;
+          background: var(--clp-bg, #0b0e17);
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
           overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: territorySlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        @keyframes territorySlide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
+        .wh-modal-overlay .clp-container {
+          width: 100% !important;
+          max-width: 100% !important;
         }
 
-        /* Header */
-        .territory-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
+        .wh-modal-overlay .clp-main-content-layout {
+          display: flex !important;
+          flex-direction: column !important;
+          width: 100% !important;
+          grid-template-columns: none !important;
+        }
+
+        .wh-modal-overlay .clp-form-column {
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+
+        .wh-modal-overlay .clp-section-card {
+          width: 100% !important;
+        }
+
+        .wh-modal-overlay .clp-label {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          gap: 3px !important;
+        }
+
+        /* Alert notifications */
+        .wh-alert-error {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .territory-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .territory-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .territory-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .territory-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .territory-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .territory-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .territory-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        /* body */
-        .territory-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .territory-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .territory-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .territory-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        /* Container */
-        .territory-container {
-          max-width: 100%;
-          margin: 0 auto;
-        }
-
-        /* Cards */
-        .territory-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 20px;
-          overflow: hidden;
-          margin-bottom: 24px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-        }
-
-        .territory-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 20px 28px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-        }
-
-        .territory-card-number {
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .territory-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .territory-card-body {
-          padding: 28px;
-        }
-
-        /* Form elements */
-        .territory-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-        }
-
-        .territory-group {
-          display: flex;
-          flex-direction: column;
           gap: 8px;
-        }
-
-        .territory-group-full {
-          grid-column: span 2;
-        }
-
-        .territory-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .territory-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .territory-input,
-        .territory-select {
-          height: 48px;
-          padding: 0 16px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 12px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .territory-input:focus,
-        .territory-select:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .territory-select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 14px center;
-          padding-right: 38px;
-          cursor: pointer;
-        }
-
-        /* Toggle */
-        .territory-toggle {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          cursor: pointer;
-          padding: 14px 20px;
-          border-radius: 12px;
-          border: 1.5px solid #e4e2f0;
-          background: #faf9fd;
-          transition: all 0.15s;
-        }
-
-        .territory-toggle:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .territory-toggle.active {
-          background: #e8f5f0;
-          border-color: #0e8a66;
-        }
-
-        .territory-toggle-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .territory-toggle-text {
-          font-size: 13px;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          color: #b91c1c;
+          font-size: 12.5px;
           font-weight: 500;
-          color: #2d2a44;
+          margin-bottom: 14px;
         }
 
-        /* Targets Section */
-        .territory-targets-header {
+        .wh-alert-success {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 20px;
-        }
-
-        .territory-add-btn {
-          padding: 8px 16px;
-          background: #faf9fd;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 12px;
-          font-weight: 600;
-          color: #0e8a66;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.15s;
-        }
-
-        .territory-add-btn:hover {
-          background: #f5f4fb;
-          border-color: #0e8a66;
-        }
-
-        .territory-target-row {
-          display: grid;
-          grid-template-columns: 2fr 1fr 1fr 1fr auto;
-          gap: 12px;
-          align-items: center;
-          padding: 16px;
-          background: #faf9fd;
-          border-radius: 12px;
-          margin-bottom: 12px;
-          border: 1px solid #e4e2f0;
-        }
-
-        .territory-target-input {
-          height: 40px;
-          padding: 0 12px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 8px;
-          font-size: 13px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          width: 100%;
-        }
-
-        .territory-target-input:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .territory-remove-btn {
-          background: none;
-          border: none;
-          color: #c0bde0;
-          cursor: pointer;
-          padding: 8px;
-          border-radius: 6px;
-          transition: all 0.15s;
-        }
-
-        .territory-remove-btn:hover {
-          color: #e74c3c;
-          background: #fdecea;
-        }
-
-        .territory-empty-targets {
-          text-align: center;
-          padding: 48px;
-          background: #faf9fd;
-          border-radius: 12px;
-          border: 1.5px dashed #e4e2f0;
-        }
-
-        /* Error banner */
-        .territory-error {
-          background: #fdecea;
-          border-left: 4px solid #e74c3c;
-          border-radius: 12px;
-          padding: 14px 18px;
-          margin-bottom: 24px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        /* Footer */
-        .territory-footer {
-          padding: 20px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 14px;
-          flex-shrink: 0;
-        }
-
-        .territory-btn {
-          height: 48px;
-          padding: 0 32px;
-          border-radius: 12px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
           align-items: center;
           gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
+          padding: 10px 14px;
+          border-radius: 8px;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          color: #047857;
+          font-size: 12.5px;
+          font-weight: 500;
+          margin-bottom: 14px;
         }
 
-        .territory-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
-        }
-
-        .territory-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .territory-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-        }
-
-        .territory-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .territory-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .territory-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
+        .wh-spinner {
+          width: 13px;
+          height: 13px;
+          border: 2px solid rgba(255, 255, 255, 0.35);
           border-radius: 50%;
-          animation: spin 0.6s linear infinite;
+          border-top-color: #ffffff;
+          animation: whSpin 0.75s linear infinite;
+          display: inline-block;
         }
 
-        @keyframes spin {
+        @keyframes whSpin {
           to { transform: rotate(360deg); }
         }
 
-        /* Responsive */
-        @media (max-width: 768px) {
-          .territory-header {
-            padding: 0 20px;
-          }
-          .territory-body {
-            padding: 20px;
-          }
-          .territory-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .territory-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .territory-grid {
-            grid-template-columns: 1fr;
-          }
-          .territory-group-full {
-            grid-column: span 1;
-          }
-          .territory-target-row {
-            grid-template-columns: 1fr;
-            gap: 10px;
-          }
-          .territory-remove-btn {
-            justify-self: flex-end;
-          }
+        /* 3D Primary Button */
+        .primary-btn-3d {
+          all: unset;
+          cursor: pointer;
+          -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+          position: relative;
+          border-radius: 100em;
+          background-color: rgba(0, 0, 0, 0.75);
+          box-shadow:
+            -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+            0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+          display: inline-block;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
+        }
+
+        .primary-btn-3d::after {
+          content: "";
+          position: absolute;
+          z-index: 0;
+          width: calc(100% + 0.3em);
+          height: calc(100% + 0.3em);
+          top: -0.15em;
+          left: -0.15em;
+          border-radius: inherit;
+          background: linear-gradient(
+            -135deg,
+            rgba(5, 5, 5, 0.5),
+            transparent 20%,
+            transparent 100%
+          );
+          filter: blur(0.0125em);
+          opacity: 0.25;
+          mix-blend-mode: multiply;
+        }
+
+        .primary-btn-3d .button-outer {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          transition: box-shadow 300ms ease;
+          will-change: box-shadow;
+          box-shadow:
+            0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+            0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+            0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+        }
+
+        .primary-btn-3d:hover .button-outer {
+          box-shadow:
+            0 0 0 0 rgba(5, 5, 5, 1),
+            0 0 0 0 rgba(5, 5, 5, 0.5),
+            0 0 0 0 rgba(5, 5, 5, 0.25);
+        }
+
+        .primary-btn-3d .button-inner {
+          --inset: 0.035em;
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          padding: 0 13px !important;
+          height: 30px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          box-sizing: border-box !important;
+          white-space: nowrap !important;
+          background-image: linear-gradient(
+            135deg,
+            #1e293b,
+            #0f172a
+          );
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          transition:
+            box-shadow 300ms ease,
+            clip-path 250ms ease,
+            background-image 250ms ease,
+            transform 250ms ease;
+          will-change: box-shadow, clip-path, background-image, transform;
+          overflow: clip;
+          clip-path: inset(0 0 0 0 round 100em);
+        }
+
+        .primary-btn-3d:hover .button-inner {
+          clip-path: inset(
+            clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
+              clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+          );
+        }
+
+        .primary-btn-3d .button-inner span {
+          position: relative;
+          z-index: 4;
+          font-family: "Inter", sans-serif;
+          letter-spacing: -0.02em;
+          font-weight: 700;
+          font-size: 12px !important;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 5px !important;
+          white-space: nowrap !important;
+          word-break: keep-all !important;
+          flex-shrink: 0 !important;
+          transition: transform 250ms ease;
+          will-change: transform;
+          text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+          user-select: none;
+        }
+
+        .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+        .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+        .terr-hint-subtle {
+          font-size: 12px;
+          color: #64748b;
+          margin-top: 4px;
+          display: block;
+          font-weight: 400;
+          line-height: 1.4;
+        }
+
+        /* Targets Table */
+        .terr-stages-table {
+          width: 100%;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .terr-stages-table th {
+          padding: 8px 12px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #94a3b8;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-bottom: 1px solid var(--clp-border, #1e2638);
+        }
+
+        .terr-stages-table td {
+          padding: 6px 12px;
+          font-size: 12px;
+          border-bottom: 1px solid var(--clp-border-subtle, #1a2234);
+          vertical-align: middle;
+        }
+
+        .terr-empty-state {
+          text-align: center;
+          padding: 16px 12px !important;
+          color: #64748b;
+          font-size: 12px !important;
+          font-weight: 500;
+          line-height: 1.4;
+        }
+
+        .terr-add-btn {
+          height: 32px;
+          background: #151b2b;
+          border: 1px solid #263044;
+          border-radius: 8px;
+          padding: 0 12px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #38bdf8;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.2s;
+          margin-top: 12px;
+        }
+
+        .terr-add-btn:hover {
+          background: #1e293b;
+          border-color: #38bdf8;
+        }
+
+        .terr-del-btn {
+          background: transparent;
+          border: none;
+          color: #64748b;
+          cursor: pointer;
+          padding: 6px;
+          border-radius: 6px;
+          transition: all 0.2s;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .terr-del-btn:hover {
+          color: #ef4444;
+          background: rgba(239, 68, 68, 0.15);
+        }
+
+        .terr-dropdown-menu {
+          background: #151d27;
+          border: 1px solid #263044;
+        }
+
+        .terr-dropdown-item {
+          color: #f8fafc;
+          border-bottom: 1px solid #1e2638;
+        }
+
+        .terr-dropdown-item:hover {
+          background: #1e293b;
+          color: #38bdf8;
+        }
+
+        /* Light Theme Overrides */
+        html[data-theme="light"] .wh-modal-overlay .clp-page,
+        [data-theme="light"] .wh-modal-overlay .clp-page {
+          background: #f8fafc !important;
+        }
+
+        html[data-theme="light"] .terr-hint-subtle,
+        [data-theme="light"] .terr-hint-subtle {
+          color: #64748b !important;
+        }
+
+        html[data-theme="light"] .terr-stages-table th,
+        [data-theme="light"] .terr-stages-table th {
+          border-bottom-color: #e2e8f0 !important;
+          color: #64748b !important;
+        }
+
+        html[data-theme="light"] .terr-stages-table td,
+        [data-theme="light"] .terr-stages-table td {
+          border-bottom-color: #f1f5f9 !important;
+        }
+
+        html[data-theme="light"] .terr-add-btn,
+        [data-theme="light"] .terr-add-btn {
+          background: #f8fafc !important;
+          border-color: #cbd5e1 !important;
+          color: #2563eb !important;
+        }
+
+        html[data-theme="light"] .terr-add-btn:hover,
+        [data-theme="light"] .terr-add-btn:hover {
+          background: #eff6ff !important;
+          border-color: #2563eb !important;
+        }
+
+        html[data-theme="light"] .terr-dropdown-menu,
+        [data-theme="light"] .terr-dropdown-menu {
+          background: #ffffff !important;
+          border-color: #e2e8f0 !important;
+        }
+
+        html[data-theme="light"] .terr-dropdown-item,
+        [data-theme="light"] .terr-dropdown-item {
+          color: #0f172a !important;
+          border-bottom-color: #f1f5f9 !important;
+        }
+
+        html[data-theme="light"] .terr-dropdown-item:hover,
+        [data-theme="light"] .terr-dropdown-item:hover {
+          background: #f8fafc !important;
+          color: #2563eb !important;
         }
       `}</style>
 
-      <div className="territory-overlay" onClick={handleClose}>
-        <div className="territory-modal" onClick={e => e.stopPropagation()}>
+      <div className="wh-modal-overlay">
+        <div className="clp-page">
           {/* Header */}
-          <div className="territory-header">
-            <div className="territory-header-left">
-              <div className="territory-header-icon">
-                <MapPin size={18} />
+          <header className="clp-header">
+            <div className="clp-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={handleClose}
+                title="Go Back"
+              >
+                <div className="green-box">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 1024 1024"
+                    className="back-arrow-icon"
+                  >
+                    <path
+                      d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                      fill="#ffffff"
+                    />
+                    <path
+                      d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                      fill="#ffffff"
+                    />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <div className="clp-title-row">
+                <h1 className="clp-title">
+                  New {getDoctypeAlias("Territory")}
+                </h1>
+                <span className="clp-status-pill">
+                  <span className="clp-status-dot" />
+                  Not Saved
+                </span>
               </div>
-              <h2 className="territory-title">
-                Establish New Territory
-                <span className="territory-subtitle">— Define geographic segments</span>
-              </h2>
             </div>
-            <button className="territory-close" onClick={handleClose}>—</button>
-          </div>
 
-          {/* body */}
-          <div className="territory-body">
-            <div className="territory-container">
-              {/* Error Banner */}
-              {error && (
-                <div className="territory-error">
-                  <ShieldCheck size={18} color="#e74c3c" />
-                  <span style={{ fontSize: '13px', color: '#b02020', fontWeight: 500 }}>{error}</span>
-                </div>
-              )}
+            <div className="clp-header-actions">
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={handleClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSave}
+                disabled={loading}
+              >
+                <span className="button-outer">
+                  <span className="button-inner">
+                    <span>
+                      {loading ? (
+                        <>
+                          <div className="wh-spinner" />
+                          <span>Saving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={13} strokeWidth={2.5} />
+                          <span>Save {getDoctypeAlias("Territory")}</span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </header>
 
-              {/* Card 1: Primary Specifications */}
-              <div className="territory-card">
-                <div className="territory-card-header">
-                  <div className="territory-card-number">1</div>
-                  <div className="territory-card-title">Primary Specifications</div>
-                </div>
-                <div className="territory-card-body">
-                  <div className="territory-grid">
-                    <div className="territory-group">
-                      <label className="territory-label territory-label-required">Territory Identifier</label>
-                      <input
-                        type="text"
-                        className="territory-input"
-                        value={territoryName}
-                        onChange={(e) => setTerritoryName(e.target.value)}
-                        placeholder="e.g., North America, Western Europe"
-                        autoFocus
-                      />
-                    </div>
-                    <div className="territory-group">
-                      <label className="territory-label territory-label-required">Country</label>
-                      <SearchableDropdown
-                        options={countryOptions}
-                        value={country}
-                        onChange={(val) => setCountry(val)}
-                        placeholder="Select Country..."
-                        loading={countriesLoading}
-                      />
-                    </div>
-                    <div className="territory-group">
-                      <label className="territory-label">Territory Manager</label>
-                      <input
-                        type="text"
-                        className="territory-input"
-                        value={manager}
-                        onChange={(e) => setManager(e.target.value)}
-                        placeholder="Employee Name / Email"
-                      />
-                    </div>
-                    <div className="territory-group">
-                      <label className="territory-label">Parent Hierarchy</label>
-                      <select className="territory-select" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
-                        <option value="">Top Level (Global)</option>
-                        {(country ? allTerritories.filter(t => t.country === country) : allTerritories).map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
-                      </select>
-                    </div>
-
-
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Territory Targets */}
-              <div className="territory-card">
-                <div className="territory-card-header">
-                  <div className="territory-card-number">2</div>
-                  <div className="territory-card-title">Territory Targets</div>
-                </div>
-                <div className="territory-card-body">
-                  <div className="territory-targets-header">
-                    <div className="territory-hint" style={{ fontSize: '11px', color: '#9b98b8' }}>Define sales targets for this territory</div>
-                    <button type="button" className="territory-add-btn" onClick={addTarget}>
-                      <Plus size={14} /> Add Target Row
-                    </button>
-                  </div>
-
-                  {targets.length > 0 ? (
-                    targets.map((target, idx) => (
-                      <div key={idx} className="territory-target-row">
-                        <div>
-                          <label className="territory-label" style={{ fontSize: '10px' }}>Item Group</label>
-                          <input
-                            className="territory-target-input"
-                            value={target.item_group}
-                            onChange={(e) => handleTargetChange(idx, 'item_group', e.target.value)}
-                            placeholder="e.g., Software"
-                          />
-                        </div>
-                        <div>
-                          <label className="territory-label" style={{ fontSize: '10px' }}>Fiscal Year</label>
-                          <input
-                            className="territory-target-input"
-                            value={target.fiscal_year}
-                            onChange={(e) => handleTargetChange(idx, 'fiscal_year', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="territory-label" style={{ fontSize: '10px' }}>Qty Target</label>
-                          <input
-                            type="number"
-                            className="territory-target-input"
-                            value={target.target_qty}
-                            onChange={(e) => handleTargetChange(idx, 'target_qty', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="territory-label" style={{ fontSize: '10px' }}>Amount (Val)</label>
-                          <input
-                            type="number"
-                            className="territory-target-input"
-                            value={target.target_amount}
-                            onChange={(e) => handleTargetChange(idx, 'target_amount', e.target.value)}
-                          />
-                        </div>
-                        <button type="button" className="territory-remove-btn" onClick={() => removeTarget(idx)}>
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="territory-empty-targets">
-                      <Zap size={32} color="#c0bde0" style={{ marginBottom: '12px' }} />
-                      <p style={{ color: '#9b98b8', fontSize: '13px', fontWeight: 500 }}>No performance targets established for this territory.</p>
-                      <p style={{ color: '#b5b3c8', fontSize: '11px', marginTop: '8px' }}>Click "Add Target Row" to set goals</p>
+          {/* Main scrollable workspace */}
+          <div className="clp-workspace">
+            <div className="clp-container">
+              <div className="clp-main-content-layout">
+                <div className="clp-form-column">
+                  {error && (
+                    <div className="wh-alert-error">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                      <span>{error}</span>
                     </div>
                   )}
+                  {success && (
+                    <div className="wh-alert-success">
+                      <CheckCircle2 size={16} />
+                      <span>{success}</span>
+                    </div>
+                  )}
+
+                  {/* Section 01: Basic Information */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            Primary Information
+                          </h3>
+                          <p className="clp-section-desc">
+                            Geographic identifiers, manager assignment, and hierarchy configuration
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div
+                        style={{
+                          width: "100%",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "16px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns:
+                              "repeat(auto-fit, minmax(280px, 1fr))",
+                            gap: "16px",
+                            width: "100%",
+                          }}
+                        >
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              <span>
+                                Territory Identifier <span className="clp-required-star">*</span>
+                              </span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={territoryName}
+                              onChange={(e) => setTerritoryName(e.target.value)}
+                              placeholder="e.g., North America, Western Europe, Kerala South"
+                              autoFocus
+                              required
+                            />
+                            <span className="terr-hint-subtle">
+                              Unique identifier for geographic sales attribution and analytics.
+                            </span>
+                          </div>
+
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              <span>
+                                Country <span className="clp-required-star">*</span>
+                              </span>
+                            </label>
+                            <SearchableDropdown
+                              options={countryOptions}
+                              value={country}
+                              onChange={(val) => setCountry(val)}
+                              placeholder="Select Country..."
+                              loading={countriesLoading}
+                            />
+                            <span className="terr-hint-subtle">
+                              Nation or primary sovereignty for this territory.
+                            </span>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns:
+                              "repeat(auto-fit, minmax(280px, 1fr))",
+                            gap: "16px",
+                            width: "100%",
+                          }}
+                        >
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Territory Manager
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={manager}
+                              onChange={(e) => setManager(e.target.value)}
+                              placeholder="Lead Manager Name or Email"
+                            />
+                            <span className="terr-hint-subtle">
+                              Designated sales lead responsible for quota and operational oversight.
+                            </span>
+                          </div>
+
+                          <div className="clp-form-group">
+                            <label className="clp-label">
+                              Parent Territory
+                            </label>
+                            <select
+                              className="clp-input"
+                              value={parentTerritory}
+                              onChange={(e) => setParentTerritory(e.target.value)}
+                            >
+                              <option value="">Top Level (Global Root)</option>
+                              {(country
+                                ? allTerritories.filter(
+                                  (t) => t.country === country
+                                )
+                                : allTerritories
+                              ).map((t) => (
+                                <option
+                                  key={t.id}
+                                  value={t.territory_name || t.name}
+                                >
+                                  {t.territory_name || t.name}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="terr-hint-subtle">
+                              Parent node for nesting territories into multi-level hierarchies.
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="clp-form-group">
+                          <label
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "8px",
+                              cursor: "pointer",
+                              fontSize: "13px",
+                              fontWeight: 500,
+                              color: "inherit",
+                              marginTop: "4px",
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isGroup}
+                              onChange={(e) => setIsGroup(e.target.checked)}
+                              style={{
+                                width: "16px",
+                                height: "16px",
+                                cursor: "pointer",
+                              }}
+                            />
+                            <span>
+                              Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 02: Territory Targets */}
+                  <div className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            Territory Targets
+                          </h3>
+                          <p className="clp-section-desc">
+                            Fiscal performance goals, item categories, and quota commitments
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="clp-section-body">
+                      <div style={{ width: "100%", overflowX: "auto" }}>
+                        <table className="terr-stages-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: "50px" }}>No.</th>
+                              <th>Item Group</th>
+                              <th style={{ width: "140px" }}>Fiscal Year</th>
+                              <th style={{ width: "140px" }}>Target Qty</th>
+                              <th style={{ width: "160px" }}>Target Amount (₹)</th>
+                              <th style={{ width: "50px", textAlign: "center" }}>
+                                Action
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {targets.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="terr-empty-state">
+                                  No performance targets defined. Click below to add the first target row.
+                                </td>
+                              </tr>
+                            ) : (
+                              targets.map((row, idx) => (
+                                <tr key={idx}>
+                                  <td
+                                    style={{
+                                      fontWeight: "700",
+                                      color: "#64748b",
+                                    }}
+                                  >
+                                    #{idx + 1}
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="text"
+                                      className="clp-input"
+                                      placeholder="e.g. Software, Hardware, Services"
+                                      value={row.item_group}
+                                      onChange={(e) =>
+                                        handleTargetChange(
+                                          idx,
+                                          "item_group",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="text"
+                                      className="clp-input"
+                                      placeholder="e.g. 2026"
+                                      value={row.fiscal_year}
+                                      onChange={(e) =>
+                                        handleTargetChange(
+                                          idx,
+                                          "fiscal_year",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      className="clp-input"
+                                      placeholder="0"
+                                      value={row.target_qty}
+                                      onChange={(e) =>
+                                        handleTargetChange(
+                                          idx,
+                                          "target_qty",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      className="clp-input"
+                                      placeholder="0.00"
+                                      value={row.target_amount}
+                                      onChange={(e) =>
+                                        handleTargetChange(
+                                          idx,
+                                          "target_amount",
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td style={{ textAlign: "center" }}>
+                                    <button
+                                      type="button"
+                                      className="terr-del-btn"
+                                      onClick={() => removeTarget(idx)}
+                                      title="Remove Target"
+                                    >
+                                      <Trash2 size={15} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="terr-add-btn"
+                        onClick={addTarget}
+                      >
+                        <Plus size={14} /> Add Target Row
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="territory-footer">
-            <button type="button" className="territory-btn territory-btn-secondary" onClick={handleClose}>
-              Cancel
-            </button>
-            <button type="button" className="territory-btn territory-btn-primary" onClick={handleSave} disabled={loading}>
-              {loading ? (
-                <>
-                  <div className="territory-spinner"></div>
-                  Establishing...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={16} />
-                  Confirm & Establish
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
-
-

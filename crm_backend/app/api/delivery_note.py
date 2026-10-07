@@ -46,6 +46,8 @@ def _build_note(data: schemas.DeliveryNoteCreate) -> models.DeliveryNote:
         additional_discount_amount=data.additional_discount_amount,
         additional_discount_percent=data.additional_discount_percent,
         additional_discount_on=data.additional_discount_on,
+        coupon_code=data.coupon_code,
+        coupon_discount_amount=data.coupon_discount_amount,
         customer_address=data.customer_address,
         contact_person=data.contact_person,
         territory=data.territory,

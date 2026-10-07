@@ -116,6 +116,7 @@ from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
 from app.api import item, quotations, uom, warehouse, integration, warehouse_type, account, supplier, tax_template, sales_taxes_template
 from app.api import material_requests
 from app.api import stock_reconciliation
+from app.api import coupon
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -688,6 +689,7 @@ app.include_router(stock_entry.router, prefix="/api/stock-entries", tags=["Stock
 app.include_router(stock_entry_type.router, prefix="/api/stock-entry-type", tags=["Stock Entry Type"])
 app.include_router(stock_ledger.router, prefix="/api/stock-ledger", tags=["Stock Ledger"])
 app.include_router(stock_reconciliation.router, prefix="/api/stock-reconciliation", tags=["Stock Reconciliation"])
+app.include_router(coupon.router, tags=["Coupons"])
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)
@@ -1214,3 +1216,6 @@ seed_sidebars_for_all_companies()
 
 from app.api import field_section_permissions
 app.include_router(field_section_permissions.router)
+
+from app.api import notifications
+app.include_router(notifications.router)

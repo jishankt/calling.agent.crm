@@ -293,6 +293,9 @@ import StockReconciliationList from '../components/StockReconciliation/StockReco
 import CreateStockReconciliation from '../components/StockReconciliation/CreateStockReconciliation'
 import StockReconciliationDetails from '../components/StockReconciliation/StockReconciliationDetails'
 
+import CouponList from '../components/coupon/CouponList'
+import CouponModal from '../components/coupon/CouponModal'
+import CouponDetail from '../components/coupon/CouponDetail'
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
@@ -801,6 +804,11 @@ function UserRouter() {
         <Route path="/stock-reconciliation/new" element={<CreateStockReconciliation />} />
         <Route path="/stock-reconciliation/edit/:id" element={<CreateStockReconciliation />} />
         <Route path="/stock-reconciliation/:id" element={<StockReconciliationDetails />} />
+        
+        {/* Coupon Routes */}
+        <Route path="/coupons" element={<CouponList />} />
+        <Route path="/coupons/new" element={<CouponModal />} />
+        <Route path="/coupons/:id" element={<CouponDetail />} />
 
       </Route>
     </Routes>

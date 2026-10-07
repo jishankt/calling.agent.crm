@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import "../item/ItemTable.css";
 
 const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCreateNew }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -59,7 +60,7 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
     <div className={`${prefix}-autocomplete-wrapper`} style={{ position: "relative" }}>
       <input
         ref={inputRef}
-        className={`${prefix}-ti`}
+        className={`so-ti ${prefix}-ti`}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -261,22 +262,22 @@ export default function SalesPersonTable({
 
   return (
     <div ref={tableRef}>
-      <div className={`${prefix}-table-wrap`}>
-        <table className={`${prefix}-table`}>
+      <div className={`so-table-wrap ${prefix}-table-wrap`}>
+        <table className={`so-table ${prefix}-table`}>
           <thead>
             <tr>
-              <th style={{ width: 36 }}>
+              <th style={{ width: 36, textAlign: "center" }}>
                 <input type="checkbox" disabled={isReadOnly} />
               </th>
-              <th style={{ width: 44 }}>No.</th>
-              <th>
-                Sales Person <span className={`${prefix}-star`}>*</span>
+              <th style={{ width: 44, textAlign: "center" }}>No.</th>
+              <th style={{ minWidth: 200 }}>
+                Sales Person <span className={`${prefix}-star`} style={{ color: 'red' }}>*</span>
               </th>
-              <th style={{ textAlign: "right" }}>Contribution (%)</th>
-              <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-              <th style={{ textAlign: "right" }}>Commission Rate</th>
-              <th style={{ textAlign: "right" }}>Incentives</th>
-              <th style={{ width: 36 }}>✕</th>
+              <th style={{ textAlign: "right", minWidth: 140 }}>Contribution (%)</th>
+              <th style={{ textAlign: "right", minWidth: 180 }}>Contribution to Net Total</th>
+              <th style={{ textAlign: "right", minWidth: 140 }}>Commission Rate</th>
+              <th style={{ textAlign: "right", minWidth: 120 }}>Incentives</th>
+              <th style={{ width: 44, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
@@ -284,7 +285,7 @@ export default function SalesPersonTable({
               <tr>
                 <td
                   colSpan={8}
-                  style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}
+                  style={{ textAlign: "center", padding: "32px 16px", color: "var(--clp-text-muted, #94a3b8)", fontSize: "13px" }}
                 >
                   No Sales Team Added
                 </td>
@@ -327,7 +328,7 @@ export default function SalesPersonTable({
                   <td>
                     <input
                       type="number"
-                      className={`${prefix}-ti num`}
+                      className={`so-ti ${prefix}-ti num`}
                       value={row.contribution === "" ? "" : row.contribution}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) =>
@@ -353,7 +354,7 @@ export default function SalesPersonTable({
                   <td>
                     <input
                       type="number"
-                      className={`${prefix}-ti num`}
+                      className={`so-ti ${prefix}-ti num`}
                       value={row.commission_rate === "" ? "" : row.commission_rate}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) =>
@@ -397,10 +398,10 @@ export default function SalesPersonTable({
         {!isReadOnly && (
           <button
             type="button"
-            className={`${prefix}-btn-ghost`}
+            className="so-btn-ghost"
             onClick={handleAddSalesTeamRow}
           >
-            Add Row
+            + Add row
           </button>
         )}
       </div>

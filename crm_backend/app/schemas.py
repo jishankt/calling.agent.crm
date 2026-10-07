@@ -3243,7 +3243,7 @@ class SalesOrderCreate(BaseModel):
     additional_discount_percent: Optional[float] = 0.0
     additional_discount_on: Optional[str] = ""
     coupon_code: Optional[str] = None
-    
+    coupon_discount_amount: Optional[float] = 0.0
 
 
     # Address and Contact fields
@@ -3915,6 +3915,8 @@ class SalesInvoiceCreate(BaseModel):
     additional_discount_percentage: Optional[float] = 0.0
     is_cash_or_non_trade: Optional[bool] = False
     additional_discount_amount: Optional[float] = 0.0
+    coupon_code: Optional[str] = None
+    coupon_discount_amount: Optional[float] = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
     tc_details: Optional[str] = None
@@ -4018,6 +4020,8 @@ class DeliveryNoteCreate(BaseModel):
     additional_discount_amount:  float = 0.0
     additional_discount_percent: float = 0.0
     additional_discount_on:      Optional[str] = None
+    coupon_code:                 Optional[str] = None
+    coupon_discount_amount:      Optional[float] = 0.0
 
     # Address & Contact
     customer_address:       Optional[str] = None
@@ -5973,3 +5977,46 @@ class StockReconciliationResponse(StockReconciliationBase):
 
     class Config:
         from_attributes = True
+
+class NotificationBase(BaseModel):
+    user_email: str
+    message: str
+    link: Optional[str] = None
+    is_read: bool = False
+
+class NotificationResponse(NotificationBase):
+    id: str
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+
+
+class CouponCodeBase(BaseModel):
+    coupon_name: str
+    coupon_code: str
+    coupon_type: str
+    discount_type: str
+    discount_value: float
+    min_order_amount: Optional[float] = 0.0
+    max_discount_amount: Optional[float] = None
+    valid_from: Optional[date] = None
+    valid_upto: Optional[date] = None
+    maximum_use: Optional[int] = 0
+    is_active: Optional[bool] = True
+
+class CouponCodeCreate(CouponCodeBase):
+    pass
+
+class CouponCodeResponse(CouponCodeBase):
+    id: str
+    used_count: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class ValidateCouponRequest(BaseModel):
+    coupon_code: str
+    order_amount: float
+    

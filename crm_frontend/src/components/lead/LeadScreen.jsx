@@ -8483,6 +8483,17 @@ export default function LeadScreen() {
     section: 'main_info'
   });
 
+  const handleDuplicateLead = () => {
+    // Remove fields that shouldn't be copied
+    const duplicateData = { ...form };
+    delete duplicateData.id;
+    delete duplicateData.created_at;
+    delete duplicateData.updated_at;
+    delete duplicateData.series;
+    
+    navigate('/lead/new', { state: { initialData: duplicateData, isEditing: false } });
+  };
+
   const handleDeleteLead = async () => {
     if (window.confirm("Are you sure you want to delete this lead?")) {
       try {
@@ -10672,6 +10683,20 @@ export default function LeadScreen() {
       stateProvince: form?.stateProvince,
       country: form?.country,
       postalCode: form?.postalCode,
+      // Dynamic Addresses Array for Opportunity
+      addresses: (form?.addressLine1 || form?.city || form?.stateProvince || form?.country) ? [{
+        id: Date.now(),
+        address_title: form?.organizationName || form?.company || partyName || 'Lead Address',
+        address_type: form?.addressType || 'Office',
+        address_line1: form?.addressLine1 || '',
+        address_line2: form?.addressLine2 || '',
+        city: form?.city || '',
+        state: form?.stateProvince || '',
+        country: form?.country || '',
+        pincode: form?.postalCode || '',
+        is_primary_address: 1,
+        is_shipping_address: 1
+      }] : []
     };
 
     console.log("Converting lead with data:", opportunityData);
@@ -13112,6 +13137,12 @@ export default function LeadScreen() {
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                   >
                     <Printer size={14} /> Print
+                  </div>
+                  <div
+                    onClick={() => { setShowActionDropdown(false); handleDuplicateLead(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                  >
+                    <Copy size={14} color="var(--lp-accent-primary)" /> Duplicate Lead
                   </div>
                   <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
                   <div

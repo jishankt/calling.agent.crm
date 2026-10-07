@@ -654,7 +654,9 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
                 final_columns = columns if columns else []
                 
             return {
-                "report_name": report.report_name,
+                "id": getattr(report, "id", None),
+                "report_name": getattr(report, "report_name", report_name),
+                "ref_doctype": getattr(report, "ref_doctype", ""),
                 "filters": db_filters,
                 "columns": final_columns if final_columns else db_columns,
                 "data": data
@@ -848,7 +850,9 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
         })
     
     return {
-        "report_name": report.report_name,
+        "id": getattr(report, "id", None),
+        "ref_doctype": getattr(report, "ref_doctype", None),
+        "report_name": getattr(report, "report_name", report_name),
         "filters": db_filters if db_filters else auto_filters,
         "columns": db_columns if db_columns else auto_columns,
         "data": data

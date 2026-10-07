@@ -1,23 +1,547 @@
-﻿import { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Type, 
-  ChevronLeft, 
-  Trash2, 
-  Clock, 
-  CheckCircle2, 
-  Activity, 
-  Share2, 
-  Paperclip, 
-  Tag, 
-  Edit3,
-  X,
+import {
+  Type,
+  ChevronDown,
+  ChevronRight,
+  CheckCircle2,
+  Calendar,
   Check,
-  Zap,
-  ShieldCheck,
-  Award
+  AlertCircle,
+  Award,
+  Hash,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+
+  :root,
+  html[data-theme="light"],
+  [data-theme="light"] {
+    --lp-bg-main: #f8fafc;
+    --lp-bg-header: #ffffff;
+    --lp-bg-card: #ffffff;
+    --lp-bg-card-hover: #f8fafc;
+    --lp-bg-card-secondary: #f8fafc;
+    --lp-bg-input: #ffffff;
+    --lp-bg-input-hover: #f1f5f9;
+    --lp-border: #E8ECF2;
+    --lp-border-subtle: #EEF1F6;
+    --lp-border-input: #cbd5e1;
+    --lp-text-primary: #0f172a;
+    --lp-text-secondary: #475569;
+    --lp-text-muted: #94a3b8;
+    --lp-accent-primary: #2563eb;
+    --lp-accent-hover: #1d4ed8;
+    --lp-accent-soft: #eff6ff;
+    --lp-accent-soft-text: #2563eb;
+    --lp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  }
+
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --lp-bg-main: #0B1118;
+    --lp-bg-header: #080D13;
+    --lp-bg-card: #151D27;
+    --lp-bg-card-hover: #1A2430;
+    --lp-bg-card-secondary: #1B2634;
+    --lp-bg-input: #1B2634;
+    --lp-bg-input-hover: #202C39;
+    --lp-border: #293646;
+    --lp-border-subtle: #202C39;
+    --lp-border-input: #293646;
+    --lp-text-primary: #F1F5F9;
+    --lp-text-secondary: #94A3B8;
+    --lp-text-muted: #718096;
+    --lp-accent-primary: #00A878;
+    --lp-accent-hover: #10B981;
+    --lp-accent-soft: rgba(0, 168, 120, 0.12);
+    --lp-accent-soft-text: #34d399;
+    --lp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  .sal-detail-page {
+    width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-bg-main);
+    color: var(--lp-text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── 1. COMPACT 48px TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* UIVERSE BACK BUTTON (Exact Match with WarehouseDetail) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: #2563eb;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #0f172a;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .uiverse-back-btn,
+  html[data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  [data-theme="dark"] .uiverse-back-btn .btn-label,
+  html[data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .green-box {
+    background: #00A878;
+  }
+  [data-theme="dark"] .uiverse-back-btn:hover,
+  html[data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 3px 10px rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .clp-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--lp-bg-card-secondary);
+    color: var(--lp-text-secondary);
+    border: 1px solid var(--lp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* 3D Primary Button (Vibrant Blue Standard) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    position: relative;
+    border-radius: 100em;
+    background-color: rgba(0, 0, 0, 0.75);
+    box-shadow:
+      -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
+      0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.25;
+    mix-blend-mode: multiply;
+  }
+
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    will-change: box-shadow;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
+      0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
+      0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+
+  .primary-btn-3d .button-inner {
+    --inset: 0.035em;
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 14px !important;
+    height: 30px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    will-change: box-shadow, clip-path, background-image, transform;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 100em);
+  }
+
+  .primary-btn-3d:hover .button-inner {
+    background-image: linear-gradient(135deg, #3b82f6, #2563eb);
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em);
+  }
+
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: 11.5px !important;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    transition: transform 250ms ease;
+    will-change: transform;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+    user-select: none;
+  }
+
+  .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+  .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+  /* ── 2. MAIN WORKSPACE ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 32px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    background: var(--lp-bg-main);
+  }
+
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .clp-alert-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .clp-alert-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+  }
+
+  .clp-alert-success {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+  }
+
+  [data-theme="dark"] .clp-alert-error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+  }
+
+  [data-theme="dark"] .clp-alert-success {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #34d399;
+  }
+
+  /* ── 3. SECTION CARD ── */
+  .clp-section-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--lp-card-shadow);
+  }
+
+  .clp-section-header {
+    padding: 16px 20px;
+    background: var(--lp-bg-card);
+    border-bottom: 1px solid var(--lp-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-soft-text);
+    font-size: 11.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .clp-section-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    margin: 0;
+  }
+
+  .clp-section-desc {
+    font-size: 12px;
+    color: var(--lp-text-muted);
+    margin: 0;
+  }
+
+  .clp-section-body {
+    padding: 20px;
+  }
+
+  .details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 24px;
+  }
+
+  @media (max-width: 768px) {
+    .details-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .clp-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--lp-text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .clp-required-star {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+
+  .clp-input {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--lp-bg-input);
+    border: 1px solid var(--lp-border-input);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--lp-text-primary);
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .clp-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  .clp-readonly-box {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--lp-bg-card-secondary);
+    border: 1px solid var(--lp-border-subtle);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--lp-text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .clp-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--lp-text-primary);
+    height: 38px;
+  }
+
+  .clp-checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .sal-spinner-mini {
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    border-top-color: #ffffff;
+    animation: spin 0.75s linear infinite;
+  }
+
+  .page-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(37, 99, 235, 0.2);
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+`;
 
 export default function SalutationDetailPage() {
   const { id } = useParams();
@@ -26,9 +550,10 @@ export default function SalutationDetailPage() {
   const [salutationData, setSalutationData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
+  const [isActive, setIsActive] = useState(true);
 
   useEffect(() => {
     fetchSalutationDetails();
@@ -36,6 +561,7 @@ export default function SalutationDetailPage() {
 
   const fetchSalutationDetails = async () => {
     setLoading(true);
+    setError("");
     try {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/salutations/${id}`, {
@@ -44,17 +570,23 @@ export default function SalutationDetailPage() {
       if (!res.ok) throw new Error("Salutation record not found");
       const data = await res.json();
       setSalutationData(data);
-      setEditName(data.name);
+      setEditName(data.name || "");
+      setIsActive(data.is_active !== false && !data.disabled);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Failed to load salutation details");
     } finally {
       setLoading(false);
     }
   };
 
   const handleUpdate = async () => {
-    if (!editName.trim()) return;
+    if (!editName.trim()) {
+      setError("Salutation label is required.");
+      return;
+    }
     setSaving(true);
+    setError("");
+    setSuccess("");
     try {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/salutations/${id}`, {
@@ -65,260 +597,208 @@ export default function SalutationDetailPage() {
         },
         body: JSON.stringify({
           name: editName.trim(),
-          is_active: true
+          is_active: isActive,
         }),
       });
-      if (res.ok) {
-        setSalutationData({ ...salutationData, name: editName.trim() });
-        setIsEditing(false);
+
+      if (!res.ok) {
+        let detail = "Failed to update salutation";
+        try {
+          const errData = await res.json();
+          detail = errData.detail || detail;
+        } catch {
+          detail = res.statusText || detail;
+        }
+        throw new Error(detail);
       }
-    } catch (err) { console.error(err); }
-    finally { setSaving(false); }
+
+      const updated = await res.json();
+      setSalutationData(updated);
+      setSuccess("Salutation updated successfully");
+      setTimeout(() => setSuccess(""), 4000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm("Permanently delete this salutation record?")) return;
+  const formatDate = (dateString) => {
+    if (!dateString) return "Standard";
     try {
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/salutations/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+      return new Date(dateString).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
       });
-      if (res.ok) navigate("/salutations");
-    } catch (err) { console.error(err); }
+    } catch {
+      return "Standard";
+    }
   };
 
-  if (loading) return (
-    <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
-      <div className="premium-loader-s"></div>
-    </div>
-  );
-
-  if (error) return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', padding: '40px', textAlign: 'center' }}>
-      <div style={{ width: '80px', height: '80px', background: '#fff1f2', color: '#e11d48', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
-        <ShieldCheck size={40} />
-      </div>
-      <h2 style={{ fontFamily: 'Outfit', fontSize: '28px', fontWeight: 800, color: '#0f172a', margin: '0 0 12px 0' }}>Protocol Fetch Failure</h2>
-      <p style={{ color: '#64748b', fontSize: '16px', maxWidth: '400px', margin: '0 0 32px 0', lineHeight: 1.6 }}>{error}</p>
-      <button className="btn-action-p btn-confirm-p" onClick={() => navigate('/salutations')}>Return to Titles</button>
-    </div>
-  );
+  if (loading) {
+    return (
+      <>
+        <style>{css}</style>
+        <div style={{ height: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "var(--lp-bg-main)", gap: "12px" }}>
+          <div className="page-spinner" />
+          <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--lp-text-muted)" }}>
+            Loading salutation details...
+          </span>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <div className="salutation-detail-root">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+    <>
+      <style>{css}</style>
+      <div className="sal-detail-page">
+        {/* ── 1. COMPACT 48px TOP HEADER (Exact Match with WarehouseDetail) ── */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate("/salutations")}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 1024 1024"
+                  className="back-arrow-icon"
+                >
+                  <path
+                    d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                    fill="#ffffff"
+                  />
+                  <path
+                    d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                    fill="#ffffff"
+                  />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
 
-        .salutation-detail-root {
-          background: #f8fafc;
-          min-height: calc(100vh - 72px);
-          font-family: 'Inter', sans-serif;
-          display: flex;
-        }
+            <div className="clp-title-row">
+              <h1 className="clp-title">{salutationData?.name || "Salutation"}</h1>
+              <span className="clp-status-pill">
+                <span
+                  className="clp-status-dot"
+                  style={{
+                    background: isActive ? '#10B981' : '#EF4444',
+                    boxShadow: isActive ? '0 0 8px #10B981' : 'none'
+                  }}
+                />
+                {isActive ? "Active" : "Disabled"}
+              </span>
+              <span className="clp-status-pill" style={{ color: 'var(--lp-accent-primary)' }}>
+                <Award size={12} style={{ marginRight: 3 }} /> Honorific Title
+              </span>
+            </div>
+          </div>
 
-        .side-panel-p {
-          width: 320px;
-          background: white;
-          border-right: 1px solid #e2e8f0;
-          padding: 48px 28px;
-          display: flex;
-          flex-direction: column;
-          flex-shrink: 0;
-        }
-
-        .identity-profile-p {
-          text-align: center;
-          margin-bottom: 48px;
-        }
-
-        .avatar-frame-p {
-          width: 72px; height: 72px; background: #f0f9ff; color: #0284c7;
-          border-radius: 24px; display: flex; align-items: center; justify-content: center;
-          margin: 0 auto 20px; border: 1.5px solid #e0f2fe;
-          box-shadow: 0 12px 20px -5px rgba(2, 132, 199, 0.15);
-        }
-
-        .identity-profile-p h2 {
-          font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 800; color: #0f172a; margin: 0;
-        }
-
-        .identity-profile-p p {
-          color: #64748b; font-size: 13px; margin-top: 8px; font-weight: 700;
-          background: #f1f5f9; display: inline-block; padding: 6px 14px; border-radius: 10px;
-        }
-
-        .panel-nav-p { display: flex; flex-direction: column; gap: 6px; }
-
-        .nav-item-p {
-          height: 48px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center;
-          gap: 14px; color: #64748b; font-size: 14px; font-weight: 600; cursor: pointer;
-          border: none; background: transparent; transition: 0.2s;
-        }
-
-        .nav-item-p:hover { background: #f8fafc; color: #1e293b; }
-        .nav-item-p.active { background: #f0f9ff; color: #0284c7; }
-
-        .main-stage-p { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-
-        .stage-header-p {
-          height: 80px; padding: 0 40px; background: white; border-bottom: 1px solid #e2e8f0;
-          display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
-        }
-
-        .btn-action-p {
-          height: 44px; padding: 0 20px; border-radius: 14px; font-size: 14px; font-weight: 700;
-          display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;
-          border: 2px solid #f1f5f9; background: white; color: #64748b;
-        }
-
-        .btn-action-p:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
-        .btn-confirm-p { background: #4361ee; color: white; border: none; }
-        .btn-confirm-p:hover { background: #3651d1; transform: translateY(-2px); }
-        .btn-danger-p:hover { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
-
-        .stage-content-p { padding: 40px; overflow-y: auto; flex: 1; }
-
-        .premium-card-p {
-          background: white; border-radius: 32px; border: 1px solid #e2e8f0;
-          padding: 32px; margin-bottom: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
-        }
-
-        .card-label-p { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
-        .card-label-p h3 { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
-
-        .input-group-p { margin-bottom: 32px; }
-        .input-group-p label {
-          display: block; font-size: 12px; font-weight: 800; color: #94a3b8;
-          text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;
-        }
-
-        .data-box-p {
-          height: 60px; padding: 0 20px; background: #f8fafc; border: 2px solid #f1f5f9;
-          border-radius: 16px; font-size: 16px; font-weight: 600; color: #1e293b;
-          display: flex; align-items: center; justify-content: space-between;
-        }
-
-        .edit-input-p {
-          width: 100%; height: 60px; padding: 0 20px; background: white;
-          border: 2px solid #4361ee; border-radius: 16px; font-size: 16px;
-          font-weight: 600; outline: none; box-shadow: 0 0 0 5px rgba(67, 97, 238, 0.1);
-        }
-
-        .timeline-p { position: relative; padding-left: 32px; border-left: 3px solid #f1f5f9; }
-        .timeline-event-p { position: relative; padding-bottom: 32px; }
-        .timeline-marker-p {
-          position: absolute; left: -43px; top: 4px; width: 20px; height: 20px;
-          background: white; border: 3px solid #e2e8f0; border-radius: 50%;
-        }
-        .timeline-marker-p.active { border-color: #0284c7; background: #f0f9ff; }
-
-        .premium-loader-s {
-          width: 56px; height: 56px; border: 5px solid #f1f5f9; border-top-color: #4361ee;
-          border-radius: 50%; animation: spin 0.8s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-      `}</style>
-
-      <aside className="side-panel-p">
-        <div className="identity-profile-p">
-          <div className="avatar-frame-p"><Type size={32} /></div>
-          <h2>{salutationData?.name}</h2>
-          <p>Title ID: #{salutationData?.id}</p>
-        </div>
-
-        <nav className="panel-nav-p">
-          <button className="nav-item-p active"><Award size={18} />Honorific</button>
-          <button className="nav-item-p"><Activity size={18} />Metadata</button>
-          <button className="nav-item-p"><Tag size={18} />Labeling</button>
-          <button className="nav-item-p"><Paperclip size={18} />Attachments</button>
-          <button className="nav-item-p"><Share2 size={18} />Sharing</button>
-        </nav>
-      </aside>
-
-      <main className="main-stage-p">
-        <header className="stage-header-p">
-          <button className="btn-action-p" onClick={() => navigate('/salutations')}>
-            <ChevronLeft size={20} />Back to Titles
-          </button>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            {!isEditing ? (
-              <>
-                <button className="btn-action-p btn-danger-p" onClick={handleDelete}><Trash2 size={18} />Delete</button>
-                <button className="btn-action-p" onClick={() => setIsEditing(true)}><Edit3 size={18} />Modify Title</button>
-              </>
-            ) : (
-              <>
-                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(salutationData.name); }}><X size={18} />Abort</button>
-                <button className="btn-action-p btn-confirm-p" onClick={handleUpdate} disabled={saving}>
-                  {saving ? "Syncing..." : <><Check size={18} />Apply Change</>}
-                </button>
-              </>
-            )}
+          <div className="clp-header-right">
+            <button
+              type="button"
+              className="primary-btn-3d"
+              onClick={handleUpdate}
+              disabled={saving}
+            >
+              <span className="button-outer">
+                <span className="button-inner">
+                  <span>
+                    {saving ? (
+                      <>
+                        <div className="sal-spinner-mini" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check size={13} strokeWidth={2.5} />
+                        <span>Save {getDoctypeAlias('Salutation')}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </span>
+            </button>
           </div>
         </header>
 
-        <section className="stage-content-p">
-          <div className="premium-card-p">
-            <div className="card-label-p">
-              <Award size={22} color="#0284c7" />
-              <h3>Salutation Specification</h3>
-            </div>
-
-            <div className="input-group-p">
-              <label>Official Honorific Title</label>
-              {isEditing ? (
-                <input className="edit-input-p" value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
-              ) : (
-                <div className="data-box-p" onClick={() => setIsEditing(true)} style={{ cursor: 'pointer' }}>
-                  {salutationData?.name}
-                  <Edit3 size={16} color="#94a3b8" />
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
-              <div className="input-group-p">
-                <label>Verification Status</label>
-                <div className="data-box-p">
-                  <CheckCircle2 size={18} color="#16a34a" />
-                  <span style={{ color: '#16a34a', fontWeight: 800 }}>VERIFIED</span>
-                </div>
+        {/* ── 2. MAIN WORKSPACE WITH CLEAN INLINE EDITABLE CARD ── */}
+        <div className="clp-workspace">
+          <div className="clp-container">
+            {/* Feedback alerts */}
+            {error && (
+              <div className="clp-alert-box clp-alert-error">
+                <AlertCircle size={16} />
+                <span>{error}</span>
               </div>
-              <div className="input-group-p">
-                <label>System Usage</label>
-                <div className="data-box-p">
-                  <Zap size={18} color="#0284c7" />
-                  SYSTEM-WIDE
-                </div>
+            )}
+            {success && (
+              <div className="clp-alert-box clp-alert-success">
+                <CheckCircle2 size={16} />
+                <span>{success}</span>
               </div>
-            </div>
-          </div>
+            )}
 
-          <div className="premium-card-p">
-            <div className="card-label-p">
-              <Clock size={22} color="#0284c7" />
-              <h3>Protocol Log</h3>
-            </div>
-
-            <div className="timeline-p">
-              <div className="timeline-event-p">
-                <div className="timeline-marker-p active" />
-                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>Protocol Registered</span>
-                    <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>Operational</span>
+            {/* SECTION 01: Basic Information */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">01</div>
+                  <div className="clp-section-title-wrap">
+                    <h2 className="clp-section-title">Basic Information</h2>
+                    <p className="clp-section-desc">
+                      Salutation label and status settings
+                    </p>
                   </div>
-                  <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.6 }}>
-                    Official salutation title established and activated for multi-channel communication protocols.
-                  </p>
+                </div>
+              </div>
+
+              <div className="clp-section-body">
+                <div className="details-grid">
+                  <div className="clp-form-group">
+                    <label className="clp-label">
+                      <span>
+                        Salutation Label<span className="clp-required-star">*</span>
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      className="clp-input"
+                      name="salutation_name"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="e.g. Mr., Ms., Dr., Prof."
+                      required
+                    />
+                  </div>
+
+                  <div className="clp-form-group">
+                    <label className="clp-label">
+                      <span>Status</span>
+                    </label>
+                    <label className="clp-checkbox-row">
+                      <input
+                        type="checkbox"
+                        checked={isActive}
+                        onChange={(e) => setIsActive(e.target.checked)}
+                      />
+                      <span className="clp-checkbox-text">
+                        {isActive ? "Active & Operational" : "Disabled / Inactive"}
+                      </span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </section>
-      </main>
-    </div>
+        </div>
+      </div>
+    </>
   );
 }
-

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
+import ReportBuilderModal from "./ReportBuilderModal";
 
 const ReportViewer = () => {
     const { reportName } = useParams();
@@ -12,8 +13,10 @@ const ReportViewer = () => {
     const [error, setError] = useState(null);
 
     const [reportConfig, setReportConfig] = useState(null);
+    const [fullReportConfig, setFullReportConfig] = useState(null);
+    const [isBuilderOpen, setIsBuilderOpen] = useState(false);
     const [searchParams] = useSearchParams();
-    
+
     // Initialize filter values from URL params
     const [filterValues, setFilterValues] = useState(() => {
         const initial = {};
@@ -22,7 +25,7 @@ const ReportViewer = () => {
         }
         return initial;
     });
-    
+
     const [data, setData] = useState([]);
     const [filterOptions, setFilterOptions] = useState({});
 
@@ -38,7 +41,7 @@ const ReportViewer = () => {
             setError(null);
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            
+
             // Build query params for filters
             const queryParams = new URLSearchParams();
             Object.entries(currentFilters).forEach(([key, val]) => {
@@ -59,6 +62,8 @@ const ReportViewer = () => {
 
             const result = await res.json();
             setReportConfig({
+                id: result.id,
+                ref_doctype: result.ref_doctype,
                 report_name: result.report_name,
                 filters: result.filters || [],
                 columns: result.columns || [],
@@ -75,20 +80,20 @@ const ReportViewer = () => {
 
     useEffect(() => {
         if (!reportConfig?.filters) return;
-        
+
         const fetchOptions = async () => {
             const newOptions = { ...filterOptions };
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = { Authorization: token ? `Bearer ${token}` : "" };
-            
+
             for (const f of reportConfig.filters) {
                 if (f.fieldtype === "Link" && f.options && !newOptions[f.fieldname]) {
                     try {
                         let endpoint = "";
                         let labelKey = "name";
                         let valKey = "name";
-                        
-                        switch(f.options) {
+
+                        switch (f.options) {
                             case "Supplier":
                                 endpoint = "/suppliers?limit=1000";
                                 labelKey = "supplier_name";
@@ -132,7 +137,7 @@ const ReportViewer = () => {
                             default:
                                 endpoint = null;
                         }
-                        
+
                         if (endpoint) {
                             // Fetch using the built endpoint. We assume it returns an array directly, or inside 'data'
                             const res = await fetch(`${API_BASE_URL}${endpoint}`, { headers });
@@ -145,7 +150,7 @@ const ReportViewer = () => {
                                 }));
                             }
                         }
-                    } catch(err) {
+                    } catch (err) {
                         console.error(`Error fetching options for ${f.fieldname}:`, err);
                     }
                 }
@@ -155,17 +160,82 @@ const ReportViewer = () => {
         fetchOptions();
     }, [reportConfig]);
 
+    const handleEditColumnsClick = async () => {
+        if (!reportConfig?.id) {
+            // For standard reports without an ID in the DB, just use current config
+            setFullReportConfig({
+                report_name: reportConfig.report_name,
+                ref_doctype: reportConfig.ref_doctype || "",
+                columns: reportConfig.columns || []
+            });
+            setIsBuilderOpen(true);
+            return;
+        }
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/reports/${reportConfig.id}`, {
+                headers: { Authorization: token ? `Bearer ${token}` : "" },
+            });
+            if (!res.ok) throw new Error("Failed to load report config");
+            const data = await res.json();
+            
+            // If the user hasn't explicitly saved any custom columns (it's empty in DB),
+            // we should default to the standard columns provided by the executed report.
+            if (!data.columns || data.columns.length === 0) {
+                data.columns = reportConfig.columns || [];
+            }
+            
+            setFullReportConfig(data);
+            setIsBuilderOpen(true);
+        } catch (err) {
+            alert(err.message);
+        }
+    };
+
+    const handleSaveColumns = async ({ columns: newColumns }) => {
+        setIsBuilderOpen(false);
+        if (!reportConfig?.id) {
+            // Standard reports without ID - just update local state
+            setReportConfig(prev => ({ ...prev, columns: newColumns }));
+            return;
+        }
+
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+
+            const payload = {
+                ...fullReportConfig,
+                timeout: Number(fullReportConfig.timeout) || 1500,
+                roles: (fullReportConfig.roles || []).map((r) => ({ role: r.role })),
+                columns: newColumns
+            };
+
+            const res = await fetch(`${API_BASE_URL}/reports/${reportConfig.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) throw new Error("Failed to save columns");
+
+            // Reload report to reflect new columns
+            fetchReportData(filterValues);
+        } catch (err) {
+            alert(err.message);
+        }
+    };
+
     const handleFilterChange = (fieldname, value) => {
         setFilterValues(prev => {
             const newFilters = { ...prev, [fieldname]: value };
             fetchReportData(newFilters);
-            
+
             const params = new URLSearchParams();
             Object.entries(newFilters).forEach(([k, v]) => {
                 if (v !== "" && v !== null && v !== undefined) params.append(k, v);
             });
             navigate(`?${params.toString()}`, { replace: true });
-            
+
             return newFilters;
         });
     };
@@ -281,6 +351,9 @@ const ReportViewer = () => {
                         <span className="rv-topbar-title">{reportName}</span>
                     </div>
                     <div style={{ display: "flex", gap: "10px" }}>
+                        <button type="button" className="rv-btn rv-btn-secondary" onClick={handleEditColumnsClick}>
+                            Edit Columns
+                        </button>
                         <button type="button" className="rv-btn rv-btn-secondary" onClick={() => navigate(-1)}>
                             Back
                         </button>
@@ -321,7 +394,7 @@ const ReportViewer = () => {
                                                 placeholder={`Select ${f.label}...`}
                                                 value={filterValues[f.fieldname] || ""}
                                                 onChange={(e) => handleFilterChange(f.fieldname, e.target.value)}
-                                                onClick={(e) => { if(f.fieldtype === "Date") { try { e.target.showPicker() } catch(err) {} } }}
+                                                onClick={(e) => { if (f.fieldtype === "Date") { try { e.target.showPicker() } catch (err) { } } }}
                                                 style={f.fieldtype === "Date" ? { WebkitAppearance: "none" } : {}}
                                             />
                                         )}
@@ -381,10 +454,10 @@ const ReportViewer = () => {
                                         <tr style={{ background: "#f8fafc", fontWeight: "bold", borderTop: "2px solid #e2e8f0" }}>
                                             {reportConfig.columns.map((c, colIndex) => {
                                                 const hasTotal = totals[c.fieldname] !== undefined;
-                                                
+
                                                 let displayValue = "";
                                                 if (hasTotal) {
-                                                    displayValue = c.fieldtype === "Currency" 
+                                                    displayValue = c.fieldtype === "Currency"
                                                         ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(totals[c.fieldname])
                                                         : totals[c.fieldname];
                                                 } else if (colIndex === 0) {
@@ -405,6 +478,17 @@ const ReportViewer = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Drag and Drop Builder Modal */}
+            {fullReportConfig && (
+                <ReportBuilderModal
+                    isOpen={isBuilderOpen}
+                    onClose={() => setIsBuilderOpen(false)}
+                    refDocType={fullReportConfig.ref_doctype}
+                    initialColumns={fullReportConfig.columns || []}
+                    onSave={handleSaveColumns}
+                />
+            )}
         </>
     );
 };

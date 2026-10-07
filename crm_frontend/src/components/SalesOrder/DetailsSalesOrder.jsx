@@ -58,6 +58,11 @@ const DetailsSalesOrder = () => {
       if (location.state.newModeOfPayment) initial.mode_of_payment = location.state.newModeOfPayment;
       if (location.state.newTaxCategory) initial.tax_category = location.state.newTaxCategory;
       if (location.state.newSalesTaxesTemplate) initial.sales_taxes_template = location.state.newSalesTaxesTemplate;
+      if (location.state.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode')) {
+        initial.coupon_code = location.state.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
+        sessionStorage.removeItem('newlyCreatedCouponCode');
+        sessionStorage.removeItem('newCouponCode');
+      }
     }
 
     const taxCat = sessionStorage.getItem('newlyCreatedTaxCategory');
@@ -92,6 +97,7 @@ const DetailsSalesOrder = () => {
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [termsList, setTermsList] = useState([]);
   const [letterHeads, setLetterHeads] = useState([]);
+  const [coupons, setCoupons] = useState([]);
 
   const [isSaved, setIsSaved] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -447,6 +453,15 @@ const DetailsSalesOrder = () => {
         updated = true;
       }
 
+      const newCoupon = nextState.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
+      if (newCoupon) {
+        setFormData(prev => ({ ...prev, coupon_code: newCoupon }));
+        delete nextState.newCouponCode;
+        sessionStorage.removeItem('newlyCreatedCouponCode');
+        sessionStorage.removeItem('newCouponCode');
+        updated = true;
+      }
+
       if (updated) {
         navigate(location.pathname, { replace: true, state: nextState });
       }
@@ -628,6 +643,15 @@ const DetailsSalesOrder = () => {
           .then(res => res.ok ? res.json() : [])
           .then(data => setSalesTaxesTemplates(data))
           .catch(err => console.error("Error fetching tax templates:", err));
+
+        // 8. Fetch Coupons
+        fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            if (Array.isArray(data)) setCoupons(data.filter(c => c.is_active || c.coupon_code === formData.coupon_code));
+            else if (data && Array.isArray(data.data)) setCoupons(data.data.filter(c => c.is_active || c.coupon_code === formData.coupon_code));
+          })
+          .catch(err => console.error("Error fetching coupons:", err));
 
       } catch (err) {
         console.error("Network error while fetching API data:", err);
@@ -902,34 +926,79 @@ const DetailsSalesOrder = () => {
   };
   const handleDiscountAmountChange = (amount) => setFormData(prev => ({ ...prev, additional_discount_amount: Number(amount) || 0, additional_discount_percent: 0 }));
 
+  const handleCouponChange = async (val) => {
+    setFormData(prev => ({ ...prev, coupon_code: val }));
+    if (!val) {
+      setFormData(prev => ({ ...prev, additional_discount_amount: 0, additional_discount_percent: "" }));
+      return;
+    }
+
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+    const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const netBeforeDiscount = tSubtotal + tTaxes;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ coupon_code: val, order_amount: netBeforeDiscount })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const pct = data.discount_type === "Percentage" ? data.discount_value : "";
+        setFormData(prev => ({ ...prev, additional_discount_amount: data.calculated_discount, additional_discount_percent: pct }));
+      } else {
+        const errorData = await res.json();
+        alert(errorData.detail || "Invalid coupon");
+        setFormData(prev => ({ ...prev, coupon_code: "", additional_discount_amount: 0, additional_discount_percent: "" }));
+      }
+    } catch (err) {
+      console.error("Error validating coupon:", err);
+    }
+  };
+
   useEffect(() => {
     const tQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
     const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
     const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
-    const netBeforeDiscount = tSubtotal + tTaxes;
-    let discount = formData.additional_discount_amount;
+
+    const netTotal = tSubtotal;
+
+    let discount = formData.additional_discount_amount || 0;
     if (formData.additional_discount_percent > 0) {
-      let base = formData.additional_discount_on === "Net Total" ? netBeforeDiscount : formData.grand_total;
+      let base = formData.additional_discount_on === "Net Total" ? netTotal : (netTotal + tTaxes);
       if (isNaN(base)) base = 0;
       discount = (base * formData.additional_discount_percent) / 100;
     }
-    const netTotal = netBeforeDiscount - discount;
+
+    const grandTotal = netTotal + tTaxes - discount;
+
     setFormData(prev => {
-      const newBaseAmount = netTotal * (Number(prev.exchange_rate) || 1);
+      const newBaseAmount = grandTotal * (Number(prev.exchange_rate) || 1);
       if (
         Number(prev.total_quantity) === tQty &&
         Number(prev.subtotal) === tSubtotal &&
         Number(prev.total_taxes) === tTaxes &&
         Number(prev.net_total) === netTotal &&
-        Number(prev.grand_total) === netTotal &&
+        Number(prev.grand_total) === grandTotal &&
         Number(prev.additional_discount_amount) === discount &&
         Number(prev.base_amount) === newBaseAmount
       ) {
         return prev;
       }
-      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount, base_amount: newBaseAmount.toFixed(2) };
+      return {
+        ...prev,
+        total_quantity: tQty,
+        subtotal: tSubtotal,
+        total_taxes: tTaxes,
+        net_total: netTotal,
+        grand_total: grandTotal,
+        additional_discount_amount: discount,
+        base_amount: newBaseAmount.toFixed(2)
+      };
     });
-  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on, formData.exchange_rate]);
+  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_amount, formData.additional_discount_on, formData.exchange_rate, formData.coupon_code]);
 
 
   // Form-il enthenkilum field change aavunnundo ennu kandupidikkan
@@ -993,6 +1062,8 @@ const DetailsSalesOrder = () => {
 
     const payload = {
       ...formData,
+      additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+      additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
       customer_address: finalCustomerAddress,
       shipping_address_name: finalShippingAddress,
@@ -1139,6 +1210,8 @@ const DetailsSalesOrder = () => {
 
       const payload = {
         ...formData,
+        additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+        additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
@@ -1201,6 +1274,8 @@ const DetailsSalesOrder = () => {
       }));
       const payload = {
         ...formData,
+        additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+        additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
@@ -1810,6 +1885,7 @@ const DetailsSalesOrder = () => {
     'General Details': true,
     'Items': true,
     'Taxes & Totals': true,
+    'Discounts & Net Total': true,
     'Address': true,
     'Terms': true,
     'More Info': true
@@ -2290,6 +2366,65 @@ const DetailsSalesOrder = () => {
                             )}
                           </div>
                         </>
+                      )}
+
+                      {/* DISCOUNTS & NET TOTAL TAB */}
+                      {activeSection === "details" && (
+                        <div className={`clp-section-card ${!openMainAccordion['Discounts & Net Total'] ? 'is-collapsed' : ''}`} style={{ marginTop: '16px' }}>
+                          <div className="clp-section-header" onClick={() => toggleMainAccordion('Discounts & Net Total')} style={{ cursor: 'pointer' }}>
+                            <div className="clp-section-header-left">
+                              <div className="clp-section-number-badge">06</div>
+                              <div className="clp-section-title-wrap">
+                                <h3 className="clp-section-title">Discounts &amp; Net Total</h3>
+                                <p className="clp-section-desc">Apply overall discounts and see totals</p>
+                              </div>
+                            </div>
+                            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+                              {openMainAccordion['Discounts & Net Total'] ? <ChevronDown size={18} color="var(--clp-text-secondary)" /> : <ChevronRight size={18} color="var(--clp-text-secondary)" />}
+                            </div>
+                          </div>
+                          {openMainAccordion['Discounts & Net Total'] && (
+                            <div className="clp-section-body">
+                              <div className="so-disc-card">
+                                <div className="so-disc-head">
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--clp-primary)" strokeWidth="2">
+                                    <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" />
+                                  </svg>
+                                  Additional Discount
+                                </div>
+                                <div className="clp-grid-2">
+                                  <div className="clp-form-group">
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Apply Additional Discount On</label>
+                                    <select className="clp-select" value={formData.additional_discount_on} onChange={e => setFormData(prev => ({ ...prev, additional_discount_on: e.target.value }))} disabled={isReadOnly}>
+                                      <option value="Net Total">Net Total</option>
+                                      <option value="Grand Total">Grand Total</option>
+                                    </select>
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Percentage</label>
+                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_percent} onFocus={(e) => e.target.select()} onChange={e => handleDiscountPercentChange(e.target.value)} disabled={isReadOnly || !!formData.coupon_code} />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Coupon Code</label>
+                                    <SearchableSelect
+                                      value={formData.coupon_code}
+                                      onChange={(val) => handleCouponChange(val)}
+                                      options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                      placeholder="Select a coupon..."
+                                      isReadOnly={isReadOnly}
+                                      onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                      createNewText="+ Create a new Coupon"
+                                    />
+                                  </div>
+                                  <div className="clp-form-group">
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || 'USD')})</label>
+                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={isReadOnly || !!formData.coupon_code} />
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       )}
 
                       {/* ADDRESS TAB */}

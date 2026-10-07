@@ -1,7 +1,8 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2 } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
@@ -23,13 +24,66 @@ const DetailsSalesInvoice = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
-    
+
 
     const [activeSection, setActiveSection] = useState("Details");
-    const [isSaved, setIsSaved] = useState(true);
+    const [isSaved, setIsSaved] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [docStatus, setDocStatus] = useState("Draft");
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+
+    const [expandedBoxes, setExpandedBoxes] = useState({
+        general: true,
+        dimensions: true,
+        currency: true,
+        items: true,
+        taxes: true,
+        totals: true,
+        discount: true,
+        advances: true,
+        loyalty: true,
+        address: true,
+        terms: true,
+        accounting: true,
+        salesTeam: true
+    });
+
+    const toggleBox = (boxKey) => {
+        setExpandedBoxes(prev => ({ ...prev, [boxKey]: !prev[boxKey] }));
+    };
+
+    const STEP_CONFIG = [
+        { id: "Details", num: "01", title: "Invoice Details" },
+        { id: "Payments", num: "02", title: "Payments" },
+        { id: "Address", num: "03", title: "Address" },
+        { id: "Terms", num: "04", title: "Terms" },
+        { id: "More Info", num: "05", title: "More Info" },
+    ];
+
+    const renderNavButtons = () => {
+        const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
+        const hasPrev = currentIndex > 0;
+        const hasNext = currentIndex >= 0 && currentIndex < STEP_CONFIG.length - 1;
+
+        return (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--clp-border-subtle)' }}>
+                <div>
+                    {hasPrev && (
+                        <button type="button" className="clp-btn clp-btn-ghost" onClick={() => setActiveSection(STEP_CONFIG[currentIndex - 1].id)}>
+                            <ChevronLeft size={16} /> Previous
+                        </button>
+                    )}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    {hasNext && (
+                        <button type="button" className="clp-btn clp-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex + 1].id)}>
+                            Next <ChevronRight size={15} />
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    };
 
     // Form State
     const [formData, setFormData] = useState({
@@ -84,6 +138,8 @@ const DetailsSalesInvoice = () => {
         additional_discount_percentage: "",
         is_cash_or_non_trade: false,
         additional_discount_amount: "",
+        coupon_code: "",
+        coupon_discount_amount: 0,
         payment_terms: "",
         tc_name: "",
         letter_head: "",
@@ -154,6 +210,30 @@ const DetailsSalesInvoice = () => {
 
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 
+
+    // Live Summary Accordion State
+    const [openSummarySections, setOpenSummarySections] = useState({
+        financial: false,
+        details: true,
+        items: false,
+        addresses_terms: false,
+        more_info: false
+    });
+
+    const toggleSummarySection = (secKey) => {
+        setOpenSummarySections(prev => {
+            const isCurrentlyOpen = !!prev[secKey];
+            return {
+                financial: false,
+                details: false,
+                items: false,
+                addresses_terms: false,
+                more_info: false,
+                [secKey]: !isCurrentlyOpen
+            };
+        });
+    };
+
     // Connections State
     const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
     const [salesOrderCount, setSalesOrderCount] = useState(0);
@@ -163,9 +243,23 @@ const DetailsSalesInvoice = () => {
 
     // Sidebar Feature States
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     const [assignedTo, setAssignedTo] = useState("");
     const [showAddToDoModal, setShowAddToDoModal] = useState(false);
     const [pendingAttachments, setPendingAttachments] = useState([]);
+    const [sidebarRefresh, setSidebarRefresh] = useState(0);
     const [tags, setTags] = useState([]);
     const [tagInput, setTagInput] = useState("");
     const [isTagInputOpen, setIsTagInputOpen] = useState(false);
@@ -177,6 +271,7 @@ const DetailsSalesInvoice = () => {
     const [addresses, setAddresses] = useState([]);
     const [contacts, setContacts] = useState([]);
     const [territories, setTerritories] = useState([]);
+    const [coupons, setCoupons] = useState([]);
 
     const [customerAddresses, setCustomerAddresses] = useState([]);
     const [customerContacts, setCustomerContacts] = useState([]);
@@ -292,23 +387,23 @@ const DetailsSalesInvoice = () => {
             (c.name === formData.customer) ||
             (c.id === formData.customer)
         );
-        
+
         if (selectedCustomerObj && selectedCustomerObj.payment_terms && paymentTermsList && paymentTermsList.length > 0) {
             const pt = paymentTermsList.find(t => t.term_name === selectedCustomerObj.payment_terms || String(t.id) === String(selectedCustomerObj.payment_terms));
             if (pt) {
                 const days = Number(pt.credit_days) || 0;
                 const baseDate = new Date(formData.date || new Date().toISOString().split('T')[0]);
                 if (isNaN(baseDate.getTime())) return;
-                
+
                 let dueDateObj = new Date(baseDate);
                 if (pt.due_date_based_on && pt.due_date_based_on.toLowerCase().includes("end of")) {
                     const year = baseDate.getFullYear();
                     const month = baseDate.getMonth();
-                    dueDateObj = new Date(year, month + 1, 0); 
+                    dueDateObj = new Date(year, month + 1, 0);
                 }
                 dueDateObj.setDate(dueDateObj.getDate() + days);
                 const calculatedDueDate = dueDateObj.toISOString().split('T')[0];
-                
+
                 if (formData.payment_due_date !== calculatedDueDate) {
                     setFormData(prev => ({ ...prev, payment_due_date: calculatedDueDate }));
                 }
@@ -422,16 +517,16 @@ const DetailsSalesInvoice = () => {
             return;
         }
         let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
-        
+
         let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
 
         if (!targetCode || targetCode === baseCompanyCurrency) {
-            setFormData(prev => ({ 
-                ...prev, 
-                exchange_rate: 1, 
-                base_currency: baseCompanyCurrency, 
-                rate_source: "System Default", 
-                rate_date: new Date().toISOString().split("T")[0] 
+            setFormData(prev => ({
+                ...prev,
+                exchange_rate: 1,
+                base_currency: baseCompanyCurrency,
+                rate_source: "System Default",
+                rate_date: new Date().toISOString().split("T")[0]
             }));
             return;
         }
@@ -439,8 +534,8 @@ const DetailsSalesInvoice = () => {
         try {
             const data = await getExchangeRate(baseCompanyCurrency, targetCode);
             if (data.rate) {
-                setFormData(prev => ({ 
-                    ...prev, 
+                setFormData(prev => ({
+                    ...prev,
                     exchange_rate: data.rate,
                     base_currency: data.to_currency,
                     rate_date: data.rate_date || new Date().toISOString().split("T")[0],
@@ -457,14 +552,59 @@ const DetailsSalesInvoice = () => {
         if (formData.currency && companyCurrency && !formData.base_currency) {
             fetchExchangeRate(formData.currency);
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [formData.currency, companyCurrency, formData.base_currency]);
 
     // Handlers
+    const handleCouponChange = async (couponCode) => {
+        setFormData(prev => ({ ...prev, coupon_code: couponCode }));
+        if (!couponCode) {
+            setFormData(prev => ({
+                ...prev,
+                coupon_discount_amount: 0,
+                additional_discount_percentage: 0,
+                additional_discount_amount: 0
+            }));
+            setIsDirty(true);
+            return;
+        }
+
+        const selectedCoupon = coupons.find(c => c.coupon_code === couponCode);
+        if (selectedCoupon) {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            try {
+                const res = await fetch(`${API_BASE_URL}/coupons/${selectedCoupon.id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const fullCoupon = await res.json();
+                    
+                    if (fullCoupon.coupon_type === 'Percentage') {
+                        setFormData(prev => ({
+                            ...prev,
+                            additional_discount_percentage: fullCoupon.discount_percentage || 0,
+                            additional_discount_amount: 0
+                        }));
+                        setIsDirty(true);
+                    } else if (fullCoupon.coupon_type === 'Amount') {
+                        setFormData(prev => ({
+                            ...prev,
+                            additional_discount_percentage: 0,
+                            additional_discount_amount: fullCoupon.discount_amount || 0
+                        }));
+                        setIsDirty(true);
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching coupon details:", err);
+            }
+        }
+    };
+
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => {
-            
+
             const newData = { ...prev, [name]: type === "checkbox" ? checked : value };
             if (name === "customer" && value) {
                 const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
@@ -480,6 +620,7 @@ const DetailsSalesInvoice = () => {
         }
 
         setIsDirty(true);
+        setIsSaved(false);
     };
 
     const applyPaymentTermsTemplate = (templateName, templateList) => {
@@ -599,6 +740,7 @@ const DetailsSalesInvoice = () => {
             });
             if (response.ok) {
                 setIsDirty(false);
+                setIsSaved(true);
                 // alert("Sales Invoice Updated Successfully!");
             } else {
                 const errorData = await response.json().catch(() => ({}));
@@ -610,8 +752,8 @@ const DetailsSalesInvoice = () => {
     };
 
     const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
+        const confirmSubmit = window.confirm("Would you like to submit?");
+        if (!confirmSubmit) return;
         if (isDirty) return alert("Please save changes before submitting.");
         try {
             for (let i = 0; i < taxes.length; i++) {
@@ -740,52 +882,46 @@ const DetailsSalesInvoice = () => {
                 const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, { headers });
                 if (response.ok) {
                     const data = await response.json();
-                    // Remove ID from objects to avoid pydantic issues, or backend ignores it.
-                    const savedForm = sessionStorage.getItem(`siDetailsFormData_${id}`);
-                    if (!savedForm) {
-                        setFormData(data);
-                        setDocStatus(data.doc_status || "Draft");
-                        if (data.items) setItems(data.items);
-                        if (data.sales_taxes) setTaxes(data.sales_taxes);
-                        if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
-                        if (data.sales_team) setSalesTeam(data.sales_team);
-                        if (data.advances) setAdvances(data.advances);
-                        if (data.tc_details) setTcDetails(data.tc_details);
-                        if (data.assigned_to) {
-                            setAssignedTo(data.assigned_to);
-                        }
-                        if (data.tags) {
-                            setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
-                        }
+                    setFormData(prev => ({
+                        ...data,
+                        series: (data.name && !data.name.includes('#')) ? data.name : (data.series && !data.series.includes('#')) ? data.series : (prev.series && !prev.series.includes('#')) ? prev.series : data.name || data.series || id
+                    }));
+                    setDocStatus(data.doc_status || "Draft");
+                    if (data.items) setItems(data.items);
+                    if (data.sales_taxes) setTaxes(data.sales_taxes);
+                    if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
+                    if (data.sales_team) setSalesTeam(data.sales_team);
+                    if (data.advances) setAdvances(data.advances);
+                    if (data.tc_details) setTcDetails(data.tc_details);
+                    if (data.assigned_to) {
+                        setAssignedTo(data.assigned_to);
+                    }
+                    if (data.tags) {
+                        setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
+                    }
 
-                        // Fetch Connections
-                        try {
-                            const token2 = localStorage.getItem("access_token") || localStorage.getItem("token");
-                            const authHeaders = { "Content-Type": "application/json", "Authorization": `Bearer ${token2}` };
-                            fetch(`${API_BASE_URL}/sales-orders/count-by-sales-invoice/${id}`, { headers: authHeaders })
-                                .then(res => res.json())
-                                .then(d => setSalesOrderCount(d.count || 0))
-                                .catch(() => setSalesOrderCount(0));
-                            fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-invoice/${id}`, { headers: authHeaders })
-                                .then(res => res.json())
-                                .then(d => setDeliveryNoteCount(d.count || 0))
-                                .catch(() => setDeliveryNoteCount(0));
-                            fetch(`${API_BASE_URL}/payment-entries/count-by-sales-invoice/${id}`, { headers: authHeaders })
-                                .then(res => res.json())
-                                .then(d => setPaymentEntryCount(d.count || 0))
-                                .catch(() => setPaymentEntryCount(0));
-                            fetch(`${API_BASE_URL}/sales-invoices/count-returns/${id}`, { headers: authHeaders })
-                                .then(res => res.json())
-                                .then(d => setCreditNoteCount(d.count || 0))
-                                .catch(() => setCreditNoteCount(0));
-                        } catch (e) {
-                            console.error("Error fetching connections counts:", e);
-                        }
-
-                    } else {
-                        // already initialized from sessionStorage on mount, but docStatus might need update
-                        setDocStatus(data.doc_status || "Draft");
-                        if (data.assigned_to && !assignedTo) setAssignedTo(data.assigned_to);
+                    // Fetch Connections
+                    try {
+                        const token2 = localStorage.getItem("access_token") || localStorage.getItem("token");
+                        const authHeaders = { "Content-Type": "application/json", "Authorization": `Bearer ${token2}` };
+                        fetch(`${API_BASE_URL}/sales-orders/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setSalesOrderCount(d.count || 0))
+                            .catch(() => setSalesOrderCount(0));
+                        fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setDeliveryNoteCount(d.count || 0))
+                            .catch(() => setDeliveryNoteCount(0));
+                        fetch(`${API_BASE_URL}/payment-entries/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setPaymentEntryCount(d.count || 0))
+                            .catch(() => setPaymentEntryCount(0));
+                        fetch(`${API_BASE_URL}/sales-invoices/count-returns/${id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setCreditNoteCount(d.count || 0))
+                            .catch(() => setCreditNoteCount(0));
+                    } catch (e) {
+                        console.error("Error fetching connections counts:", e);
                     }
                 } else {
                     console.error("Failed to fetch invoice details");
@@ -867,7 +1003,9 @@ const DetailsSalesInvoice = () => {
                         if (data && data.series_list) {
                             const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
                             setSeriesOptions(seriesArray);
-                            setFormData(prev => ({ ...prev, series: prev.series || seriesArray[0] || "" }));
+                            if (!id || id === 'new') {
+                                setFormData(prev => ({ ...prev, series: prev.series || seriesArray[0] || "" }));
+                            }
                         } else {
                             setSeriesOptions([]);
                         }
@@ -928,6 +1066,15 @@ const DetailsSalesInvoice = () => {
                         else setAccounts([]);
                     })
                     .catch(err => console.error("Error fetching accounts:", err));
+
+                fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => {
+                        if (Array.isArray(data)) setCoupons(data);
+                        else if (data && Array.isArray(data.data)) setCoupons(data.data);
+                        else setCoupons([]);
+                    })
+                    .catch(err => console.error("Error fetching coupons:", err));
 
                 fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
@@ -1064,6 +1211,425 @@ const DetailsSalesInvoice = () => {
     .empty-state svg { width: 32px; height: 32px; opacity: 0.5; }
     .empty-state span { font-size: 13px; font-weight: 500; }
 
+    /* ── 2-COLUMN WORKSPACE GRID (Left Form / Right Sidebar) ── */
+    .clp-workspace {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 24px 32px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    @media (max-width: 767px) { .clp-workspace { padding: 12px 14px 24px; } }
+
+    .clp-container {
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .clp-main-content-layout {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 330px !important;
+      gap: 20px !important;
+      align-items: start !important;
+      align-content: start !important;
+      width: 100% !important;
+      margin: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+    @media (max-width: 1023px) {
+      .clp-main-content-layout { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+
+    .clp-form-column {
+      width: 100% !important;
+      min-width: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 12px !important;
+      margin: 0 !important;
+      margin-top: 0 !important;
+      padding: 0 !important;
+    }
+
+    .clp-stepper-bar {
+      width: 100% !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      margin-top: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      position: relative !important;
+      box-sizing: border-box !important;
+      height: 42px !important;
+    }
+
+    .clp-step-item {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      padding: 8px 14px !important;
+      border-radius: 10px !important;
+      background: var(--clp-card-bg, #FFFFFF) !important;
+      border: 1px solid var(--clp-border, #e2e8f0) !important;
+      cursor: pointer !important;
+      transition: all 0.2s ease !important;
+      user-select: none !important;
+      margin: 0 !important;
+      height: 42px !important;
+      box-sizing: border-box !important;
+    }
+
+    [data-theme="dark"] .clp-step-item,
+    html[data-theme="dark"] .clp-step-item {
+      background: var(--clp-card-bg, #111a24) !important;
+      border-color: var(--clp-border, #263445) !important;
+    }
+
+    .clp-step-item.active {
+      background: #eff6ff !important;
+      border-color: #bfdbfe !important;
+    }
+
+    [data-theme="dark"] .clp-step-item.active,
+    html[data-theme="dark"] .clp-step-item.active {
+      background: linear-gradient(rgba(0, 168, 120, 0.18), rgba(0, 168, 120, 0.18)), var(--clp-card-bg, #111a24) !important;
+      border-color: #00A878 !important;
+      box-shadow: 0 2px 6px rgba(0, 168, 120, 0.2) !important;
+    }
+
+    .clp-step-badge {
+      width: 22px !important;
+      height: 22px !important;
+      border-radius: 50% !important;
+      background: #f1f5f9 !important;
+      color: #64748b !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      transition: all 0.2s ease !important;
+    }
+
+    [data-theme="dark"] .clp-step-badge,
+    html[data-theme="dark"] .clp-step-badge {
+      background: #1e293b !important;
+      color: #94a3b8 !important;
+    }
+
+    .clp-step-item.active .clp-step-badge {
+      background: #2563eb !important;
+      color: #FFFFFF !important;
+    }
+
+    [data-theme="dark"] .clp-step-item.active .clp-step-badge {
+      background: #00A878 !important;
+      color: #FFFFFF !important;
+    }
+
+    .clp-step-title {
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      color: var(--clp-text-primary, #0f172a) !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    [data-theme="dark"] .clp-step-title,
+    html[data-theme="dark"] .clp-step-title {
+      color: #e2e8f0 !important;
+    }
+
+    .clp-step-item.active .clp-step-title {
+      color: #1d4ed8 !important;
+      font-weight: 700 !important;
+    }
+
+    [data-theme="dark"] .clp-step-item.active .clp-step-title {
+      color: #34d399 !important;
+      font-weight: 700 !important;
+    }
+
+    .clp-section-card {
+      margin: 0 !important;
+    }
+
+    /* ── HEADER BUTTONS ── */
+    .top-more-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #475569;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+    .top-more-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #1e293b;
+    }
+    .clp-save-btn-compact {
+      background-color: rgba(37, 99, 235, 0.45) !important;
+      box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important;
+      border-radius: 9999px !important;
+      border: none !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      outline: none !important;
+    }
+    .clp-save-btn-compact .button-outer {
+      border-radius: 9999px !important;
+      box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+    }
+    .clp-save-btn-compact .button-inner {
+      border-radius: 9999px !important;
+      height: 32px !important;
+      padding: 0 16px !important;
+      background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.45) !important;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .clp-save-btn-compact .button-inner span {
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      gap: 6px !important;
+      color: #ffffff !important;
+      display: flex !important;
+      align-items: center !important;
+      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    }
+
+    /* ── SERIES ID PILL BADGE ── */
+    .clp-series-id-badge {
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      color: #0284c7 !important;
+      background: rgba(2, 132, 199, 0.09) !important;
+      border: 1px solid rgba(2, 132, 199, 0.28) !important;
+      padding: 2px 9px !important;
+      border-radius: 6px !important;
+      font-family: 'JetBrains Mono', 'DM Mono', monospace, sans-serif !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      letter-spacing: 0.02em !important;
+    }
+    [data-theme="dark"] .clp-series-id-badge,
+    html[data-theme="dark"] .clp-series-id-badge {
+      color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.12) !important;
+      border-color: rgba(56, 189, 248, 0.3) !important;
+    }
+
+    /* ── LIVE SUMMARY SIDEBAR ── */
+    .clp-live-summary-sidebar {
+      background: var(--lp-bg-card, #ffffff) !important;
+      border: 1px solid var(--lp-border, #edf0f5) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      position: sticky !important;
+      top: 0 !important;
+      margin: 0 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 330px !important;
+      height: calc(100vh - 170px) !important;
+      max-height: calc(100vh - 170px) !important;
+      align-self: start !important;
+    }
+    .clp-summary-header {
+      height: 42px !important;
+      padding: 0 14px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6) !important;
+      background: var(--lp-bg-card, #ffffff) !important;
+      box-sizing: border-box !important;
+      flex-shrink: 0 !important;
+    }
+    .clp-summary-header-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--lp-text-primary, #0f172a);
+    }
+    .clp-summary-sparkle-icon { color: #2563eb; }
+    .clp-summary-doctype-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+    .clp-summary-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--lp-border-subtle, #EEF1F6);
+      background: var(--lp-bg-card-secondary, #f8fafc);
+    }
+    .clp-summary-action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: 9px;
+      background: var(--lp-bg-card, #ffffff);
+      border: 1px solid var(--lp-border, #edf0f5);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      color: var(--lp-text-secondary, #64748b);
+    }
+    .clp-summary-action-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .clp-summary-action-icon.call { color: #10b981; }
+    .clp-summary-action-icon.email { color: #3b82f6; }
+    .clp-summary-action-icon.edit { color: #8b5cf6; }
+    .clp-summary-action-icon.delete { color: #ef4444; }
+    .clp-summary-action-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--lp-text-primary, #0f172a);
+    }
+    .clp-summary-accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px 14px;
+    }
+    .clp-summary-section-box {
+      border: 1px solid var(--lp-border, #edf0f5) !important;
+      border-radius: 10px !important;
+      background: var(--lp-bg-card, #ffffff) !important;
+      overflow: hidden !important;
+      transition: border-color 0.18s ease !important;
+    }
+    .clp-summary-section-box.is-active-step {
+      border-color: #93c5fd !important;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15) !important;
+    }
+    .clp-summary-section-header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 10px 14px !important;
+      cursor: pointer !important;
+      user-select: none !important;
+      background: var(--lp-bg-card, #ffffff) !important;
+      transition: background 0.15s ease !important;
+    }
+    .clp-summary-section-header:hover {
+      background: var(--lp-bg-card-secondary, #f8fafc) !important;
+    }
+    .clp-summary-section-title-wrap {
+      display: flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      color: var(--lp-text-primary, #0f172a) !important;
+    }
+    .clp-summary-count-badge {
+      width: auto !important;
+      min-width: unset !important;
+      height: auto !important;
+      min-height: 20px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 2px 8px !important;
+      border-radius: 9999px !important;
+      background: #eff6ff !important;
+      color: #2563eb !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      line-height: 1.2 !important;
+      letter-spacing: 0.01em !important;
+      white-space: nowrap !important;
+    }
+    .clp-summary-count-badge.has-filled {
+      background: #dbeafe !important;
+      color: #1d4ed8 !important;
+    }
+    [data-theme="dark"] .clp-summary-count-badge,
+    html[data-theme="dark"] .clp-summary-count-badge {
+      background: #1e293b !important;
+      color: #94a3b8 !important;
+    }
+    [data-theme="dark"] .clp-summary-count-badge.has-filled,
+    html[data-theme="dark"] .clp-summary-count-badge.has-filled {
+      background: rgba(0, 168, 120, 0.15) !important;
+      color: #34d399 !important;
+    }
+    .clp-summary-section-body {
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-top: 1px solid var(--lp-border-subtle, #EEF1F6);
+      background: var(--lp-bg-card, #ffffff);
+    }
+    .clp-summary-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      gap: 8px;
+    }
+    .clp-summary-field-label {
+      color: var(--lp-text-muted, #94a3b8);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .clp-summary-field-val {
+      font-weight: 600;
+      color: var(--lp-text-primary, #0f172a);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+    }
+
     .so-card { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; }
     .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
     .so-card-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; }
@@ -1071,324 +1637,385 @@ const DetailsSalesInvoice = () => {
     .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 0; }
   `;
 
+    const displayInvoiceId = (() => {
+        if (formData.series && !formData.series.includes('#')) return formData.series;
+        if (formData.name && !formData.name.includes('#')) return formData.name;
+        if (id && id !== 'new') {
+            if (String(id).startsWith('SAL-')) return String(id);
+            const numMatch = String(id).match(/\d+/);
+            const num = numMatch ? String(numMatch[0]).padStart(5, '0') : '00001';
+            const year = new Date().getFullYear();
+            return `SAL-${year}-${num}`;
+        }
+        return formData.series || 'Draft';
+    })();
+
     return (
         <>
             <style>{css}</style>
-            <div className="so-shell">
+            <div className="clp-page clp-page--detail">
 
-                {/* Topbar */}
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">k</div>
-                        <div className="so-topbar-title">
-                            Edit {getDoctypeAlias('Sales Invoice')}
-                            <span className="so-badge-unsaved">Not Saved</span>
+                {/* STICKY TOP HEADER */}
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate('/sales-invoices')}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div className="clp-title-row" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <h1 className="clp-title" style={{ margin: 0 }}>
+                                    {getDoctypeAlias('Sales Invoice')}
+                                </h1>
+                                {displayInvoiceId && (
+                                    <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--clp-text-muted, #8898aa)", paddingLeft: "10px", borderLeft: "1px solid var(--clp-border, #cbd5e1)", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center" }}>
+                                        {displayInvoiceId}
+                                    </span>
+                                )}
+                                <span className="clp-status-pill">
+                                    <span className="clp-status-dot" />
+                                    {docStatus || "Draft"}
+                                </span>
+                            </div>
                         </div>
                     </div>
-                    <div className="so-topbar-right">
 
-                        <button className="so-btn-icon">...</button>
-                        {docStatus === "Draft" && isSaved && isDirty && (
-                            <button className="so-btn so-btn-primary" onClick={handleSaveDocument}>Save</button>
-                        )}
-                        {docStatus === "Draft" && isSaved && !isDirty && (
-                            <button className="so-btn so-btn-primary" onClick={handleSubmitDocument} style={{ background: "#099268" }}>Submit</button>
-                        )}
+                    <div className="clp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {docStatus === "Submitted" && (
-                            <div style={{ position: "relative" }}>
-                                <button
-                                    className="so-btn so-btn-primary"
-                                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
-                                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                                >
-                                    Create
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="6 9 12 15 18 9" />
-                                    </svg>
-                                </button>
-                                {isCreateDropdownOpen && (
-                                    <div style={{
-                                        position: "absolute", top: "100%", right: 0, marginTop: "4px",
-                                        background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                                    }}>
-                                        <div
-                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } })}
-                                        >
-                                            Payment Entry
-                                        </div>
-                                        <div
-                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            onMouseDown={() => {
-                                                const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
-                                                const returnTaxes = taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, is_return: true, isFromSalesInvoice: true } } });
-                                            }}
-                                        >
-                                            Credit Note
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                        {docStatus === "Submitted" && (
-                            <button className="so-btn so-btn-primary" onClick={handleCancelDocument} style={{ background: "#ef4444" }}>Cancel</button>
+                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
                         )}
                         {docStatus === "Cancelled" && (
-                            <button className="so-btn so-btn-primary" onClick={handleAmendDocument} style={{ background: "#3b82f6" }}>Amend</button>
+                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
                         )}
+
+                        {/* In Draft Mode: Show Submit after saving, otherwise show Save Changes */}
+                        {docStatus === "Draft" && isSaved && !isDirty ? (
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-primary"
+                                onClick={handleSubmitDocument}
+                                style={{
+                                    background: "#16a34a",
+                                    color: "#ffffff",
+                                    fontWeight: 700,
+                                    fontSize: "13px",
+                                    padding: "6px 18px",
+                                    borderRadius: "9999px",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    boxShadow: "0 2px 8px rgba(22, 163, 74, 0.35)",
+                                    transition: "all 0.15s ease"
+                                }}
+                            >
+                                <Check size={14} strokeWidth={2.5} />
+                                Submit
+                            </button>
+                        ) : docStatus === "Draft" ? (
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSaveDocument}
+                                title="Save Changes"
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Check size={13} strokeWidth={2.5} />
+                                            Save Changes
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
+                        ) : null}
+                    </div>
+                </header>
+
+                {/* 5-CARD METRIC STRIP */}
+                <div className="clp-metric-strip">
+                    {/* Card 1: Invoice ID */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <FileText size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">INVOICE ID</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span title={displayInvoiceId} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {displayInvoiceId}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (displayInvoiceId) navigator.clipboard.writeText(displayInvoiceId);
+                                    }}
+                                    title="Copy Invoice ID"
+                                    style={{
+                                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)',
+                                        padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                        borderRadius: '4px', flexShrink: 0
+                                    }}
+                                >
+                                    <Copy size={13} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Grand Total */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <DollarSign size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">GRAND TOTAL</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {(formData?.currency || companyCurrency || '')} {formData.grand_total || '0.00'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Payment Due Date */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <Calendar size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">PAYMENT DUE DATE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {formData.payment_due_date || 'Not Set'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 4: Customer */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <User size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">CUSTOMER</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {formData.customer || 'Not Selected'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 5: Status & Type */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            width: '34px', height: '34px', borderRadius: '8px',
+                            background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                            <TrendingUp size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">STATUS &amp; TYPE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {docStatus || 'Draft'} · Sales
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* body Content */}
-                <div className="so-body">
-                    <aside className="so-sidebar">
-                        <div className="so-avatar-block">
-                            <div className="so-avatar-box">
-                                <span className="so-avatar-initials">SI</span>
-                                <span className="so-avatar-name">Sales Invoice</span>
-                            </div>
-                        </div>
+                {/* MAIN CONTAINER (2-COLUMN WORKSPACE) */}
+                <div className="clp-workspace">
+                    <div className="clp-main-content-layout">
 
-                        <div className="so-nav">
-                            {navLinks.map(link => (
-                                <button
-                                    type="button"
-                                    key={link}
-                                    className={`so-nav-link ${activeSection === link ? "active" : ""}`}
-                                    onClick={() => setActiveSection(link)}
-                                >
-                                    {link}
-                                </button>
-                            ))}
-                            {/* ?? Connections (Dropdown in Sidebar) ?? */}
-                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
-                                <button
-                                    type="button"
-                                    className="so-nav-link"
-                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
-                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                                >
-                                    <span>Connections</span>
-                                    <ChevronDown
-                                        size={16}
-                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
-                                    />
-                                </button>
+                        {/* LEFT COLUMN: Form Section Cards */}
+                        <div className="clp-form-column">
 
-                                {isSidebarConnectionsOpen && (
-                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
-                                        {/* Sales Order
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/sales-orders?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Order</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesOrderCount}</span>
-                                            </div>
-                                        </div> */}
-
-                                        {/* Delivery Note
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/delivery-notes?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryNoteCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes: taxes, sales_team: salesTeam } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div> */}
-
-                                        {/* Payment Entry */}
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/payment-entries?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Payment Entry</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{paymentEntryCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
+                            {/* HORIZONTAL STEPPER BAR */}
+                            <div className="clp-stepper-bar">
+                                {STEP_CONFIG.map(step => (
+                                    <div
+                                        key={step.id}
+                                        className={"clp-step-item " + (activeSection === step.id ? 'active' : '')}
+                                        onClick={() => setActiveSection(step.id)}
+                                    >
+                                        <div className="clp-step-badge">{step.num}</div>
+                                        <div className="clp-step-info">
+                                            <span className="clp-step-title">{step.title}</span>
                                         </div>
-
-                                        {/* Credit Note (Sales Return)
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                        >
-                                            <span onClick={() => { navigate(`/sales-invoices?return_against=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Credit Note</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{creditNoteCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
-                                                    const returnTaxes = taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                    navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, is_return: true, isFromSalesInvoice: true, return_against: id } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div> */}
                                     </div>
-                                )}
+                                ))}
                             </div>
-                            
-                        </div>
 
-                        <div className="so-meta-divider"></div>
+                            <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
 
-                        <div className="so-meta-list">
-
-                            <RecordSidebar
-                                doctype="sales-invoices"
-                                docId={id}
-                                assignedTo={assignedTo || ""}
-                                onAssignedTo={(email) => setAssignedTo(email)}
-                                ownerOptions={ownerOptions}
-                                tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                                onTagsChange={(newTags) => {
-                                    setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                                }}
-                            />
-                        </div>
-                    </aside>
-
-                    <main className="so-main">
-                        <form>
-                            <style>{`
-                                .so-input:disabled, .so-select:disabled, fieldset:disabled .so-input, fieldset:disabled .so-select, fieldset[disabled] .so-input, fieldset[disabled] .so-select {
-                                    background-color: #ffffff !important;
-                                    border: 1px solid #cbd5e1 !important;
-                                    color: #1e293b !important;
-                                    cursor: not-allowed !important;
-                                }
-                            `}</style>
-                            <div style={{ border: 'none', padding: 0, margin: 0 }}>
-
-                                {/* Details Section Content */}
+                                {/* -- DETAILS TAB -- */}
                                 {activeSection === "Details" && (
                                     <>
-
                                         {/* 1. General Details */}
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">1</div>
-                                                <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
-                                            </div>
-                                            <div className="so-two-col">
-                                                <div className="so-fg so-span2">
-                                                    <label className="so-label">Customer <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={formData.customer} disabled={isReadOnly}>
-                                                        <SearchableSelect
-                                                            value={formData.customer}
-                                                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                            options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
-                                                            placeholder="Select a customer..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-customer")}
-                                                            createNewText="+ Create a new Customer"
-                                                        />
-                                                    </ClickToCopy>
+                                        <div className={"clp-section-card " + (!expandedBoxes.general ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('general')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{getDoctypeAlias('General')} Details</h3>
+                                                        <p className="clp-section-desc">Basic sales invoice identity and classification</p>
+                                                    </div>
                                                 </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={formData.date} disabled={isReadOnly}>
-                                                        <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                        <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
-                                                    </ClickToCopy>
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Payment Due Date <span className="so-star">*</span></label>
-                                                    <input disabled={isReadOnly} className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date || ""} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Company Tax ID</label>
-                                                    <input disabled={isReadOnly} className="so-input" type="text" name="company_tax_id" value={formData.company_tax_id || ""} onChange={handleChange} />
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Posting Time</label>
-                                                    <input disabled className="so-input" type="time" step="1" name="posting_time" value={formData.posting_time || ""} onChange={handleChange} />
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                                                        <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
-                                                    </ClickToCopy>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.general ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
+                                            {expandedBoxes.general && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Series <span className="clp-required-star">*</span></label>
+                                                            <input
+                                                                className="clp-input"
+                                                                type="text"
+                                                                name="series"
+                                                                value={displayInvoiceId || formData.series || ""}
+                                                                readOnly
+                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Date <span className="clp-required-star">*</span></label>
+                                                            <input className="clp-input" type="date" name="date" value={formData.date} onChange={handleChange} />
+                                                        </div>
+
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
+                                                            <SearchableSelect
+                                                                value={formData.customer}
+                                                                onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                                options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                                placeholder="Select a customer..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Customer"
+                                                            />
+                                                        </div>
+
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Posting Time</label>
+                                                            <style>{".hide-time-icon::-webkit-calendar-picker-indicator { display: none; }"}</style>
+                                                            <input className="clp-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
+                                                            <div className="so-checkbox-row" style={{ marginTop: 8 }}>
+                                                                <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
+                                                                <label htmlFor="edit_posting_date" style={{ fontSize: '12px', color: '#475569' }}>Edit Posting Date &amp; Time</label>
+                                                            </div>
+                                                            <div className="so-checkbox-row" style={{ marginTop: 6 }}>
+                                                                <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
+                                                                <label htmlFor="is_return" style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Company Tax ID</label>
+                                                            <input className="clp-input" type="text" name="company_tax_id" value={formData.company_tax_id} onChange={handleChange} />
+                                                        </div>
+
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Payment Due Date <span className="clp-required-star">*</span></label>
+                                                            <input className="clp-input" type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
 
-                                        {/* Accounting Dimensions */}
-                                        <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
-                                            <div className="so-card">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">2</div>
-                                                    <span className="so-card-title">Accounting Dimensions</span>
+                                        {/* 2. Accounting Dimensions */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.dimensions ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('dimensions')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Accounting Dimensions</h3>
+                                                        <p className="clp-section-desc">Project, Cost Center, and Currency tracking</p>
+                                                    </div>
                                                 </div>
-                                                <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Cost Center <span className="so-star">*</span></label>
-                                                        <SearchableSelect
-                                                            value={formData.cost_center}
-                                                            onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                                                            options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.costCenterName || cc.name || cc.id, label: cc.cost_center_name || cc.costCenterName || cc.name || cc.id }))}
-                                                            placeholder="Select Cost Center..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/cost-centers/new")}
-                                                            createNewText="+ Create a new Cost Center"
-                                                        />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Project</label>
-                                                        <SearchableSelect
-                                                            value={formData.project}
-                                                            onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                                                            options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                                            placeholder="Select Project..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-project")}
-                                                            createNewText="+ Create a new Project"
-                                                        />
-                                                    </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.dimensions ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
-
-                                            {/* Currency and Price List */}
-                                            <div className="so-card">
-                                                <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
-                                                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                        <div className="so-section-badge">3</div>
-                                                        <span className="so-card-title">Currency and Price List</span>
+                                            {expandedBoxes.dimensions && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
+                                                            <SearchableSelect
+                                                                value={formData.cost_center}
+                                                                onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                                options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.costCenterName || cc.name || cc.id, label: cc.cost_center_name || cc.costCenterName || cc.name || cc.id }))}
+                                                                placeholder="Select Cost Center..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Cost Center"
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Project</label>
+                                                            <SearchableSelect
+                                                                value={formData.project}
+                                                                onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                                options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                                placeholder="Select Project..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                                createNewText="+ Create a new Project"
+                                                            />
+                                                        </div>
                                                     </div>
-                                                    <svg className={`so-collapsible-icon ${isCurrencyOpen ? 'open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                                    </svg>
                                                 </div>
-                                                {isCurrencyOpen && (
-                                                    <div className="so-two-col">
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Currency</label>
+                                            )}
+                                        </div>
+
+                                        {/* 3. Currency and Price List */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.currency ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" style={{ cursor: "pointer" }} onClick={() => toggleBox('currency')}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">03</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Currency and Price List</h3>
+                                                        <p className="clp-section-desc">Currency selection and price list configuration</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.currency ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
+                                            </div>
+                                            {expandedBoxes.currency && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Currency</label>
                                                             <SearchableSelect
                                                                 value={formData.currency}
                                                                 onChange={(val) => {
@@ -1408,11 +2035,11 @@ const DetailsSalesInvoice = () => {
                                                         </div>
                                                         {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                                                             <>
-                                                                <div className="so-fg">
-                                                                    <label className="so-label">Exchange Rate</label>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Exchange Rate</label>
                                                                     <input
                                                                         type="number"
-                                                                        className="so-input"
+                                                                        className="clp-input"
                                                                         name="exchange_rate"
                                                                         value={formData.exchange_rate ?? ''}
                                                                         onChange={handleChange}
@@ -1422,21 +2049,21 @@ const DetailsSalesInvoice = () => {
                                                                         1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
                                                                     </div>
                                                                 </div>
-                                                                <div className="so-fg">
-                                                                    <label className="so-label">Base Currency</label>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Base Currency</label>
                                                                     <input
                                                                         type="text"
-                                                                        className="so-input bg-gray-50"
+                                                                        className="clp-input"
                                                                         name="base_currency"
                                                                         value={formData.base_currency}
                                                                         readOnly
                                                                     />
                                                                 </div>
-                                                                <div className="so-fg">
-                                                                    <label className="so-label">Base Amount</label>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Base Amount</label>
                                                                     <input
                                                                         type="number"
-                                                                        className="so-input"
+                                                                        className="clp-input"
                                                                         name="base_amount"
                                                                         value={formData.base_amount ?? ''}
                                                                         onChange={handleChange}
@@ -1445,8 +2072,8 @@ const DetailsSalesInvoice = () => {
                                                                 </div>
                                                             </>
                                                         )}
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Price List</label>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Price List</label>
                                                             <SearchableSelect
                                                                 value={formData.price_list}
                                                                 onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
@@ -1458,474 +2085,766 @@ const DetailsSalesInvoice = () => {
                                                             />
                                                         </div>
                                                     </div>
-                                                )}
-                                            </div>
-
-                                            {/* Items */}
-                                            <div className="so-card">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">4</div>
-                                                    <span className="so-card-title"> {getDoctypeAlias('Item')} Details </span>
                                                 </div>
-                                                <div className="so-fg" style={{ marginBottom: 16 }}>
-                                                    <label className="so-label">Scan Barcode</label>
-                                                    <div style={{ position: 'relative' }}>
-                                                        <input className="so-input" type="text" name="scan_barcode" value={formData.scan_barcode || ''} onChange={handleChange} />
-                                                        <svg style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: '#94a3b8' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+                                            )}
+                                        </div>
+
+                                        {/* 4. Item Details */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.items ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('items')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">04</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{getDoctypeAlias('Item')} Details</h3>
+                                                        <p className="clp-section-desc">Manage invoice items, rates, and stock settings</p>
                                                     </div>
                                                 </div>
-                                                <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                    <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />
-                                                    <label htmlFor="update_stock">Update Stock</label>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.items ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
+                                            </div>
+                                            {expandedBoxes.items && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2" style={{ marginBottom: 16 }}>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Scan Barcode</label>
+                                                            <input className="clp-input" type="text" name="scan_barcode" value={formData.scan_barcode} onChange={handleChange} placeholder="Scan barcode..." />
+                                                        </div>
+                                                        <div className="so-checkbox-row" style={{ marginTop: 24 }}>
+                                                            <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />
+                                                            <label htmlFor="update_stock" style={{ fontWeight: 600 }}>Update Stock</label>
+                                                        </div>
+                                                    </div>
 
-                                                <div style={{ marginBottom: "24px" }}>
                                                     <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
                                                 </div>
-                                            </div>
+                                            )}
+                                        </div>
 
-                                            {/* Taxes and Charges */}
-                                            <div className="so-card">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">4</div>
-                                                    <span className="so-card-title">Taxes and Charges</span>
-                                                </div>
-                                                <div className="so-two-col" style={{ marginBottom: 16 }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Tax Category</label>
-                                                        <SearchableSelect
-                                                            value={formData.tax_category}
-                                                            onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
-                                                            options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                                                            placeholder="Select Tax Category..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-tax-category")}
-                                                            createNewText="+ Create a new Tax Category"
-                                                        />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Sales Taxes and Charges Template <span className="so-star">*</span></label>
-                                                        <SearchableSelect
-                                                            value={formData.sales_taxes_template}
-                                                            onChange={(val) => {
-                                                                handleChange({ target: { name: "sales_taxes_template", value: val } });
-                                                                if (val === "") {
-                                                                    setTaxes([]);
-                                                                } else {
-                                                                    fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setTaxes);
-                                                                }
-                                                            }}
-                                                            options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                            placeholder="Select Template..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/sales-taxes-templates/new")}
-                                                            createNewText="+ Create a new Template"
-                                                        />
+                                        {/* 5. Taxes and Charges */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.taxes ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('taxes')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">05</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Taxes and Charges</h3>
+                                                        <p className="clp-section-desc">Tax category and sales tax template selection</p>
                                                     </div>
                                                 </div>
-
-                                                <label className="so-label" style={{ marginBottom: 6, display: 'block' }}>Sales Taxes and Charges</label>
-                                                <SalesTaxTable
-                                                    taxes={taxes}
-                                                    setTaxes={setTaxes}
-                                                    accounts={accounts}
-                                                    navigate={navigate}
-                                                    handleTableChange={handleTableChange}
-                                                    handleAddRow={handleAddRow}
-                                                    handleRemoveRow={handleRemoveRow}
-                                                    emptyTax={emptyTax}
-                                                    totalTaxes={formData.total_taxes}
-                                                    subtotal={formData.total_aed || 0}
-                                                    totalQuantity={formData.total_quantity || 0}
-                                                    isReadOnly={isReadOnly}
-                                                />
-                                            </div>
-
-                                            {/* Totals Section */}
-                                            <div className="so-card">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">5</div>
-                                                    <span className="so-card-title">Totals</span>
-                                                </div>
-                                                <div className="so-totals-row">
-                                                    <div className="so-totals-panel" style={{ gap: 16 }}>
-                                                        <div>
-                                                            <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || '')}) <span className="so-star">*</span></span>
-                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total}`} />
-                                                        </div>
-                                                        <div>
-                                                            <span className="so-sum-label">Rounding Adjustment ({(formData?.currency || companyCurrency || '')})</span>
-                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.rounding_adjustment}`} />
-                                                        </div>
-                                                        <div className="so-checkbox-row">
-                                                            <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center} onChange={handleChange} />
-                                                            <label htmlFor="use_default_cost">Use Company default Cost Center for Round off</label>
-                                                        </div>
-                                                        <div>
-                                                            <span className="so-sum-label">Rounded Total ({(formData?.currency || companyCurrency || '')})</span>
-                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.rounded_total}`} />
-                                                        </div>
-                                                        <div>
-                                                            <span className="so-sum-label">Total Advance ({(formData?.currency || companyCurrency || '')})</span>
-                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.total_advance}`} />
-                                                        </div>
-                                                        <div>
-                                                            <span className="so-sum-label">Outstanding Amount ({(formData?.currency || companyCurrency || '')})</span>
-                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.outstanding_amount}`} />
-                                                        </div>
-                                                    </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.taxes ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
+                                            {expandedBoxes.taxes && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2" style={{ marginBottom: 16 }}>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Tax Category</label>
+                                                            <SearchableSelect
+                                                                value={formData.tax_category}
+                                                                onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                                placeholder="Select Tax Category..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Tax Category"
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Sales Taxes and Charges Template <span className="clp-required-star">*</span></label>
+                                                            <SearchableSelect
+                                                                value={formData.sales_taxes_template}
+                                                                onChange={(val) => {
+                                                                    handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                                    if (val === "") {
+                                                                        setTaxes([]);
+                                                                    } else {
+                                                                        fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setTaxes);
+                                                                    }
+                                                                }}
+                                                                options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                                placeholder="Select Template..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Template"
+                                                            />
+                                                        </div>
+                                                    </div>
 
-                                            {/* Additional Discount */}
-                                            <div className="so-card">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">6</div>
-                                                    <span className="so-card-title">Additional Discount</span>
+                                                    <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>Sales Taxes and Charges</label>
+                                                    <SalesTaxTable
+                                                        taxes={taxes}
+                                                        setTaxes={setTaxes}
+                                                        accounts={accounts}
+                                                        navigate={navigate}
+                                                        handleTableChange={handleTableChange}
+                                                        handleAddRow={handleAddRow}
+                                                        handleRemoveRow={handleRemoveRow}
+                                                        emptyTax={emptyTax}
+                                                        totalTaxes={formData.total_taxes}
+                                                        subtotal={formData.total_aed || 0}
+                                                        totalQuantity={formData.total_quantity || 0}
+                                                    />
                                                 </div>
-                                                <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Apply Additional Discount On</label>
-                                                        <select className="so-select" name="apply_additional_discount_on" value={formData.apply_additional_discount_on} onChange={handleChange}>
-                                                            <option value="Grand Total">Grand Total</option>
-                                                            <option value="Net Total">Net Total</option>
-                                                        </select>
+                                            )}
+                                        </div>
+
+                                        {/* 6. Totals */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.totals ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('totals')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">06</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Totals</h3>
+                                                        <p className="clp-section-desc">Invoice subtotal, taxes, rounding, and net total calculation</p>
                                                     </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Percentage</label>
-                                                        <input className="so-input" type="number" name="additional_discount_percentage" value={formData.additional_discount_percentage} onChange={handleChange} />
-                                                    </div>
-                                                    <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8 }}>
-                                                        <input type="checkbox" id="cash_discount" name="is_cash_or_non_trade" checked={formData.is_cash_or_non_trade} onChange={handleChange} />
-                                                        <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
-                                                        <input className="so-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} />
-                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.totals ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
-                                        </fieldset>
+                                            {expandedBoxes.totals && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Grand Total ({(formData?.currency || companyCurrency || '')}) <span className="clp-required-star">*</span></label>
+                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.grand_total || 0)} />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Rounding Adjustment ({(formData?.currency || companyCurrency || '')})</label>
+                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounding_adjustment || 0)} />
+                                                        </div>
+                                                        <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                            <div className="so-checkbox-row" style={{ marginTop: 4 }}>
+                                                                <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center || false} onChange={handleChange} />
+                                                                <label htmlFor="use_default_cost" className="clp-label" style={{ marginBottom: 0, cursor: 'pointer' }}>Use Company default Cost Center for Round off</label>
+                                                            </div>
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Rounded Total ({(formData?.currency || companyCurrency || '')})</label>
+                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounded_total || 0)} />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Total Advance ({(formData?.currency || companyCurrency || '')})</label>
+                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.total_advance || 0)} />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Outstanding Amount ({(formData?.currency || companyCurrency || '')})</label>
+                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.outstanding_amount || 0)} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
 
+                                        {/* 7. Additional Discount */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.discount ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('discount')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">07</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Additional Discount</h3>
+                                                        <p className="clp-section-desc">Apply discount on net or grand total</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.discount ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
+                                            </div>
+                                            {expandedBoxes.discount && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Apply Additional Discount On</label>
+                                                            <select className="clp-select" name="apply_additional_discount_on" value={formData.apply_additional_discount_on} onChange={handleChange}>
+                                                                <option value="Grand Total">Grand Total</option>
+                                                                <option value="Net Total">Net Total</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Additional Discount Percentage</label>
+                                                            <input className="clp-input" type="number" name="additional_discount_percentage" value={formData.additional_discount_percentage} onChange={handleChange} placeholder="0.00" />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Coupon Code</label>
+                                                            <SearchableSelect
+                                                                value={formData.coupon_code}
+                                                                onChange={(val) => handleCouponChange(val)}
+                                                                options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                                                placeholder="Select a coupon..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Coupon"
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Additional Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
+                                                            <input className="clp-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} placeholder="0.00" />
+                                                        </div>
+                                                        <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8, gridColumn: 'span 2' }}>
+                                                            <input type="checkbox" id="cash_discount" name="is_cash_or_non_trade" checked={formData.is_cash_or_non_trade} onChange={handleChange} />
+                                                            <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
                                     </>
                                 )}
 
                                 {/* -- PAYMENTS TAB -- */}
                                 {activeSection === "Payments" && (
-                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">1</div>
-                                                <span className="so-card-title">Advance Payments</span>
-                                            </div>
-
-                                            <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                <input type="checkbox" id="allocate_advances" name="allocate_advances_automatically" checked={formData.allocate_advances_automatically || false} onChange={handleChange} />
-                                                <label htmlFor="allocate_advances">Allocate Advances Automatically (FIFO)</label>
-                                            </div>
-
-                                            <button type="button" className="so-btn-ghost" style={{ marginBottom: 20, padding: "6px 12px", border: "1px solid #cbd5e1" }}>Get Advances Received</button>
-
-                                            <label className="so-label" style={{ marginBottom: 6, display: 'block' }}>Advances</label>
-                                            <div className="so-table-wrap">
-                                                <table className="so-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" disabled={advances.length === 0} /></th>
-                                                            <th style={{ width: 60 }}>No.</th>
-                                                            <th>Reference Name</th>
-                                                            <th>Remarks</th>
-                                                            <th style={{ textAlign: 'right' }}>Advance amount</th>
-                                                            <th style={{ textAlign: 'right' }}>Allocated amount</th>
-                                                            <th>Difference Posting Date</th>
-                                                            <th style={{ width: 40 }}>✕</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {advances.length === 0 ? (
-                                                            <tr>
-                                                                <td colSpan={8}>
-                                                                    <div className="empty-state">
-                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                                                            <line x1="8" y1="12" x2="16" y2="12"></line>
-                                                                            <line x1="8" y1="8" x2="16" y2="8"></line>
-                                                                            <line x1="8" y1="16" x2="12" y2="16"></line>
-                                                                        </svg>
-                                                                        <span>No Data</span>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        ) : (
-                                                            advances.map((row, idx) => (
-                                                                <tr key={row.id}>
-                                                                    <td style={{ textAlign: 'center' }}><input type="checkbox" /></td>
-                                                                    <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
-                                                                    <td><input className="so-ti" value={row.reference_name} onChange={(e) => handleTableChange(setAdvances, row.id, 'reference_name', e.target.value)} /></td>
-                                                                    <td><input className="so-ti" value={row.remarks} onChange={(e) => handleTableChange(setAdvances, row.id, 'remarks', e.target.value)} /></td>
-                                                                    <td><input className="so-ti num" type="number" value={row.advance_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'advance_amount', e.target.value)} /></td>
-                                                                    <td><input className="so-ti num" type="number" value={row.allocated_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'allocated_amount', e.target.value)} /></td>
-                                                                    <td><input className="so-ti" type="date" value={row.difference_posting_date} onChange={(e) => handleTableChange(setAdvances, row.id, 'difference_posting_date', e.target.value)} /></td>
-                                                                    <td><button type="button" className="del-btn" onClick={() => handleRemoveRow(setAdvances, row.id)}>✕</button></td>
-                                                                </tr>
-                                                            ))
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }} disabled={isReadOnly}>Add Row</button>
-                                            </div>
-
-                                            <div className="so-card">
-                                                <div className="so-card-header" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-                                                    <span className="so-card-title" style={{ fontSize: '15px' }}>Loyalty Points Redemption </span>
-                                                    <span style={{color: '#94a3b8', fontSize: '12px', marginLeft: 8}}>&#x2303;</span>
+                                    <>
+                                        <div className={"clp-section-card " + (!expandedBoxes.advances ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('advances')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Advance Payments</h3>
+                                                        <p className="clp-section-desc">Manage advance payments and allocation</p>
+                                                    </div>
                                                 </div>
-                                                <div style={{ padding: '0 20px 20px' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.advances ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
+                                            </div>
+                                            {expandedBoxes.advances && (
+                                                <div className="clp-section-body">
                                                     <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                        <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} disabled={isReadOnly} />
+                                                        <input type="checkbox" id="allocate_advances" name="allocate_advances_automatically" checked={formData.allocate_advances_automatically || false} onChange={handleChange} />
+                                                        <label htmlFor="allocate_advances" style={{ fontWeight: 600 }}>Allocate Advances Automatically (FIFO)</label>
+                                                    </div>
+
+                                                    <button type="button" className="clp-btn clp-btn-ghost" style={{ marginBottom: 16 }}>
+                                                        Get Advances Received
+                                                    </button>
+
+                                                    <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>Advances</label>
+                                                    <div className="so-table-wrap">
+                                                        <table className="so-table">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" disabled={advances.length === 0} /></th>
+                                                                    <th style={{ width: 60 }}>No.</th>
+                                                                    <th>Reference Name</th>
+                                                                    <th>Remarks</th>
+                                                                    <th style={{ textAlign: 'right' }}>Advance amount</th>
+                                                                    <th style={{ textAlign: 'right' }}>Allocated amount</th>
+                                                                    <th>Difference Posting Date</th>
+                                                                    <th style={{ width: 40 }}></th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {advances.length === 0 ? (
+                                                                    <tr>
+                                                                        <td colSpan={8}>
+                                                                            <div className="empty-state">
+                                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                                                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                                                                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                                                                                    <line x1="8" y1="8" x2="16" y2="8"></line>
+                                                                                    <line x1="8" y1="16" x2="12" y2="16"></line>
+                                                                                </svg>
+                                                                                <span>No Advances Found</span>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ) : (
+                                                                    advances.map((row, idx) => (
+                                                                        <tr key={row.id}>
+                                                                            <td style={{ textAlign: 'center' }}><input type="checkbox" /></td>
+                                                                            <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
+                                                                            <td><input className="so-ti" value={row.reference_name} onChange={(e) => handleTableChange(setAdvances, row.id, 'reference_name', e.target.value)} /></td>
+                                                                            <td><input className="so-ti" value={row.remarks} onChange={(e) => handleTableChange(setAdvances, row.id, 'remarks', e.target.value)} /></td>
+                                                                            <td><input className="so-ti num" type="number" value={row.advance_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'advance_amount', e.target.value)} /></td>
+                                                                            <td><input className="so-ti num" type="number" value={row.allocated_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'allocated_amount', e.target.value)} /></td>
+                                                                            <td><input className="so-ti" type="date" value={row.difference_posting_date} onChange={(e) => handleTableChange(setAdvances, row.id, 'difference_posting_date', e.target.value)} /></td>
+                                                                            <td><button type="button" className="del-btn" onClick={() => handleRemoveRow(setAdvances, row.id)}>×</button></td>
+                                                                        </tr>
+                                                                    ))
+                                                                )}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <button type="button" className="clp-btn clp-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)}>
+                                                        <Plus size={14} /> Add Row
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className={"clp-section-card " + (!expandedBoxes.loyalty ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('loyalty')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Loyalty Points Redemption</h3>
+                                                        <p className="clp-section-desc">Redeem customer loyalty points on this invoice</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.loyalty ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
+                                            </div>
+                                            {expandedBoxes.loyalty && (
+                                                <div className="clp-section-body">
+                                                    <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
+                                                        <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} />
                                                         <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>Redeem Loyalty Points</label>
                                                     </div>
-                                                    
+
                                                     {formData.redeem_loyalty_points && (
-                                                        <div className="so-two-col">
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Loyalty Points</label>
-                                                                <input className="so-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                        <div className="clp-grid-2">
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Loyalty Points</label>
+                                                                <input className="clp-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} />
                                                             </div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Redemption Account</label>
-                                                                <input className="so-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Redemption Account</label>
+                                                                <input className="clp-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} />
                                                             </div>
-                                                            <div className="so-fg"></div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Redemption Cost Center</label>
-                                                                <input className="so-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} disabled={isReadOnly} />
+                                                            <div className="clp-form-group"></div>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Redemption Cost Center</label>
+                                                                <input className="clp-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} />
                                                             </div>
                                                         </div>
                                                     )}
                                                 </div>
-                                            </div>
-                                        </fieldset>
+                                            )}
+                                        </div>
+                                    </>
                                 )}
+
                                 {/* -- ADDRESS TAB -- */}
                                 {activeSection === "Address" && (
-                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">7</div>
-                                                <span className="so-card-title">Address</span>
+                                    <div className={"clp-section-card " + (!expandedBoxes.address ? 'is-collapsed' : '')}>
+                                        <div className="clp-section-header" onClick={() => toggleBox('address')} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Address &amp; Office Locations</h3>
+                                                    <p className="clp-section-desc">Billing and shipping addresses for the customer</p>
+                                                </div>
                                             </div>
-                                            <div className="section-title-wrapper">
-                                                <h3 className="section-title">Dynamic Mapped Office Locations</h3>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                {expandedBoxes.address ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                             </div>
-
-                                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-
                                         </div>
-                                    </fieldset>
+                                        {expandedBoxes.address && (
+                                            <div className="clp-section-body">
+                                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
 
                                 {/* -- TERMS TAB -- */}
                                 {activeSection === "Terms" && (
-                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">8</div>
-                                                <span className="so-card-title">Terms</span>
-                                            </div>
-
-                                            {/* Payment Terms */}
-                                            <div style={{ marginBottom: 28 }}>
-                                                <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                                                <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                                    <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                                                        Payment Terms Template
-                                                    </label>
-                                                    <SearchableSelect
-                                                        value={formData.payment_terms}
-                                                        onChange={(val) => {
-                                                            handleChange({ target: { name: "payment_terms", value: val } });
-                                                            if (val) applyPaymentTermsTemplate(val, paymentTermTemplates);
-                                                        }}
-                                                        options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                                        placeholder="Select Template..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-payment-terms-template")}
-                                                        createNewText="+ Create a new Template"
-                                                    />
-                                                </div>
-
-                                                <div style={{ marginTop: 20 }}>
-                                                    <PaymentScheduleTable
-                                                        payment_schedule={payment_schedule}
-                                                        setPaymentSchedule={setPaymentSchedule}
-                                                        paymentTermsList={paymentTermsList}
-                                                        isReadOnly={isReadOnly}
-                                                    />
+                                    <div className={"clp-section-card " + (!expandedBoxes.terms ? 'is-collapsed' : '')}>
+                                        <div className="clp-section-header" onClick={() => toggleBox('terms')} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Payment Terms &amp; Conditions</h3>
+                                                    <p className="clp-section-desc">Payment schedules and contract terms</p>
                                                 </div>
                                             </div>
-
-                                            <hr className="so-divider" style={{ border: 0, borderTop: "1px solid #e9ecf2", margin: "20px 0" }} />
-
-                                            {/* Terms & Conditions */}
-                                            <TermsandCondition
-                                                tcName={formData.tc_name}
-                                                onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                                                tcDetails={tcDetails}
-                                                onTcDetailsChange={setTcDetails}
-                                                termsList={termsList}
-                                                isReadOnly={isReadOnly}
-                                            />
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                {expandedBoxes.terms ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                            </div>
                                         </div>
-                                    </fieldset>
+                                        {expandedBoxes.terms && (
+                                            <div className="clp-section-body">
+                                                <div style={{ marginBottom: 28 }}>
+                                                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 13.5, fontWeight: 700, color: "var(--clp-text-primary)", marginBottom: 14 }}>Payment Terms</p>
+
+                                                    <div className="clp-form-group" style={{ maxWidth: 380, marginBottom: 20 }}>
+                                                        <label className="clp-label">Payment Terms Template</label>
+                                                        <SearchableSelect
+                                                            value={formData.payment_terms}
+                                                            onChange={(val) => {
+                                                                handleChange({ target: { name: "payment_terms", value: val } });
+                                                                if (val) applyPaymentTermsTemplate(val, paymentTermTemplates);
+                                                            }}
+                                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                            placeholder="Select Template..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate("/create-payment-terms-template")}
+                                                            createNewText="+ Create a new Template"
+                                                        />
+                                                    </div>
+
+                                                    <div style={{ marginTop: 16 }}>
+                                                        <PaymentScheduleTable
+                                                            payment_schedule={payment_schedule}
+                                                            setPaymentSchedule={setPaymentSchedule}
+                                                            paymentTermsList={paymentTermsList}
+                                                            isReadOnly={false}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <hr style={{ border: 0, borderTop: "1px solid var(--clp-border-subtle)", margin: "24px 0" }} />
+
+                                                <TermsandCondition
+                                                    tcName={formData.tc_name}
+                                                    onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                                    tcDetails={tcDetails}
+                                                    onTcDetailsChange={setTcDetails}
+                                                    termsList={termsList}
+                                                    isReadOnly={false}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
 
                                 {/* -- MORE INFO TAB -- */}
                                 {activeSection === "More Info" && (
-                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
+                                    <>
                                         {/* Accounting Details */}
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">9</div>
-                                                <span className="so-card-title"> {getDoctypeAlias('Accounting')} Details </span>
+                                        <div className={"clp-section-card " + (!expandedBoxes.accounting ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('accounting')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{getDoctypeAlias('Accounting')} Details</h3>
+                                                        <p className="clp-section-desc">Debit account and entry settings</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.accounting ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
                                             </div>
-                                            <div className="so-two-col">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Debit To <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={formData.debit_to || formData.receivable_account || ''}
-                                                        onChange={(val) => {
-                                                            handleChange({ target: { name: "debit_to", value: val } });
-                                                            handleChange({ target: { name: "receivable_account", value: val } });
-                                                        }}
-                                                        options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
-                                                        placeholder="Select Account..."
+                                            {expandedBoxes.accounting && (
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Debit To <span className="clp-required-star">*</span></label>
+                                                            <SearchableSelect
+                                                                value={formData.debit_to || formData.receivable_account || ''}
+                                                                onChange={(val) => {
+                                                                    handleChange({ target: { name: "debit_to", value: val } });
+                                                                    handleChange({ target: { name: "receivable_account", value: val } });
+                                                                }}
+                                                                options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                                placeholder="Select Account..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Account"
+                                                            />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Is Opening Entry</label>
+                                                            <select
+                                                                className="clp-select"
+                                                                name="is_opening_entry"
+                                                                value={formData.is_opening_entry || 'No'}
+                                                                onChange={handleChange}
+                                                                disabled={isReadOnly}
+                                                            >
+                                                                <option value="No">No</option>
+                                                                <option value="Yes">Yes</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Sales Team */}
+                                        <div className={"clp-section-card " + (!expandedBoxes.salesTeam ? 'is-collapsed' : '')}>
+                                            <div className="clp-section-header" onClick={() => toggleBox('salesTeam')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Sales Team</h3>
+                                                        <p className="clp-section-desc">Salesperson allocation and commission settings</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.salesTeam ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
+                                                </div>
+                                            </div>
+                                            {expandedBoxes.salesTeam && (
+                                                <div className="clp-section-body">
+                                                    <SalesPersonTable
+                                                        salesTeam={salesTeam}
+                                                        setSalesTeam={setSalesTeam}
                                                         isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: `/sales-invoices/${id}` } })}
-                                                        createNewText="+ Create a new Account"
+                                                        prefix="so"
+                                                        netTotal={formData.net_total || 0}
                                                     />
                                                 </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Is Opening Entry</label>
-                                                    <select 
-                                                        className="so-select" 
-                                                        name="is_opening_entry" 
-                                                        value={formData.is_opening_entry || 'No'} 
-                                                        onChange={handleChange}
-                                                        disabled={isReadOnly}
-                                                    >
-                                                        <option value="No">No</option>
-                                                        <option value="Yes">Yes</option>
-                                                    </select>
-                                                </div>
-                                            </div>
+                                            )}
                                         </div>
-
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">10</div>
-                                                <span className="so-card-title">Sales Team</span>
-                                            </div>
-
-                                            <SalesPersonTable
-                                                salesTeam={salesTeam}
-                                                setSalesTeam={setSalesTeam}
-                                                isReadOnly={isReadOnly}
-                                                prefix="so"
-                                                netTotal={formData.net_total || 0}
-                                            />
-                                        </div>
-                                    </fieldset>
+                                    </>
                                 )}
 
-                                {/* -- Activity Section -- */}
-                                {id && !isReadOnly && (
-                                    <div style={{ marginTop: 40, borderTop: "1px solid #e2e8f0", paddingTop: 32 }}>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                                            {/* Comments */}
-                                            <div>
-                                                <h3 style={{ fontSize: 14, fontWeight: 700, color: "#0f172a", marginBottom: 12 }}>Comments</h3>
-                                                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                                                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#38bdf8', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>MN</div>
-                                                    <input
-                                                        type="text"
-                                                        placeholder="Type a reply / comment"
-                                                        style={{ flex: 1, padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13 }}
-                                                    />
-                                                </div>
-                                            </div>
+                                {renderNavButtons()}
 
-                                            {/* Activity */}
-                                            <div>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                                                    <h3 style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>Activity</h3>
-                                                    <button type="button" style={{ fontSize: 12, fontWeight: 600, color: '#64748b', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '4px 12px' }}>+ New Email</button>
-                                                </div>
+                            </fieldset>
+                        </div>
 
-                                                <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 0, marginTop: 8 }}>
-                                                    {/* Vertical Line */}
-                                                    {activities.length > 0 && (
-                                                        <div style={{ position: 'absolute', left: 15, top: 20, bottom: 20, width: 2, background: '#e2e8f0', zIndex: 0 }}></div>
-                                                    )}
-
-                                                    {activities.map((activity, idx) => {
-                                                        const d = new Date(activity.created_at);
-                                                        const now = new Date();
-                                                        const diffInSeconds = Math.floor((now - d) / 1000);
-                                                        let timeAgoStr = "";
-                                                        if (diffInSeconds < 60) timeAgoStr = `${diffInSeconds} seconds ago`;
-                                                        else if (diffInSeconds < 3600) timeAgoStr = `${Math.floor(diffInSeconds / 60)} minutes ago`;
-                                                        else if (diffInSeconds < 86400) timeAgoStr = `${Math.floor(diffInSeconds / 3600)} hours ago`;
-                                                        else if (diffInSeconds < 2592000) timeAgoStr = `${Math.floor(diffInSeconds / 86400)} days ago`;
-                                                        else timeAgoStr = d.toLocaleDateString();
-
-                                                        return (
-                                                            <div key={idx} style={{ display: 'flex', gap: 16, position: 'relative', zIndex: 1, paddingBottom: 24 }}>
-                                                                {/* Icon */}
-                                                                <div style={{
-                                                                    width: 32, height: 32, borderRadius: '50%',
-                                                                    background: '#f8fafc',
-                                                                    border: '1px solid #e2e8f0',
-                                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                                    flexShrink: 0, zIndex: 2,
-                                                                    color: '#64748b', fontSize: 13, fontWeight: 600
-                                                                }}>
-                                                                    {activity.user_email ? activity.user_email.charAt(0).toUpperCase() : "A"}
-                                                                </div>
-
-                                                                {/* Content */}
-                                                                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginTop: 4, background: '#f8fafc', padding: '12px 16px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                                                                        <div style={{ fontSize: 13, color: '#1e293b', fontWeight: 600 }}>
-                                                                            {activity.user_email || "Administrator"}
-                                                                        </div>
-                                                                        <div style={{ fontSize: 12, color: '#94a3b8' }}>{timeAgoStr}</div>
-                                                                    </div>
-                                                                    <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
-                                                                        {activity.description.startsWith('You ') ? activity.description.replace('You ', '') : activity.description}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                    {activities.length === 0 && (
-                                                        <div style={{ fontSize: 13, color: '#94a3b8', padding: '16px 0' }}>No activity logged yet.</div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-
+                        {/* RIGHT COLUMN: Activity Sidebar & Connections */}
+                        <aside className="clp-live-summary-sidebar" style={{ marginTop: 0, top: 0, alignSelf: 'start' }}>
+                            <div className="clp-summary-header">
+                                <div className="clp-summary-header-left">
+                                    <Sparkles size={16} className="clp-summary-sparkle-icon" />
+                                    <span>Live Summary</span>
+                                </div>
+                                <span className="clp-summary-doctype-badge">Sales Invoice</span>
                             </div>
-                        </form>
-                    </main>
+
+                            <div className="clp-summary-actions-grid">
+                                <button type="button" className="clp-summary-action-btn" onClick={() => { alert('Call feature: ' + (formData.customer || 'No customer')); }}>
+                                    <span className="clp-summary-action-icon call"><Phone size={15} /></span>
+                                    <span className="clp-summary-action-label">Call</span>
+                                </button>
+                                <button type="button" className="clp-summary-action-btn" onClick={() => { alert('Email feature: ' + (formData.customer || 'No customer')); }}>
+                                    <span className="clp-summary-action-icon email"><Mail size={15} /></span>
+                                    <span className="clp-summary-action-label">Email</span>
+                                </button>
+                                <button type="button" className="clp-summary-action-btn" onClick={() => setActiveSection('Details')}>
+                                    <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                                    <span className="clp-summary-action-label">Edit</span>
+                                </button>
+                                <button type="button" className="clp-summary-action-btn" onClick={handleCancelDocument}>
+                                    <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                                    <span className="clp-summary-action-label">Delete</span>
+                                </button>
+                            </div>
+
+                            <div className="clp-summary-identity-header">
+                                <div className="clp-summary-identity-avatar">
+                                    {(formData.customer?.[0] || displayInvoiceId?.[0] || 'S').toUpperCase()}
+                                </div>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <h3 className="clp-summary-identity-name">
+                                        {formData.customer || displayInvoiceId}
+                                    </h3>
+                                    <span className="clp-summary-identity-sub">
+                                        {displayInvoiceId} • Sales Invoice
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="clp-summary-accordion-list">
+                                {/* 1. Financial & Totals */}
+                                <div className={"clp-summary-section-box " + (openSummarySections.financial ? "is-active-step" : "")}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("financial")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <DollarSign size={13} color="#2563eb" />
+                                            <span>Financial &amp; Totals</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled">
+                                            {formData.currency || companyCurrency || 'USD'}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.financial && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Total Quantity</span>
+                                                <span className="clp-summary-field-val">{formData.total_qty || items.reduce((s, it) => s + (parseFloat(it.qty) || 0), 0)}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Net Total</span>
+                                                <span className="clp-summary-field-val">{(formData.currency || companyCurrency || '')} {parseFloat(formData.net_total || 0).toFixed(2)}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Taxes &amp; Charges</span>
+                                                <span className="clp-summary-field-val">{(formData.currency || companyCurrency || '')} {parseFloat(formData.total_taxes_and_charges || 0).toFixed(2)}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row" style={{ borderTop: '1px solid #EEF1F6', paddingTop: '6px', marginTop: '2px' }}>
+                                                <span className="clp-summary-field-label" style={{ fontWeight: 700 }}>Grand Total</span>
+                                                <span className="clp-summary-field-val" style={{ color: '#2563eb', fontWeight: 800, fontSize: '13px' }}>{(formData.currency || companyCurrency || '')} {parseFloat(formData.grand_total || 0).toFixed(2)}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Outstanding Amount</span>
+                                                <span className="clp-summary-field-val" style={{ color: '#dc2626', fontWeight: 700 }}>{(formData.currency || companyCurrency || '')} {parseFloat(formData.outstanding_amount || formData.grand_total || 0).toFixed(2)}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 2. Invoice & Party Details */}
+                                <div className={"clp-summary-section-box " + (openSummarySections.details ? "is-active-step" : "")}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("details")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <FileText size={13} color="#2563eb" />
+                                            <span>Invoice &amp; Party Details</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled">
+                                            {docStatus || 'Draft'}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.details && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Series</span>
+                                                <span className="clp-summary-field-val">{displayInvoiceId || "--"}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Customer</span>
+                                                <span className="clp-summary-field-val">{formData.customer || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Posting Date</span>
+                                                <span className="clp-summary-field-val">{formData.posting_date || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Posting Time</span>
+                                                <span className="clp-summary-field-val">{formData.posting_time || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Payment Due Date</span>
+                                                <span className="clp-summary-field-val">{formData.payment_due_date || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Selling Price List</span>
+                                                <span className="clp-summary-field-val">{formData.selling_price_list || '--'}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 3. Items & Pricing */}
+                                <div className={"clp-summary-section-box " + (openSummarySections.items ? "is-active-step" : "")}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("items")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.items ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <Package size={13} color="#2563eb" />
+                                            <span>Items &amp; Pricing</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled">
+                                            {items.filter(it => it.item_code || it.item_name).length} items
+                                        </span>
+                                    </div>
+                                    {openSummarySections.items && (
+                                        <div className="clp-summary-section-body">
+                                            {items.filter(it => it.item_code || it.item_name).length > 0 ? (
+                                                items.filter(it => it.item_code || it.item_name).map((it, idx) => (
+                                                    <div key={idx} className="clp-summary-field-row">
+                                                        <span className="clp-summary-field-label">{it.item_name || it.item_code}</span>
+                                                        <span className="clp-summary-field-val">{it.qty || 1} x {(formData.currency || companyCurrency || '')} {parseFloat(it.rate || 0).toFixed(2)}</span>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div className="clp-summary-field-row">
+                                                    <span className="clp-summary-field-label">No items added</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 4. Addresses & Terms */}
+                                <div className={"clp-summary-section-box " + (openSummarySections.addresses_terms ? "is-active-step" : "")}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("addresses_terms")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.addresses_terms ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <MapPin size={13} color="#2563eb" />
+                                            <span>Addresses &amp; Terms</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled">
+                                            {formData.payment_terms_template ? '1 term' : '0 terms'}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.addresses_terms && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Terms Template</span>
+                                                <span className="clp-summary-field-val">{formData.payment_terms_template || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Taxes Template</span>
+                                                <span className="clp-summary-field-val">{formData.taxes_and_charges || '--'}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 5. More Information */}
+                                <div className={"clp-summary-section-box " + (openSummarySections.more_info ? "is-active-step" : "")}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("more_info")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.more_info ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <Info size={13} color="#2563eb" />
+                                            <span>More Information</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled">
+                                            {docStatus || 'Draft'}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.more_info && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Company Tax ID</span>
+                                                <span className="clp-summary-field-val">{formData.company_tax_id || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Cost Center</span>
+                                                <span className="clp-summary-field-val">{formData.cost_center || '--'}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Is Return</span>
+                                                <span className="clp-summary-field-val">{formData.is_return ? 'Yes' : 'No'}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Record Sidebar utilities (Assigned To, Tags, Share, Attachments) */}
+                                <div style={{ marginTop: '6px' }}>
+                                    <RecordSidebar
+                                        doctype="sales-invoices"
+                                        docId={id || "new"}
+                                        assignedTo={assignedTo || ""}
+                                        onAssignedTo={(email) => setAssignedTo(email)}
+                                        ownerOptions={ownerOptions}
+                                        tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                                        onTagsChange={(newTags) => {
+                                            setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                                        }}
+                                        pendingAttachments={pendingAttachments}
+                                        onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                        onRemovePendingAttachment={removePendingAttachment}
+                                        refreshTrigger={sidebarRefresh}
+                                    />
+                                </div>
+
+                                {/* Connections card */}
+                                <div className="clp-section-card" style={{ marginTop: 6 }}>
+                                    <div className="clp-section-header" style={{ cursor: "pointer" }} onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}>
+                                        <div className="clp-section-header-left">
+                                            <h3 className="clp-section-title" style={{ fontSize: 13 }}>Connections</h3>
+                                        </div>
+                                        <ChevronDown size={16} style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }} />
+                                    </div>
+                                    {isSidebarConnectionsOpen && (
+                                        <div className="clp-section-body" style={{ padding: '12px 16px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", background: "var(--clp-bg-subtle, #f8fafc)" }}>
+                                                <span onClick={() => { navigate(`/payment-entries?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "var(--clp-text-primary)", cursor: "pointer", fontWeight: 500 }}>Payment Entry</span>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                    <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb", background: "#dbeafe", padding: "2px 8px", borderRadius: "10px" }}>{paymentEntryCount}</span>
+                                                    <button type="button" onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } });
+                                                    }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
             </div>
 
-            {/* -- Owner / Assigned To Advanced Search Modal -- */}
             {showAddToDoModal && (
                 <AddToDoModal
                     onClose={() => setShowAddToDoModal(false)}
@@ -1942,9 +2861,3 @@ const DetailsSalesInvoice = () => {
 };
 
 export default DetailsSalesInvoice;
-
-
-
-
-
-

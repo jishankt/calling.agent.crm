@@ -2458,10 +2458,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       }
     }
 
+    const today = new Date().toISOString().split('T')[0];
     return {
       ...baseForm,
       company: companyName,
       leadOwner: currentUserEmail,
+      date: (initialData && initialData.id) ? baseForm.date : today,
     };
   });
 

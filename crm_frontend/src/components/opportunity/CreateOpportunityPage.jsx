@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from '../../utils/doctypeAliases';
+import { getDoctypeAlias } from '../../utils/doctypeAliases';
 import { API_BASE_URL } from '../../config';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -1892,11 +1892,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Form Data
   const [formData, setFormData] = useState(() => {
-    const savedData = sessionStorage.getItem('oppFormData');
-    if (savedData) {
-      try { return JSON.parse(savedData); } catch (e) { }
-    }
+    // If pageInitialData is provided (like in Duplication), prioritize it over old sessionStorage
     if (pageInitialData) {
+      sessionStorage.removeItem('oppFormData'); // clear old session data
       return {
         ...defaultFormState,
         ...pageInitialData,
@@ -1907,7 +1905,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
         stage: pageInitialData.stage || 'Qualification',
         opportunityType: pageInitialData.opportunityType || 'Sales',
-        opportunityDate: pageInitialData.opportunityDate || new Date().toISOString().split('T')[0],
+        opportunityDate: pageInitialData.id ? (pageInitialData.opportunityDate || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
         closingDate: pageInitialData.closingDate || pageInitialData.closing_date || '',
         currency: pageInitialData.currency || '',
         dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || '',
@@ -1925,6 +1923,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Items State
   const [items, setItems] = useState(() => {
+    if (pageInitialData && pageInitialData.items) {
+      sessionStorage.removeItem('oppItemsData');
+      return pageInitialData.items;
+    }
     const savedItemsStr = sessionStorage.getItem('oppItemsData');
     if (savedItemsStr) {
       try { return JSON.parse(savedItemsStr); } catch (e) { }
@@ -1934,11 +1936,14 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Dynamic Addresses State
   const [addresses, setAddresses] = useState(() => {
+    if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) {
+      sessionStorage.removeItem('oppAddressesData');
+      return pageInitialData.addresses;
+    }
     const savedAddrs = sessionStorage.getItem('oppAddressesData');
     if (savedAddrs) {
       try { return JSON.parse(savedAddrs); } catch (e) { }
     }
-    if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) return pageInitialData.addresses;
     return [];
   });
 
@@ -2219,6 +2224,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     let mappedCompany = '';
     let additionalData = {};
 
+    let partyAddresses = [];
+
     if (formData.opportunityFrom === 'Customer') {
       const custObj = customerFullData.find(c => (c.customer_name || c.name || c.id || c) === partyName);
       mappedCompany = custObj?.company || custObj?.customer_name || '';
@@ -2236,6 +2243,22 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           website: custObj.website || '',
           city: custObj.city || ''
         };
+        // Construct Address array from Customer
+        if (custObj.address_line1 || custObj.addressLine1 || custObj.city || custObj.state_province || custObj.stateProvince || custObj.country || custObj.address_line2 || custObj.addressLine2) {
+          partyAddresses = [{
+            id: Date.now(),
+            address_title: custObj.customer_name || custObj.name || 'Customer Address',
+            address_type: custObj.address_type || custObj.addressType || 'Billing',
+            address_line1: custObj.address_line1 || custObj.addressLine1 || '',
+            address_line2: custObj.address_line2 || custObj.addressLine2 || '',
+            city: custObj.city || '',
+            state: custObj.state_province || custObj.stateProvince || custObj.state || '',
+            country: custObj.country || '',
+            pincode: custObj.postal_code || custObj.postalCode || custObj.pincode || '',
+            is_primary_address: 1,
+            is_shipping_address: 1
+          }];
+        }
       }
     } else {
       const leadObj = leadFullData.find(l => (`${l.first_name || ''} ${l.last_name || ''}`.trim() || l.lead_name || l.name || l.id || l) === partyName);
@@ -2260,6 +2283,22 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           website: leadObj.website || '',
           city: leadObj.city || ''
         };
+        // Construct Address array from Lead
+        if (leadObj.address_line1 || leadObj.addressLine1 || leadObj.city || leadObj.state_province || leadObj.stateProvince || leadObj.country || leadObj.address_line2 || leadObj.addressLine2) {
+          partyAddresses = [{
+            id: Date.now(),
+            address_title: leadObj.organization_name || leadObj.organizationName || leadObj.company || 'Lead Address',
+            address_type: leadObj.address_type || leadObj.addressType || 'Billing',
+            address_line1: leadObj.address_line1 || leadObj.addressLine1 || '',
+            address_line2: leadObj.address_line2 || leadObj.addressLine2 || '',
+            city: leadObj.city || '',
+            state: leadObj.state_province || leadObj.stateProvince || leadObj.state || '',
+            country: leadObj.country || '',
+            pincode: leadObj.postal_code || leadObj.postalCode || leadObj.pincode || '',
+            is_primary_address: 1,
+            is_shipping_address: 1
+          }];
+        }
       }
     }
 
@@ -2270,6 +2309,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       company: mappedCompany || prev.company,
       ...additionalData
     }));
+
+    if (partyAddresses.length > 0) {
+      setAddresses(partyAddresses);
+    } else {
+      setAddresses([]);
+    }
   };
 
   // Form Submission
@@ -2679,8 +2724,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               }}
                             >
                               <option value="">Select Party Type...</option>
-                              <option value="Lead">Lead (CRM)</option>
-                              <option value="Customer">Customer (Selling)</option>
+                              <option value="Lead">{getDoctypeAlias('Lead')}</option>
+                              <option value="Customer">{getDoctypeAlias('Customer')}</option>
                             </select>
                           </div>
 

@@ -54,6 +54,7 @@ const CreateSalesOrder = () => {
       series: "", cost_center: "", project: "", currency: "USD", price_list: "", tax_category: "",
       sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
       grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
+      coupon_code: "", coupon_discount_amount: 0, coupon_discount_percentage: 0,
       tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
       company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
       letter_head: "", group_same_items: false,
@@ -129,6 +130,7 @@ const CreateSalesOrder = () => {
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [termsList, setTermsList] = useState([]);
   const [letterHeads, setLetterHeads] = useState([]);
+  const [coupons, setCoupons] = useState([]);
 
   const [isSaved, setIsSaved] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
@@ -458,6 +460,15 @@ const CreateSalesOrder = () => {
       updated = true;
     }
 
+    const newCoupon = nextState.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
+    if (newCoupon) {
+      setFormData(prev => ({ ...prev, coupon_code: newCoupon }));
+      delete nextState.newCouponCode;
+      sessionStorage.removeItem('newlyCreatedCouponCode');
+      sessionStorage.removeItem('newCouponCode');
+      updated = true;
+    }
+
     if (updated) {
       navigate(location.pathname, { replace: true, state: nextState });
     }
@@ -752,6 +763,15 @@ const CreateSalesOrder = () => {
           .then(data => setSalesTaxesTemplates(data))
           .catch(err => console.error("Error fetching tax templates:", err));
 
+        // 8. Fetch Coupons
+        fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            if (Array.isArray(data)) setCoupons(data.filter(c => c.is_active));
+            else if (data && Array.isArray(data.data)) setCoupons(data.data.filter(c => c.is_active));
+          })
+          .catch(err => console.error("Error fetching coupons:", err));
+
       } catch (err) {
         console.error("Network error while fetching API data:", err);
       }
@@ -932,34 +952,72 @@ const CreateSalesOrder = () => {
     setFormData(prev => ({ ...prev, additional_discount_amount: cleanAmount === "" ? "" : amountVal, additional_discount_percent: 0 }));
   };
 
+  const handleCouponChange = async (val) => {
+    setFormData(prev => ({ ...prev, coupon_code: val }));
+    if (!val) {
+      setFormData(prev => ({ ...prev, additional_discount_amount: 0, additional_discount_percent: "" }));
+      return;
+    }
+
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+    const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const netBeforeDiscount = tSubtotal + tTaxes;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ coupon_code: val, order_amount: netBeforeDiscount })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const pct = data.discount_type === "Percentage" ? data.discount_value : "";
+        setFormData(prev => ({ ...prev, additional_discount_amount: data.calculated_discount, additional_discount_percent: pct }));
+      } else {
+        const errorData = await res.json();
+        alert(errorData.detail || "Invalid coupon");
+        setFormData(prev => ({ ...prev, coupon_code: "", additional_discount_amount: 0, additional_discount_percent: "" }));
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error validating coupon");
+      setFormData(prev => ({ ...prev, coupon_code: "", additional_discount_amount: 0, additional_discount_percent: "" }));
+    }
+  };
+
   useEffect(() => {
     const tQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
     const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
     const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
-    const netBeforeDiscount = tSubtotal + tTaxes;
-    let discount = formData.additional_discount_amount;
+
+    const netTotal = tSubtotal;
+
+    let manualDiscount = formData.additional_discount_amount || 0;
     if (formData.additional_discount_percent > 0) {
-      let base = formData.additional_discount_on === "Net Total" ? netBeforeDiscount : formData.grand_total;
+      let base = formData.additional_discount_on === "Net Total" ? netTotal : (netTotal + tTaxes);
       if (isNaN(base)) base = 0;
-      discount = (base * formData.additional_discount_percent) / 100;
+      manualDiscount = (base * formData.additional_discount_percent) / 100;
     }
-    const netTotal = netBeforeDiscount - discount;
+
+    const totalDiscount = manualDiscount;
+    const grandTotal = netTotal + tTaxes - totalDiscount;
     setFormData(prev => {
-      const newBaseAmount = netTotal * (Number(prev.exchange_rate) || 1);
+      const newBaseAmount = grandTotal * (Number(prev.exchange_rate) || 1);
       if (
         Number(prev.total_quantity) === tQty &&
         Number(prev.subtotal) === tSubtotal &&
         Number(prev.total_taxes) === tTaxes &&
         Number(prev.net_total) === netTotal &&
-        Number(prev.grand_total) === netTotal &&
-        Number(prev.additional_discount_amount) === discount &&
+        Number(prev.grand_total) === grandTotal &&
+        Number(prev.additional_discount_amount) === manualDiscount &&
         Number(prev.base_amount) === newBaseAmount
       ) {
         return prev;
       }
-      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount, base_amount: newBaseAmount.toFixed(2) };
+      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: grandTotal, additional_discount_amount: manualDiscount, base_amount: newBaseAmount.toFixed(2) };
     });
-  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on, formData.exchange_rate]);
+  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_amount, formData.additional_discount_on, formData.exchange_rate, formData.coupon_code]);
 
 
   // Form-il enthenkilum field change aavunnundo ennu kandupidikkan
@@ -1036,6 +1094,8 @@ const CreateSalesOrder = () => {
     // 1. Add the new fields to the payload
     const payload = {
       ...formData,
+      additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+      additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
       quotation_id: prefillQuotationId,
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
       customer_address: finalCustomerAddress,
@@ -1198,6 +1258,8 @@ const CreateSalesOrder = () => {
 
       const payload = {
         ...formData,
+        additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+        additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         quotation_id: prefillQuotationId,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
@@ -1249,6 +1311,8 @@ const CreateSalesOrder = () => {
 
       const payload = {
         ...formData,
+        additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
+        additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         quotation_id: prefillQuotationId,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items,
@@ -2193,16 +2257,29 @@ const CreateSalesOrder = () => {
                                   </div>
                                   <div className="clp-form-group">
                                     <label className="clp-label" style={{ textTransform: "none" }}>Discount Percentage</label>
-                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_percent} onFocus={(e) => e.target.select()} onChange={e => handleDiscountPercentChange(e.target.value)} />
+                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_percent} onFocus={(e) => e.target.select()} onChange={e => handleDiscountPercentChange(e.target.value)} disabled={!!formData.coupon_code} />
                                   </div>
                                   <div className="clp-form-group">
                                     <label className="clp-label" style={{ textTransform: "none" }}>Coupon Code</label>
-                                    <input type="text" className="clp-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
+                                    <SearchableSelect
+                                      value={formData.coupon_code}
+                                      onChange={(val) => handleCouponChange(val)}
+                                      options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                      placeholder="Select a coupon..."
+                                      isReadOnly={isReadOnly}
+                                      onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                      createNewText="+ Create a new Coupon"
+                                    />
                                   </div>
                                   <div className="clp-form-group">
                                     <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || 'USD')})</label>
-                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} />
+                                    <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={!!formData.coupon_code} />
                                   </div>
+                                  {formData.coupon_code && (
+                                    <>
+                                      {/* Removed separate coupon fields, values are now fetched into existing discount fields */}
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>

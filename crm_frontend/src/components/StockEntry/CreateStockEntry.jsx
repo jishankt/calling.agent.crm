@@ -365,6 +365,12 @@ export default function CreateStockEntry() {
             sessionStorage.removeItem('newlyCreatedWarehouse');
             sessionStorage.removeItem('seTargetWarehouseField');
         }
+
+        const newProject = sessionStorage.getItem('newlyCreatedProject');
+        if (newProject) {
+            setFormData(prev => ({ ...prev, project: newProject }));
+            sessionStorage.removeItem('newlyCreatedProject');
+        }
     }, []);
 
     const fetchNamingSeries = async () => {
@@ -952,14 +958,18 @@ export default function CreateStockEntry() {
                                                     value={formData.project}
                                                     onChange={(val) => {
                                                         if (val === "CREATE_NEW") {
-                                                            navigate("/create-project");
+                                                            sessionStorage.setItem('seFormData', JSON.stringify(formData));
+                                                            navigate("/create-project", { state: { returnTo: location.pathname } });
                                                         } else {
                                                             setFormData({ ...formData, project: val });
                                                         }
                                                     }}
                                                     options={projects.map(p => ({ value: p.name || p.id, label: p.project_name || p.name || p.id }))}
                                                     placeholder="Select Project"
-                                                    onCreateNew={() => navigate("/create-project")}
+                                                    onCreateNew={() => {
+                                                        sessionStorage.setItem('seFormData', JSON.stringify(formData));
+                                                        navigate("/create-project", { state: { returnTo: location.pathname } });
+                                                    }}
                                                     createNewText="+ Create a new Project"
                                                 />
                                             </div>

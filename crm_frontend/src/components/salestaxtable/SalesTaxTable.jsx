@@ -424,8 +424,8 @@ const SalesTaxTable = ({
                             <th>Type <span className="so-star">*</span></th>
                             <th>Account Head <span className="so-star">*</span></th>
                             <th style={{ textAlign: 'right' }}>Tax Rate</th>
-                            <th style={{ textAlign: 'right' }}>Amount ({currency || companyCurrency || 'USD'})</th>
-                            <th style={{ textAlign: 'right' }}>Total ({currency || companyCurrency || 'USD'})</th>
+                            <th style={{ textAlign: 'right' }}>Amount ({currency || companyCurrency || ''})</th>
+                            <th style={{ textAlign: 'right' }}>Total ({currency || companyCurrency || ''})</th>
                             <th style={{ width: 40 }}>
                                 <span className="so-gear">⚙️</span>
                             </th>

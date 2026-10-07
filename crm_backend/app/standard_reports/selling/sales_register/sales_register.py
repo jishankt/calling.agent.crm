@@ -68,10 +68,7 @@ def execute(filters=None, db=None):
         {"label": "Remarks", "fieldname": "remarks", "fieldtype": "Data", "width": "auto"}
     ]
     
-    # Filter out columns that don't actually exist in the database table, but KEEP the ones requested by user
-    db_columns = {col.name for col in model_class.__table__.columns}
-    allowed_custom = {"voucher_type", "customer_name", "customer_group", "net_total", "remarks", "customer_tax_id", "receivable_account", "mode_of_payment", "warehouse"}
-    columns = [col for col in columns if col["fieldname"] in db_columns or col["fieldname"] in allowed_custom]
+    # No column filtering, returning all requested columns by default.
     
     # 1.5 Fetch Customer Mapping safely using ORM
     customer_mapping = {}

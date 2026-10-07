@@ -2288,6 +2288,7 @@ class SalesOrder(Base):
     additional_discount_percent = Column(Float, default=0.0)
     additional_discount_on = Column(String)
     coupon_code = Column(String)
+    coupon_discount_amount = Column(Float, default=0.0)
     
     # Missing Columns
     payment_terms = Column(String)
@@ -2992,6 +2993,8 @@ class SalesInvoice(Base):
     additional_discount_percentage = Column(Float, default=0.0)
     is_cash_or_non_trade = Column(Boolean, default=False)
     additional_discount_amount = Column(Float, default=0.0)
+    coupon_code = Column(String, nullable=True)
+    coupon_discount_amount = Column(Float, default=0.0)
     payment_terms = Column(String)
     tc_name = Column(String)
     tc_details = Column(Text)
@@ -3110,6 +3113,8 @@ class DeliveryNote(Base):
     additional_discount_amount  = Column(Float, default=0.0)
     additional_discount_percent = Column(Float, default=0.0)
     additional_discount_on      = Column(String, nullable=True)
+    coupon_code                 = Column(String, nullable=True)
+    coupon_discount_amount      = Column(Float, default=0.0)
 
     # Address & Contact
     customer_address      = Column(String, nullable=True)
@@ -4729,3 +4734,34 @@ class StockReconciliationItem(Base):
     uom = Column(String, nullable=True)
 
     stock_reconciliation = relationship("StockReconciliation", back_populates="items")
+
+
+class Notification(Base):
+    __tablename__ = 'notifications'
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_email = Column(String, nullable=False, index=True)
+    message = Column(String, nullable=False)
+    link = Column(String, nullable=True)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CouponCode(Base):
+    __tablename__ = "coupon_codes"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    coupon_name = Column(String, nullable=False)
+    coupon_code = Column(String, unique=True, index=True, nullable=False)
+    coupon_type = Column(String, nullable=False)
+    discount_type = Column(String, nullable=False)
+    discount_value = Column(Numeric(15, 2), nullable=False)
+    min_order_amount = Column(Numeric(15, 2), default=0.0)
+    max_discount_amount = Column(Numeric(15, 2), nullable=True)
+    valid_from = Column(Date, nullable=True)
+    valid_upto = Column(Date, nullable=True)
+    maximum_use = Column(Integer, default=0)
+    used_count = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

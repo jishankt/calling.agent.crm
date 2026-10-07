@@ -1267,11 +1267,32 @@ const CreateQuotation = () => {
   // Autofill data when selectedParty changes
   useEffect(() => {
     if (selectedParty && partyList.length > 0) {
-      if (lastAutofilledParty.current === String(selectedParty)) {
+      const party = partyList.find(p => String(p.id) === String(selectedParty));
+
+      if (!party) {
+        // Fetch specific party if not in the current paginated list
+        const fetchSpecificParty = async () => {
+          try {
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const endpoint = quotationTo === 'Customer' ? '/customers' : '/leads';
+            const res = await fetch(`${API_BASE_URL}${endpoint}/${selectedParty}`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              const data = await res.json();
+              setPartyList(prev => [...prev, data]);
+            }
+          } catch (e) {
+            console.error("Error fetching specific party:", e);
+          }
+        };
+        fetchSpecificParty();
         return;
       }
 
-      const party = partyList.find(p => String(p.id) === String(selectedParty));
+      if (lastAutofilledParty.current === String(selectedParty)) {
+        return;
+      }
       if (party) {
         setHeader(prev => ({
           ...prev,

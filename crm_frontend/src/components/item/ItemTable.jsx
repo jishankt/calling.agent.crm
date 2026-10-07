@@ -23,13 +23,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     items || [{ ...defaultItem }]
   );
 
-  const [displayCurrency, setDisplayCurrency] = useState(currency || companyCurrency || "USD");
+  const [displayCurrency, setDisplayCurrency] = useState(currency || companyCurrency || "");
 
   useEffect(() => {
-    const activeCurr = currency || companyCurrency || "USD";
-    if (activeCurr) {
-      setDisplayCurrency(activeCurr);
-    }
+    const activeCurr = currency || companyCurrency || "";
+    setDisplayCurrency(activeCurr);
   }, [currency, companyCurrency]);
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -288,8 +286,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               <th style={{ minWidth: 150 }}>Item Code <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 200 }}>Description</th>
               <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
-              <th style={{ minWidth: 120 }}>Rate ({displayCurrency || ''})</th>
-              <th style={{ minWidth: 120 }}>Amount ({displayCurrency || ''})</th>
+              <th style={{ minWidth: 120 }}>Rate{displayCurrency ? ` (${displayCurrency})` : ''}</th>
+              <th style={{ minWidth: 120 }}>Amount{displayCurrency ? ` (${displayCurrency})` : ''}</th>
               <th style={{ width: 70, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
@@ -529,7 +527,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
           />
         </div>
         <div className="so-fg">
-          <label className="so-label">Total ({displayCurrency || ''})</label>
+          <label className="so-label">Total{displayCurrency ? ` (${displayCurrency})` : ''}</label>
           <div className="so-input" style={{ display: 'flex', alignItems: 'center', background: "#f8fafc", padding: '0 14px' }}>
             <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>{displayCurrency || ''}</span>
             <input

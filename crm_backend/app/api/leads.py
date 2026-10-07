@@ -327,6 +327,31 @@ async def create_lead(
 
     print(f"[INFO] new_lead.id after commit: {new_lead.id}")
     
+    # Generate Notifications for assignment
+    lead_display = getattr(new_lead, "series", None) or getattr(new_lead, "full_name", getattr(new_lead, "id", "Unknown"))
+    
+    if new_lead.assigned_to:
+        assigned_emails = set([e.strip() for e in new_lead.assigned_to.split(",") if e.strip()])
+        for user_email in assigned_emails:
+            if user_email != current_user.get("email"):
+                notification = models.Notification(
+                    user_email=user_email,
+                    message=f"You have been assigned to a new Lead: {lead_display}",
+                    link=f"/leadlist?search={lead_display}"
+                )
+                db.add(notification)
+                
+    if new_lead.lead_owner and new_lead.lead_owner != current_user.get("email"):
+        if not new_lead.assigned_to or new_lead.lead_owner not in new_lead.assigned_to:
+            notification = models.Notification(
+                user_email=new_lead.lead_owner,
+                message=f"You are the owner of a new Lead: {lead_display}",
+                link=f"/leadlist?search={lead_display}"
+            )
+            db.add(notification)
+            
+    db.commit()
+    
     # ← ADD THIS ACTIVITY LOGGING
     log_activity(
         db=db,
@@ -701,6 +726,10 @@ async def update_lead(
         "next_follow_up": "next follow-up",
     }
 
+    # Store old values before updating
+    old_assigned_to_str = getattr(db_lead, "assigned_to", "") or ""
+    old_lead_owner = getattr(db_lead, "lead_owner", None)
+
     for key, value in update_data.items():
         if key in ignored_fields:
             continue
@@ -732,6 +761,31 @@ async def update_lead(
         db_lead.full_name = new_full_name
 
     db_lead.updated_at = get_utc_now()  # Use UTC instead of datetime.now()
+
+    # Generate Notifications for assignment
+    if "assigned_to" in update_data:
+        old_assigned = set([e.strip() for e in old_assigned_to_str.split(",") if e.strip()])
+        new_assigned = set([e.strip() for e in (update_data["assigned_to"] or "").split(",") if e.strip()])
+        new_users = new_assigned - old_assigned
+        lead_display = getattr(db_lead, "series", None) or getattr(db_lead, "full_name", getattr(db_lead, "id", "Unknown"))
+        for user_email in new_users:
+            notification = models.Notification(
+                user_email=user_email,
+                message=f"You have been assigned to Lead: {lead_display}",
+                link=f"/leadlist?search={lead_display}"
+            )
+            db.add(notification)
+            
+    if "lead_owner" in update_data:
+        new_owner = update_data["lead_owner"]
+        lead_display = getattr(db_lead, "series", None) or getattr(db_lead, "full_name", getattr(db_lead, "id", "Unknown"))
+        if new_owner and new_owner != old_lead_owner:
+            notification = models.Notification(
+                user_email=new_owner,
+                message=f"You are now the owner of Lead: {lead_display}",
+                link=f"/leadlist?search={lead_display}"
+            )
+            db.add(notification)
 
     db.commit()
 

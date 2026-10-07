@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
@@ -687,15 +687,15 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
 
                 .cg-overlay {
                     position: fixed;
-                    top: 64px;
+                    top: 0;
                     left: 0;
                     right: 0;
                     bottom: 0;
-                    background: #f5f4fb;
+                    background: rgba(245, 244, 251, 0.95);
                     display: flex;
                     align-items: stretch;
                     justify-content: center;
-                    z-index: 1000;
+                    z-index: 99999;
                     padding: 0;
                 }
 

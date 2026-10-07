@@ -1,40 +1,721 @@
-﻿import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+﻿import React, { useState, useEffect } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
     Warehouse,
-    ChevronLeft,
-    Edit3,
+    ChevronDown,
+    ChevronRight,
+    CheckCircle2,
     Trash2,
     Building2,
     Mail,
     Phone,
     MapPin,
-    Calendar,
-    CheckCircle2,
-    XCircle,
     Clock,
-    User,
-    RefreshCw
+    Layers,
+    FolderTree,
+    ShieldAlert,
+    Truck,
+    Check,
+    ArrowUpRight,
+    AlertCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import WarehouseModal from "./WarehouseModal";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import SearchableSelect from "../common/SearchableSelect";
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+
+  :root,
+  html[data-theme="light"],
+  [data-theme="light"] {
+    --lp-bg-main: #f8fafc;
+    --lp-bg-header: #ffffff;
+    --lp-bg-card: #ffffff;
+    --lp-bg-card-hover: #f8fafc;
+    --lp-bg-card-secondary: #f8fafc;
+    --lp-bg-input: #ffffff;
+    --lp-bg-input-hover: #f1f5f9;
+    --lp-border: #E8ECF2;
+    --lp-border-subtle: #EEF1F6;
+    --lp-border-input: #cbd5e1;
+    --lp-text-primary: #0f172a;
+    --lp-text-secondary: #475569;
+    --lp-text-muted: #94a3b8;
+    --lp-accent-primary: #2563eb;
+    --lp-accent-hover: #1d4ed8;
+    --lp-accent-soft: #eff6ff;
+    --lp-accent-soft-text: #2563eb;
+    --lp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --lp-metric-icon-bg-green: #dcfce7;
+    --lp-metric-icon-color-green: #15803d;
+    --lp-metric-icon-bg-blue: #eff6ff;
+    --lp-metric-icon-color-blue: #2563eb;
+    --lp-metric-icon-bg-slate: #f1f5f9;
+    --lp-metric-icon-color-slate: #475569;
+    --lp-btn-secondary-bg: #ffffff;
+    --lp-btn-secondary-hover: #f8fafc;
+    --lp-btn-secondary-border: #E8ECF2;
+    --lp-btn-secondary-text: #0f172a;
+  }
+
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --lp-bg-main: #0B1118;
+    --lp-bg-header: #080D13;
+    --lp-bg-card: #151D27;
+    --lp-bg-card-hover: #1A2430;
+    --lp-bg-card-secondary: #1B2634;
+    --lp-bg-input: #1B2634;
+    --lp-bg-input-hover: #202C39;
+    --lp-border: #293646;
+    --lp-border-subtle: #202C39;
+    --lp-border-input: #293646;
+    --lp-text-primary: #F1F5F9;
+    --lp-text-secondary: #94A3B8;
+    --lp-text-muted: #718096;
+    --lp-accent-primary: #00A878;
+    --lp-accent-hover: #10B981;
+    --lp-accent-soft: rgba(0, 168, 120, 0.12);
+    --lp-accent-soft-text: #34d399;
+    --lp-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --lp-metric-icon-bg-green: rgba(0, 168, 120, 0.14);
+    --lp-metric-icon-color-green: #00A878;
+    --lp-metric-icon-bg-blue: rgba(37, 99, 235, 0.14);
+    --lp-metric-icon-color-blue: #60a5fa;
+    --lp-metric-icon-bg-slate: #1B2634;
+    --lp-metric-icon-color-slate: #94A3B8;
+    --lp-btn-secondary-bg: #1B2634;
+    --lp-btn-secondary-hover: #202C39;
+    --lp-btn-secondary-border: #293646;
+    --lp-btn-secondary-text: #F1F5F9;
+  }
+
+  .wh-detail-page {
+    width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--lp-bg-main);
+    color: var(--lp-text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── 1. COMPACT 48px TOP HEADER ── */
+  .clp-header {
+    min-height: 48px;
+    height: 48px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* UIVERSE BACK BUTTON */
+  .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  }
+  .uiverse-back-btn .green-box {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    height: 24px;
+    width: 24px;
+    background: #2563eb;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+  }
+  .uiverse-back-btn:hover .green-box {
+    width: calc(100% - 6px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 13px;
+    height: 13px;
+    fill: #ffffff;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #0f172a;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    pointer-events: none;
+    padding-left: 24px;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] .uiverse-back-btn,
+  html[data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  [data-theme="dark"] .uiverse-back-btn .btn-label,
+  html[data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .green-box {
+    background: #00A878;
+  }
+  [data-theme="dark"] .uiverse-back-btn:hover,
+  html[data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 3px 10px rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .clp-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--lp-bg-card-secondary);
+    color: var(--lp-text-secondary);
+    border: 1px solid var(--lp-border);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .clp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .clp-btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+    border: 1px solid transparent;
+    outline: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  .clp-btn-ghost {
+    background: var(--lp-btn-secondary-bg);
+    color: var(--lp-text-secondary);
+    border: 1px solid var(--lp-border);
+  }
+  .clp-btn-ghost:hover {
+    background: var(--lp-bg-card-hover);
+    color: var(--lp-text-primary);
+    border-color: #94a3b8;
+  }
+  [data-theme="dark"] .clp-btn-ghost:hover {
+    border-color: #3b82f6;
+  }
+
+  /* 3D Primary Save Button (Vibrant Blue) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 100em;
+    display: inline-block;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow:
+      0 0.05em 0.05em -0.01em rgba(30, 58, 138, 0.6),
+      0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.4),
+      0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important;
+    transition: box-shadow 300ms ease;
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 16px !important;
+    height: 30px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+  }
+  .primary-btn-3d .button-inner span {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  [data-theme="dark"] .primary-btn-3d .button-inner,
+  html[data-theme="dark"] .primary-btn-3d .button-inner {
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
+  }
+
+  /* ── 2. METRIC STRIP (5 Cards) ── */
+  .clp-metric-strip {
+    padding: 10px 24px;
+    background: var(--lp-bg-header);
+    border-bottom: 1px solid var(--lp-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  @media (max-width: 1279px) and (min-width: 900px) {
+    .clp-metric-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 8px 16px; }
+  }
+  @media (max-width: 899px) {
+    .clp-metric-strip {
+      padding: 8px 12px;
+      display: flex !important;
+      flex-direction: row !important;
+      overflow-x: auto !important;
+      gap: 8px !important;
+    }
+  }
+
+  .clp-metric-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--lp-card-shadow);
+    min-width: 0;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .clp-metric-card:hover {
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+  }
+  [data-theme="dark"] .clp-metric-card:hover {
+    border-color: var(--lp-accent-primary);
+  }
+  .clp-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clp-metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--lp-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clp-metric-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── 3. MAIN WORKSPACE & SECTION CARDS ── */
+  .clp-workspace {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 32px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .clp-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .clp-section-card {
+    background: var(--lp-bg-card);
+    border: 1px solid var(--lp-border);
+    border-radius: 10px;
+    box-shadow: var(--lp-card-shadow);
+    transition: all 0.2s ease;
+    overflow: visible;
+  }
+  .clp-section-card:hover {
+    border-color: #94A3B8;
+  }
+  [data-theme="dark"] .clp-section-card:hover {
+    border-color: var(--lp-accent-primary);
+  }
+  .clp-section-card.is-collapsed {
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none !important;
+  }
+
+  .clp-section-header {
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    border-bottom: 1px solid var(--lp-border-subtle);
+    background: var(--lp-bg-card);
+    border-radius: 9px 9px 0 0;
+    cursor: pointer;
+  }
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--lp-accent-soft);
+    color: var(--lp-accent-soft-text);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+  }
+  [data-theme="dark"] .clp-section-number-badge {
+    border-color: rgba(0, 168, 120, 0.25);
+  }
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--lp-text-primary);
+    margin: 0;
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--lp-text-secondary);
+    margin: 0;
+  }
+
+  .clp-section-body {
+    padding: 14px 18px 18px;
+  }
+
+  /* ── 4. DETAILS GRID & FORM GROUPS (Exact Quotation Detail Layout) ── */
+  .details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @media (max-width: 767px) {
+    .details-grid {
+      grid-template-columns: 1fr !important;
+      gap: 10px;
+    }
+  }
+
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .clp-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--lp-text-secondary);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .clp-required-star {
+    color: #ef4444;
+    margin-left: 3px;
+    font-weight: 700;
+  }
+
+  .clp-input, .clp-select {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--lp-border-input);
+    border-radius: 6px;
+    background: var(--lp-bg-input);
+    color: var(--lp-text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-input:focus, .clp-select:focus {
+    border-color: var(--lp-accent-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+  [data-theme="dark"] .clp-input:focus, [data-theme="dark"] .clp-select:focus {
+    border-color: #00A878;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-input:disabled {
+    background: var(--lp-bg-card-secondary) !important;
+    color: var(--lp-text-muted) !important;
+    cursor: not-allowed !important;
+    opacity: 0.8;
+  }
+
+  /* Interactive Checkbox Row */
+  .clp-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--lp-border-input);
+    border-radius: 6px;
+    background: var(--lp-bg-input);
+    box-sizing: border-box;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease;
+  }
+  .clp-checkbox-row:hover {
+    border-color: var(--lp-accent-primary);
+  }
+  [data-theme="dark"] .clp-checkbox-row {
+    background: #1B2634;
+    border-color: #293646;
+  }
+  [data-theme="dark"] .clp-checkbox-row:hover {
+    border-color: #00A878;
+  }
+  .clp-checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--lp-accent-primary);
+    cursor: pointer;
+  }
+  .clp-checkbox-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lp-text-primary);
+    cursor: pointer;
+  }
+
+  /* Alerts */
+  .clp-alert-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .clp-alert-success {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .clp-alert-error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+`;
 
 export default function WarehouseDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
     const [warehouse, setWarehouse] = useState(null);
+    const [formData, setFormData] = useState({});
     const [loading, setLoading] = useState(true);
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [companyName, setCompanyName] = useState("");
-    const [warehouseTypeName, setWarehouseTypeName] = useState("");
-    const [parentWarehouseName, setParentWarehouseName] = useState("");
-    const [inTransitWarehouseName, setInTransitWarehouseName] = useState("");
-    const [accountName, setAccountName] = useState("");
-    const [customerName, setCustomerName] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
+
+    // Dropdown list options
+    const [companies, setCompanies] = useState([]);
+    const [warehouseTypes, setWarehouseTypes] = useState([]);
+    const [warehousesList, setWarehousesList] = useState([]);
+    const [accounts, setAccounts] = useState([]);
+    const [customers, setCustomers] = useState([]);
+
+    // Accordion Sections Expand / Collapse State
+    const [expandedBoxes, setExpandedBoxes] = useState({
+        basic_info: true,
+        classification: true,
+        contact_info: true,
+        address_info: true,
+    });
+
+    const toggleBox = (boxKey) => {
+        setExpandedBoxes(prev => ({
+            ...prev,
+            [boxKey]: !prev[boxKey]
+        }));
+    };
+
+    const returnUrl = location.state?.returnUrl || sessionStorage.getItem('warehouseReturnUrl');
+
+    useEffect(() => {
+        if (location.state?.returnUrl) {
+            sessionStorage.setItem('warehouseReturnUrl', location.state.returnUrl);
+        }
+    }, [location.state]);
+
+    const handleBack = () => {
+        if (returnUrl) {
+            sessionStorage.removeItem('warehouseReturnUrl');
+            navigate(returnUrl);
+        } else {
+            navigate('/warehouses');
+        }
+    };
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
+    const fetchDropdownData = async () => {
+        try {
+            const headers = { Authorization: `Bearer ${token}` };
+            const [compRes, typesRes, whsRes, accsRes, custRes] = await Promise.all([
+                fetch(`${API_BASE_URL}/companies`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+                fetch(`${API_BASE_URL}/warehouse-types`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+                fetch(`${API_BASE_URL}/warehouses?limit=1000`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+                fetch(`${API_BASE_URL}/accounts`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+                fetch(`${API_BASE_URL}/customers`, { headers }).then(r => r.ok ? r.json() : []).catch(() => []),
+            ]);
+
+            setCompanies(Array.isArray(compRes) ? compRes : (compRes.data || []));
+            setWarehouseTypes(Array.isArray(typesRes) ? typesRes : (typesRes.data || []));
+            setWarehousesList(Array.isArray(whsRes) ? whsRes : (whsRes.data || []));
+            setAccounts(Array.isArray(accsRes) ? accsRes : (accsRes.data || []));
+            setCustomers(Array.isArray(custRes) ? custRes : (custRes.data || []));
+        } catch (err) {
+            console.error("Error fetching dropdown options:", err);
+        }
+    };
+
     const fetchWarehouse = async () => {
+        setLoading(true);
         try {
             const res = await fetch(`${API_BASE_URL}/warehouses/${id}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
@@ -42,67 +723,26 @@ export default function WarehouseDetail() {
             if (res.ok) {
                 const data = await res.json();
                 setWarehouse(data);
-                
-                // Fetch related names
-                if (data.company) {
-                    const companyRes = await fetch(`${API_BASE_URL}/companies/${data.company}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (companyRes.ok) {
-                        const companyData = await companyRes.json();
-                        setCompanyName(companyData.company_name);
-                    }
-                }
-                
-                if (data.warehouse_type) {
-                    const typeRes = await fetch(`${API_BASE_URL}/warehouse-types/${data.warehouse_type}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (typeRes.ok) {
-                        const typeData = await typeRes.json();
-                        setWarehouseTypeName(typeData.warehouse_type_name);
-                    }
-                }
-                
-                if (data.parent_warehouse) {
-                    const parentRes = await fetch(`${API_BASE_URL}/warehouses/${data.parent_warehouse}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (parentRes.ok) {
-                        const parentData = await parentRes.json();
-                        setParentWarehouseName(parentData.warehouse_name);
-                    }
-                }
-                
-                if (data.default_in_transit_warehouse) {
-                    const transitRes = await fetch(`${API_BASE_URL}/warehouses/${data.default_in_transit_warehouse}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (transitRes.ok) {
-                        const transitData = await transitRes.json();
-                        setInTransitWarehouseName(transitData.warehouse_name);
-                    }
-                }
-                
-                if (data.account) {
-                    const accountRes = await fetch(`${API_BASE_URL}/accounts/${data.account}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (accountRes.ok) {
-                        const accountData = await accountRes.json();
-                        setAccountName(accountData.account_name);
-                    }
-                }
-                
-                if (data.customer) {
-                    const customerRes = await fetch(`${API_BASE_URL}/customers/${data.customer}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    if (customerRes.ok) {
-                        const customerData = await customerRes.json();
-                        setCustomerName(customerData.customer_name);
-                    }
-                }
+                setFormData({
+                    warehouse_name: data.warehouse_name || "",
+                    company: data.company || "",
+                    is_group: !!data.is_group,
+                    disabled: !!data.disabled,
+                    is_rejected_warehouse: !!data.is_rejected_warehouse,
+                    warehouse_type: data.warehouse_type || "",
+                    parent_warehouse: data.parent_warehouse || "",
+                    default_in_transit_warehouse: data.default_in_transit_warehouse || "",
+                    account: data.account || "",
+                    customer: data.customer || "",
+                    email_id: data.email_id || "",
+                    phone_no: data.phone_no || "",
+                    mobile_no: data.mobile_no || "",
+                    address_line_1: data.address_line_1 || "",
+                    address_line_2: data.address_line_2 || "",
+                    city: data.city || "",
+                    state: data.state || "",
+                    pin: data.pin || "",
+                });
             } else if (res.status === 404) {
                 navigate('/warehouses');
             }
@@ -115,11 +755,80 @@ export default function WarehouseDetail() {
 
     useEffect(() => {
         fetchWarehouse();
+        fetchDropdownData();
     }, [id]);
 
-    const handleUpdate = () => {
-        fetchWarehouse();
-        setIsEditModalOpen(false);
+    const handleChange = (name, value) => {
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSave = async (e) => {
+        if (e) e.preventDefault();
+        if (!formData.warehouse_name?.trim()) {
+            setError("Warehouse Name is required");
+            return;
+        }
+        if (!formData.company) {
+            setError("Company is required");
+            return;
+        }
+
+        setSaving(true);
+        setError(null);
+
+        const payload = {
+            warehouse_name: formData.warehouse_name.trim(),
+            company: formData.company,
+            is_group: formData.is_group ? 1 : 0,
+            disabled: formData.disabled ? 1 : 0,
+            is_rejected_warehouse: formData.is_rejected_warehouse ? 1 : 0,
+            parent_warehouse: formData.parent_warehouse || null,
+            account: formData.account || null,
+            warehouse_type: formData.warehouse_type || null,
+            default_in_transit_warehouse: formData.default_in_transit_warehouse || null,
+            email_id: formData.email_id || null,
+            phone_no: formData.phone_no || null,
+            mobile_no: formData.mobile_no || null,
+            address_line_1: formData.address_line_1 || null,
+            address_line_2: formData.address_line_2 || null,
+            city: formData.city || null,
+            state: formData.state || null,
+            pin: formData.pin || null,
+        };
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/warehouses/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (response.ok) {
+                const updated = await response.json();
+                setWarehouse(updated);
+                setFormData({
+                    ...updated,
+                    is_group: !!updated.is_group,
+                    disabled: !!updated.disabled,
+                    is_rejected_warehouse: !!updated.is_rejected_warehouse,
+                });
+                setSuccess("Warehouse saved successfully");
+                setTimeout(() => setSuccess(null), 3000);
+            } else {
+                const err = await response.json();
+                setError(err.detail || "Failed to update warehouse");
+            }
+        } catch (err) {
+            setError("Error saving warehouse: " + err.message);
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleDelete = async () => {
@@ -130,652 +839,608 @@ export default function WarehouseDetail() {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {
-                navigate('/warehouses');
+                if (returnUrl) {
+                    sessionStorage.removeItem('warehouseReturnUrl');
+                    navigate(returnUrl);
+                } else {
+                    navigate('/warehouses');
+                }
             } else {
-                const error = await res.json();
-                alert(error.detail || "Failed to delete warehouse");
+                const err = await res.json();
+                alert(err.detail || "Failed to delete warehouse");
             }
-        } catch (error) {
-            console.error(error);
+        } catch (err) {
+            console.error(err);
             alert("Error deleting warehouse");
         }
     };
 
-    const formatMonthYear = (dateString) => {
-        if (!dateString) return '—';
-        try {
-            const date = new Date(dateString);
-            return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-        } catch {
-            return '—';
-        }
-    };
+    // Helper names for KPI cards
+    const currentCompany = companies.find(c => String(c.id) === String(formData.company));
+    const currentType = warehouseTypes.find(t => String(t.id) === String(formData.warehouse_type));
+    const currentParent = warehousesList.find(w => String(w.id) === String(formData.parent_warehouse));
+    const currentTransit = warehousesList.find(w => String(w.id) === String(formData.default_in_transit_warehouse));
 
-    const getRelativeTime = (dateString) => {
-        if (!dateString) return null;
-        try {
-            const date = new Date(dateString);
-            const now = new Date();
-            const diffInMonths = (now.getFullYear() - date.getFullYear()) * 12 + (now.getMonth() - date.getMonth());
-            const diffInYears = now.getFullYear() - date.getFullYear();
-            
-            if (diffInYears > 0) {
-                return `${diffInYears} year${diffInYears > 1 ? 's' : ''} ago`;
-            } else if (diffInMonths > 0) {
-                return `${diffInMonths} month${diffInMonths > 1 ? 's' : ''} ago`;
-            } else if (diffInMonths === 0) {
-                return "This month";
-            } else {
-                return "Recently";
-            }
-        } catch {
-            return null;
-        }
-    };
+    // Filter warehouses list for parent & transit to exclude current warehouse
+    const filteredWarehousesList = warehousesList.filter(w => String(w.id) !== String(id));
 
-    if (loading) return (
-        <div className="loading-screen">
-            <div className="spinner"></div>
-        </div>
-    );
-    
+    if (loading) {
+        return (
+            <div className="wh-detail-page" style={{ alignItems: 'center', justifyContent: 'center' }}>
+                <style>{css}</style>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ width: '36px', height: '36px', border: '3px solid var(--lp-border)', borderTopColor: 'var(--lp-accent-primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                    <span style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', fontWeight: 600 }}>Loading Warehouse Details...</span>
+                </div>
+            </div>
+        );
+    }
+
     if (!warehouse) return null;
 
-    const createdMonthYear = formatMonthYear(warehouse.created_at);
-    const createdRelative = getRelativeTime(warehouse.created_at);
-    const updatedMonthYear = formatMonthYear(warehouse.updated_at);
-    const updatedRelative = getRelativeTime(warehouse.updated_at);
-
     return (
-        <div className="warehouse-detail-page">
-            <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        <div className="wh-detail-page">
+            <style>{css}</style>
 
-                .warehouse-detail-page {
-                    display: flex;
-                    height: 100vh;
-                    background: #f8f9fc;
-                    font-family: 'Inter', sans-serif;
-                    overflow: hidden;
-                }
+            {/* ── 1. COMPACT 48px TOPBAR ── */}
+            <header className="clp-header">
+                <div className="clp-header-left">
+                    <button
+                        type="button"
+                        className="uiverse-back-btn"
+                        onClick={handleBack}
+                        title="Go Back"
+                    >
+                        <div className="green-box">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 1024 1024"
+                                className="back-arrow-icon"
+                            >
+                                <path
+                                    d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                                    fill="#ffffff"
+                                />
+                                <path
+                                    d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                                    fill="#ffffff"
+                                />
+                            </svg>
+                        </div>
+                        <span className="btn-label">Go Back</span>
+                    </button>
 
-                .sidebar {
-                    width: 280px;
-                    background: white;
-                    border-right: 1px solid #e2e8f0;
-                    display: flex;
-                    flex-direction: column;
-                    z-index: 10;
-                }
-
-                .sidebar-header {
-                    padding: 40px 24px;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 16px;
-                    border-bottom: 1px solid #f1f5f9;
-                }
-
-                .warehouse-avatar {
-                    width: 100px;
-                    height: 100px;
-                    background: linear-gradient(135deg, #099268, #087f5b);
-                    border-radius: 24px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: white;
-                    box-shadow: 0 10px 25px rgba(9, 146, 104, 0.2);
-                }
-
-                .warehouse-avatar svg {
-                    width: 42px;
-                    height: 42px;
-                    stroke-width: 1.5;
-                }
-
-                .main-content {
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    overflow: hidden;
-                }
-
-                .topbar {
-                    height: 72px;
-                    background: white;
-                    border-bottom: 1px solid #e2e8f0;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    padding: 0 32px;
-                    flex-shrink: 0;
-                }
-
-                .topbar-left {
-                    display: flex;
-                    align-items: center;
-                    gap: 16px;
-                }
-
-                .page-title {
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: #1e293b;
-                }
-
-                .status-badge {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 6px;
-                    padding: 4px 12px;
-                    border-radius: 20px;
-                    font-size: 12px;
-                    font-weight: 600;
-                }
-
-                .status-active {
-                    background: #f0fdf4;
-                    color: #16a34a;
-                }
-
-                .status-inactive {
-                    background: #fef2f2;
-                    color: #dc2626;
-                }
-
-                .topbar-right {
-                    display: flex;
-                    gap: 12px;
-                }
-
-                .icon-btn {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 10px;
-                    border: 1px solid #e2e8f0;
-                    background: white;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    cursor: pointer;
-                    color: #64748b;
-                    transition: all 0.2s;
-                }
-
-                .icon-btn:hover {
-                    border-color: #099268;
-                    color: #099268;
-                }
-
-                .action-buttons {
-                    display: flex;
-                    gap: 12px;
-                }
-
-                .edit-btn {
-                    padding: 10px 28px;
-                    height: 44px;
-                    background: #099268;
-                    color: white;
-                    border: none;
-                    border-radius: 10px;
-                    font-weight: 600;
-                    font-size: 14px;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    box-shadow: 0 2px 8px rgba(9, 146, 104, 0.2);
-                    transition: all 0.2s;
-                }
-
-                .edit-btn:hover {
-                    background: #087f5b;
-                    transform: translateY(-1px);
-                    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.3);
-                }
-
-                .delete-btn {
-                    padding: 10px 28px;
-                    height: 44px;
-                    background: #ef4444;
-                    color: white;
-                    border: none;
-                    border-radius: 10px;
-                    font-weight: 600;
-                    font-size: 14px;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    transition: all 0.2s;
-                }
-
-                .delete-btn:hover {
-                    background: #dc2626;
-                    transform: translateY(-1px);
-                    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
-                }
-
-                .scroll-area {
-                    flex: 1;
-                    overflow-y: auto;
-                    padding: 32px 40px;
-                    background: #f8fafc;
-                }
-
-                .info-card {
-                    background: white;
-                    border-radius: 16px;
-                    border: 1px solid #e2e8f0;
-                    margin-bottom: 24px;
-                    overflow: hidden;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-                }
-
-                .card-header {
-                    padding: 20px 24px;
-                    background: #fcfcfd;
-                    border-bottom: 1px solid #f1f5f9;
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: #1e293b;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .card-body {
-                    padding: 24px;
-                }
-
-                .data-grid {
-                    display: grid;
-                    grid-template-columns: repeat(2, 1fr);
-                    gap: 24px;
-                }
-
-                .data-item {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 6px;
-                }
-
-                .item-label {
-                    font-size: 11px;
-                    font-weight: 700;
-                    color: #94a3b8;
-                    text-transform: uppercase;
-                    letter-spacing: 0.05em;
-                }
-
-                .item-value {
-                    font-size: 14px;
-                    font-weight: 500;
-                    color: #1e293b;
-                    line-height: 1.5;
-                }
-
-                .address-block {
-                    background: #f8fafc;
-                    padding: 16px;
-                    border-radius: 12px;
-                    border: 1px solid #e2e8f0;
-                }
-
-                /* Timeline / Activity Styles */
-                .timeline {
-                    position: relative;
-                    padding-left: 30px;
-                }
-
-                .timeline::before {
-                    content: '';
-                    position: absolute;
-                    left: 8px;
-                    top: 8px;
-                    bottom: 8px;
-                    width: 2px;
-                    background: linear-gradient(to bottom, #099268, #cbd5e1);
-                    border-radius: 2px;
-                }
-
-                .timeline-item {
-                    position: relative;
-                    margin-bottom: 24px;
-                    padding-left: 24px;
-                }
-
-                .timeline-item:last-child {
-                    margin-bottom: 0;
-                }
-
-                .timeline-icon {
-                    position: absolute;
-                    left: -22px;
-                    top: 0;
-                    width: 32px;
-                    height: 32px;
-                    background: white;
-                    border: 2px solid #e2e8f0;
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    z-index: 1;
-                }
-
-                .timeline-icon.created {
-                    border-color: #099268;
-                    background: #ecfdf5;
-                }
-
-                .timeline-icon.updated {
-                    border-color: #3b82f6;
-                    background: #eff6ff;
-                }
-
-                .timeline-content {
-                    background: #f8fafc;
-                    border-radius: 12px;
-                    padding: 16px;
-                    border: 1px solid #e2e8f0;
-                }
-
-                .timeline-title {
-                    font-weight: 700;
-                    font-size: 14px;
-                    color: #1e293b;
-                    margin-bottom: 8px;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    flex-wrap: wrap;
-                }
-
-                .timeline-date {
-                    font-size: 13px;
-                    font-weight: 500;
-                    color: #1e293b;
-                    margin-bottom: 4px;
-                }
-
-                .timeline-relative {
-                    display: inline-block;
-                    font-size: 11px;
-                    font-weight: 600;
-                    padding: 2px 8px;
-                    border-radius: 12px;
-                    background: #e2e8f0;
-                    color: #475569;
-                }
-
-                .timeline-detail {
-                    font-size: 13px;
-                    color: #64748b;
-                    margin-top: 8px;
-                    padding-top: 8px;
-                    border-top: 1px solid #e2e8f0;
-                }
-
-                .loading-screen {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    height: 100vh;
-                    background: #f8fafc;
-                }
-
-                .spinner {
-                    width: 40px;
-                    height: 40px;
-                    border: 3px solid #f1f5f9;
-                    border-top-color: #099268;
-                    border-radius: 50%;
-                    animation: spin 1s linear infinite;
-                    margin: 0 auto;
-                }
-
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-
-                @media (max-width: 768px) {
-                    .data-grid {
-                        grid-template-columns: 1fr;
-                    }
-                    .topbar {
-                        padding: 0 16px;
-                        flex-direction: column;
-                        height: auto;
-                        gap: 12px;
-                        padding: 16px;
-                    }
-                    .scroll-area {
-                        padding: 16px;
-                    }
-                    .sidebar {
-                        display: none;
-                    }
-                    .action-buttons {
-                        width: 100%;
-                    }
-                    .edit-btn, .delete-btn {
-                        flex: 1;
-                        justify-content: center;
-                    }
-                }
-            `}</style>
-
-            <div className="sidebar">
-                <div className="sidebar-header">
-                    <div className="warehouse-avatar">
-                        <Warehouse size={42} />
+                    <div className="clp-title-row">
+                        <h1 className="clp-title">{formData.warehouse_name || warehouse.warehouse_name}</h1>
+                        <span className="clp-status-pill">
+                            <span
+                                className="clp-status-dot"
+                                style={{
+                                    background: !formData.disabled ? '#10B981' : '#EF4444',
+                                    boxShadow: !formData.disabled ? '0 0 8px #10B981' : 'none'
+                                }}
+                            />
+                            {!formData.disabled ? "Active" : "Disabled"}
+                        </span>
+                        {formData.is_group && (
+                            <span className="clp-status-pill" style={{ color: 'var(--lp-accent-primary)' }}>
+                                <FolderTree size={12} style={{ marginRight: 3 }} /> Group Warehouse
+                            </span>
+                        )}
+                        {formData.is_rejected_warehouse && (
+                            <span className="clp-status-pill" style={{ color: '#ef4444' }}>
+                                <ShieldAlert size={12} style={{ marginRight: 3 }} /> Rejected Warehouse
+                            </span>
+                        )}
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontWeight: 700, fontSize: '18px', color: '#1e293b' }}>{warehouse.warehouse_name}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>ID: {id}</div>
+                </div>
+
+                <div className="clp-header-actions">
+                    <button
+                        type="button"
+                        className="primary-btn-3d"
+                        onClick={handleSave}
+                        disabled={saving}
+                    >
+                        <span className="button-outer">
+                            <span className="button-inner">
+                                <span>
+                                    {saving ? (
+                                        <>
+                                            <div style={{ width: '12px', height: '12px', border: '2px solid #ffffff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />
+                                            <span>Saving...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Check size={13} strokeWidth={2.5} />
+                                            <span>Save {getDoctypeAlias('Warehouse')}</span>
+                                        </>
+                                    )}
+                                </span>
+                            </span>
+                        </span>
+                    </button>
+                </div>
+            </header>
+
+            {/* ── 2. METRIC STRIP (5 Cards) ── */}
+            <div className="clp-metric-strip">
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: 'var(--lp-metric-icon-bg-blue)', color: 'var(--lp-metric-icon-color-blue)' }}>
+                        <Warehouse size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Warehouse Type</div>
+                        <div className="clp-metric-value" title={currentType?.warehouse_type_name || currentType?.name || 'Standard'}>
+                            {currentType?.warehouse_type_name || currentType?.name || 'Standard'}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)' }}>
+                        <Building2 size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Company</div>
+                        <div className="clp-metric-value" title={currentCompany?.company_name || currentCompany?.name || '—'}>
+                            {currentCompany?.company_name || currentCompany?.name || '—'}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)' }}>
+                        <FolderTree size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Parent Warehouse</div>
+                        <div className="clp-metric-value" title={currentParent?.warehouse_name || currentParent?.name || 'Root'}>
+                            {currentParent?.warehouse_name || currentParent?.name || 'Root (Top Level)'}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: 'var(--lp-metric-icon-bg-blue)', color: 'var(--lp-metric-icon-color-blue)' }}>
+                        <Truck size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">In-Transit Linked</div>
+                        <div className="clp-metric-value" title={currentTransit?.warehouse_name || currentTransit?.name || 'None'}>
+                            {currentTransit?.warehouse_name || currentTransit?.name || 'None'}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-metric-icon-color-green)' }}>
+                        <MapPin size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">City</div>
+                        <div className="clp-metric-value" title={formData.city || 'Not Specified'}>
+                            {formData.city || 'Not Specified'}
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div className="main-content">
-                <div className="topbar">
-                    <div className="topbar-left">
-                        <button className="icon-btn" onClick={() => navigate('/warehouses')}>
-                            <ChevronLeft size={18} />
-                        </button>
-                        <span className="page-title">{warehouse.warehouse_name}</span>
-                        <span className={`status-badge ${!warehouse.disabled ? 'status-active' : 'status-inactive'}`}>
-                            {!warehouse.disabled ? (
-                                <><CheckCircle2 size={14} /> Active</>
-                            ) : (
-                                <><XCircle size={14} /> Disabled</>
-                            )}
-                        </span>
-                    </div>
-                    <div className="action-buttons">
-                        <button className="delete-btn" onClick={handleDelete}>
-                            <Trash2 size={18} /> Delete
-                        </button>
-                        <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
-                            <Edit3 size={18} /> Edit
-                        </button>
-                    </div>
-                </div>
+            {/* ── 3. MAIN WORKSPACE WITH INLINE EDITABLE CARDS ── */}
+            <div className="clp-workspace">
+                <div className="clp-container">
 
-                <div className="scroll-area">
-                    {/* Basic Information */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <Building2 size={18} color="#099268" />
-                            Basic Information
+                    {/* Feedback alerts */}
+                    {error && (
+                        <div className="clp-alert-box clp-alert-error">
+                            <AlertCircle size={16} />
+                            <span>{error}</span>
                         </div>
-                        <div className="card-body">
-                            <div className="data-grid">
-                                <div className="data-item">
-                                    <div className="item-label">Warehouse Name</div>
-                                    <div className="item-value">{warehouse.warehouse_name}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Company</div>
-                                    <div className="item-value">{companyName || warehouse.company}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Warehouse Type</div>
-                                    <div className="item-value">{warehouseTypeName || warehouse.warehouse_type || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Parent Warehouse</div>
-                                    <div className="item-value">{parentWarehouseName || warehouse.parent_warehouse || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Is Group Warehouse</div>
-                                    <div className="item-value">{warehouse.is_group ? 'Yes' : 'No'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Is Rejected Warehouse</div>
-                                    <div className="item-value">{warehouse.is_rejected_warehouse ? 'Yes' : 'No'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Default In-Transit Warehouse</div>
-                                    <div className="item-value">{inTransitWarehouseName || warehouse.default_in_transit_warehouse || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Account</div>
-                                    <div className="item-value">{accountName || warehouse.account || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Customer (Subcontracting)</div>
-                                    <div className="item-value">{customerName || warehouse.customer || '—'}</div>
+                    )}
+                    {success && (
+                        <div className="clp-alert-box clp-alert-success">
+                            <CheckCircle2 size={16} />
+                            <span>{success}</span>
+                        </div>
+                    )}
+
+                    {/* SECTION 01: Basic Information */}
+                    <div className={`clp-section-card ${!expandedBoxes.basic_info ? 'is-collapsed' : ''}`}>
+                        <div
+                            className="clp-section-header"
+                            onClick={() => toggleBox('basic_info')}
+                        >
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">01</div>
+                                <div className="clp-section-title-wrap">
+                                    <h2 className="clp-section-title">Basic Information</h2>
+                                    <p className="clp-section-desc">Warehouse name, company, and fundamental storage parameters</p>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    {/* Contact Information */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <Mail size={18} color="#099268" />
-                            Contact Information
-                        </div>
-                        <div className="card-body">
-                            <div className="data-grid">
-                                <div className="data-item">
-                                    <div className="item-label">Email ID</div>
-                                    <div className="item-value">{warehouse.email_id || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Phone No</div>
-                                    <div className="item-value">{warehouse.phone_no || '—'}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Mobile No</div>
-                                    <div className="item-value">{warehouse.mobile_no || '—'}</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Address */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <MapPin size={18} color="#099268" />
-                            Address
-                        </div>
-                        <div className="card-body">
-                            {warehouse.address_line_1 || warehouse.city ? (
-                                <div className="address-block">
-                                    {warehouse.address_line_1 && <div>{warehouse.address_line_1}</div>}
-                                    {warehouse.address_line_2 && <div>{warehouse.address_line_2}</div>}
-                                    <div>
-                                        {warehouse.city && <span>{warehouse.city}</span>}
-                                        {warehouse.state && <span>{warehouse.state && ', '}{warehouse.state}</span>}
-                                        {warehouse.pin && <span> - {warehouse.pin}</span>}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
-                                    <MapPin size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.5 }} />
-                                    No address provided
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Activity Timeline */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <Clock size={18} color="#099268" />
-                            Activity Timeline
-                        </div>
-                        <div className="card-body">
-                            <div className="timeline">
-                                {/* Created Event */}
-                                <div className="timeline-item">
-                                    <div className="timeline-icon created">
-                                        <CheckCircle2 size={14} color="#099268" />
-                                    </div>
-                                    <div className="timeline-content">
-                                        <div className="timeline-title">
-                                            <User size={14} color="#099268" />
-                                            Warehouse Created
-                                            {createdRelative && (
-                                                <span className="timeline-relative">{createdRelative}</span>
-                                            )}
-                                        </div>
-                                        <div className="timeline-date">
-                                            {createdMonthYear}
-                                        </div>
-                                        <div className="timeline-detail">
-                                            Warehouse "{warehouse.warehouse_name}" was created
-                                            {warehouse.created_by && ` by ${warehouse.created_by}`}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Updated Event - only show if updated_at is different from created_at */}
-                                {warehouse.updated_at && warehouse.updated_at !== warehouse.created_at && (
-                                    <div className="timeline-item">
-                                        <div className="timeline-icon updated">
-                                            <RefreshCw size={14} color="#3b82f6" />
-                                        </div>
-                                        <div className="timeline-content">
-                                            <div className="timeline-title">
-                                                <Edit3 size={14} color="#3b82f6" />
-                                                Last Updated
-                                                {updatedRelative && (
-                                                    <span className="timeline-relative">{updatedRelative}</span>
-                                                )}
-                                            </div>
-                                            <div className="timeline-date">
-                                                {updatedMonthYear}
-                                            </div>
-                                            <div className="timeline-detail">
-                                                Warehouse details were last modified
-                                            </div>
-                                        </div>
-                                    </div>
+                            <div>
+                                {expandedBoxes.basic_info ? (
+                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                ) : (
+                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
                                 )}
                             </div>
                         </div>
+
+                        {expandedBoxes.basic_info && (
+                            <div className="clp-section-body">
+                                <div className="details-grid">
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Warehouse Name<span className="clp-required-star">*</span></span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="warehouse_name"
+                                            value={formData.warehouse_name || ''}
+                                            onChange={(e) => handleChange("warehouse_name", e.target.value)}
+                                            placeholder="e.g. Central Warehouse"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Company<span className="clp-required-star">*</span></span>
+                                        </label>
+                                        <SearchableSelect
+                                            options={companies.map(c => ({ value: c.id, label: c.company_name || c.name }))}
+                                            value={formData.company || ''}
+                                            onChange={(val) => handleChange("company", val)}
+                                            placeholder="Select Company..."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Is Group Warehouse</span>
+                                        </label>
+                                        <label className="clp-checkbox-row">
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.is_group || false}
+                                                onChange={(e) => handleChange("is_group", e.target.checked)}
+                                            />
+                                            <span className="clp-checkbox-text">
+                                                Is Group Warehouse (Can contain sub-warehouses)
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Operational Status</span>
+                                        </label>
+                                        <label className="clp-checkbox-row">
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.disabled || false}
+                                                onChange={(e) => handleChange("disabled", e.target.checked)}
+                                            />
+                                            <span className="clp-checkbox-text" style={{ color: formData.disabled ? '#ef4444' : 'inherit' }}>
+                                                {formData.disabled ? "Disabled (Cannot receive or dispatch stock)" : "Active & Operational"}
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                        <label className="clp-label">
+                                            <span>Is Rejected Warehouse</span>
+                                        </label>
+                                        <label className="clp-checkbox-row">
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.is_rejected_warehouse || false}
+                                                onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
+                                            />
+                                            <span className="clp-checkbox-text">
+                                                Is Rejected Warehouse (Dedicated to damaged, returned, or rejected materials)
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
+
+                    {/* SECTION 02: Classification & Hierarchy */}
+                    <div className={`clp-section-card ${!expandedBoxes.classification ? 'is-collapsed' : ''}`}>
+                        <div
+                            className="clp-section-header"
+                            onClick={() => toggleBox('classification')}
+                        >
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">02</div>
+                                <div className="clp-section-title-wrap">
+                                    <h2 className="clp-section-title">Classification & Hierarchy</h2>
+                                    <p className="clp-section-desc">Warehouse type, tree node relationship, in-transit routing, and ledger account</p>
+                                </div>
+                            </div>
+                            <div>
+                                {expandedBoxes.classification ? (
+                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                ) : (
+                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                )}
+                            </div>
+                        </div>
+
+                        {expandedBoxes.classification && (
+                            <div className="clp-section-body">
+                                <div className="details-grid">
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Warehouse Type</span>
+                                        </label>
+                                        <SearchableSelect
+                                            options={warehouseTypes.map(t => ({ value: t.id, label: t.warehouse_type_name || t.name }))}
+                                            value={formData.warehouse_type || ''}
+                                            onChange={(val) => handleChange("warehouse_type", val)}
+                                            placeholder="Select Warehouse Type..."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Parent Warehouse</span>
+                                            {formData.parent_warehouse && (
+                                                <span
+                                                    style={{ color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+                                                    onClick={() => navigate(`/warehouses/${formData.parent_warehouse}`)}
+                                                    title="Open Parent Warehouse"
+                                                >
+                                                    View Parent <ArrowUpRight size={11} />
+                                                </span>
+                                            )}
+                                        </label>
+                                        <SearchableSelect
+                                            options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                            value={formData.parent_warehouse || ''}
+                                            onChange={(val) => handleChange("parent_warehouse", val)}
+                                            placeholder="Select Parent Warehouse..."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Default In-Transit Warehouse</span>
+                                        </label>
+                                        <SearchableSelect
+                                            options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                            value={formData.default_in_transit_warehouse || ''}
+                                            onChange={(val) => handleChange("default_in_transit_warehouse", val)}
+                                            placeholder="Select In-Transit Warehouse..."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Account</span>
+                                        </label>
+                                        <SearchableSelect
+                                            options={accounts.map(a => ({ value: a.id || a.name, label: a.account_name || a.name }))}
+                                            value={formData.account || ''}
+                                            onChange={(val) => handleChange("account", val)}
+                                            placeholder="Select Account..."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                        <label className="clp-label">
+                                            <span>Customer (Subcontracting)</span>
+                                        </label>
+                                        <SearchableSelect
+                                            options={customers.map(cust => ({ value: cust.id, label: cust.customer_name || cust.name }))}
+                                            value={formData.customer || ''}
+                                            onChange={(val) => handleChange("customer", val)}
+                                            placeholder="Select Customer (if subcontracting warehouse)..."
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* SECTION 03: Contact Details */}
+                    <div className={`clp-section-card ${!expandedBoxes.contact_info ? 'is-collapsed' : ''}`}>
+                        <div
+                            className="clp-section-header"
+                            onClick={() => toggleBox('contact_info')}
+                        >
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">03</div>
+                                <div className="clp-section-title-wrap">
+                                    <h2 className="clp-section-title">Contact Details</h2>
+                                    <p className="clp-section-desc">Email, phone, and direct mobile communication channels for this location</p>
+                                </div>
+                            </div>
+                            <div>
+                                {expandedBoxes.contact_info ? (
+                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                ) : (
+                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                )}
+                            </div>
+                        </div>
+
+                        {expandedBoxes.contact_info && (
+                            <div className="clp-section-body">
+                                <div className="details-grid">
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Email ID</span>
+                                            {formData.email_id && (
+                                                <a
+                                                    href={`mailto:${formData.email_id}`}
+                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                >
+                                                    Send Email
+                                                </a>
+                                            )}
+                                        </label>
+                                        <input
+                                            type="email"
+                                            className="clp-input"
+                                            name="email_id"
+                                            value={formData.email_id || ''}
+                                            onChange={(e) => handleChange("email_id", e.target.value)}
+                                            placeholder="e.g. warehouse@example.com"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Phone No</span>
+                                            {formData.phone_no && (
+                                                <a
+                                                    href={`tel:${formData.phone_no}`}
+                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                >
+                                                    Call Phone
+                                                </a>
+                                            )}
+                                        </label>
+                                        <input
+                                            type="tel"
+                                            className="clp-input"
+                                            name="phone_no"
+                                            value={formData.phone_no || ''}
+                                            onChange={(e) => handleChange("phone_no", e.target.value)}
+                                            placeholder="e.g. +1 555-0199"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                        <label className="clp-label">
+                                            <span>Mobile No</span>
+                                            {formData.mobile_no && (
+                                                <a
+                                                    href={`tel:${formData.mobile_no}`}
+                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                >
+                                                    Call Mobile
+                                                </a>
+                                            )}
+                                        </label>
+                                        <input
+                                            type="tel"
+                                            className="clp-input"
+                                            name="mobile_no"
+                                            value={formData.mobile_no || ''}
+                                            onChange={(e) => handleChange("mobile_no", e.target.value)}
+                                            placeholder="e.g. +1 555-0188"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* SECTION 04: Address & Location */}
+                    <div className={`clp-section-card ${!expandedBoxes.address_info ? 'is-collapsed' : ''}`}>
+                        <div
+                            className="clp-section-header"
+                            onClick={() => toggleBox('address_info')}
+                        >
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">04</div>
+                                <div className="clp-section-title-wrap">
+                                    <h2 className="clp-section-title">Address & Location</h2>
+                                    <p className="clp-section-desc">Physical street location, postal area, state, and city</p>
+                                </div>
+                            </div>
+                            <div>
+                                {expandedBoxes.address_info ? (
+                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                ) : (
+                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                )}
+                            </div>
+                        </div>
+
+                        {expandedBoxes.address_info && (
+                            <div className="clp-section-body">
+                                <div className="details-grid">
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Address Line 1</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="address_line_1"
+                                            value={formData.address_line_1 || ''}
+                                            onChange={(e) => handleChange("address_line_1", e.target.value)}
+                                            placeholder="Street address line 1"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>Address Line 2</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="address_line_2"
+                                            value={formData.address_line_2 || ''}
+                                            onChange={(e) => handleChange("address_line_2", e.target.value)}
+                                            placeholder="Apartment, suite, unit, etc."
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>City</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="city"
+                                            value={formData.city || ''}
+                                            onChange={(e) => handleChange("city", e.target.value)}
+                                            placeholder="City name"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group">
+                                        <label className="clp-label">
+                                            <span>State</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="state"
+                                            value={formData.state || ''}
+                                            onChange={(e) => handleChange("state", e.target.value)}
+                                            placeholder="State / Province"
+                                        />
+                                    </div>
+
+                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                        <label className="clp-label">
+                                            <span>PIN Code / Postal Code</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="clp-input"
+                                            name="pin"
+                                            value={formData.pin || ''}
+                                            onChange={(e) => handleChange("pin", e.target.value)}
+                                            placeholder="Postal code"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                 </div>
             </div>
-
-            {isEditModalOpen && (
-                <WarehouseModal
-                    isOpen={isEditModalOpen}
-                    onClose={() => setIsEditModalOpen(false)}
-                    onSubmit={handleUpdate}
-                    initialData={warehouse}
-                    isEditing={true}
-                />
-            )}
         </div>
     );
 }
-
-

@@ -106,10 +106,7 @@ def execute(filters=None, db=None):
         {"label": "Remarks", "fieldname": "remarks", "fieldtype": "Data", "width": "auto"}
     ]
     
-    # Filter out columns that don't actually exist in the database table, but KEEP the ones requested by user
-    db_columns = {col.name for col in model_class.__table__.columns}
-    allowed_custom = {"voucher_type", "supplier_name", "supplier_group", "tax_id", "payable_account", "mode_of_payment", "bill_no", "net_total", "remarks"}
-    columns = [col for col in columns if col["fieldname"] in db_columns or col["fieldname"] in allowed_custom]
+    # No column filtering, returning all requested columns by default.
     
     # 1.5 Fetch Supplier Mapping safely using ORM
     supplier_mapping = {}

@@ -2940,6 +2940,17 @@ export default function DetailOpportunityPage() {
     return <Paperclip size={14} />;
   };
 
+  // Duplicate Opportunity handler
+  const handleDuplicateOpportunity = () => {
+    const duplicateData = { ...formData };
+    delete duplicateData.id;
+    delete duplicateData.created_at;
+    delete duplicateData.updated_at;
+    delete duplicateData.series;
+
+    navigate('/opportunities/new', { state: { initialData: duplicateData, isEditing: false } });
+  };
+
   // Delete Opportunity handler
   const handleDeleteOpportunity = async () => {
     if (!window.confirm("Are you sure you want to delete this opportunity? This action cannot be undone.")) return;
@@ -3337,6 +3348,14 @@ export default function DetailOpportunityPage() {
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
                     <Printer size={14} /> Print
+                  </div>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleDuplicateOpportunity(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Copy size={14} color="var(--lp-accent-primary)" /> Duplicate
                   </div>
                   <div
                     onClick={() => { setIsMoreMenuOpen(false); setShowShareModal(true); }}
