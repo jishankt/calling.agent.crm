@@ -12,6 +12,7 @@ import UserDetailPage from '../components/user/UserDetailpage'
 import ForgotPassword from '../components/login/ForgotPassword'
 import ResetPassword from '../components/login/ResetPassword'
 import RoleFieldPermissionPage from '../components/rolePermissions/RoleFieldPermissionPage'
+import RolePermissionsManager from '../components/rolePermissions/RolePermissionsManager'
 import NewGenderPage from '../components/subModals/NewGenderPage'
 import AddSalutation from '../components/subModals/AddSalutation'
 import SalutationDetailPage from '../components/subModals/SalutationDetailPage'
@@ -72,6 +73,7 @@ import AccountList from '../components/accounts/AccountList'
 import AccountDetail from '../components/accounts/AccountDetail'
 import WarehouseList from '../components/warehouse/WarehouseList'
 import WarehouseDetail from '../components/warehouse/WarehouseDetail'
+import WarehouseModal from '../components/warehouse/WarehouseModal'
 import ContactList from '../components/contact/ContactList'
 import CreateContact from '../components/contact/CreateContact'
 import ItemGroupList from '../components/item/ItemGroupList'
@@ -120,6 +122,8 @@ import StockEntryTypeModal from '../components/StockEntry/StockEntryTypeModal'
 import ItemModal from '../components/item/ItemModal'
 import ItemGroupCreate from '../components/item/ItemGroupCreate'
 import CustomerModal from '../components/customer/CustomerModal'
+import CustomerGroupModal from '../components/customer/CustomerGroupModal'
+import ItemAttributeModal from '../components/item/ItemAttributeModal'
 import ItemAttributeList from '../components/item/ItemAttributeList'
 import ItemAttributeDetail from '../components/item/ItemAttributeDetail'
 import CostCenterList from '../components/CostCenter/CostCenterList'
@@ -296,6 +300,20 @@ import StockReconciliationDetails from '../components/StockReconciliation/StockR
 import CouponList from '../components/coupon/CouponList'
 import CouponModal from '../components/coupon/CouponModal'
 import CouponDetail from '../components/coupon/CouponDetail'
+
+import PickListList from '../components/PickList/PickListList'
+import CreatePickList from '../components/PickList/CreatePickList'
+import PickListDetail from '../components/PickList/PickListDetail'
+
+
+import RoleList from '../components/role/RoleList'
+import CreateRole from '../components/role/CreateRole'
+import RoleDetail from '../components/role/RoleDetail'
+import StockSettings from '../components/Settings/StockSettings'
+import LandedCostVoucherList from '../components/LandedCostVoucher/LandedCostVoucherList'
+import CreateLandedCostVoucher from '../components/LandedCostVoucher/CreateLandedCostVoucher'
+import DetailsLandedCostVoucher from '../components/LandedCostVoucher/DetailsLandedCostVoucher'
+
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
@@ -370,21 +388,34 @@ function CrmLayout() {
   );
 }
 
+const resolveReturnDestination = (location, defaultPath = null) => {
+  return location.state?.returnTo ||
+         location.state?.returnUrl ||
+         location.state?.itemReturnUrl ||
+         sessionStorage.getItem('itemModalReturnPath') ||
+         sessionStorage.getItem('itemReturnUrl') ||
+         (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null) ||
+         defaultPath;
+};
+
 function PriceListRouteWrapper() {
   const navigate = useNavigate();
   const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/price-lists');
+    }
+  };
   const handleSubmit = (data) => {
     if (data && (data.price_list_name || data.name)) {
       sessionStorage.setItem('newlyCreatedPriceList', data.price_list_name || data.name);
     }
-  };
-  const handleClose = () => {
-    const returnTo = location.state?.returnTo || location.state?.returnUrl;
-    if (returnTo) {
-      navigate(returnTo, { state: { ...location.state }, replace: true });
-    } else {
-      window.history.back();
-    }
+    handleClose();
   };
   return <PriceListModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
 }
@@ -392,53 +423,205 @@ function PriceListRouteWrapper() {
 function TaxCategoryRouteWrapper() {
   const navigate = useNavigate();
   const location = useLocation();
-  const handleSubmit = (data) => {
-    if (data && data.title) {
-      sessionStorage.setItem('newlyCreatedTaxCategory', data.title);
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/tax-categories');
     }
   };
-  const handleClose = () => {
-    const returnTo = location.state?.returnTo || location.state?.returnUrl;
-    if (returnTo) {
-      navigate(returnTo, { state: { ...location.state }, replace: true });
-    } else {
-      window.history.back();
+  const handleSubmit = (data) => {
+    if (data && (data.title || data.name)) {
+      sessionStorage.setItem('newlyCreatedTaxCategory', data.title || data.name);
     }
+    handleClose();
   };
   return <TaxCategoryModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
 }
 
 function ItemGroupCreateRouteWrapper() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/items/groups');
+    }
+  };
   const handleSuccess = (newGroup) => {
-    if (newGroup?.name) {
+    if (newGroup) {
       sessionStorage.setItem('newlyCreatedItemGroup', JSON.stringify(newGroup));
     }
-    window.history.back();
-  };
-  const handleClose = () => {
-    window.history.back();
+    handleClose();
   };
   return <ItemGroupCreate isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
 
 const UOMModalWrapper = () => {
   const navigate = useNavigate();
-  return <UOMModal isOpen={true} onClose={() => navigate(-1)} onSuccess={() => navigate(-1)} />;
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/uom');
+    }
+  };
+  const handleSuccess = (newUom) => {
+    const uomName = typeof newUom === 'string' ? newUom : (newUom?.uom_name || newUom?.name);
+    if (uomName) {
+      sessionStorage.setItem('newlyCreatedUom', uomName);
+      sessionStorage.setItem('newlyCreatedUOM', uomName);
+    }
+    handleClose();
+  };
+  return <UOMModal isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 };
+
+function WarehouseRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/warehouses');
+    }
+  };
+  const handleSubmit = (data) => {
+    if (data && (data.warehouse_name || data.name)) {
+      sessionStorage.setItem('newlyCreatedWarehouse', data.warehouse_name || data.name);
+    }
+    handleClose();
+  };
+  return <WarehouseModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
+}
+
+function CompanyCreateRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/companies');
+    }
+  };
+  const handleSubmit = (data) => {
+    if (data && (data.company_name || data.name)) {
+      sessionStorage.setItem('newlyCreatedCompany', data.company_name || data.name);
+    }
+    handleClose();
+  };
+  return <CompanyCreateModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
+}
 
 function AccountModalPageWrapper() {
   const navigate = useNavigate();
+  const location = useLocation();
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
   if (!token) return <Navigate to="/" replace />;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
-      <Navbar />
-      <div style={{ flex: 1, height: 0, overflowY: 'auto', overflowX: 'hidden', backgroundColor: '#f9fafb' }}>
-        <AccountModal isOpen={true} onClose={() => navigate('/accounts')} asPage={true} />
-      </div>
-    </div>
-  );
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else {
+      navigate('/accounts');
+    }
+  };
+  const handleSubmit = (data) => {
+    const accName = data?.account_name || data?.name;
+    if (accName) {
+      sessionStorage.setItem('newlyCreatedAccount', accName);
+    }
+    handleClose();
+  };
+  return <AccountModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} onSuccess={handleSubmit} asPage={true} />;
+}
+
+function CustomerRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/customers');
+    }
+  };
+  const handleSuccess = (data) => {
+    const name = data?.customer_name || data?.name;
+    if (name) {
+      sessionStorage.setItem('newlyCreatedCustomer', name);
+    }
+    handleClose();
+  };
+  return <CustomerModal isOpen={true} isPage={true} onClose={handleClose} onSuccess={handleSuccess} />;
+}
+
+function CustomerGroupRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/customer-groups');
+    }
+  };
+  const handleSubmit = (data) => {
+    const name = data?.group_name || data?.name;
+    if (name) {
+      sessionStorage.setItem('newlyCreatedCustomerGroup', name);
+    }
+    handleClose();
+  };
+  return <CustomerGroupModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
+}
+
+function ItemAttributeRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleClose = () => {
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/item-attributes');
+    }
+  };
+  const handleSuccess = (data) => {
+    const name = data?.attribute_name || data?.name;
+    if (name) {
+      sessionStorage.setItem('newlyCreatedItemAttribute', name);
+    }
+    handleClose();
+  };
+  return <ItemAttributeModal isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
 
 function UserRouter() {
@@ -486,9 +669,15 @@ function UserRouter() {
         <Route path="/subcontracting-orders/new" element={<SubcontractingOrderModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/stock-entry-types/new" element={<StockEntryTypeModal isOpen={true} onClose={() => window.history.back()} />} />
 
-        <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/companies/new" element={<CompanyCreateRouteWrapper />} />
         <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />
+
+        {/* Role DocType Routes */}
+        <Route path="/roles" element={<RoleList />} />
+        <Route path="/roles/permissions" element={<RolePermissionsManager />} />
+        <Route path="/roles/new" element={<CreateRole />} />
+        <Route path="/roles/:id" element={<RoleDetail />} />
         <Route path="/salutations/:id" element={<SalutationDetailPage />} />
         <Route path="/salutations" element={<SalutationListPage />} />
         <Route path="/sources" element={<SourceListPage />} />
@@ -535,7 +724,6 @@ function UserRouter() {
         <Route path="/address/:id" element={<AddressDetail />} />
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/:id" element={<AccountDetail />} />
-        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/email-accounts" element={<ListEmail />} />
         <Route path="/email-accounts/new" element={<CreateEmail />} />
         <Route path="/email-accounts/:id" element={<DetailEmailPage />} />
@@ -550,6 +738,7 @@ function UserRouter() {
         <Route path="/journal-entry-templates/new" element={<CreateJournalEntryTemplate />} />
         <Route path="/journal-entry-templates/:id" element={<DetailsJournalEntryTemplate />} />
         <Route path="/warehouses" element={<WarehouseList />} />
+        <Route path="/warehouses/new" element={<WarehouseRouteWrapper />} />
         <Route path="/warehouses/:id" element={<WarehouseDetail />} />
         <Route path='/contact-list' element={<ContactList />} />
         <Route path='/create-contact' element={<CreateContact />} />
@@ -602,7 +791,9 @@ function UserRouter() {
             navigate('/items');
           }
         }} onSubmit={() => navigate('/items')} />} />
-        <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/customers/new" element={<CustomerRouteWrapper />} />
+        <Route path="/customer-groups/new" element={<CustomerGroupRouteWrapper />} />
+        <Route path="/item-attributes/new" element={<ItemAttributeRouteWrapper />} />
         <Route path="/quotations/new" element={<CreateQuotation isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/item-attributes" element={<ItemAttributeList />} />
         <Route path="/item-attributes/:id" element={<ItemAttributeDetail />} />
@@ -631,7 +822,7 @@ function UserRouter() {
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/salesperson/new" element={<SalesPersonForm />} />
         <Route path="/salesperson/:id" element={<SalesPersonDetail />} />
-        <Route path="/create-customer" element={<CustomerModal isPage={true} />} />
+        <Route path="/create-customer" element={<CustomerRouteWrapper />} />
         <Route path="/create-tax-category" element={<TaxCategoryRouteWrapper />} />
         <Route path="/create-item" element={<ItemModal />} />
         <Route path="/create-project" element={<CreateProject />} />
@@ -791,6 +982,7 @@ function UserRouter() {
         <Route path="/exchange-rates" element={<ListExchangeRate />} />
         <Route path="/exchange-rates/:id" element={<DetailExchangeRate />} />
         <Route path="/admin/settings" element={<AdminSettings />} />
+        <Route path="/settings/role-permissions" element={<RolePermissionsManager />} />
         <Route path="/settings/permissions/:doctype" element={<RoleFieldPermissionPage />} />
         <Route path="/integrations" element={<IntegrationList />} />
         <Route path="/integration/new" element={<CreateIntegration />} />
@@ -809,6 +1001,22 @@ function UserRouter() {
         <Route path="/coupons" element={<CouponList />} />
         <Route path="/coupons/new" element={<CouponModal />} />
         <Route path="/coupons/:id" element={<CouponDetail />} />
+
+        {/* Pick List Routes */}
+        <Route path="/pick-lists" element={<PickListList />} />
+        <Route path="/pick-lists/new" element={<CreatePickList />} />
+        <Route path="/pick-lists/edit/:id" element={<CreatePickList />} />
+        <Route path="/pick-lists/:id" element={<PickListDetail />} />
+        <Route path="/pick_lists" element={<PickListList />} />
+        <Route path="/pick_lists/new" element={<CreatePickList />} />
+        <Route path="/pick_lists/edit/:id" element={<CreatePickList />} />
+        <Route path="/pick_lists/:id" element={<PickListDetail />} />
+        <Route path="/stock-settings" element={<StockSettings />} />
+
+        {/* Landed Cost Voucher Routes */}
+        <Route path="/landed-cost-vouchers" element={<LandedCostVoucherList />} />
+        <Route path="/landed-cost-vouchers/new" element={<CreateLandedCostVoucher />} />
+        <Route path="/landed-cost-vouchers/:id" element={<DetailsLandedCostVoucher />} />
 
       </Route>
     </Routes>

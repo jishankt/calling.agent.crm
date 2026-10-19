@@ -472,22 +472,20 @@ export default function SupplierPage() {
       if (response.ok) {
         const result = await response.json();
         
-        if (location.state && location.state.returnTo && !id) {
-          navigate(location.state.returnTo, {
+        const supName = result.supplier_name || result.name || formData.supplier_name;
+        sessionStorage.setItem('newlyCreatedSupplier', supName);
+        sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
+
+        const targetReturn = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem('itemReturnUrl') || sessionStorage.getItem('itemModalReturnPath') || (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null);
+        if (targetReturn && !id) {
+          navigate(targetReturn, {
             state: {
               ...location.state,
-              newSupplierValue: result.supplier_name || result.name || formData.supplier_name
+              newSupplierValue: supName
             },
             replace: true
           });
           return;
-        }
-
-        const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
-
-        if (itemReturnUrl && !id) {
-          sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
-          navigate(itemReturnUrl, { replace: true });
         } else {
           alert(id ? "Success: Supplier profile updated." : "Success: Supplier master profile generated cleanly.");
           navigate('/supplier-list');
@@ -535,6 +533,17 @@ export default function SupplierPage() {
       setErrorMessage("An unexpected error occurred while deleting the supplier.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoBack = () => {
+    const returnUrl = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem('itemModalReturnPath') || sessionStorage.getItem('itemReturnUrl') || (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null);
+    if (returnUrl) {
+      navigate(returnUrl, { replace: true, state: location.state });
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate('/supplier-list');
     }
   };
 
@@ -623,8 +632,21 @@ export default function SupplierPage() {
 
       {/* HEADER TOP TRACK LINE */}
       <div className="workspace-action-header-row">
-        <div>
-          {/* <div className="workspace-breadcrumb-trail">Modules / Procurement Dashboard / Administration</div> */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <button
+            type="button"
+            className="uiverse-back-btn"
+            onClick={handleGoBack}
+            title="Go Back"
+          >
+            <div className="green-box">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+              </svg>
+            </div>
+            <span className="btn-label">Go Back</span>
+          </button>
           <h1 className="workspace-main-title-text">{id ? 'Update Supplier Master Profile' : 'Onboard Supplier Master Profile'}</h1>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>

@@ -37,6 +37,13 @@ def get_filters():
             "fieldtype": "Link",
             "options": "Item Group",
             "mandatory": False
+        },
+        {
+            "label": "Include Cancelled",
+            "fieldname": "include_cancelled",
+            "fieldtype": "Check",
+            "options": "",
+            "mandatory": False
         }
     ]
 
@@ -67,7 +74,8 @@ def get_columns():
         {"label": "Serial No", "fieldname": "serial_no", "fieldtype": "Data", "width": "auto"},
         {"label": "Serial and Batch Bundle", "fieldname": "serial_and_batch_bundle", "fieldtype": "Data", "width": "auto"},
         {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": "auto"},
-        {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "width": "auto"}
+        {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "width": "auto"},
+        {"label": "Cancelled", "fieldname": "is_cancelled", "fieldtype": "Check", "width": "auto"}
     ]
 
 def execute(filters=None, db=None):
@@ -79,6 +87,9 @@ def execute(filters=None, db=None):
     
     query = db.query(StockLedgerEntry).order_by(StockLedgerEntry.posting_date.asc(), StockLedgerEntry.created_at.asc())
     
+    if not filters.get("include_cancelled"):
+        query = query.filter(StockLedgerEntry.is_cancelled.isnot(True))
+        
     if filters.get("from_date"):
         query = query.filter(StockLedgerEntry.posting_date >= filters.get("from_date"))
         
@@ -136,6 +147,26 @@ def execute(filters=None, db=None):
         
     item_group_filter = filters.get("item_group")
 
+    # Calculate opening balances from active transactions before from_date
+    running_balances = {}
+    if filters.get("from_date"):
+        from sqlalchemy import func
+        from_date = filters.get("from_date")
+        op_query = db.query(
+            StockLedgerEntry.item_code,
+            StockLedgerEntry.warehouse,
+            func.sum(StockLedgerEntry.actual_qty)
+        ).filter(
+            StockLedgerEntry.is_cancelled.isnot(True),
+            StockLedgerEntry.posting_date < from_date
+        )
+        if filters.get("item_code"):
+            op_query = op_query.filter(StockLedgerEntry.item_code == filters.get("item_code"))
+        if filters.get("warehouse"):
+            op_query = op_query.filter(StockLedgerEntry.warehouse == filters.get("warehouse"))
+        for item_code, wh_id, sum_qty in op_query.group_by(StockLedgerEntry.item_code, StockLedgerEntry.warehouse).all():
+            running_balances[(item_code, wh_id)] = float(sum_qty or 0.0)
+
     data = []
     for entry in entries:
         itm_info = item_map.get(entry.item_code, {})
@@ -148,6 +179,16 @@ def execute(filters=None, db=None):
         in_qty = qty if qty > 0 else 0
         out_qty = abs(qty) if qty < 0 else 0
         
+        key = (entry.item_code, entry.warehouse)
+        prev_balance = running_balances.get(key, 0.0)
+
+        is_canc = bool(entry.is_cancelled)
+        if not is_canc:
+            current_running_balance = prev_balance + qty
+            running_balances[key] = current_running_balance
+        else:
+            current_running_balance = prev_balance
+
         row = {
             "posting_date": entry.posting_date.isoformat() if entry.posting_date else "",
             "item_code": entry.item_code,
@@ -159,7 +200,7 @@ def execute(filters=None, db=None):
             "warehouse": warehouse_map.get(entry.warehouse, entry.warehouse),
             "in_qty": in_qty,
             "out_qty": out_qty,
-            "qty_after_transaction": float(entry.qty_after_transaction or 0),
+            "qty_after_transaction": current_running_balance,
             "incoming_rate": float(entry.incoming_rate or 0),
             "avg_rate": float(entry.incoming_rate or 0), # Simplified for now
             "valuation_rate": float(entry.incoming_rate or 0), # Simplified for now
@@ -171,7 +212,8 @@ def execute(filters=None, db=None):
             "serial_no": getattr(entry, "serial_no", ""),
             "serial_and_batch_bundle": "",
             "project": project_map.get(str(getattr(entry, "project", "")), getattr(entry, "project", "")),
-            "company": entry.company or ""
+            "company": entry.company or "",
+            "is_cancelled": is_canc
         }
         
         # Add all dynamic/custom fields from the model

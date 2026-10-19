@@ -6,8 +6,8 @@ import uuid
 from pydantic import BaseModel
 from sqlalchemy import (
     Column, String, Integer, BigInteger, DateTime, ForeignKey, Boolean, 
-    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index,
-    Enum as SAEnum, Identity, cast
+    Float, Date, Text, JSON, Numeric, UniqueConstraint, CheckConstraint, Table, Index,
+    Enum as SAEnum, Identity, cast, text
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
@@ -1237,6 +1237,7 @@ class ItemMaster(Base):
     brand       = Column(String(100), nullable=True, index=True)
     model_number = Column(String(100), nullable=True)
     barcode     = Column(String(100), nullable=True, unique=True, index=True)
+    barcode_type = Column(String(50),  nullable=True)
     hsn_sac_code = Column(String(50), nullable=True)
     sku         = Column(String(100), nullable=True)
     tags        = Column(String(500), nullable=True)
@@ -2832,6 +2833,14 @@ class ItemTableDetails(Base):
     # Accounting Dimensions
     cost_center = Column(String(255), nullable=True)
     project = Column(String(255), nullable=True)
+
+    # Serial and Batch Tracking
+    batch_no = Column(String(140), nullable=True, index=True)
+    serial_no = Column(Text, nullable=True)
+    serial_and_batch_bundle = Column(String(140), nullable=True)
+    manufacturing_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True)
+
 # --- SalesPerson Database Models ---
 class SalesPersonDB(Base):
     __tablename__ = "sales_persons"
@@ -3170,6 +3179,10 @@ class DeliveryNoteItem(Base):
     amount      = Column(Float, default=0.0)
     total       = Column(Float, default=0.0)
     uom         = Column(String(50), nullable=True)
+    batch_no    = Column(String(140), nullable=True, index=True)
+    serial_no   = Column(Text, nullable=True)
+    manufacturing_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True)
 
     delivery_note = relationship("DeliveryNote", back_populates="items")
 
@@ -3767,6 +3780,14 @@ class PurchaseReceipt(Base):
         viewonly=True
     )
 
+    @property
+    def accepted_warehouse(self):
+        return self.set_target_warehouse
+
+    @accepted_warehouse.setter
+    def accepted_warehouse(self, val):
+        self.set_target_warehouse = val
+
 class PurchaseReceiptItem(Base):
     __tablename__ = "purchase_receipt_items"
     id = Column(Integer, primary_key=True, index=True)
@@ -3776,8 +3797,21 @@ class PurchaseReceiptItem(Base):
     uom = Column(String, nullable=True)
     rate = Column(Float, default=0.0)
     amount = Column(Float, default=0.0)
+    batch_no = Column(String(140), nullable=True, index=True)
+    serial_no = Column(Text, nullable=True)
+    expiry_date = Column(Date, nullable=True)
+    manufacturing_date = Column(Date, nullable=True)
+    warehouse = Column(String, nullable=True)
     
     purchase_receipt = relationship("PurchaseReceipt", back_populates="items")
+
+    @property
+    def delivery_warehouse(self):
+        return self.warehouse
+
+    @delivery_warehouse.setter
+    def delivery_warehouse(self, val):
+        self.warehouse = val
 
 class PurchaseReceiptTax(Base):
     __tablename__ = "purchase_receipt_taxes"
@@ -4572,6 +4606,10 @@ class StockEntryItem(Base):
     valuation_rate = Column(Numeric(15, 4), default=0.0)
     amount = Column(Numeric(15, 2), default=0.0)
     cost_center = Column(String, nullable=True)
+    batch_no = Column(String(140), nullable=True, index=True)
+    serial_no = Column(Text, nullable=True)
+    manufacturing_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True)
 
     stock_entry = relationship("StockEntry", back_populates="items")
 
@@ -4609,10 +4647,12 @@ class StockLedgerEntry(Base):
     incoming_rate = Column(Numeric(15, 4), default=0.0)
     stock_value = Column(Numeric(15, 2), default=0.0)
     stock_value_difference = Column(Numeric(15, 2), default=0.0)
+    batch_no = Column(String(140), nullable=True, index=True)
+    serial_no = Column(Text, nullable=True)
     
     company = Column(String, nullable=True)
     project = Column(String, nullable=True)
-    is_cancelled = Column(Boolean, default=False)
+    is_cancelled = Column(Boolean, default=False, server_default=text("false"), nullable=False)
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -4625,6 +4665,77 @@ class StockBalance(Base):
     actual_qty = Column(Numeric(15, 4), default=0.0)
     company = Column(String, nullable=True)
     last_updated = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+
+class SerialNo(Base):
+    __tablename__ = "serial_nos"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    serial_no = Column(String(140), nullable=False, index=True)
+    item_code = Column(String(140), nullable=False, index=True)
+    item_name = Column(String(255), nullable=True)
+    warehouse = Column(String(140), nullable=True, index=True)
+    status = Column(String(50), default="Active", nullable=False, index=True)  # Active, Delivered, Expired, Inactive
+    batch_no = Column(String(140), nullable=True, index=True)
+    company = Column(String(255), nullable=True, index=True)
+
+    # Document references for traceability
+    purchase_document_type = Column(String(100), nullable=True)
+    purchase_document_no = Column(String(100), nullable=True)
+    delivery_document_type = Column(String(100), nullable=True)
+    delivery_document_no = Column(String(100), nullable=True)
+
+    # Warranty and additional info
+    warranty_expiry_date = Column(Date, nullable=True)
+    description = Column(Text, nullable=True)
+
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("serial_no", "item_code", "company", name="uq_serial_no_item_company"),
+    )
+
+
+class Batch(Base):
+    __tablename__ = "batches"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    batch_id = Column(String(140), nullable=False, index=True)
+    item_code = Column(String(140), nullable=False, index=True)
+    item_name = Column(String(255), nullable=True)
+    manufacturing_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True, index=True)
+    disabled = Column(Boolean, default=False, nullable=False)
+    company = Column(String(255), nullable=True, index=True)
+    supplier = Column(String(255), nullable=True)
+    supplier_batch_no = Column(String(140), nullable=True)
+    description = Column(Text, nullable=True)
+
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("batch_id", "item_code", "company", name="uq_batch_id_item_company"),
+    )
+
+
+class BatchBalance(Base):
+    __tablename__ = "batch_balances"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    batch_id = Column(String(140), nullable=False, index=True)
+    item_code = Column(String(140), nullable=False, index=True)
+    warehouse = Column(String(140), nullable=False, index=True)
+    actual_qty = Column(Numeric(15, 4), default=0.0, nullable=False)
+    company = Column(String(255), nullable=True, index=True)
+    last_updated = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("batch_id", "item_code", "warehouse", name="uq_batch_balance_item_wh"),
+    )
 
 
 
@@ -4732,6 +4843,8 @@ class StockReconciliationItem(Base):
     valuation_rate = Column(Numeric(15, 4), default=0.0)
     amount = Column(Numeric(15, 2), default=0.0)
     uom = Column(String, nullable=True)
+    batch_no = Column(String(140), nullable=True, index=True)
+    serial_no = Column(Text, nullable=True)
 
     stock_reconciliation = relationship("StockReconciliation", back_populates="items")
 
@@ -4765,3 +4878,234 @@ class CouponCode(Base):
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    role_name = Column(String(100), unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        CheckConstraint("LENGTH(TRIM(role_name)) > 0", name="chk_roles_role_name_not_empty"),
+    )
+
+
+# ==============================================================
+# PICK LIST MODULE
+# ==============================================================
+
+class PickList(Base):
+    __tablename__ = "pick_lists"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    naming_series = Column(String, default="STO-PICK-.YYYY.-", nullable=False)
+    company = Column(String, nullable=False, index=True)
+    purpose = Column(String, nullable=False, index=True)
+    warehouse = Column(String, nullable=True)
+    work_order = Column(String, nullable=True)
+    material_request = Column(String, nullable=True)
+    customer = Column(String, nullable=True)
+    customer_name = Column(String, nullable=True)
+    sales_order = Column(String, nullable=True)
+
+    # Checkbox settings
+    consider_rejected_warehouses = Column(Boolean, default=False, nullable=False)
+    pick_manually = Column(Boolean, default=False, nullable=False)
+    ignore_pricing_rule = Column(Boolean, default=False, nullable=False)
+    scan_barcode = Column(String, nullable=True)
+    scan_mode = Column(Boolean, default=False, nullable=False)
+    prompt_qty = Column(Boolean, default=False, nullable=False)
+    group_same_items = Column(Boolean, default=False, nullable=False)
+
+    # Document Lifecycle
+    status = Column(String, default="Draft", nullable=False, index=True)  # Draft, Submitted, Cancelled
+    docstatus = Column(Integer, default=0, nullable=False)  # 0=Draft, 1=Submitted, 2=Cancelled
+    amended_from = Column(String, nullable=True)
+
+    # Audit fields
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    # Parent-child relationship
+    items = relationship(
+        "PickListItem",
+        back_populates="pick_list",
+        cascade="all, delete-orphan",
+        order_by="PickListItem.row_number"
+    )
+
+    @property
+    def series(self):
+        return self.naming_series
+
+    @series.setter
+    def series(self, value):
+        self.naming_series = value
+
+    @property
+    def doc_status(self):
+        return self.status
+
+    @doc_status.setter
+    def doc_status(self, value):
+        self.status = value
+
+
+class PickListItem(Base):
+    __tablename__ = "pick_list_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    pick_list_id = Column(
+        String,
+        ForeignKey("pick_lists.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    row_number = Column(Integer, default=1, nullable=False)
+    item_code = Column(String, nullable=False, index=True)
+    warehouse = Column(String, nullable=True)
+    qty = Column(Numeric(15, 4), nullable=False)
+    stock_uom = Column(String, nullable=True)
+    qty_in_stock_uom = Column(Numeric(15, 4), nullable=True)
+    picked_qty_in_stock_uom = Column(Numeric(15, 4), default=0.0, nullable=False)
+    sales_order = Column(String, nullable=True)
+    sales_order_item = Column(String, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    pick_list = relationship("PickList", back_populates="items")
+
+    @property
+    def row_idx(self):
+        return self.row_number
+
+    @row_idx.setter
+    def row_idx(self, value):
+        self.row_number = value
+
+
+
+class StockSettings(Base):
+    __tablename__ = "stock_settings"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    item_naming_by = Column(String, default="item_code")
+    default_warehouse = Column(String, nullable=True)
+    default_item_group = Column(String, nullable=True)
+    default_valuation_method = Column(String, default="FIFO")
+    sample_retention_warehouse = Column(String, nullable=True)
+    auto_insert_price_list_rate_if_missing = Column(Boolean, default=False)
+    update_existing_price_list_rate = Column(Boolean, default=False)
+    update_price_list_based_on = Column(String, default="Price List Rate")
+    default_stock_uom = Column(String, default="Nos")
+    allow_edit_stock_uom_qty_for_sales = Column(Boolean, default=False)
+    allow_edit_stock_uom_qty_for_purchase = Column(Boolean, default=False)
+    allow_edit_stock_uom_qty_for_stock_entry = Column(Boolean, default=False)
+    allow_uom_with_conversion_rate_defined = Column(Boolean, default=True)
+    allow_negative_stock = Column(Boolean, default=False)
+    over_delivery_receipt_allowance = Column(Numeric, default=0)
+    over_transfer_allowance = Column(Numeric, default=0)
+    over_picking_allowance = Column(Numeric, default=0)
+    role_allowed_to_over_deliver_receive = Column(String, nullable=True)
+    show_barcode_field = Column(Boolean, default=True)
+    clean_html_description_in_transactions = Column(Boolean, default=True)
+    allow_internal_transfer_at_user_defined_rate = Column(Boolean, default=False)
+    validate_material_transfer_warehouses = Column(Boolean, default=True)
+    enable_serial_batch = Column(Boolean, default=True)
+    pick_serial_batch_based_on = Column(String, default="FIFO")
+    allow_existing_serial_no = Column(Boolean, default=True)
+    use_serial_batch_fields = Column(Boolean, default=False)
+    do_not_update_serial_batch_on_auto_bundle = Column(Boolean, default=False)
+    set_serial_batch_bundle_naming_based_on_naming_series = Column(Boolean, default=False)
+    have_default_naming_series_for_batch_id = Column(Boolean, default=False)
+    use_inline_serial_batch_editor = Column(Boolean, default=True)
+    disable_serial_batch_selector = Column(Boolean, default=False)
+    allow_negative_stock_for_batch = Column(Boolean, default=False)
+    do_not_use_batch_wise_valuation = Column(Boolean, default=False)
+    auto_create_batch = Column(Boolean, default=False)
+    batch_naming_series_prefix = Column(String, default="BATCH-")
+    auto_create_serial_batch_bundle_for_outward = Column(Boolean, default=True)
+    auto_reserve_serial_batch = Column(Boolean, default=False)
+    auto_map_raw_materials_to_finished_goods = Column(Boolean, default=False)
+    enable_stock_reservation = Column(Boolean, default=False)
+    auto_reserve_stock = Column(Boolean, default=False)
+    allow_partial_reservation = Column(Boolean, default=False)
+    auto_reserve_stock_on_purchase = Column(Boolean, default=False)
+    allow_quality_inspection_after_purchase_delivery = Column(Boolean, default=False)
+    quality_inspection_rejected_action = Column(String, default="Stop")
+    quality_inspection_not_submitted_action = Column(String, default="Stop")
+    auto_create_material_request_on_reorder = Column(Boolean, default=False)
+    notify_on_automatic_material_request = Column(Boolean, default=False)
+    allow_material_transfer_from_delivery_note_to_sales_invoice = Column(Boolean, default=False)
+    allow_material_transfer_from_purchase_receipt_to_purchase_invoice = Column("allow_material_transfer_from_purchase_receipt_to_purchase_invoi", Boolean, default=False)
+    stock_frozen_upto = Column(Date, nullable=True)
+    freeze_stock_older_than_days = Column(Integer, nullable=True)
+    role_allowed_to_edit_frozen_stock = Column(String, nullable=True)
+    role_allowed_to_create_edit_backdated_transactions = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=func.now())
+    updated_at = Column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
+
+
+
+class LandedCostVoucher(Base):
+    __tablename__ = "landed_cost_vouchers"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    series = Column(String, nullable=True)
+    company = Column(String, nullable=True)
+    posting_date = Column(Date, nullable=False)
+    distribute_charges_based_on = Column(String, nullable=False) # "Qty" or "Amount"
+    total_taxes_and_charges = Column(Numeric(15, 2), default=0.0)
+    status = Column(String, default="Draft") # "Draft", "Submitted", "Cancelled"
+    remarks = Column(Text, nullable=True)
+    
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    purchase_receipts = relationship("LandedCostPurchaseReceipt", back_populates="landed_cost_voucher", cascade="all, delete-orphan")
+    taxes_and_charges = relationship("LandedCostTaxesAndCharges", back_populates="landed_cost_voucher", cascade="all, delete-orphan")
+    items = relationship("LandedCostItem", back_populates="landed_cost_voucher", cascade="all, delete-orphan")
+
+
+class LandedCostPurchaseReceipt(Base):
+    __tablename__ = "landed_cost_purchase_receipts"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    parent_id = Column(String, ForeignKey("landed_cost_vouchers.id", ondelete="CASCADE"), nullable=False)
+    receipt_document_type = Column(String, nullable=True)
+    receipt_document = Column(String, nullable=False)
+    supplier = Column(String, nullable=True)
+    grand_total = Column(Numeric(15, 2), nullable=True)
+
+    landed_cost_voucher = relationship("LandedCostVoucher", back_populates="purchase_receipts")
+
+
+class LandedCostTaxesAndCharges(Base):
+    __tablename__ = "landed_cost_taxes_and_charges"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    parent_id = Column(String, ForeignKey("landed_cost_vouchers.id", ondelete="CASCADE"), nullable=False)
+    description = Column(String, nullable=True)
+    amount = Column(Numeric(15, 2), nullable=False)
+
+    landed_cost_voucher = relationship("LandedCostVoucher", back_populates="taxes_and_charges")
+
+
+class LandedCostItem(Base):
+    __tablename__ = "landed_cost_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    parent_id = Column(String, ForeignKey("landed_cost_vouchers.id", ondelete="CASCADE"), nullable=False)
+    receipt_document = Column(String, nullable=False)
+    item_code = Column(String, nullable=False)
+    qty = Column(Numeric(15, 4), nullable=False)
+    rate = Column(Numeric(15, 4), nullable=False)
+    amount = Column(Numeric(15, 2), nullable=False)
+    applicable_charges = Column(Numeric(15, 2), nullable=False)
+    valuation_rate = Column(Numeric(15, 4), nullable=False)
+    landed_cost_voucher = relationship("LandedCostVoucher", back_populates="items")

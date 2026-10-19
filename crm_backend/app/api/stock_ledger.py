@@ -13,10 +13,13 @@ def get_stock_ledger(
     warehouse: str = None, 
     skip: int = 0, 
     limit: int = 100, 
+    include_cancelled: bool = False,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
     query = db.query(StockLedgerEntry).order_by(StockLedgerEntry.created_at.desc())
+    if not include_cancelled:
+        query = query.filter(StockLedgerEntry.is_cancelled.isnot(True))
     if item_code:
         query = query.filter(StockLedgerEntry.item_code == item_code)
     if warehouse:

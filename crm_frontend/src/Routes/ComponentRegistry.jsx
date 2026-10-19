@@ -116,6 +116,24 @@ import StockEntryList from '../components/StockEntry/StockEntryList';
 import CreateStockEntry from '../components/StockEntry/CreateStockEntry';
 import StockReconciliationList from '../components/StockReconciliation/StockReconciliationList';
 import CreateStockReconciliation from '../components/StockReconciliation/CreateStockReconciliation';
+import PickListList from '../components/PickList/PickListList';
+import CreatePickList from '../components/PickList/CreatePickList';
+import PickListDetail from '../components/PickList/PickListDetail';
+import LandedCostVoucherList from '../components/LandedCostVoucher/LandedCostVoucherList';
+import CreateLandedCostVoucher from '../components/LandedCostVoucher/CreateLandedCostVoucher';
+import DetailsLandedCostVoucher from '../components/LandedCostVoucher/DetailsLandedCostVoucher';
+import StockSettings from '../components/Settings/StockSettings';
+import SystemSettings from '../components/Settings/SystemSettings';
+import RolePermissionsManager from '../components/rolePermissions/RolePermissionsManager';
+
+const LandedCostVoucherFormWrapper = (props) => {
+    const docId = props.docId;
+    if (!docId || docId === 'new') {
+        return <CreateLandedCostVoucher {...props} />;
+    }
+    return <DetailsLandedCostVoucher {...props} />;
+};
+
 /**
  * ComponentRegistry maps DocType names (from the Database) to React Components.
  * This allows the Dynamic Router to know which page to load when a user visits /app/:module/:doctype
@@ -261,6 +279,28 @@ export const ComponentRegistry = {
     "StockReconciliation": StockReconciliationList,
 
     "StockReconciliationForm": CreateStockReconciliation,
+    "PickList": PickListList,
+    "PickListForm": CreatePickList,
+    "PickListDetail": PickListDetail,
+
+    "LandedCostVoucher": LandedCostVoucherList,
+    "LandedCostVouchers": LandedCostVoucherList,
+    "LandedCostVoucherForm": LandedCostVoucherFormWrapper,
+    "LandedCostVouchersForm": LandedCostVoucherFormWrapper,
+
+    "StockSettings": StockSettings,
+    "StockSetting": StockSettings,
+    "StockSettingsForm": StockSettings,
+
+    "SystemSettings": SystemSettings,
+    "SystemSetting": SystemSettings,
+    "SystemSettingsForm": SystemSettings,
+
+    "RolePermission": RolePermissionsManager,
+    "RolePermissions": RolePermissionsManager,
+    "RolePermissionsManager": RolePermissionsManager,
+    "RolePermissionForm": RolePermissionsManager,
+    "RolePermissionsManagerForm": RolePermissionsManager,
 };
 
 // Fallback component if a DocType is clicked but not yet registered in this file

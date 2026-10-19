@@ -330,6 +330,8 @@ export default function CreateStockReconciliation() {
                 ...i,
                 actual_qty: parseFloat(i.actual_qty) || 0,
                 valuation_rate: parseFloat(i.valuation_rate) || 0,
+                batch_no: i.batch_no || null,
+                serial_no: i.serial_no || null,
             }));
 
             const res = await fetch(url, {
@@ -761,6 +763,16 @@ export default function CreateStockReconciliation() {
                                                                 entityName="Item"
                                                                 onCreateNew={() => navigate("/items/new")}
                                                             />
+                                                            {item.batch_no && (
+                                                                <div style={{ fontSize: '11px', color: '#2563eb', marginTop: '3px', fontWeight: 600 }}>
+                                                                    Batch: {item.batch_no}
+                                                                </div>
+                                                            )}
+                                                            {item.serial_no && (
+                                                                <div style={{ fontSize: '11px', color: '#059669', marginTop: '3px', fontWeight: 600 }}>
+                                                                    Serials: {item.serial_no.split('\n').filter(Boolean).length} counted
+                                                                </div>
+                                                            )}
                                                         </td>
                                                         <td>
                                                             <SearchableSelect

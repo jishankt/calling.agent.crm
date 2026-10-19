@@ -27,6 +27,17 @@ import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CustomerModal from "../customer/CustomerModal";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import ItemAttributeModal from "../item/ItemAttributeModal";
+import BarcodePreview from "./BarcodePreview";
+
+const DEFAULT_BARCODE_TYPES = [
+    { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
+    { type: "EAN13", name: "EAN-13", can_generate: false, is_numeric_only: true, description: "13-digit standard retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "UPCA", name: "UPC-A", can_generate: false, is_numeric_only: true, description: "12-digit standard retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "EAN8", name: "EAN-8", can_generate: false, is_numeric_only: true, description: "8-digit compact retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "CODE39", name: "Code 39", can_generate: false, is_numeric_only: false, description: "Industrial alphanumeric barcode (Manual entry)" },
+    { type: "ISBN", name: "ISBN", can_generate: false, is_numeric_only: true, description: "International Standard Book Number (Manual entry)" },
+    { type: "QR", name: "QR Code", can_generate: false, is_numeric_only: false, description: "2D matrix barcode for URLs or serialized payloads (Manual entry)" },
+];
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -1172,7 +1183,19 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                             ) : col.type === 'date' ? (
                                                 <DateInput value={row[col.field] || ""} onChange={(val) => onRowChange(index, col.field, val)} placeholder={col.placeholder || ""} />
                                             ) : (
-                                                <input type="text" className="searchable-input" value={row[col.field] || ""} onChange={(e) => onRowChange(index, col.field, e.target.value)} placeholder={col.placeholder || ""} />
+                                                <input
+                                                    type="text"
+                                                    className="searchable-input"
+                                                    value={row[col.field] || ""}
+                                                    onChange={(e) => onRowChange(index, col.field, e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            e.target.blur();
+                                                        }
+                                                    }}
+                                                    placeholder={col.placeholder || ""}
+                                                />
                                             )}
                                         </td>
                                     ))}
@@ -1337,7 +1360,7 @@ const extractDataArray = (responseData) => {
 
 const INITIAL_FORM = {
     item_code: "", item_name: "", alternate_name: "", description: "", image: "", brand: "",
-    item_group_id: "", model_number: "", hsn_sac_code: "", barcode: "", sku: "", tags: "",
+    item_group_id: "", model_number: "", hsn_sac_code: "", barcode: "", barcode_type: "CODE128", sku: "", tags: "",
     qr_code: "", status: "Active", end_of_life: "", disabled_for_purchase: false,
     disabled_for_sales: false, disabled_for_manufacturing: false, is_stock_item: true,
     is_service_item: false, is_asset_item: false, is_manufactured_item: false,
@@ -1436,6 +1459,10 @@ export default function ItemDetail() {
     const [countries, setCountries] = useState([]);
     const [countriesData, setCountriesData] = useState([]);
     const [masterCurrencies, setMasterCurrencies] = useState([]);
+    const [barcodeTypes, setBarcodeTypes] = useState(DEFAULT_BARCODE_TYPES);
+    const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+    const [barcodeGenError, setBarcodeGenError] = useState(null);
+
     const [users, setUsers] = useState([]);
     const [activities, setActivities] = useState([]);
     const [currentUserEmail, setCurrentUserEmail] = useState("");
@@ -1580,6 +1607,7 @@ export default function ItemDetail() {
                     }
                 },
                 { url: `${API_BASE_URL}/users`, setter: (data) => { if (data.users) setUsers(data.users); } },
+                { url: `${API_BASE_URL}/items/barcode-types`, setter: (data) => { if (Array.isArray(data) && data.length > 0) setBarcodeTypes(data); } },
             ];
 
             await Promise.all(endpoints.map(async ({ url, setter }) => {
@@ -1605,7 +1633,11 @@ export default function ItemDetail() {
             if (res.ok) {
                 const data = await res.json();
                 setOriginalItem(data);
-                setForm({ ...INITIAL_FORM, ...data });
+                const enrichedBarcodes = (data.barcodes || []).map(b => ({
+                    ...b,
+                    uom: b.uom || b.uom_name || ""
+                }));
+                setForm({ ...INITIAL_FORM, ...data, barcodes: enrichedBarcodes });
                 setImagePreview(data.image);
                 await fetchReferenceData();
             } else if (res.status === 404) {
@@ -1945,6 +1977,7 @@ export default function ItemDetail() {
                 model_number: emptyToNull(form.model_number),
                 hsn_sac_code: emptyToNull(form.hsn_sac_code),
                 barcode: emptyToNull(form.barcode),
+                barcode_type: emptyToNull(form.barcode_type),
                 sku: emptyToNull(form.sku),
                 tags: emptyToNull(form.tags),
                 status: form.status || "Active",
@@ -2186,6 +2219,61 @@ export default function ItemDetail() {
         updated.splice(index, 1);
         setForm(prev => ({ ...prev, barcodes: updated }));
         setIsDirty(true);
+    };
+
+    const handleGenerateBarcode = async () => {
+        if (isGeneratingBarcode) return;
+
+        const selectedType = form.barcode_type || "CODE128";
+        const typeInfo = barcodeTypes.find(t => t.type === selectedType);
+        if (typeInfo && !typeInfo.can_generate) {
+            alert(`Selected format '${typeInfo.name || selectedType}' is manual-entry only. Only CODE128 can be generated internally.`);
+            return;
+        }
+
+        if (form.barcode && form.barcode.trim()) {
+            const confirmed = window.confirm(
+                `Item already has primary barcode "${form.barcode}".\n\nGenerate and replace with a new Code 128 barcode?`
+            );
+            if (!confirmed) return;
+        }
+
+        setIsGeneratingBarcode(true);
+        setBarcodeGenError(null);
+
+        try {
+            const curToken = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const res = await fetch(`${API_BASE_URL}/items/generate-barcode`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(curToken ? { Authorization: `Bearer ${curToken}` } : {})
+                },
+                body: JSON.stringify({ barcode_type: selectedType })
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                const msg = errData.detail || "Failed to generate barcode";
+                setBarcodeGenError(msg);
+                alert(`Barcode Generation Failed: ${msg}`);
+                return;
+            }
+
+            const data = await res.json();
+            setForm(prev => ({
+                ...prev,
+                barcode: data.barcode,
+                barcode_type: data.barcode_type || selectedType
+            }));
+            setIsDirty(true);
+        } catch (err) {
+            console.error("Barcode generation error:", err);
+            setBarcodeGenError(err.message || "Network error");
+            alert("Network error while generating barcode.");
+        } finally {
+            setIsGeneratingBarcode(false);
+        }
     };
 
     const handleAutoReorderChange = (index, field, value) => {
@@ -2794,8 +2882,73 @@ export default function ItemDetail() {
                                             <input type="text" value={form.hsn_sac_code || ''} onChange={e => handleChange("hsn_sac_code", e.target.value)} placeholder="e.g., 84713000" />
                                         </div>
                                         <div className="form-group">
-                                            <label>Barcode</label>
-                                            <input type="text" value={form.barcode || ''} onChange={e => handleChange("barcode", e.target.value)} placeholder="Primary barcode" />
+                                            <label>Primary Barcode Type</label>
+                                            <select
+                                                className="searchable-input"
+                                                value={form.barcode_type || "CODE128"}
+                                                onChange={e => handleChange("barcode_type", e.target.value)}
+                                            >
+                                                {barcodeTypes.map(t => (
+                                                    <option key={t.type} value={t.type}>
+                                                        {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Primary Barcode</label>
+                                            <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
+                                                <input
+                                                    type="text"
+                                                    value={form.barcode || ''}
+                                                    onChange={e => handleChange("barcode", e.target.value)}
+                                                    onKeyDown={e => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            e.target.blur();
+                                                        }
+                                                    }}
+                                                    placeholder="Primary barcode (scan, enter, or generate)"
+                                                    style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={handleGenerateBarcode}
+                                                    disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)}
+                                                    title={
+                                                        !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)
+                                                            ? "Generation is only supported for Code 128 symbology"
+                                                            : "Generate next sequential Code 128 barcode"
+                                                    }
+                                                    style={{
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        gap: "6px",
+                                                        padding: "0 14px",
+                                                        fontSize: "13px",
+                                                        fontWeight: 600,
+                                                        borderRadius: "6px",
+                                                        border: "1px solid #10b981",
+                                                        backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
+                                                        color: isGeneratingBarcode ? "#9ca3af" : "#059669",
+                                                        cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
+                                                        opacity: !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
+                                                        whiteSpace: "nowrap",
+                                                        flexShrink: 0,
+                                                        transition: "all 0.15s ease",
+                                                    }}
+                                                >
+                                                    <Barcode size={15} />
+                                                    <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
+                                                </button>
+                                            </div>
+                                            <BarcodePreview
+                                                barcode={form.barcode}
+                                                barcodeType={form.barcode_type || "CODE128"}
+                                                itemName={form.item_name}
+                                                itemCode={form.item_code}
+                                            />
                                         </div>
                                         <div className="form-group">
                                             <label>QR Code</label>
@@ -3140,7 +3293,7 @@ export default function ItemDetail() {
                                     </div>
                                     <DataTable columns={[
                                         { label: "Barcode", field: "barcode", width: "35%", required: true, placeholder: "Enter barcode" },
-                                        { label: "Barcode Type", field: "barcode_type", width: "30%", type: "select", options: ["EAN", "UPC-A", "CODE-39", "EAN-12", "EAN-8", "GS1", "GTIN", "ISBN", "ISBN-10", "ISBN-13", "ISSN", "JAN", "PZN", "UPC"], placeholder: "Select type..." },
+                                        { label: "Barcode Type", field: "barcode_type", width: "30%", type: "select", options: barcodeTypes.map(t => t.type), placeholder: "Select type..." },
                                         { label: "UOM", field: "uom", width: "25%", type: "select", options: uoms, entityName: "UOM", placeholder: "Search UOM..." },
                                     ]} rows={form.barcodes} onAdd={addBarcodeRow} onDelete={removeBarcodeRow} onRowChange={handleBarcodeChange} emptyMessage="No barcodes added yet." />
                                 </div>

@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -69,8 +69,19 @@ const Estimation = () => {
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [itemsList, setItemsList] = useState([]);
 
-    const [showItemModal, setShowItemModal] = useState(false);
-    const [pendingItemRowIndex, setPendingItemRowIndex] = useState(null);
+    const [showItemModal, setShowItemModal] = useState(() => {
+        return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('estimation') || sessionStorage.getItem('itemReturnUrl')?.includes('estimation'));
+    });
+    const [pendingItemRowIndex, setPendingItemRowIndex] = useState(() => {
+        const savedIdx = sessionStorage.getItem('itemModalPendingIndex');
+        return savedIdx !== null && savedIdx !== undefined ? parseInt(savedIdx, 10) : null;
+    });
+
+    useEffect(() => {
+        if (sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('estimation') || sessionStorage.getItem('itemReturnUrl')?.includes('estimation'))) {
+            setShowItemModal(true);
+        }
+    }, [location]);
 
     useEffect(() => {
         fetchBasedOnTypes();
@@ -465,6 +476,7 @@ const Estimation = () => {
                                                         placeholder="Search/Type Item..."
                                                         onCreateNew={() => {
                                                             setPendingItemRowIndex(index);
+                                                            sessionStorage.setItem('itemModalPendingIndex', String(index));
                                                             setShowItemModal(true);
                                                         }}
                                                         createNewText="+ Create a new Item"
@@ -529,23 +541,70 @@ const Estimation = () => {
                         isOpen={showItemModal}
                         onClose={() => {
                             setShowItemModal(false);
+                            sessionStorage.removeItem('navigatingFromItemModal');
+                            sessionStorage.removeItem('itemModalOpen');
+                            sessionStorage.removeItem('itemModalFormData');
+                            sessionStorage.removeItem('itemModalActiveTab');
+                            sessionStorage.removeItem('itemModalReturnPath');
+                            sessionStorage.removeItem('itemReturnUrl');
+                            sessionStorage.removeItem('itemModalPendingIndex');
                             setPendingItemRowIndex(null);
                         }}
-                        onSave={(newItem) => {
+                        onSubmit={(newItem) => {
+                            sessionStorage.removeItem('navigatingFromItemModal');
+                            sessionStorage.removeItem('itemModalOpen');
+                            sessionStorage.removeItem('itemModalFormData');
+                            sessionStorage.removeItem('itemModalActiveTab');
+                            sessionStorage.removeItem('itemModalReturnPath');
+                            sessionStorage.removeItem('itemReturnUrl');
+                            sessionStorage.removeItem('itemModalPendingIndex');
                             fetchItems().then(() => {
-                                const itemVal = newItem.item_code || newItem.name || newItem.item_name;
+                                const itemVal = newItem?.item_code || newItem?.name || newItem?.item_name;
                                 if (itemVal && pendingItemRowIndex !== null) {
                                     setForm(prev => {
                                         const newDetails = [...prev.quotation_details];
-                                        const currentQty = parseFloat(newDetails[pendingItemRowIndex].qty) || 1;
-                                        const itemRate = parseFloat(newItem.selling_price || newItem.standard_rate || newItem.rate) || 0;
-                                        newDetails[pendingItemRowIndex] = {
-                                            ...newDetails[pendingItemRowIndex],
-                                            item: itemVal,
-                                            description: newItem.description || newItem.item_name || newItem.name || '',
-                                            rate: itemRate,
-                                            amount: currentQty * itemRate
-                                        };
+                                        const currentQty = parseFloat(newDetails[pendingItemRowIndex]?.qty) || 1;
+                                        const itemRate = parseFloat(newItem?.selling_price || newItem?.standard_rate || newItem?.rate) || 0;
+                                        if (newDetails[pendingItemRowIndex]) {
+                                            newDetails[pendingItemRowIndex] = {
+                                                ...newDetails[pendingItemRowIndex],
+                                                item: itemVal,
+                                                description: newItem?.description || newItem?.item_name || newItem?.name || '',
+                                                rate: itemRate,
+                                                amount: currentQty * itemRate
+                                            };
+                                        }
+                                        return { ...prev, quotation_details: newDetails };
+                                    });
+                                }
+                                setShowItemModal(false);
+                                setPendingItemRowIndex(null);
+                            });
+                        }}
+                        onSave={(newItem) => {
+                            sessionStorage.removeItem('navigatingFromItemModal');
+                            sessionStorage.removeItem('itemModalOpen');
+                            sessionStorage.removeItem('itemModalFormData');
+                            sessionStorage.removeItem('itemModalActiveTab');
+                            sessionStorage.removeItem('itemModalReturnPath');
+                            sessionStorage.removeItem('itemReturnUrl');
+                            sessionStorage.removeItem('itemModalPendingIndex');
+                            fetchItems().then(() => {
+                                const itemVal = newItem?.item_code || newItem?.name || newItem?.item_name;
+                                if (itemVal && pendingItemRowIndex !== null) {
+                                    setForm(prev => {
+                                        const newDetails = [...prev.quotation_details];
+                                        const currentQty = parseFloat(newDetails[pendingItemRowIndex]?.qty) || 1;
+                                        const itemRate = parseFloat(newItem?.selling_price || newItem?.standard_rate || newItem?.rate) || 0;
+                                        if (newDetails[pendingItemRowIndex]) {
+                                            newDetails[pendingItemRowIndex] = {
+                                                ...newDetails[pendingItemRowIndex],
+                                                item: itemVal,
+                                                description: newItem?.description || newItem?.item_name || newItem?.name || '',
+                                                rate: itemRate,
+                                                amount: currentQty * itemRate
+                                            };
+                                        }
                                         return { ...prev, quotation_details: newDetails };
                                     });
                                 }

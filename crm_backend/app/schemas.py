@@ -1898,12 +1898,35 @@ class ItemBarcodeResponse(ItemBarcodeBase):
 
 
 class ItemBarcodeLookupResponse(BaseModel):
+    barcode:           str
+    item_code:         str
+    item_name:         str
+    uom_id:            Optional[str] = None
+    uom_name:          Optional[str] = None
+    barcode_type:      Optional[str] = None
+    source:            Optional[str] = None
+    conversion_factor: Optional[float] = None
+    standard_rate:     Optional[float] = None
+    selling_price:     Optional[float] = None
+    purchase_price:    Optional[float] = None
+
+
+class BarcodeTypeInfo(BaseModel):
+    type:            str
+    name:            str
+    can_generate:    bool
+    is_numeric_only: bool
+    description:     str
+
+
+class BarcodeGenerateRequest(BaseModel):
+    barcode_type: str = "CODE128"
+    item_code:    Optional[str] = None
+
+
+class BarcodeGenerateResponse(BaseModel):
     barcode:      str
-    item_code:    str
-    item_name:    str
-    uom_id:       Optional[str] = None
-    uom_name:     Optional[str] = None
-    barcode_type: Optional[str] = None
+    barcode_type: str
 
 
 # ── Item child-table input schemas (used by Create / Update) ──
@@ -1976,6 +1999,7 @@ class ItemMasterCreate(BaseModel):
     brand:          Optional[str] = None
     model_number:   Optional[str] = None
     barcode:        Optional[str] = None
+    barcode_type:   Optional[str] = None
     hsn_sac_code:   Optional[str] = None
     sku:            Optional[str] = None
     tags:           Optional[str] = None
@@ -2139,6 +2163,7 @@ class ItemMasterUpdate(BaseModel):
     brand:          Optional[str] = None
     model_number:   Optional[str] = None
     barcode:        Optional[str] = None
+    barcode_type:   Optional[str] = None
     hsn_sac_code:   Optional[str] = None
     sku:            Optional[str] = None
     tags:           Optional[str] = None
@@ -2290,6 +2315,7 @@ class ItemMasterResponse(BaseModel):
     brand:          Optional[str] = None
     model_number:   Optional[str] = None
     barcode:        Optional[str] = None
+    barcode_type:   Optional[str] = None
     hsn_sac_code:   Optional[str] = None
     sku:            Optional[str] = None
     tags:           Optional[str] = None
@@ -2549,10 +2575,18 @@ class ItemSchema(BaseModel):
     stock_uom: Optional[str] = None
     conversion_factor: Optional[float] = 1.0
     warehouse: Optional[str] = None
+    delivery_warehouse: Optional[str] = None
     valuation_rate: Optional[float] = None
-    qty: float
-    rate: float
-    amount: float
+    qty: float = 0.0
+    quantity: Optional[float] = None
+    rate: float = 0.0
+    amount: float = 0.0
+    batch_no: Optional[str] = None
+    serial_no: Optional[str] = None
+    serial_and_batch_bundle: Optional[str] = None
+    manufacturing_date: Optional[Union[date, str]] = None
+    expiry_date: Optional[Union[date, str]] = None
+
 
 
 class ItemAttributeValueBase(BaseModel):
@@ -3008,11 +3042,13 @@ class ConvertQtyResponse(BaseModel):
 # ══════════════════════════════════════════════════════════════
  
 class BarcodeLookupResponse(BaseModel):
-    barcode:    str
-    uom_id:     str
-    uom_name:   str
-    item_id:    Optional[str] = None   # set if found in item-level barcode
+    barcode:           str
+    uom_id:            str
+    uom_name:          str
+    item_id:           Optional[str] = None   # set if found in item-level barcode
     conversion_factor: Optional[float] = None
+    barcode_type:      Optional[str] = None
+    source:            Optional[str] = None
 
 import re
 from datetime import date, datetime
@@ -3681,6 +3717,14 @@ class ItemTableDetailsBase(BaseModel):
     cost_center: Optional[str] = "Main - KT"
     project: Optional[str] = None
 
+    # Serial and Batch Tracking
+    batch_no: Optional[str] = None
+    serial_no: Optional[str] = None
+    serial_and_batch_bundle: Optional[str] = None
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+
+
 class ItemTableDetailsCreate(ItemTableDetailsBase):
     sales_order_id: Optional[int] = None
 
@@ -3961,6 +4005,10 @@ class DeliveryNoteItemSchema(BaseModel):
     amount:      float = 0.0
     total:       float = 0.0
     uom:         Optional[str] = None
+    batch_no:    Optional[str] = None
+    serial_no:   Optional[str] = None
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
 
     class Config:
         from_attributes = True
@@ -4738,6 +4786,27 @@ class PurchaseReceiptItemBase(BaseModel):
     uom: Optional[str] = None
     rate: Optional[float] = 0.0
     amount: Optional[float] = 0.0
+    batch_no: Optional[str] = None
+    serial_no: Optional[str] = None
+    expiry_date: Optional[date] = None
+    manufacturing_date: Optional[date] = None
+    auto_generate_serials: Optional[bool] = False
+    warehouse: Optional[str] = None
+    delivery_warehouse: Optional[str] = None
+
+    @model_validator(mode="after")
+    def sync_item_warehouse(self):
+        wh = self.warehouse or self.delivery_warehouse
+        if wh:
+            self.warehouse = wh
+            self.delivery_warehouse = wh
+        return self
+
+    @field_validator('expiry_date', 'manufacturing_date', mode='before')
+    def empty_str_to_none_item(cls, v):
+        if v == "" or (isinstance(v, str) and not v.strip()):
+            return None
+        return v
 
 class PurchaseReceiptItemCreate(PurchaseReceiptItemBase):
     pass
@@ -4746,7 +4815,7 @@ class PurchaseReceiptItem(PurchaseReceiptItemBase):
     id: int
     purchase_receipt_id: int
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class PurchaseReceiptTaxBase(BaseModel):
     type: Optional[str] = None
@@ -4762,7 +4831,7 @@ class PurchaseReceiptTax(PurchaseReceiptTaxBase):
     id: int
     purchase_receipt_id: int
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class PurchaseReceiptPaymentScheduleBase(BaseModel):
     payment_term: Optional[str] = None
@@ -4771,6 +4840,12 @@ class PurchaseReceiptPaymentScheduleBase(BaseModel):
     invoice_portion: Optional[float] = 0.0
     payment_amount: Optional[float] = 0.0
 
+    @field_validator('due_date', mode='before')
+    def empty_str_to_none_ps(cls, v):
+        if v == "" or (isinstance(v, str) and not v.strip()):
+            return None
+        return v
+
 class PurchaseReceiptPaymentScheduleCreate(PurchaseReceiptPaymentScheduleBase):
     pass
 
@@ -4778,7 +4853,7 @@ class PurchaseReceiptPaymentSchedule(PurchaseReceiptPaymentScheduleBase):
     id: int
     purchase_receipt_id: int
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class PurchaseReceiptBase(BaseModel):
     series: Optional[str] = None
@@ -4798,6 +4873,8 @@ class PurchaseReceiptBase(BaseModel):
     project: Optional[str] = None
     scan_barcode: Optional[str] = None
     set_target_warehouse: Optional[str] = None
+    accepted_warehouse: Optional[str] = None
+    rejected_warehouse: Optional[str] = None
     total_quantity: Optional[float] = 0.0
     total: Optional[float] = 0.0
     tax_category: Optional[str] = None
@@ -4824,6 +4901,20 @@ class PurchaseReceiptBase(BaseModel):
     tags: Optional[str] = None
     
     addresses: Optional[List['AddressResponse']] = []
+
+    @model_validator(mode="after")
+    def sync_warehouses(self):
+        wh = self.set_target_warehouse or self.accepted_warehouse
+        if wh:
+            self.set_target_warehouse = wh
+            self.accepted_warehouse = wh
+        return self
+
+    @field_validator('date', 'required_by', 'from_date', 'to_date', mode='before')
+    def empty_str_to_none_pr(cls, v):
+        if v == "" or (isinstance(v, str) and not v.strip()):
+            return None
+        return v
 
 class PurchaseReceiptCreate(PurchaseReceiptBase):
     items: List[PurchaseReceiptItemCreate] = []
@@ -4924,7 +5015,7 @@ class PurchaseReceipt(PurchaseReceiptBase):
     addresses: Optional[List['AddressResponse']] = []
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 # ==========================================
@@ -5757,6 +5848,11 @@ class StockEntryItemBase(BaseModel):
     valuation_rate: float = 0.0
     amount: float = 0.0
     cost_center: Optional[str] = None
+    batch_no: Optional[str] = None
+    serial_no: Optional[str] = None
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    auto_generate_serials: Optional[bool] = False
 
 class StockEntryItemCreate(StockEntryItemBase):
     pass
@@ -5937,6 +6033,8 @@ class StockReconciliationItemBase(BaseModel):
     valuation_rate: float = 0.0
     amount: float = 0.0
     uom: Optional[str] = None
+    batch_no: Optional[str] = None
+    serial_no: Optional[str] = None
 
 class StockReconciliationItemCreate(StockReconciliationItemBase):
     pass
@@ -6019,4 +6117,502 @@ class CouponCodeResponse(CouponCodeBase):
 class ValidateCouponRequest(BaseModel):
     coupon_code: str
     order_amount: float
-    
+
+
+# ── Serial No Schemas ─────────────────────────────────────────
+class SerialNoBase(BaseModel):
+    serial_no: str
+    item_code: str
+    item_name: Optional[str] = None
+    warehouse: Optional[str] = None
+    status: Optional[str] = "Active"
+    batch_no: Optional[str] = None
+    company: Optional[str] = None
+    purchase_document_type: Optional[str] = None
+    purchase_document_no: Optional[str] = None
+    delivery_document_type: Optional[str] = None
+    delivery_document_no: Optional[str] = None
+    warranty_expiry_date: Optional[date] = None
+    description: Optional[str] = None
+
+
+class SerialNoCreate(SerialNoBase):
+    pass
+
+
+class SerialNoUpdate(BaseModel):
+    warehouse: Optional[str] = None
+    status: Optional[str] = None
+    batch_no: Optional[str] = None
+    delivery_document_type: Optional[str] = None
+    delivery_document_no: Optional[str] = None
+    warranty_expiry_date: Optional[date] = None
+    description: Optional[str] = None
+
+
+class SerialNoResponse(SerialNoBase):
+    id: str
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── Batch Schemas ─────────────────────────────────────────────
+class BatchBase(BaseModel):
+    batch_id: str
+    item_code: str
+    item_name: Optional[str] = None
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    disabled: Optional[bool] = False
+    company: Optional[str] = None
+    supplier: Optional[str] = None
+    supplier_batch_no: Optional[str] = None
+    description: Optional[str] = None
+
+
+class BatchCreate(BatchBase):
+    pass
+
+
+class BatchUpdate(BaseModel):
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    disabled: Optional[bool] = None
+    supplier: Optional[str] = None
+    supplier_batch_no: Optional[str] = None
+    description: Optional[str] = None
+
+
+class BatchResponse(BatchBase):
+    id: str
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── Batch Balance Schemas ─────────────────────────────────────
+class BatchBalanceResponse(BaseModel):
+    id: str
+    batch_id: str
+    item_code: str
+    warehouse: str
+    actual_qty: float = 0.0
+    company: Optional[str] = None
+    last_updated: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── Role DocType Schemas ─────────────────────────────────────────
+class RoleBase(BaseModel):
+    role_name: str = Field(..., max_length=100, description="The unique name of the role")
+
+    @field_validator("role_name")
+    @classmethod
+    def validate_role_name(cls, v: str) -> str:
+        if v is None or not v.strip():
+            raise ValueError("Role Name is required and cannot be empty or whitespace-only.")
+        if len(v) > 100:
+            raise ValueError("Role Name cannot exceed 100 characters.")
+        return v
+
+
+class RoleCreate(RoleBase):
+    pass
+
+
+class RoleUpdate(BaseModel):
+    role_name: str = Field(..., max_length=100, description="The unique name of the role")
+
+    @field_validator("role_name")
+    @classmethod
+    def validate_role_name(cls, v: str) -> str:
+        if v is None or not v.strip():
+            raise ValueError("Role Name is required and cannot be empty or whitespace-only.")
+        if len(v) > 100:
+            raise ValueError("Role Name cannot exceed 100 characters.")
+        return v
+
+
+class RoleResponse(BaseModel):
+    id: int
+    role_name: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+
+# ==============================================================
+# PICK LIST SCHEMAS
+# ==============================================================
+
+VALID_PICK_LIST_PURPOSES = {
+    "Material Transfer for Manufacture",
+    "Material Transfer",
+    "Delivery"
+}
+
+class PickListItemBase(BaseModel):
+    item_code: str
+    warehouse: Optional[str] = None
+    qty: float
+    stock_uom: Optional[str] = None
+    qty_in_stock_uom: Optional[float] = None
+    picked_qty_in_stock_uom: Optional[float] = 0.0
+    row_number: Optional[int] = 1
+    sales_order: Optional[str] = None
+    sales_order_item: Optional[str] = None
+
+    @field_validator("item_code")
+    def validate_item_code(cls, v):
+        if not v or not str(v).strip():
+            raise ValueError("Item Code is required and cannot be empty")
+        return str(v).strip()
+
+    @field_validator("qty")
+    def validate_qty(cls, v):
+        if v is None or v <= 0:
+            raise ValueError("Quantity must be greater than zero")
+        return v
+
+    @field_validator("picked_qty_in_stock_uom")
+    def validate_picked_qty(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Picked quantity in stock UOM cannot be negative")
+        return v or 0.0
+
+class PickListItemCreate(PickListItemBase):
+    pass
+
+class PickListItemUpdate(BaseModel):
+    id: Optional[str] = None
+    item_code: Optional[str] = None
+    warehouse: Optional[str] = None
+    qty: Optional[float] = None
+    stock_uom: Optional[str] = None
+    qty_in_stock_uom: Optional[float] = None
+    picked_qty_in_stock_uom: Optional[float] = None
+    row_number: Optional[int] = None
+    sales_order: Optional[str] = None
+    sales_order_item: Optional[str] = None
+
+    @field_validator("item_code")
+    def validate_item_code(cls, v):
+        if v is not None and not str(v).strip():
+            raise ValueError("Item Code cannot be empty")
+        return str(v).strip() if v is not None else None
+
+    @field_validator("qty")
+    def validate_qty(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError("Quantity must be greater than zero")
+        return v
+
+    @field_validator("picked_qty_in_stock_uom")
+    def validate_picked_qty(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Picked quantity in stock UOM cannot be negative")
+        return v
+
+class PickListItemResponse(PickListItemBase):
+    id: str
+    pick_list_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class PickListBase(BaseModel):
+    naming_series: Optional[str] = "STO-PICK-.YYYY.-"
+    company: str
+    purpose: str
+    warehouse: Optional[str] = None
+    work_order: Optional[str] = None
+    material_request: Optional[str] = None
+    customer: Optional[str] = None
+    customer_name: Optional[str] = None
+    sales_order: Optional[str] = None
+    consider_rejected_warehouses: Optional[bool] = False
+    pick_manually: Optional[bool] = False
+    ignore_pricing_rule: Optional[bool] = False
+    scan_barcode: Optional[str] = None
+    scan_mode: Optional[bool] = False
+    prompt_qty: Optional[bool] = False
+    group_same_items: Optional[bool] = False
+    amended_from: Optional[str] = None
+
+    @field_validator("company")
+    def validate_company(cls, v):
+        if not v or not str(v).strip():
+            raise ValueError("Company is required and cannot be empty")
+        return str(v).strip()
+
+    @field_validator("purpose")
+    def validate_purpose(cls, v):
+        if not v or str(v).strip() not in VALID_PICK_LIST_PURPOSES:
+            raise ValueError(
+                f"Purpose must be one of: {', '.join(sorted(VALID_PICK_LIST_PURPOSES))}"
+            )
+        return str(v).strip()
+
+class PickListCreate(PickListBase):
+    items: List[PickListItemCreate]
+
+    @field_validator("items")
+    def validate_items(cls, v):
+        if not v or len(v) == 0:
+            raise ValueError("At least one item row is required to create a Pick List")
+        return v
+
+class PickListUpdate(BaseModel):
+    naming_series: Optional[str] = None
+    company: Optional[str] = None
+    purpose: Optional[str] = None
+    warehouse: Optional[str] = None
+    work_order: Optional[str] = None
+    material_request: Optional[str] = None
+    customer: Optional[str] = None
+    customer_name: Optional[str] = None
+    sales_order: Optional[str] = None
+    consider_rejected_warehouses: Optional[bool] = None
+    pick_manually: Optional[bool] = None
+    ignore_pricing_rule: Optional[bool] = None
+    scan_barcode: Optional[str] = None
+    scan_mode: Optional[bool] = None
+    prompt_qty: Optional[bool] = None
+    group_same_items: Optional[bool] = None
+    amended_from: Optional[str] = None
+    items: Optional[List[PickListItemCreate]] = None
+
+    @field_validator("company")
+    def validate_company(cls, v):
+        if v is not None and not str(v).strip():
+            raise ValueError("Company cannot be empty")
+        return str(v).strip() if v is not None else None
+
+    @field_validator("purpose")
+    def validate_purpose(cls, v):
+        if v is not None and str(v).strip() not in VALID_PICK_LIST_PURPOSES:
+            raise ValueError(
+                f"Purpose must be one of: {', '.join(sorted(VALID_PICK_LIST_PURPOSES))}"
+            )
+        return str(v).strip() if v is not None else None
+
+    @field_validator("items")
+    def validate_items(cls, v):
+        if v is not None and len(v) == 0:
+            raise ValueError("Items list cannot be empty when updating items")
+        return v
+
+class PickListResponse(PickListBase):
+    id: str
+    status: str
+    docstatus: int
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    items: List[PickListItemResponse] = []
+
+    class Config:
+        from_attributes = True
+
+class ItemLocationStock(BaseModel):
+    item_code: str
+    warehouse: str
+    warehouse_name: Optional[str] = None
+    actual_qty: float
+    reserved_qty: float
+    available_qty: float
+    is_rejected_warehouse: bool = False
+
+    class Config:
+        from_attributes = True
+
+
+class StockSettingsBase(BaseModel):
+    item_naming_by: Optional[str] = "item_code"
+    default_warehouse: Optional[str] = None
+    default_item_group: Optional[str] = None
+    default_valuation_method: Optional[str] = "FIFO"
+    sample_retention_warehouse: Optional[str] = None
+    auto_insert_price_list_rate_if_missing: Optional[bool] = False
+    update_existing_price_list_rate: Optional[bool] = False
+    update_price_list_based_on: Optional[str] = "Price List Rate"
+    default_stock_uom: Optional[str] = "Nos"
+    allow_edit_stock_uom_qty_for_sales: Optional[bool] = False
+    allow_edit_stock_uom_qty_for_purchase: Optional[bool] = False
+    allow_edit_stock_uom_qty_for_stock_entry: Optional[bool] = False
+    allow_uom_with_conversion_rate_defined: Optional[bool] = True
+    allow_negative_stock: Optional[bool] = False
+    over_delivery_receipt_allowance: Optional[float] = Field(0, ge=0)
+    over_transfer_allowance: Optional[float] = Field(0, ge=0)
+    over_picking_allowance: Optional[float] = Field(0, ge=0)
+    role_allowed_to_over_deliver_receive: Optional[str] = None
+    show_barcode_field: Optional[bool] = True
+    clean_html_description_in_transactions: Optional[bool] = True
+    allow_internal_transfer_at_user_defined_rate: Optional[bool] = False
+    validate_material_transfer_warehouses: Optional[bool] = True
+    enable_serial_batch: Optional[bool] = True
+    pick_serial_batch_based_on: Optional[str] = "FIFO"
+    allow_existing_serial_no: Optional[bool] = True
+    use_serial_batch_fields: Optional[bool] = False
+    do_not_update_serial_batch_on_auto_bundle: Optional[bool] = False
+    set_serial_batch_bundle_naming_based_on_naming_series: Optional[bool] = False
+    have_default_naming_series_for_batch_id: Optional[bool] = False
+    use_inline_serial_batch_editor: Optional[bool] = True
+    disable_serial_batch_selector: Optional[bool] = False
+    allow_negative_stock_for_batch: Optional[bool] = False
+    do_not_use_batch_wise_valuation: Optional[bool] = False
+    auto_create_batch: Optional[bool] = False
+    batch_naming_series_prefix: Optional[str] = "BATCH-"
+    auto_create_serial_batch_bundle_for_outward: Optional[bool] = True
+    auto_reserve_serial_batch: Optional[bool] = False
+    auto_map_raw_materials_to_finished_goods: Optional[bool] = False
+    enable_stock_reservation: Optional[bool] = False
+    auto_reserve_stock: Optional[bool] = False
+    allow_partial_reservation: Optional[bool] = False
+    auto_reserve_stock_on_purchase: Optional[bool] = False
+    allow_quality_inspection_after_purchase_delivery: Optional[bool] = False
+    quality_inspection_rejected_action: Optional[Literal["Stop", "Warn"]] = "Stop"
+    quality_inspection_not_submitted_action: Optional[Literal["Stop", "Warn"]] = "Stop"
+    auto_create_material_request_on_reorder: Optional[bool] = False
+    notify_on_automatic_material_request: Optional[bool] = False
+    allow_material_transfer_from_delivery_note_to_sales_invoice: Optional[bool] = False
+    allow_material_transfer_from_purchase_receipt_to_purchase_invoice: Optional[bool] = False
+    stock_frozen_upto: Optional[date] = None
+    freeze_stock_older_than_days: Optional[int] = Field(None, ge=0)
+    role_allowed_to_edit_frozen_stock: Optional[str] = None
+    role_allowed_to_create_edit_backdated_transactions: Optional[str] = None
+
+    @field_validator('stock_frozen_upto', mode='before')
+    @classmethod
+    def parse_empty_date(cls, v):
+        if v is None or v == "" or v == "null" or v == "None":
+            return None
+        if isinstance(v, str) and v.strip() in ("", "0001-01-01", "0000-00-00"):
+            return None
+        if isinstance(v, (dt.date, datetime)) and v <= dt.date(1, 1, 1):
+            return None
+        return v
+
+class StockSettingsCreate(StockSettingsBase):
+    pass
+
+class StockSettingsUpdate(StockSettingsBase):
+    pass
+
+class StockSettingsResponse(StockSettingsBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+
+class LandedCostPurchaseReceiptBase(BaseModel):
+    receipt_document_type: Optional[str] = None
+    receipt_document: str
+    supplier: Optional[str] = None
+    grand_total: Optional[float] = None
+
+class LandedCostPurchaseReceiptCreate(LandedCostPurchaseReceiptBase):
+    pass
+
+class LandedCostPurchaseReceiptResponse(LandedCostPurchaseReceiptBase):
+    id: str
+    parent_id: str
+
+    class Config:
+        from_attributes = True
+
+class LandedCostTaxesAndChargesBase(BaseModel):
+    description: Optional[str] = None
+    amount: float
+
+class LandedCostTaxesAndChargesCreate(LandedCostTaxesAndChargesBase):
+    pass
+
+class LandedCostTaxesAndChargesResponse(LandedCostTaxesAndChargesBase):
+    id: str
+    parent_id: str
+
+    class Config:
+        from_attributes = True
+
+class LandedCostItemBase(BaseModel):
+    receipt_document: str
+    item_code: str
+    qty: float
+    rate: float
+    amount: float
+    applicable_charges: float
+    valuation_rate: float
+
+class LandedCostItemCreate(LandedCostItemBase):
+    pass
+
+class LandedCostItemResponse(LandedCostItemBase):
+    id: str
+    parent_id: str
+
+    class Config:
+        from_attributes = True
+
+class LandedCostVoucherBase(BaseModel):
+    series: Optional[str] = None
+    company: Optional[str] = None
+    posting_date: date
+    distribute_charges_based_on: str
+    total_taxes_and_charges: float
+    status: Optional[str] = "Draft"
+    remarks: Optional[str] = None
+
+class LandedCostVoucherCreate(LandedCostVoucherBase):
+    purchase_receipts: List[LandedCostPurchaseReceiptCreate] = []
+    taxes_and_charges: List[LandedCostTaxesAndChargesCreate] = []
+    items: List[LandedCostItemCreate] = []
+
+class LandedCostVoucherUpdate(BaseModel):
+    series: Optional[str] = None
+    company: Optional[str] = None
+    posting_date: Optional[date] = None
+    distribute_charges_based_on: Optional[str] = None
+    total_taxes_and_charges: Optional[float] = None
+    status: Optional[str] = None
+    remarks: Optional[str] = None
+    purchase_receipts: Optional[List[LandedCostPurchaseReceiptCreate]] = None
+    taxes_and_charges: Optional[List[LandedCostTaxesAndChargesCreate]] = None
+    items: Optional[List[LandedCostItemCreate]] = None
+
+class LandedCostVoucherResponse(LandedCostVoucherBase):
+    id: str
+    created_by: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    purchase_receipts: List[LandedCostPurchaseReceiptResponse] = []
+    taxes_and_charges: List[LandedCostTaxesAndChargesResponse] = []
+    items: List[LandedCostItemResponse] = []
+
+    class Config:
+        from_attributes = True
+
+class LandedCostCalculateItemsRequest(BaseModel):
+    distribute_charges_based_on: str
+    taxes_and_charges: List[LandedCostTaxesAndChargesCreate] = []
+    items: List[LandedCostItemCreate] = []
+from pydantic import BaseModel, ConfigDict, Field, validator
+from typing import Optional
+
+from datetime import date, datetime

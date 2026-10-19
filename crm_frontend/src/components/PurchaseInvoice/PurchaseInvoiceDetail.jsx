@@ -1,7 +1,8 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Barcode } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import RecordSidebar from "../common/RecordSidebar";
@@ -546,6 +547,26 @@ const PurchaseInvoiceDetail = () => {
             }
             return newData;
         });
+    };
+
+    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+    const handleBarcodeScan = async (e) => {
+        if (e && e.key && e.key !== 'Enter') return;
+        if (e && e.preventDefault) e.preventDefault();
+        const code = form.scan_barcode;
+        if (!code || !code.trim() || isScanningBarcode) return;
+        setIsScanningBarcode(true);
+        await scanBarcodeAndAddItem({
+            barcode: code,
+            items,
+            setItems,
+            priceType: "purchase",
+            defaultWarehouse: form.set_warehouse || "",
+            onSuccess: () => {
+                setForm(prev => ({ ...prev, scan_barcode: "" }));
+            },
+        });
+        setIsScanningBarcode(false);
     };
 
     const handleAmendDocument = async () => {
@@ -1153,7 +1174,22 @@ const PurchaseInvoiceDetail = () => {
                                                 <div className="grid-2" style={{ marginBottom: "16px" }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Scan Barcode</label>
-                                                        <input type="text" className="so-input" value={form.scan_barcode} onChange={e => handleChange("scan_barcode", e.target.value)} />
+                                                        <div style={{ position: 'relative' }}>
+                                                            <input
+                                                                type="text"
+                                                                className="so-input"
+                                                                value={form.scan_barcode || ""}
+                                                                onChange={e => handleChange("scan_barcode", e.target.value)}
+                                                                onKeyDown={handleBarcodeScan}
+                                                                placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                disabled={form.status === "Submitted" || form.status === "Cancelled" || isScanningBarcode}
+                                                            />
+                                                            <Barcode
+                                                                onClick={handleBarcodeScan}
+                                                                style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                title="Scan barcode"
+                                                            />
+                                                        </div>
                                                     </div>
                                                     <div>
                                                         <div className="checkbox-group">

@@ -1886,6 +1886,8 @@ export const PAGES = [
   { title: "Leads", path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
+  { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
+  { title: "Role Permission Manager", path: "/settings/role-permissions", icon: "RPM", keywords: ["role permission manager", "role permissions", "permission manager", "access control", "permissions", "security", "roles", "erpnext"] },
   { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization", "business", "group"] },
   { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master", "gender list", "all genders"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master", "salutation list", "all salutations"] },
@@ -1986,6 +1988,8 @@ const getPages = () => [
   { title: pluralize(getDoctypeAlias('Lead')), path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
   { title: pluralize(getDoctypeAlias('Opportunity')), path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
+  { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
+  { title: "Role Permission Manager", path: "/settings/role-permissions", icon: "RPM", keywords: ["role permission manager", "role permissions", "permission manager", "access control", "permissions", "security", "roles", "erpnext"] },
   { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization"] },
   { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master"] },
@@ -2088,6 +2092,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
   if (pathname === "/opportunity") return pluralize(getDoctypeAlias('Opportunity'));
   if (pathname === "/users") return "Users";
+  if (pathname === "/roles") return "Role List";
+  if (pathname === "/settings/role-permissions" || pathname === "/roles/permissions") return "Role Permission Manager";
+  if (pathname === "/roles/new") return "New Role";
+  if (pathname.startsWith("/roles/")) return "Role Details";
   if (pathname === "/companies") return "Companies";
   if (pathname === "/salutations") return "Salutations";
   if (pathname === "/salutations/new") return "Create Salutation";
@@ -2319,6 +2327,9 @@ const getParentBreadcrumb = (pageTitle) => {
     [`${a('Opportunity')} Details`]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
     ["Create " + a('Opportunity')]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
     [`${a('User')} Details`]: { title: "Users", path: "/users" },
+    "Role Details": { title: "Role List", path: "/roles" },
+    "New Role": { title: "Role List", path: "/roles" },
+    "Role Permission Manager": { title: "Role List", path: "/roles" },
     [`${a('Company')} Details`]: { title: "Companies", path: "/companies" },
     "Salutation Details": { title: "Salutations", path: "/salutations" },
     "Source Details": { title: "Sources", path: "/sources" },

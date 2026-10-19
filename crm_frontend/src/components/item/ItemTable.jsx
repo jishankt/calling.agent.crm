@@ -15,6 +15,11 @@ const defaultItem = {
   tax: 0.00,
   discount: 0.00,
   total: 0.00,
+  batch_no: '',
+  serial_no: '',
+  manufacturing_date: '',
+  expiry_date: '',
+  auto_generate_serials: false,
 };
 
 const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false }) => {
@@ -368,14 +373,28 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                             style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', textAlign: 'left', transition: 'background 0.12s' }}
                             onMouseDown={() => {
                               const val = opt.item_code || opt.name || opt.id;
-                              handleItemChange(index, 'item_code', val);
                               const nameVal = opt.item_name || opt.name || "";
-                              handleItemChange(index, 'item_name', nameVal);
-                              handleItemChange(index, 'description', nameVal);
                               const rate = opt.selling_price || opt.standard_rate || 0;
-                              handleItemChange(index, 'rate', rate);
-                              handleItemChange(index, 'uom', opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "");
-                              handleItemChange(index, 'valuation_rate', opt.valuation_rate || 0);
+                              setInternalItems(prevItems => {
+                                const newItems = [...prevItems];
+                                const currentItem = newItems[index] || {};
+                                const qty = parseFloat(currentItem.qty) || 0;
+                                const amount = (qty * rate).toFixed(2);
+                                newItems[index] = {
+                                  ...currentItem,
+                                  item_code: val,
+                                  item_name: nameVal,
+                                  description: nameVal,
+                                  rate: rate,
+                                  amount: amount,
+                                  uom: opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "",
+                                  valuation_rate: opt.valuation_rate || 0,
+                                  has_serial_no: Boolean(opt.has_serial_no),
+                                  has_batch_no: Boolean(opt.has_batch_no),
+                                  has_expiry_date: Boolean(opt.has_expiry_date),
+                                };
+                                return newItems;
+                              });
                               setActiveDropdownIndex(null);
                             }}
                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #f8fafc)'}

@@ -1,22 +1,25 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from .models import RolePermission, User
 
 ADMIN_ROLES = ["super_admin", "superadmin", "admin", "System Admin", "Administrator"]
 
 
 def get_user_roles(db: Session, user_email: str) -> list:
-    """Get all roles for a user from the database."""
+    """Get all roles for a user from the database (combining primary and secondary roles)."""
     user = db.query(User).filter(User.email == user_email).first()
     if not user:
         return []
     
-    # If user has multiple roles stored, return them
-    if user.roles and isinstance(user.roles, list) and len(user.roles) > 0:
-        return user.roles
-    
-    # Fallback to single role
-    return [user.role] if user.role else []
+    roles = []
+    if user.role:
+        roles.append(user.role)
+    if user.roles and isinstance(user.roles, list):
+        for r in user.roles:
+            if r and r not in roles:
+                roles.append(r)
+    return roles
 
 
 def has_permission(
@@ -41,18 +44,21 @@ def has_permission(
         effective_roles = [role]
 
     # Super Admins have full access — if ANY role is admin, allow
-    if any(r in ADMIN_ROLES for r in effective_roles):
+    admin_roles_lower = {a.lower() for a in ADMIN_ROLES}
+    if any(r and r.lower() in admin_roles_lower for r in effective_roles):
         return True
 
-    # Collect all permissions across all roles (OR logic)
-    all_perms = []
-    for r in effective_roles:
-        perm = db.query(RolePermission).filter(
-            RolePermission.role_name == r,
-            RolePermission.doctype == doctype
-        ).first()
-        if perm:
-            all_perms.append(perm)
+    # Case-insensitive role matching
+    lower_roles = [r.lower() for r in effective_roles if r]
+    if not lower_roles:
+        return False
+
+    # Collect all permissions across all roles (single query using in_ with func.lower)
+    all_perms = db.query(RolePermission).filter(
+        func.lower(RolePermission.role_name).in_(lower_roles),
+        func.lower(RolePermission.doctype) == doctype.lower()
+    ).all()
+
 
     if not all_perms:
         return False
@@ -72,21 +78,17 @@ def has_permission(
     if not action_allowed:
         return False
 
-    # Check owner restrictions — user is restricted ONLY IF ALL roles restrict it
+    # Check owner restrictions — user is restricted ONLY IF ALL granting roles restrict it
     if owner_email and current_user_email:
-        owner_map = {
-            "create": any(p.create_if_owner for p in all_perms),
-            "read":   any(p.read_if_owner   for p in all_perms),
-            "write":  any(p.write_if_owner  for p in all_perms),
-            "delete": any(p.delete_if_owner for p in all_perms),
-            "submit": any(p.submit_if_owner for p in all_perms),
-            "cancel": any(p.cancel_if_owner for p in all_perms),
-        }
+        # If at least one granting role does NOT require ownership, access is unrestricted
+        has_unrestricted_grant = any(
+            getattr(p, f"can_{action}", False) and not getattr(p, f"{action}_if_owner", False)
+            for p in all_perms
+        )
 
         is_owner = (current_user_email in [e.strip() for e in owner_email.split(',')]) if owner_email else False
-        only_if_owner = owner_map.get(action, False)
 
-        if only_if_owner and not is_owner:
+        if not has_unrestricted_grant and not is_owner:
             return False
 
     return True

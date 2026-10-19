@@ -796,14 +796,14 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
               onClose();
               return;
             }
-            const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
-            if (location.state?.returnUrl) {
-              navigate(location.state.returnUrl, { replace: true });
-            } else if (navigatingFromItem) {
-              const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
-              navigate(returnPath, { replace: true });
+            const returnUrl = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem("itemModalReturnPath") || sessionStorage.getItem("itemReturnUrl") || (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
+            if (returnUrl) {
+              navigate(returnUrl, { replace: true, state: location.state });
+            } else if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/cost-centers');
             }
-            else navigate('/cost-centers');
           }}
           title="Go Back"
         >
@@ -832,7 +832,14 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
               onClose();
               return;
             }
-            navigate('/cost-centers');
+            const returnUrl = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem("itemModalReturnPath") || sessionStorage.getItem("itemReturnUrl") || (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
+            if (returnUrl) {
+              navigate(returnUrl, { replace: true, state: location.state });
+            } else if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/cost-centers');
+            }
           }}
         >
           Cancel

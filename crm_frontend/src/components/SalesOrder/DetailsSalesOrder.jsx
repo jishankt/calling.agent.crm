@@ -2,7 +2,8 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Barcode } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
@@ -849,6 +850,26 @@ const DetailsSalesOrder = () => {
 
       return newData;
     });
+  };
+
+  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+  const handleBarcodeScan = async (e) => {
+    if (e && e.key && e.key !== 'Enter') return;
+    if (e && e.preventDefault) e.preventDefault();
+    const code = formData.scan_barcode;
+    if (!code || !code.trim() || isScanningBarcode) return;
+    setIsScanningBarcode(true);
+    await scanBarcodeAndAddItem({
+      barcode: code,
+      items,
+      setItems,
+      priceType: "selling",
+      onSuccess: () => {
+        setFormData(prev => ({ ...prev, scan_barcode: "" }));
+        setIsDirty(true);
+      },
+    });
+    setIsScanningBarcode(false);
   };
 
   const handleAddItemRow = () => setItems([...items, { id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
@@ -2271,6 +2292,26 @@ const DetailsSalesOrder = () => {
                             </div>
                             {openMainAccordion['Items'] && (
                               <div className="clp-section-body">
+                                <div className="clp-form-group" style={{ marginBottom: "16px", maxWidth: "400px" }}>
+                                  <label className="clp-label">Scan Barcode</label>
+                                  <div style={{ position: 'relative' }}>
+                                    <input
+                                      type="text"
+                                      className="clp-input"
+                                      name="scan_barcode"
+                                      value={formData.scan_barcode || ""}
+                                      onChange={handleChange}
+                                      onKeyDown={handleBarcodeScan}
+                                      placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                      disabled={isReadOnly || isScanningBarcode}
+                                    />
+                                    <Barcode
+                                      onClick={handleBarcodeScan}
+                                      style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                      title="Scan barcode"
+                                    />
+                                  </div>
+                                </div>
                                 <ItemTable
                                   items={items}
                                   setItems={setItems}

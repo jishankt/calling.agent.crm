@@ -5,9 +5,10 @@ from sqlalchemy.orm import sessionmaker
 from databases import Database
 from fastapi import Request
 from jose import jwt
+import os
 import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:1234@localhost:5432/KyleCrm")
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -48,7 +49,33 @@ def create_all_tables_in_all_schemas():
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS gcal_email VARCHAR",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_access_token TEXT",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_token_expiry TIMESTAMP WITH TIME ZONE"
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_token_expiry TIMESTAMP WITH TIME ZONE",
+                "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS warehouse VARCHAR",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS item_naming_by VARCHAR DEFAULT 'Item Code'",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_warehouse VARCHAR",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_item_group VARCHAR",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_valuation_method VARCHAR DEFAULT 'FIFO'",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS sample_retention_warehouse VARCHAR",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS auto_insert_price_list_rate_if_missing BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS update_existing_price_list_rate BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS update_price_list_based_on VARCHAR DEFAULT 'Price List Rate'",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_stock_uom VARCHAR DEFAULT 'Nos'",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS allow_edit_stock_uom_qty_for_sales BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS allow_edit_stock_uom_qty_for_purchase BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS allow_edit_stock_uom_qty_for_stock_entry BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS allow_uom_with_conversion_rate_defined BOOLEAN DEFAULT TRUE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS enable_stock_reservation BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_stock BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS allow_partial_reservation BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_stock_on_purchase BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_serial_batch BOOLEAN DEFAULT FALSE",
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS allow_material_transfer_from_purchase_receipt_to_purchase_invoice BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS allow_material_transfer_from_delivery_note_to_sales_invoice BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS enable_stock_reservation BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_stock BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS allow_partial_reservation BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_stock_on_purchase BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_serial_batch BOOLEAN DEFAULT FALSE',
             ]
             for query in alter_queries:
                 try:
@@ -68,16 +95,27 @@ def get_db(request: Request = None):
             if auth_header and auth_header.startswith("Bearer "):
                 token = auth_header.split(" ")[1]
                 try:
-                    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_signature": False})
+                    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
                     user_id = payload.get("user_id")
                     role = payload.get("role")
                     company_name = payload.get("company_name") 
                     
                     schema_name = None
                     
-                    # 1. If role is super_admin and company_schema override is provided
+                    # 1. If role is super_admin and company_schema override or company_id is provided
                     if role == "super_admin" and schema_override:
                         schema_name = schema_override
+
+                    company_id_param = request.query_params.get("company_id")
+                    if role == "super_admin" and company_id_param:
+                        db.execute(text("SET search_path TO public"))
+                        creator = db.execute(
+                            text("SELECT owner_id FROM companies WHERE id = :cid LIMIT 1"),
+                            {"cid": company_id_param}
+                        ).first()
+                        if creator and creator[0]:
+                            schema_name = f"comp_{creator[0]}"
+
                     
                     if not schema_name and company_name:
                         db.execute(text("SET search_path TO public"))

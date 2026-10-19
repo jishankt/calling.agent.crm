@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React from "react";
 import { createPortal } from "react-dom";
@@ -57,6 +57,17 @@ import CustomerModal from "../customer/CustomerModal";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import ItemAttributeModal from "./ItemAttributeModal";
 import CostCenterForm from "./CostCenterForm";
+import BarcodePreview from "./BarcodePreview";
+
+const DEFAULT_BARCODE_TYPES = [
+    { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
+    { type: "EAN13", name: "EAN-13", can_generate: false, is_numeric_only: true, description: "13-digit standard retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "UPCA", name: "UPC-A", can_generate: false, is_numeric_only: true, description: "12-digit standard retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "EAN8", name: "EAN-8", can_generate: false, is_numeric_only: true, description: "8-digit compact retail barcode (Manufacturer packaging, manual entry)" },
+    { type: "CODE39", name: "Code 39", can_generate: false, is_numeric_only: false, description: "Industrial alphanumeric barcode (Manual entry)" },
+    { type: "ISBN", name: "ISBN", can_generate: false, is_numeric_only: true, description: "International Standard Book Number (Manual entry)" },
+    { type: "QR", name: "QR Code", can_generate: false, is_numeric_only: false, description: "2D matrix barcode for URLs or serialized payloads (Manual entry)" },
+];
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
@@ -1468,6 +1479,7 @@ const INITIAL_FORM = {
     model_number: "",
     hsn_sac_code: "",
     barcode: "",
+    barcode_type: "CODE128",
     sku: "",
     tags: "",
     qr_code: "",
@@ -1649,7 +1661,8 @@ function SearchableSelect({
     canNavigate = false,
     loading = false,
     label = "",
-    required = false
+    required = false,
+    onDropdownOpen
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -1737,12 +1750,14 @@ function SearchableSelect({
                                 setSearchTerm('');
                                 updateDropdownPosition();
                                 setIsOpen(true);
+                                if (onDropdownOpen) onDropdownOpen();
                             }
                         }}
                         onClick={() => {
                             if (!loading) {
                                 setSearchTerm('');
                                 setIsOpen(true);
+                                if (onDropdownOpen) onDropdownOpen();
                             }
                         }}
                         onChange={(e) => {
@@ -2154,6 +2169,12 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     className="searchable-input"
                                                     value={row[col.field] || ""}
                                                     onChange={(e) => onRowChange(index, col.field, e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            e.target.blur();
+                                                        }
+                                                    }}
                                                     placeholder={col.placeholder || ""}
                                                 />
                                             )}
@@ -2213,15 +2234,30 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 return parsed;
             } catch (e) { }
         }
-        return initialData || INITIAL_FORM;
+        if (initialData) {
+            const enrichedBarcodes = (initialData.barcodes || []).map(b => ({
+                ...b,
+                uom: b.uom || b.uom_name || ""
+            }));
+            return {
+                ...INITIAL_FORM,
+                ...initialData,
+                barcodes: enrichedBarcodes
+            };
+        }
+        return INITIAL_FORM;
     });
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const permissions = usePermissions();
-    const [activeTab, setActiveTab] = useState("basic");
+    const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('itemModalActiveTab') || "basic");
 
     // Reference data
+    const [barcodeTypes, setBarcodeTypes] = useState(DEFAULT_BARCODE_TYPES);
+    const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+    const [barcodeGenError, setBarcodeGenError] = useState(null);
+
     const [itemGroups, setItemGroups] = useState([]);
     const [itemGroupsData, setItemGroupsData] = useState([]);
     const [uoms, setUoms] = useState([]);
@@ -2390,6 +2426,60 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         const updated = [...(formData.barcodes || [])];
         updated.splice(index, 1);
         setFormData(prev => ({ ...prev, barcodes: updated }));
+    };
+
+    const handleGenerateBarcode = async () => {
+        if (isGeneratingBarcode) return;
+
+        const selectedType = formData.barcode_type || "CODE128";
+        const typeInfo = barcodeTypes.find(t => t.type === selectedType);
+        if (typeInfo && !typeInfo.can_generate) {
+            alert(`Selected format '${typeInfo.name || selectedType}' is manual-entry only. Only CODE128 can be generated internally.`);
+            return;
+        }
+
+        if (formData.barcode && formData.barcode.trim()) {
+            const confirmed = window.confirm(
+                `Item already has primary barcode "${formData.barcode}".\n\nGenerate and replace with a new Code 128 barcode?`
+            );
+            if (!confirmed) return;
+        }
+
+        setIsGeneratingBarcode(true);
+        setBarcodeGenError(null);
+
+        try {
+            const curToken = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const res = await fetch(`${API_BASE_URL}/items/generate-barcode`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(curToken ? { Authorization: `Bearer ${curToken}` } : {})
+                },
+                body: JSON.stringify({ barcode_type: selectedType })
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                const msg = errData.detail || "Failed to generate barcode";
+                setBarcodeGenError(msg);
+                alert(`Barcode Generation Failed: ${msg}`);
+                return;
+            }
+
+            const data = await res.json();
+            setFormData(prev => ({
+                ...prev,
+                barcode: data.barcode,
+                barcode_type: data.barcode_type || selectedType
+            }));
+        } catch (err) {
+            console.error("Barcode generation error:", err);
+            setBarcodeGenError(err.message || "Network error");
+            alert("Network error while generating barcode.");
+        } finally {
+            setIsGeneratingBarcode(false);
+        }
     };
 
     // Auto Reorder handlers
@@ -2572,15 +2662,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         setFormData(prev => ({ ...prev, item_attributes: updated }));
     };
 
-    const saveModalState = (pendingField = null) => {
+    const saveModalState = (pendingField = null, pendingIndex = null) => {
         sessionStorage.setItem('itemModalFormData', JSON.stringify(formData));
         sessionStorage.setItem('itemModalOpen', 'true');
         sessionStorage.setItem('navigatingFromItemModal', 'true');
         sessionStorage.setItem('itemModalActiveTab', activeTab);
-        sessionStorage.setItem('itemModalReturnPath', window.location.pathname + window.location.search);
-        sessionStorage.setItem('itemReturnUrl', window.location.pathname + window.location.search); // Used by SupplierPage
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('itemModalReturnPath', currentUrl);
+        sessionStorage.setItem('itemReturnUrl', currentUrl); // Used by SupplierPage
         if (pendingField) {
+            sessionStorage.setItem('itemModalPendingField', pendingField);
             sessionStorage.setItem('itemModalPendingUomField', pendingField);
+        }
+        if (pendingIndex !== null && pendingIndex !== undefined) {
+            sessionStorage.setItem('itemModalPendingIndex', String(pendingIndex));
         }
     };
 
@@ -2613,9 +2708,17 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         }
     };
 
-    const navigateAway = (path) => {
-        saveModalState();
-        navigate(path, { replace: false });
+    const navigateAway = (path, pendingField = null, pendingIndex = null) => {
+        saveModalState(pendingField, pendingIndex);
+        const returnPath = window.location.pathname + window.location.search;
+        navigate(path, {
+            state: {
+                returnUrl: returnPath,
+                returnTo: returnPath,
+                itemReturnUrl: returnPath
+            },
+            replace: false
+        });
     };
 
     const getSupplierId = (name) => {
@@ -2698,27 +2801,53 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     // Fetch functions
     const fetchReferenceData = async () => {
+        const curToken = localStorage.getItem('access_token') || localStorage.getItem('token');
+        const authHeaders = curToken ? { Authorization: `Bearer ${curToken}` } : {};
+
         try {
             const res = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
+                headers: authHeaders
             });
             if (res.ok) {
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
                 setItemGroupsData(dataArray);
-                setItemGroups(dataArray.map(g => g.name));
+                setItemGroups(dataArray.map(g => g.name || g.item_group_name).filter(Boolean));
             }
         } catch (e) { console.error("Groups fetch error:", e); }
 
         try {
-            const res = await fetch(`${API_BASE_URL}/uom/?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await fetch(`${API_BASE_URL}/items/barcode-types`, { headers: authHeaders });
+            if (res.ok) {
+                const typesData = await res.json();
+                if (Array.isArray(typesData) && typesData.length > 0) {
+                    setBarcodeTypes(typesData);
+                }
+            }
+        } catch (e) { console.error("Barcode types fetch error:", e); }
+
+        try {
+            let res = await fetch(`${API_BASE_URL}/uom/?is_active=true&limit=500`, { headers: authHeaders });
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom?is_active=true&limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom/?limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom?limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom/`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom`, { headers: authHeaders });
+            }
             if (res.ok) {
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
                 setUomsData(dataArray);
-                setUoms(dataArray.map(u => u.uom_name));
+                setUoms(dataArray.map(u => u.uom_name || u.name).filter(Boolean));
             }
         } catch (e) { console.error("UOMs fetch error:", e); }
 
@@ -2907,17 +3036,32 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const refreshUOMs = async () => {
+        const curToken = localStorage.getItem('access_token') || localStorage.getItem('token');
+        const authHeaders = curToken ? { Authorization: `Bearer ${curToken}` } : {};
         try {
-            const res = await fetch(`${API_BASE_URL}/uom/?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            let res = await fetch(`${API_BASE_URL}/uom/?is_active=true&limit=500`, { headers: authHeaders });
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom?is_active=true&limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom/?limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom?limit=500`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom/`, { headers: authHeaders });
+            }
+            if (!res.ok) {
+                res = await fetch(`${API_BASE_URL}/uom`, { headers: authHeaders });
+            }
             if (res.ok) {
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
 
                 // Update both state values together
                 setUomsData(dataArray);
-                setUoms(dataArray.map(u => u.uom_name));
+                setUoms(dataArray.map(u => u.uom_name || u.name).filter(Boolean));
 
                 return dataArray; // Always return the fresh array
             }
@@ -3138,45 +3282,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         } catch (e) { console.error("Error refreshing warehouses:", e); }
     };
 
-    // Auto-fill newly created supplier from navigation flow
-    useEffect(() => {
-        const createdSupplierStr = sessionStorage.getItem('itemCreatedSupplier');
-        const supplierRowIndexStr = sessionStorage.getItem('itemCreatingSupplierRowIndex');
-        if (createdSupplierStr && supplierRowIndexStr) {
-            const newlyCreated = JSON.parse(createdSupplierStr);
-            const index = Number(supplierRowIndexStr) || 0;
-
-            setTimeout(() => {
-                // Ensure it is in the dropdown options immediately
-                setSuppliers(prev => {
-                    if (!prev.includes(newlyCreated.supplier_name)) {
-                        return [...prev, newlyCreated.supplier_name];
-                    }
-                    return prev;
-                });
-                setSuppliersData(prev => {
-                    if (!prev.find(s => s.id === newlyCreated.id)) {
-                        return [...prev, newlyCreated];
-                    }
-                    return prev;
-                });
-
-                setFormData(prev => {
-                    const updated = [...(prev.supplier_items || [])];
-                    if (!updated[index]) {
-                        updated[index] = { supplier: "", supplier_item_code: "", lead_time: 0, purchase_uom: "", rate: 0 };
-                    }
-                    updated[index] = { ...updated[index], supplier: newlyCreated.supplier_name };
-                    return { ...prev, supplier_items: updated };
-                });
-            }, 300); // 300ms to guarantee execution after form restoration
-
-            sessionStorage.removeItem('itemCreatedSupplier');
-            sessionStorage.removeItem('itemCreatingSupplierRowIndex');
-            sessionStorage.removeItem('itemReturnUrl');
-        }
-    }, []);
-
+    // Comprehensive form restoration from navigation flow
     useEffect(() => {
         if (isOpen || isPage) {
             if (initializedRef.current) return;
@@ -3189,53 +3295,267 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             if (navigatingBack && saved) {
                 try {
                     const parsedData = JSON.parse(saved);
+                    const pendingField = sessionStorage.getItem('itemModalPendingField') || sessionStorage.getItem('itemModalPendingUomField');
+                    const pendingIndexStr = sessionStorage.getItem('itemModalPendingIndex');
+                    const pendingIndex = (pendingIndexStr !== null && pendingIndexStr !== undefined && pendingIndexStr !== '') ? parseInt(pendingIndexStr, 10) : null;
 
-                    // Restore newly created Cost Center
-                    const lastCC = sessionStorage.getItem('lastCreatedCostCenter');
+                    // 1. Cost Center
+                    const lastCC = sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter') || location.state?.newCostCenter || location.state?.newCostCenterValue;
                     if (lastCC) {
                         parsedData.cost_center = lastCC;
                         sessionStorage.removeItem('lastCreatedCostCenter');
+                        sessionStorage.removeItem('newlyCreatedCostCenter');
                     }
 
-                    // Restore newly created Item Group
+                    // 2. Item Group
                     const lastIG = sessionStorage.getItem('newlyCreatedItemGroup');
                     if (lastIG) {
                         try {
                             const ig = JSON.parse(lastIG);
-                            if (ig?.id) parsedData.item_group_id = ig.id;
-                        } catch (_) { }
+                            if (ig?.id || ig?.name) {
+                                parsedData.item_group_id = ig.id || ig.name;
+                            }
+                        } catch (_) {
+                            parsedData.item_group_id = lastIG;
+                        }
                         sessionStorage.removeItem('newlyCreatedItemGroup');
                     }
 
-                    // Restore newly created Tax Category
+                    // 3. Tax Category
                     const lastTC = sessionStorage.getItem('newlyCreatedTaxCategory');
                     if (lastTC) {
-                        parsedData.tax_category = lastTC;
+                        if (pendingField === 'tax_mappings' && pendingIndex !== null) {
+                            if (!parsedData.tax_mappings) parsedData.tax_mappings = [];
+                            if (parsedData.tax_mappings[pendingIndex]) {
+                                parsedData.tax_mappings[pendingIndex].tax_category = lastTC;
+                            } else {
+                                parsedData.tax_mappings.push({ tax_category: lastTC, valid_from: "", valid_to: "", min_net_rate: 0, max_net_rate: 0 });
+                            }
+                        } else {
+                            parsedData.tax_category = lastTC;
+                        }
                         sessionStorage.removeItem('newlyCreatedTaxCategory');
                     }
 
-                    // Restore newly created UOM
-                    const lastUOM = sessionStorage.getItem('newlyCreatedUOM');
+                    // 4. UOM
+                    const lastUOM = sessionStorage.getItem('newlyCreatedUOM') || sessionStorage.getItem('newlyCreatedUom');
                     if (lastUOM) {
+                        let uomId = null;
+                        let uomName = null;
                         try {
-                            const uom = JSON.parse(lastUOM);
-                            if (uom?.id) {
-                                const pendingField = sessionStorage.getItem('itemModalPendingUomField');
-                                if (pendingField === 'stock_uom') {
-                                    parsedData.stock_uom_id = uom.id;
-                                    parsedData.stock_uom = uom.uom_name;
-                                } else if (pendingField === 'purchase_uom') {
-                                    parsedData.purchase_uom_id = uom.id;
-                                    parsedData.purchase_uom = uom.uom_name;
-                                } else if (pendingField === 'sales_uom') {
-                                    parsedData.sales_uom_id = uom.id;
-                                    parsedData.sales_uom = uom.uom_name;
-                                }
+                            const uomObj = JSON.parse(lastUOM);
+                            uomId = uomObj.id || uomObj.uom_name || uomObj.name;
+                            uomName = uomObj.uom_name || uomObj.name || uomObj.id;
+                        } catch (_) {
+                            uomId = lastUOM;
+                            uomName = lastUOM;
+                        }
+
+                        if (pendingField === 'stock_uom' || pendingField === 'stock_uom_id') {
+                            parsedData.stock_uom_id = uomId;
+                            parsedData.stock_uom = uomName;
+                        } else if (pendingField === 'purchase_uom' || pendingField === 'purchase_uom_id') {
+                            parsedData.purchase_uom_id = uomId;
+                            parsedData.purchase_uom = uomName;
+                        } else if (pendingField === 'sales_uom' || pendingField === 'sales_uom_id') {
+                            parsedData.sales_uom_id = uomId;
+                            parsedData.sales_uom = uomName;
+                        } else if (pendingField === 'production_uom' || pendingField === 'production_uom_id') {
+                            parsedData.production_uom_id = uomId;
+                        } else if (pendingField === 'uom_conversions' || pendingField === 'uom_conv') {
+                            if (!parsedData.uom_conversions) parsedData.uom_conversions = [];
+                            if (pendingIndex !== null && parsedData.uom_conversions[pendingIndex]) {
+                                parsedData.uom_conversions[pendingIndex].uom_id = uomId;
+                            } else {
+                                parsedData.uom_conversions.push({
+                                    uom_id: uomId,
+                                    conversion_factor: 1,
+                                    is_default_purchase: false,
+                                    is_default_sales: false
+                                });
                             }
-                        } catch (_) { }
+                        } else if (pendingField === 'supplier_items_uom' && pendingIndex !== null) {
+                            if (!parsedData.supplier_items) parsedData.supplier_items = [];
+                            if (parsedData.supplier_items[pendingIndex]) {
+                                parsedData.supplier_items[pendingIndex].purchase_uom = uomName;
+                            }
+                        }
                         sessionStorage.removeItem('newlyCreatedUOM');
+                        sessionStorage.removeItem('newlyCreatedUom');
                         sessionStorage.removeItem('itemModalPendingUomField');
                     }
+
+                    // 5. Warehouse
+                    const lastWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+                    if (lastWarehouse) {
+                        if (pendingField === 'default_warehouse') {
+                            parsedData.default_warehouse = lastWarehouse;
+                        } else if (pendingField === 'default_purchase_warehouse' || pendingField === 'purchase_warehouse') {
+                            parsedData.default_purchase_warehouse = lastWarehouse;
+                        } else if (pendingField === 'default_sales_warehouse' || pendingField === 'sales_warehouse') {
+                            parsedData.default_sales_warehouse = lastWarehouse;
+                        } else if (pendingField === 'transit_warehouse') {
+                            parsedData.transit_warehouse = lastWarehouse;
+                        } else if ((pendingField === 'auto_reorder_warehouse' || pendingField === 'auto_reorder') && pendingIndex !== null) {
+                            if (!parsedData.auto_reorder) parsedData.auto_reorder = [];
+                            if (parsedData.auto_reorder[pendingIndex]) {
+                                parsedData.auto_reorder[pendingIndex].warehouse = lastWarehouse;
+                            } else {
+                                parsedData.auto_reorder.push({ warehouse: lastWarehouse, request_for: "", reorder_level: 0, reorder_qty: 0, material_request_type: "Purchase" });
+                            }
+                        } else if (pendingField === 'auto_reorder_request_for' && pendingIndex !== null) {
+                            if (!parsedData.auto_reorder) parsedData.auto_reorder = [];
+                            if (parsedData.auto_reorder[pendingIndex]) {
+                                parsedData.auto_reorder[pendingIndex].request_for = lastWarehouse;
+                            }
+                        } else if (pendingField === 'company_defaults_warehouse' && pendingIndex !== null) {
+                            if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                            if (parsedData.company_defaults[pendingIndex]) {
+                                parsedData.company_defaults[pendingIndex].default_warehouse = lastWarehouse;
+                            } else {
+                                parsedData.company_defaults.push({ company: "", default_warehouse: lastWarehouse, default_price_list: "", income_account: "", expense_account: "" });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedWarehouse');
+                    }
+
+                    // 6. Account
+                    const lastAccount = sessionStorage.getItem('newlyCreatedAccount') || location.state?.newAccount;
+                    if (lastAccount) {
+                        if (pendingField === 'income_account') {
+                            parsedData.income_account = lastAccount;
+                        } else if (pendingField === 'expense_account') {
+                            parsedData.expense_account = lastAccount;
+                        } else if (pendingField === 'inventory_account') {
+                            parsedData.inventory_account = lastAccount;
+                        } else if (pendingField === 'company_defaults_income_account' && pendingIndex !== null) {
+                            if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                            if (parsedData.company_defaults[pendingIndex]) {
+                                parsedData.company_defaults[pendingIndex].income_account = lastAccount;
+                            } else {
+                                parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: "", income_account: lastAccount, expense_account: "" });
+                            }
+                        } else if (pendingField === 'company_defaults_expense_account' && pendingIndex !== null) {
+                            if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                            if (parsedData.company_defaults[pendingIndex]) {
+                                parsedData.company_defaults[pendingIndex].expense_account = lastAccount;
+                            } else {
+                                parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: "", income_account: "", expense_account: lastAccount });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedAccount');
+                    }
+
+                    // 7. Price List
+                    const lastPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+                    if (lastPriceList) {
+                        if (pendingField === 'price_list_items' && pendingIndex !== null) {
+                            if (!parsedData.price_list_items) parsedData.price_list_items = [];
+                            if (parsedData.price_list_items[pendingIndex]) {
+                                parsedData.price_list_items[pendingIndex].price_list = lastPriceList;
+                            } else {
+                                parsedData.price_list_items.push({ price_list: lastPriceList, currency: "USD", rate: 0, valid_from: "", valid_to: "" });
+                            }
+                        } else if (pendingField === 'company_defaults_price_list' && pendingIndex !== null) {
+                            if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                            if (parsedData.company_defaults[pendingIndex]) {
+                                parsedData.company_defaults[pendingIndex].default_price_list = lastPriceList;
+                            } else {
+                                parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: lastPriceList, income_account: "", expense_account: "" });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedPriceList');
+                    }
+
+                    // 8. Company
+                    const lastCompany = sessionStorage.getItem('newlyCreatedCompany');
+                    if (lastCompany) {
+                        if (pendingField === 'company_defaults_company' && pendingIndex !== null) {
+                            if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                            if (parsedData.company_defaults[pendingIndex]) {
+                                parsedData.company_defaults[pendingIndex].company = lastCompany;
+                            } else {
+                                parsedData.company_defaults.push({ company: lastCompany, default_warehouse: "", default_price_list: "", income_account: "", expense_account: "" });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedCompany');
+                    }
+
+                    // 9. Supplier
+                    const createdSupplierStr = sessionStorage.getItem('itemCreatedSupplier') || sessionStorage.getItem('newlyCreatedSupplier');
+                    const supplierRowIndexStr = sessionStorage.getItem('itemCreatingSupplierRowIndex');
+                    if (createdSupplierStr) {
+                        let supName = "";
+                        try {
+                            const supObj = JSON.parse(createdSupplierStr);
+                            supName = supObj.supplier_name || supObj.name;
+                        } catch (_) {
+                            supName = createdSupplierStr;
+                        }
+                        if (supName) {
+                            if (pendingField === 'preferred_supplier') {
+                                parsedData.preferred_supplier = supName;
+                            } else if (supplierRowIndexStr !== null || (pendingField === 'supplier_items_supplier' && pendingIndex !== null)) {
+                                const idx = Number(supplierRowIndexStr ?? pendingIndex) || 0;
+                                if (!parsedData.supplier_items) parsedData.supplier_items = [];
+                                if (parsedData.supplier_items[idx]) {
+                                    parsedData.supplier_items[idx].supplier = supName;
+                                } else {
+                                    parsedData.supplier_items.push({ supplier: supName, supplier_item_code: "", lead_time: 0, purchase_uom: "", rate: 0 });
+                                }
+                            } else {
+                                parsedData.preferred_supplier = supName;
+                            }
+                        }
+                        sessionStorage.removeItem('itemCreatedSupplier');
+                        sessionStorage.removeItem('newlyCreatedSupplier');
+                        sessionStorage.removeItem('itemCreatingSupplierRowIndex');
+                    }
+
+                    // 10. Customer
+                    const lastCustomer = sessionStorage.getItem('newlyCreatedCustomer') || location.state?.newCustomer;
+                    if (lastCustomer) {
+                        if (pendingField === 'customer_items_customer' && pendingIndex !== null) {
+                            if (!parsedData.customer_items) parsedData.customer_items = [];
+                            if (parsedData.customer_items[pendingIndex]) {
+                                parsedData.customer_items[pendingIndex].customer = lastCustomer;
+                            } else {
+                                parsedData.customer_items.push({ customer: lastCustomer, customer_group: "", ref_code: "" });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedCustomer');
+                    }
+
+                    // 11. Customer Group
+                    const lastCustGroup = sessionStorage.getItem('newlyCreatedCustomerGroup');
+                    if (lastCustGroup) {
+                        if (pendingField === 'customer_items_customer_group' && pendingIndex !== null) {
+                            if (!parsedData.customer_items) parsedData.customer_items = [];
+                            if (parsedData.customer_items[pendingIndex]) {
+                                parsedData.customer_items[pendingIndex].customer_group = lastCustGroup;
+                            } else {
+                                parsedData.customer_items.push({ customer: "", customer_group: lastCustGroup, ref_code: "" });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedCustomerGroup');
+                    }
+
+                    // 12. Item Attribute
+                    const lastAttr = sessionStorage.getItem('newlyCreatedItemAttribute');
+                    if (lastAttr) {
+                        if (pendingField === 'variant_attributes' && pendingIndex !== null) {
+                            if (!parsedData.variant_attributes) parsedData.variant_attributes = [];
+                            if (parsedData.variant_attributes[pendingIndex]) {
+                                parsedData.variant_attributes[pendingIndex].attribute = lastAttr;
+                            } else {
+                                parsedData.variant_attributes.push({ attribute: lastAttr, values: [] });
+                            }
+                        }
+                        sessionStorage.removeItem('newlyCreatedItemAttribute');
+                    }
+
+                    sessionStorage.removeItem('itemModalPendingField');
+                    sessionStorage.removeItem('itemModalPendingIndex');
 
                     setFormData(parsedData);
                     if (savedTab) setActiveTab(savedTab);
@@ -3247,7 +3567,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     console.error("Error restoring form data:", err);
                 }
             } else if (initialData && isEditing) {
-                setFormData({ ...INITIAL_FORM, ...initialData });
+                const enrichedBarcodes = (initialData.barcodes || []).map(b => ({
+                    ...b,
+                    uom: b.uom || b.uom_name || ""
+                }));
+                setFormData({ ...INITIAL_FORM, ...initialData, barcodes: enrichedBarcodes });
                 setImagePreview(initialData.image);
             } else {
                 setFormData(INITIAL_FORM);
@@ -3265,6 +3589,13 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             }
         }
     }, [isOpen, initialData, isEditing]);
+
+    useEffect(() => {
+        if (isOpen || isPage) {
+            fetchReferenceData();
+            refreshUOMs();
+        }
+    }, [isOpen, isPage]);
 
     useEffect(() => {
         const handlePopState = () => {
@@ -3369,12 +3700,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const handleNavigateToCreateCostCenter = () => {
-        navigateAway('/cost-centers/new');
+        navigateAway('/cost-centers/new', 'cost_center');
     };
 
-    const handleNavigateToCreateSupplier = (index) => {
-        sessionStorage.setItem('itemCreatingSupplierRowIndex', index);
-        navigateAway('/create-supplier');
+    const handleNavigateToCreateSupplier = (index = null) => {
+        if (index !== null && index !== undefined && typeof index === 'number') {
+            sessionStorage.setItem('itemCreatingSupplierRowIndex', String(index));
+            navigateAway('/create-supplier', 'supplier_items_supplier', index);
+        } else {
+            navigateAway('/create-supplier', 'preferred_supplier');
+        }
     };
 
     const handleNavigateToCompany = (id) => {
@@ -3453,6 +3788,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 model_number: emptyToNull(formData.model_number),
                 hsn_sac_code: emptyToNull(formData.hsn_sac_code),
                 barcode: emptyToNull(formData.barcode),
+                barcode_type: emptyToNull(formData.barcode_type),
                 sku: emptyToNull(formData.sku),
                 tags: emptyToNull(formData.tags),
                 qr_code: emptyToNull(formData.qr_code),
@@ -3954,7 +4290,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("item_group_id", getGroupId(val))}
                                                         placeholder="Select item group..."
                                                         entityName="Item Group"
-                                                        onCreateNew={() => { saveModalState(); navigate('/items/groups/new'); }}
+                                                        onCreateNew={() => navigateAway('/items/groups/new', 'item_group_id')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={handleNavigateToItemGroup}
                                                         required={true}
@@ -3979,10 +4315,73 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="e.g., 84713000" />
                                                 </div>
                                                 <div className="form-group">
-                                                    <label>Barcode</label>
-                                                    <input type="text" value={formData.barcode || ''}
-                                                        onChange={e => handleChange("barcode", e.target.value)}
-                                                        placeholder="Primary barcode" />
+                                                    <label>Primary Barcode Type</label>
+                                                    <select
+                                                        className="searchable-input"
+                                                        value={formData.barcode_type || "CODE128"}
+                                                        onChange={e => handleChange("barcode_type", e.target.value)}
+                                                    >
+                                                        {barcodeTypes.map(t => (
+                                                            <option key={t.type} value={t.type}>
+                                                                {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Primary Barcode</label>
+                                                    <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
+                                                        <input
+                                                            type="text"
+                                                            value={formData.barcode || ''}
+                                                            onChange={e => handleChange("barcode", e.target.value)}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter') {
+                                                                    e.preventDefault();
+                                                                    e.target.blur();
+                                                                }
+                                                            }}
+                                                            placeholder="Primary barcode (scan, enter, or generate)"
+                                                            style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleGenerateBarcode}
+                                                            disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)}
+                                                            title={
+                                                                !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)
+                                                                    ? "Generation is only supported for Code 128 symbology"
+                                                                    : "Generate next sequential Code 128 barcode"
+                                                            }
+                                                            style={{
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                gap: "6px",
+                                                                padding: "0 14px",
+                                                                fontSize: "13px",
+                                                                fontWeight: 600,
+                                                                borderRadius: "6px",
+                                                                border: "1px solid #10b981",
+                                                                backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
+                                                                color: isGeneratingBarcode ? "#9ca3af" : "#059669",
+                                                                cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
+                                                                opacity: !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
+                                                                whiteSpace: "nowrap",
+                                                                flexShrink: 0,
+                                                                transition: "all 0.15s ease",
+                                                            }}
+                                                        >
+                                                            <Barcode size={15} />
+                                                            <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
+                                                        </button>
+                                                    </div>
+                                                    <BarcodePreview
+                                                        barcode={formData.barcode}
+                                                        barcodeType={formData.barcode_type || "CODE128"}
+                                                        itemName={formData.item_name}
+                                                        itemCode={formData.item_code}
+                                                    />
                                                 </div>
                                                 <div className="form-group">
                                                     <label>QR Code</label>
@@ -4274,7 +4673,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
                                                         placeholder="Select stock UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { saveModalState('stock_uom'); navigate('/uom/new'); }}
+                                                        onDropdownOpen={refreshUOMs}
+                                                        onCreateNew={() => navigateAway('/uom/new', 'stock_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.stock_uom_id)}
                                                         required={true}
@@ -4399,7 +4799,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         options: uoms, entityName: "UOM",
                                                         getDisplayName: getUomName,
                                                         getValueFromDisplay: getUomId,
-                                                        onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
+                                                        onCreateNew: (index) => navigateAway('/uom/new', 'uom_conversions', index),
                                                         onAdvancedSearch: () => { setPendingUomField('uom_conv'); openAdvSearch('uom'); },
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToUom(row.uom_id)
@@ -4435,7 +4835,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))}
                                                     placeholder="Select default warehouse..."
                                                     entityName="Warehouse"
-                                                    onCreateNew={() => { setPendingWarehouseField('default_warehouse'); setShowWarehouseModal(true); }}
+                                                    onCreateNew={() => navigateAway('/warehouses/new', 'default_warehouse')}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_warehouse)}
                                                     label="Default Warehouse"
@@ -4446,7 +4846,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))}
                                                     placeholder="Select purchase warehouse..."
                                                     entityName="Warehouse"
-                                                    onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); setShowWarehouseModal(true); }}
+                                                    onCreateNew={() => navigateAway('/warehouses/new', 'default_purchase_warehouse')}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_purchase_warehouse)}
                                                     label="Default Purchase Warehouse"
@@ -4457,7 +4857,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))}
                                                     placeholder="Select sales warehouse..."
                                                     entityName="Warehouse"
-                                                    onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); setShowWarehouseModal(true); }}
+                                                    onCreateNew={() => navigateAway('/warehouses/new', 'default_sales_warehouse')}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.default_sales_warehouse)}
                                                     label="Default Sales Warehouse"
@@ -4468,7 +4868,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))}
                                                     placeholder="Select transit warehouse..."
                                                     entityName="Warehouse"
-                                                    onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); setShowWarehouseModal(true); }}
+                                                    onCreateNew={() => navigateAway('/warehouses/new', 'transit_warehouse')}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToWarehouse(formData.transit_warehouse)}
                                                     label="Transit Warehouse"
@@ -4499,11 +4899,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         field: "barcode_type",
                                                         width: "30%",
                                                         type: "select",
-                                                        options: [
-                                                            "EAN", "UPC-A", "CODE-39", "EAN-12", "EAN-8",
-                                                            "GS1", "GTIN", "ISBN", "ISBN-10", "ISBN-13",
-                                                            "ISSN", "JAN", "PZN", "UPC"
-                                                        ],
+                                                        options: barcodeTypes.map(t => t.type),
                                                         placeholder: "Select type..."
                                                     },
                                                     {
@@ -4543,7 +4939,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         required: true,
                                                         options: warehouses,
                                                         entityName: "Warehouse",
-                                                        onCreateNew: () => { setPendingWarehouseField('auto_reorder'); setShowWarehouseModal(true); },
+                                                        onCreateNew: (index) => navigateAway('/warehouses/new', 'auto_reorder_warehouse', index),
                                                         onAdvancedSearch: () => { setPendingWarehouseField('auto_reorder'); openAdvSearch('warehouse'); },
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToWarehouse(row.warehouse)
@@ -4556,7 +4952,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         options: warehouses, // <--- PASSED WAREHOUSES HERE
                                                         entityName: "Warehouse",
                                                         placeholder: "Select warehouse...",
-                                                        onCreateNew: () => { setPendingWarehouseField('auto_reorder'); setShowWarehouseModal(true); },
+                                                        onCreateNew: (index) => navigateAway('/warehouses/new', 'auto_reorder_request_for', index),
                                                         onAdvancedSearch: () => { setPendingWarehouseField('auto_reorder'); openAdvSearch('warehouse'); },
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToWarehouse(row.request_for)
@@ -4654,7 +5050,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         {
                                                             label: "Attribute", field: "attribute", type: "select", width: "40%", required: true,
                                                             options: itemAttributes, entityName: "Item Attribute",
-                                                            onCreateNew: () => openSubModal('new-item-attribute'),
+                                                            onCreateNew: (index) => navigateAway('/item-attributes/new', 'variant_attributes', index),
                                                             onAdvancedSearch: () => openAdvSearch('item_attribute'),
                                                         },
                                                         { label: "Attribute Value", field: "value", width: "40%", placeholder: "Value" },
@@ -4694,7 +5090,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("purchase_uom_id", getUomId(val))}
                                                         placeholder="Select purchase UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { saveModalState('purchase_uom'); navigate('/uom/new'); }}
+                                                        onDropdownOpen={refreshUOMs}
+                                                        onCreateNew={() => navigateAway('/uom/new', 'purchase_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.purchase_uom_id)}
                                                     />
@@ -4708,7 +5105,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("preferred_supplier", val)}
                                                         placeholder="Select preferred supplier..."
                                                         entityName="Supplier"
-                                                        onCreateNew={handleNavigateToCreateSupplier}
+                                                        onCreateNew={() => handleNavigateToCreateSupplier()}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => {
                                                             const found = suppliersData.find(s => s.supplier_name === formData.preferred_supplier);
@@ -4788,7 +5185,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Supplier", field: "supplier", type: "select", width: "25%", required: true,
                                                         options: suppliers, entityName: "Supplier",
-                                                        onCreateNew: handleNavigateToCreateSupplier,
+                                                        onCreateNew: (index) => handleNavigateToCreateSupplier(index),
                                                         onAdvancedSearch: () => openAdvSearch('supplier'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => {
@@ -4801,6 +5198,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%",
                                                         options: uoms, entityName: "UOM",
+                                                        onCreateNew: (index) => navigateAway('/uom/new', 'supplier_items_uom', index),
                                                         onAdvancedSearch: () => openAdvSearch('uom')
                                                     },
                                                     { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
@@ -4863,7 +5261,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("sales_uom_id", getUomId(val))}
                                                         placeholder="Select sales UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { saveModalState('sales_uom'); navigate('/uom/new'); }}
+                                                        onDropdownOpen={refreshUOMs}
+                                                        onCreateNew={() => navigateAway('/uom/new', 'sales_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.sales_uom_id)}
                                                     />
@@ -4927,7 +5326,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Customer", field: "customer", type: "select", width: "30%",
                                                         options: customerNames, entityName: "Customer",
-                                                        onCreateNew: () => setShowCreateCustomerModal(true),
+                                                        onCreateNew: (index) => navigateAway('/customers/new', 'customer_items_customer', index),
                                                         onAdvancedSearch: () => openAdvSearch('customer'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => {
@@ -4938,7 +5337,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Customer Group", field: "customer_group", type: "select", width: "25%",
                                                         options: customerItemGroups, entityName: "Customer Group",
-                                                        onCreateNew: () => setShowCreateCustomerGroupModal(true),
+                                                        onCreateNew: (index) => navigateAway('/customer-groups/new', 'customer_items_customer_group', index),
                                                         onAdvancedSearch: () => openAdvSearch('customer_group'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => {
@@ -5039,7 +5438,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Price List", field: "price_list", type: "select", width: "25%", required: true,
                                                         options: priceLists, entityName: "Price List",
-                                                        onCreateNew: (index) => { setPendingPriceListRowIndex(index); setShowPriceListModal(true); },
+                                                        onCreateNew: (index) => navigateAway('/price-lists/new', 'price_list_items', index),
                                                         onAdvancedSearch: () => openAdvSearch('price_list')
                                                     },
                                                     {
@@ -5080,7 +5479,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))}
                                                     placeholder="Select tax category..."
                                                     entityName="Tax Category"
-                                                    onCreateNew={() => { setPendingTaxCategoryField('tax_category'); saveModalState(); navigate('/create-tax-category'); }}
+                                                    onCreateNew={() => navigateAway('/create-tax-category', 'tax_category')}
                                                     canNavigate={true}
                                                     onNavigateToDetail={() => handleNavigateToTaxCategory(formData.tax_category)}
                                                     label="Tax Category"
@@ -5122,7 +5521,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Tax Category", field: "tax_category", type: "select", width: "18%",
                                                         options: taxCategories, entityName: "Tax Category",
-                                                        onCreateNew: () => openSubModal('new-tax-category'),
+                                                        onCreateNew: (index) => navigateAway('/create-tax-category', 'tax_mappings', index),
                                                         onAdvancedSearch: () => openAdvSearch('tax_category'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToTaxCategory(row.tax_category)
@@ -5174,7 +5573,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("production_uom_id", getUomId(val))}
                                                         placeholder="Select production UOM..."
                                                         entityName="UOM"
-                                                        onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }}
+                                                        onDropdownOpen={refreshUOMs}
+                                                        onCreateNew={() => navigateAway('/uom/new', 'production_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.production_uom_id)}
                                                     />
@@ -5300,7 +5700,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("income_account", val)}
                                                     placeholder="Select income account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }}
+                                                    onCreateNew={() => navigateAway('/accounts/new', 'income_account')}
                                                     label="Income Account"
                                                 />
                                                 <SearchableSelect
@@ -5309,7 +5709,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("expense_account", val)}
                                                     placeholder="Select expense account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }}
+                                                    onCreateNew={() => navigateAway('/accounts/new', 'expense_account')}
                                                     label="Expense Account"
                                                 />
                                                 <SearchableSelect
@@ -5318,7 +5718,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("inventory_account", val)}
                                                     placeholder="Select inventory account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }}
+                                                    onCreateNew={() => navigateAway('/accounts/new', 'inventory_account')}
                                                     label="Inventory Account"
                                                 />
                                                 {/* Replace the existing text input for Cost Center */}
@@ -5357,7 +5757,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Company", field: "company", type: "select", width: "18%", required: true,
                                                         options: companies, entityName: "Company",
-                                                        onCreateNew: () => openSubModal('new-company'),
+                                                        onCreateNew: (index) => navigateAway('/companies/new', 'company_defaults_company', index),
                                                         onAdvancedSearch: () => openAdvSearch('company'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToCompany(row.company)
@@ -5365,7 +5765,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Default Warehouse", field: "default_warehouse", type: "select", width: "18%",
                                                         options: warehouses, entityName: "Warehouse",
-                                                        onCreateNew: () => { setPendingWarehouseField('company_default'); setShowWarehouseModal(true); },
+                                                        onCreateNew: (index) => navigateAway('/warehouses/new', 'company_defaults_warehouse', index),
                                                         onAdvancedSearch: () => { setPendingWarehouseField('company_default'); openAdvSearch('warehouse'); },
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => handleNavigateToWarehouse(row.default_warehouse)
@@ -5373,19 +5773,19 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Default Price List", field: "default_price_list", type: "select", width: "18%",
                                                         options: priceLists, entityName: "Price List",
-                                                        onCreateNew: () => setShowPriceListModal(true),
+                                                        onCreateNew: (index) => navigateAway('/price-lists/new', 'company_defaults_price_list', index),
                                                         onAdvancedSearch: () => openAdvSearch('price_list')
                                                     },
                                                     {
                                                         label: "Income Account", field: "income_account", type: "select", width: "18%",
                                                         options: accounts, entityName: "Account",
-                                                        onCreateNew: () => openSubModal('new-account'),
+                                                        onCreateNew: (index) => navigateAway('/accounts/new', 'company_defaults_income_account', index),
                                                         onAdvancedSearch: () => openAdvSearch('account')
                                                     },
                                                     {
                                                         label: "Expense Account", field: "expense_account", type: "select", width: "18%",
                                                         options: accounts, entityName: "Account",
-                                                        onCreateNew: () => openSubModal('new-account'),
+                                                        onCreateNew: (index) => navigateAway('/accounts/new', 'company_defaults_expense_account', index),
                                                         onAdvancedSearch: () => openAdvSearch('account')
                                                     },
                                                 ]}

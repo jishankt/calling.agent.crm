@@ -1,11 +1,119 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 import os
+import re
+from typing import Optional
+from fastapi import HTTPException, status
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.models import User
 
 ADMIN_ROLES = ["admin", "super_admin", "superadmin", "System Admin", "Administrator"]
+
+SCHEMA_NAME_REGEX = re.compile(r"^(public|comp_[a-zA-Z0-9_]+)$")
+
+
+def validate_schema_identifier(schema: str) -> str:
+    """Validate that the schema identifier strictly adheres to expected tenant naming conventions."""
+    if not schema or not SCHEMA_NAME_REGEX.match(schema):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid tenant schema identifier: '{schema}'"
+        )
+    return schema
+
+
+def resolve_tenant_schema(
+    db: Session,
+    current_user: dict,
+    company_id: Optional[str] = None
+) -> str:
+    """
+    Safely resolves and activates the target tenant schema on the active database session.
+    - If user is Super Admin: company_id is REQUIRED. The schema is resolved from public.companies.
+      Invalid, non-existent, or unmapped companies are rejected with 400/404 errors (never falling back to public).
+    - If user is not Super Admin: tenant admins are restricted to their own active schema.
+      Attempting to target another company raises 403 Forbidden.
+    - Sets search_path TO "{target_schema}", public and db.active_schema = target_schema.
+    """
+    user_role = (current_user.get("role") or "").lower()
+    is_super = user_role in ["super_admin", "superadmin"]
+
+    if is_super:
+        if not company_id or not company_id.strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Super Admin must select a tenant company (company_id is required)."
+            )
+
+        cid = company_id.strip()
+        db.execute(text("SET search_path TO public"))
+        comp_row = db.execute(
+            text("SELECT id, company_name, owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
+            {"cid": cid}
+        ).first()
+
+        if not comp_row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Tenant company '{cid}' not found."
+            )
+
+        owner_id = comp_row[2]
+        if not owner_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Company '{comp_row[1]}' does not have an assigned tenant schema."
+            )
+
+        target_schema = f"comp_{owner_id}"
+        validate_schema_identifier(target_schema)
+
+        exists = db.execute(
+            text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+            {"schema": target_schema}
+        ).scalar()
+
+        if not exists:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Tenant schema '{target_schema}' for company '{comp_row[1]}' does not exist."
+            )
+
+        db.execute(text(f'SET search_path TO "{target_schema}", public'))
+        db.active_schema = target_schema
+        return target_schema
+
+    else:
+        # Non-super admin
+        if company_id and company_id.strip():
+            user_company_id = str(current_user.get("company_id") or "")
+            if company_id.strip() != user_company_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Tenant administrators are only authorized to manage permissions for their own company."
+                )
+
+        active_schema = getattr(db, "active_schema", None)
+        if not active_schema or active_schema == "public":
+            user_id = current_user.get("user_id")
+            if user_id:
+                candidate = f"comp_{user_id}"
+                exists = db.execute(
+                    text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+                    {"schema": candidate}
+                ).scalar()
+                if exists:
+                    active_schema = candidate
+            if not active_schema:
+                active_schema = "public"
+
+        validate_schema_identifier(active_schema)
+        db.execute(text(f'SET search_path TO "{active_schema}", public'))
+        db.active_schema = active_schema
+        return active_schema
+
 
 UPLOAD_DIR = "uploads"
 LEADS_UPLOAD_DIR = os.path.join(UPLOAD_DIR, "leads")

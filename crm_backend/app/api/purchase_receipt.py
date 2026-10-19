@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -5,10 +6,12 @@ from app import models, schemas
 from app.database import get_db
 from app.api.naming_series import make_autoname
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
+from app.services.tracking_service import TrackingValidationError
 
 router = APIRouter()
 
 # POST PR
+@router.post("/api/purchase-receipts", response_model=dict, status_code=201)
 @router.post("/api/purchase-receipts/", response_model=dict, status_code=201)
 def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Request, db: Session = Depends(get_db)):
     try:
@@ -29,7 +32,7 @@ def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Reque
             cost_center=order.cost_center,
             project=order.project,
             scan_barcode=order.scan_barcode,
-            set_target_warehouse=order.set_target_warehouse,
+            set_target_warehouse=order.set_target_warehouse or order.accepted_warehouse,
             total_quantity=order.total_quantity,
             total=order.total,
             tax_category=order.tax_category,
@@ -57,17 +60,57 @@ def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Reque
         db.commit()
         db.refresh(db_order)
 
+        wh_company = None
+        target_wh = order.set_target_warehouse or order.accepted_warehouse
+        if target_wh:
+            wh_obj = db.query(models.Warehouse).filter(
+                (models.Warehouse.id == target_wh) | (models.Warehouse.warehouse_name == target_wh)
+            ).first()
+            if wh_obj:
+                wh_company = wh_obj.company
+
         # Items
         for item in order.items:
+            resolved_serials = item.serial_no
+            if getattr(item, "auto_generate_serials", False) and not resolved_serials:
+                from app.services.tracking_service import generate_auto_serials
+                cnt = int(abs(float(item.qty or 0)))
+                if cnt > 0:
+                    resolved_serials = "\n".join(generate_auto_serials(db, item.item_code, cnt, company=wh_company))
+
+            item_wh = item.warehouse or item.delivery_warehouse or target_wh
             db_item = models.PurchaseReceiptItem(
                 purchase_receipt_id=db_order.id,
                 item_code=item.item_code,
                 qty=item.qty,
                 uom=item.uom,
                 rate=item.rate,
-                amount=item.amount
+                amount=item.amount,
+                batch_no=item.batch_no,
+                serial_no=resolved_serials,
+                expiry_date=item.expiry_date,
+                manufacturing_date=item.manufacturing_date,
+                warehouse=item_wh
             )
             db.add(db_item)
+
+            if order.status == "Submitted" and (item_wh or target_wh):
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=item_wh or target_wh,
+                    posting_date=order.date,
+                    posting_time=order.posting_time,
+                    voucher_type="Purchase Receipt",
+                    voucher_no=db_order.series,
+                    actual_qty=float(item.qty or 0),
+                    incoming_rate=float(item.rate or 0),
+                    company=wh_company,
+                    batch_no=item.batch_no,
+                    serial_no=resolved_serials,
+                    manufacturing_date=item.manufacturing_date,
+                    expiry_date=item.expiry_date
+                )
 
         # Taxes
         for tax in order.taxes:
@@ -126,14 +169,32 @@ def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Reque
         db.refresh(db_order)
         
         return {"message": "Purchase Receipt created successfully", "purchase_receipt_id": db_order.id}
+    except HTTPException:
+        db.rollback()
+        raise
+    except (ValueError, TrackingValidationError) as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
 # GET LIST
+@router.get("/api/purchase-receipts", response_model=list[schemas.PurchaseReceipt])
 @router.get("/api/purchase-receipts/", response_model=list[schemas.PurchaseReceipt])
 def get_purchase_receipts(db: Session = Depends(get_db)):
     return db.query(models.PurchaseReceipt).order_by(models.PurchaseReceipt.id.desc()).all()
+
+# GENERATE SERIALS (Must precede /{order_id} to avoid path collision)
+@router.get("/api/purchase-receipts/generate-serials")
+def get_auto_serials(item_code: str, qty: int, company: Optional[str] = None, db: Session = Depends(get_db)):
+    if qty <= 0:
+        raise HTTPException(status_code=400, detail="Qty must be greater than 0")
+    if qty > 1000:
+        raise HTTPException(status_code=400, detail="Cannot generate more than 1000 serial numbers at once")
+    from app.services.tracking_service import generate_auto_serials
+    serials = generate_auto_serials(db, item_code, qty, company=company)
+    return {"serial_nos": serials, "formatted": "\n".join(serials)}
 
 # GET SINGLE
 @router.get("/api/purchase-receipts/{order_id}", response_model=schemas.PurchaseReceipt)
@@ -186,21 +247,47 @@ def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate,
         elif order.series is not None and db_order.series != order.series and not (db_order.status != "Draft" and is_submitting):
             db_order.series = order.series
 
+        wh_company = None
+        target_wh = order.set_target_warehouse or order.accepted_warehouse
+        if target_wh:
+            db_order.set_target_warehouse = target_wh
+            wh_obj = db.query(models.Warehouse).filter(
+                (models.Warehouse.id == target_wh) | (models.Warehouse.warehouse_name == target_wh)
+            ).first()
+            if wh_obj:
+                wh_company = wh_obj.company
+
         # Clear and recreate nested items
         db.query(models.PurchaseReceiptItem).filter(models.PurchaseReceiptItem.purchase_receipt_id == order_id).delete()
         for item in order.items:
-            db.add(models.PurchaseReceiptItem(purchase_receipt_id=order_id, **item.dict()))
-            if is_submitting and order.set_target_warehouse:
+            resolved_serials = item.serial_no
+            if getattr(item, "auto_generate_serials", False) and not resolved_serials:
+                from app.services.tracking_service import generate_auto_serials
+                cnt = int(abs(float(item.qty or 0)))
+                if cnt > 0:
+                    resolved_serials = "\n".join(generate_auto_serials(db, item.item_code, cnt, company=wh_company))
+
+            item_wh = item.warehouse or item.delivery_warehouse or target_wh
+            item_dict = item.dict(exclude={"auto_generate_serials", "delivery_warehouse"})
+            item_dict["serial_no"] = resolved_serials
+            item_dict["warehouse"] = item_wh
+            db.add(models.PurchaseReceiptItem(purchase_receipt_id=order_id, **item_dict))
+            if is_submitting and (item_wh or target_wh):
                 make_stock_ledger_entry(
                     db=db,
                     item_code=item.item_code,
-                    warehouse=order.set_target_warehouse,
+                    warehouse=item_wh or target_wh,
                     posting_date=order.date,
                     posting_time=order.posting_time,
                     voucher_type="Purchase Receipt",
                     voucher_no=db_order.series,
                     actual_qty=float(item.qty or 0),
-                    incoming_rate=float(item.rate or 0)
+                    incoming_rate=float(item.rate or 0),
+                    company=wh_company,
+                    batch_no=item.batch_no,
+                    serial_no=resolved_serials,
+                    manufacturing_date=item.manufacturing_date,
+                    expiry_date=item.expiry_date
                 )
 
         if is_cancelling:
@@ -250,9 +337,16 @@ def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate,
 
         db.commit()
         return {"message": "Purchase Receipt updated successfully"}
+    except HTTPException:
+        db.rollback()
+        raise
+    except (ValueError, TrackingValidationError) as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
 
 # DELETE
 @router.delete("/api/purchase-receipts/{order_id}", status_code=204)

@@ -481,7 +481,15 @@ const QuotationDetail = () => {
     warehouse: false,
     valuation_rate: false
   });
-  const [showItemModal, setShowItemModal] = useState(false);
+  const [showItemModal, setShowItemModal] = useState(() => {
+    return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('/quotations') || sessionStorage.getItem('itemReturnUrl')?.includes('/quotations'));
+  });
+
+  useEffect(() => {
+    if (sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('/quotations') || sessionStorage.getItem('itemReturnUrl')?.includes('/quotations'))) {
+      setShowItemModal(true);
+    }
+  }, [location]);
   const [showUomModal, setShowUomModal] = useState(false);
   const [taxes, setTaxes] = useState([]);
   const [termsData, setTermsData] = useState({
@@ -6570,11 +6578,23 @@ const QuotationDetail = () => {
           isOpen={showItemModal}
           onClose={() => {
             setShowItemModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
             fetchItemMaster();
             setPendingItemRowIndex(null);
           }}
           onSubmit={(newItem) => {
             setShowItemModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
             fetchItemMaster();
             const rowIdx = pendingItemRowIndex;
             if (rowIdx !== null && newItem) {

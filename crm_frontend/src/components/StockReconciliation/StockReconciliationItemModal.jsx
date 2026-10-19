@@ -78,6 +78,23 @@ export default function StockReconciliationItemModal({
         onClose();
     };
 
+    const selectedItemObj = localItems.find(
+        i => (i.item_code || i.name || i.id || '').toString() === (formData.item_code || '').toString()
+    );
+    const isSerialTracked = Boolean(selectedItemObj?.has_serial_no || formData.has_serial_no || (formData.serial_no && String(formData.serial_no).trim()));
+    const isBatchTracked = Boolean(selectedItemObj?.has_batch_no || formData.has_batch_no || (formData.batch_no && String(formData.batch_no).trim()));
+    const showTrackingSection = isSerialTracked || isBatchTracked;
+
+    const enteredSerials = (formData.serial_no || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const enteredSerialsCount = enteredSerials.length;
+    const targetQty = formData.actual_qty !== undefined && formData.actual_qty !== '' ? parseFloat(formData.actual_qty) : enteredSerialsCount;
+    const serialCountMismatch = isSerialTracked && enteredSerialsCount > 0 && enteredSerialsCount !== Math.floor(Math.abs(targetQty));
+    const duplicateSerialsInInput = isSerialTracked && (new Set(enteredSerials).size !== enteredSerialsCount);
+
+    const currentQty = parseFloat(formData.system_qty) || 0;
+    const countedQty = parseFloat(formData.actual_qty) || 0;
+    const differenceQty = countedQty - currentQty;
+
     return (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(2px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <style>
@@ -225,39 +242,129 @@ export default function StockReconciliationItemModal({
 
                 <hr className="so-divider modal-divider" style={{ margin: '32px 0 24px', borderWidth: '1px', borderStyle: 'solid' }} />
 
-                {/* Serial No and Batch */}
-                <div style={{ marginBottom: '32px' }}>
-                    <h3 className="modal-subtitle-text" style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '20px' }}>Serial No and Batch</h3>
-                    <div className="so-two-col" style={{ gap: '32px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <button type="button" className="so-btn-ghost" style={{ width: 'fit-content' }}>
-                                Add Serial / Batch No
-                            </button>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                    <input type="checkbox" style={{ width: '14px', height: '14px', accentColor: '#2563eb' }} checked={formData.use_serial_batch_fields || false} onChange={(e) => handleChange('use_serial_batch_fields', e.target.checked)} />
-                                    <span className="so-label" style={{ fontSize: '13px' }}>Use Serial No / Batch Fields</span>
-                                </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                    <input type="checkbox" style={{ width: '14px', height: '14px', accentColor: '#2563eb' }} checked={formData.reconcile_all_serial_batches || false} onChange={(e) => handleChange('reconcile_all_serial_batches', e.target.checked)} />
-                                    <span className="so-label" style={{ fontSize: '13px' }}>Reconcile All Serial Nos / Batches</span>
-                                </label>
+                {/* Conditional Serial and Batch Tracking */}
+                {showTrackingSection && (
+                    <div style={{ marginBottom: '32px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                            <h3 className="modal-subtitle-text" style={{ fontSize: '15px', fontWeight: 'bold', margin: 0 }}>
+                                Serial No & Batch Tracking
+                            </h3>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                {isSerialTracked && (
+                                    <span style={{ fontSize: '11.5px', padding: '3px 8px', borderRadius: '4px', background: '#ecfdf5', color: '#047857', fontWeight: 600 }}>
+                                        Serial Tracked
+                                    </span>
+                                )}
+                                {isBatchTracked && (
+                                    <span style={{ fontSize: '11.5px', padding: '3px 8px', borderRadius: '4px', background: '#eff6ff', color: '#1d4ed8', fontWeight: 600 }}>
+                                        Batch Tracked
+                                    </span>
+                                )}
                             </div>
                         </div>
-                        <div className="so-fg">
-                            <label className="so-label">Serial / Batch Bundle</label>
-                            <input type="text" className="so-input" value={formData.serial_and_batch_bundle || ''} onChange={(e) => handleChange('serial_and_batch_bundle', e.target.value)} />
+
+                        <div className="so-two-col" style={{ gap: '32px' }}>
+                            {isBatchTracked && (
+                                <div className="so-fg">
+                                    <label className="so-label">
+                                        Batch No <span className="so-star">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="so-input"
+                                        placeholder="e.g. BATCH-2026-001"
+                                        value={formData.batch_no || ''}
+                                        onChange={(e) => handleChange('batch_no', e.target.value)}
+                                    />
+                                    <span style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
+                                        Count will be reconciled against this specific batch.
+                                    </span>
+                                </div>
+                            )}
+
+                            {isSerialTracked && (
+                                <div className="so-fg" style={{ gridColumn: isBatchTracked ? 'span 1' : 'span 2' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                        <label className="so-label" style={{ margin: 0 }}>
+                                            Counted Serial Numbers (one per line) <span className="so-star">*</span>
+                                        </label>
+                                        <span style={{ fontSize: '11.5px', color: serialCountMismatch ? '#ef4444' : '#64748b', fontWeight: 600 }}>
+                                            Counted: {enteredSerialsCount} / Target Qty: {targetQty || 0}
+                                        </span>
+                                    </div>
+                                    <textarea
+                                        className="so-input"
+                                        rows={4}
+                                        style={{ height: 'auto', minHeight: '90px', fontFamily: 'monospace', fontSize: '12.5px', padding: '8px 12px' }}
+                                        placeholder="Enter serial numbers physically present in warehouse, one per line..."
+                                        value={formData.serial_no || ''}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            handleChange('serial_no', val);
+                                            const lines = val.split('\n').map(s => s.trim()).filter(Boolean);
+                                            if (lines.length > 0 && (!formData.actual_qty || formData.actual_qty === 0)) {
+                                                handleChange('actual_qty', lines.length);
+                                            }
+                                        }}
+                                    />
+                                    {serialCountMismatch && (
+                                        <div style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', fontWeight: 500 }}>
+                                            ⚠️ Serial numbers count ({enteredSerialsCount}) does not match Counted Quantity ({targetQty}).
+                                            <button
+                                                type="button"
+                                                onClick={() => handleChange('actual_qty', enteredSerialsCount)}
+                                                style={{ marginLeft: '8px', background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', textDecoration: 'underline', fontSize: '12px' }}
+                                            >
+                                                Sync Quantity to {enteredSerialsCount}
+                                            </button>
+                                        </div>
+                                    )}
+                                    {duplicateSerialsInInput && (
+                                        <div style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', fontWeight: 500 }}>
+                                            ⚠️ Duplicate serial numbers detected in list.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
-                </div>
+                )}
 
-                {/* Before reconciliation */}
+                {/* Reconciliation Comparison */}
                 <div style={{ marginBottom: '16px' }}>
-                    <h3 className="modal-subtitle-text" style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '20px' }}>Before reconciliation</h3>
+                    <h3 className="modal-subtitle-text" style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '16px' }}>
+                        Reconciliation Summary
+                    </h3>
                     <div className="so-two-col" style={{ gap: '32px' }}>
                         <div className="so-fg">
-                            <label className="so-label">Current Qty</label>
-                            <input type="number" className="so-input ro" value={formData.system_qty || 0} readOnly />
+                            <label className="so-label">Current System Qty</label>
+                            <input type="number" className="so-input ro" value={currentQty} readOnly />
+                        </div>
+                        <div className="so-fg">
+                            <label className="so-label">Difference Qty</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <input
+                                    type="text"
+                                    className="so-input ro"
+                                    value={differenceQty > 0 ? `+${differenceQty.toFixed(2)}` : differenceQty.toFixed(2)}
+                                    readOnly
+                                    style={{
+                                        color: differenceQty > 0 ? '#059669' : differenceQty < 0 ? '#d97706' : '#64748b',
+                                        fontWeight: 700
+                                    }}
+                                />
+                                <span style={{
+                                    fontSize: '11.5px',
+                                    padding: '4px 8px',
+                                    borderRadius: '4px',
+                                    fontWeight: 600,
+                                    whiteSpace: 'nowrap',
+                                    background: differenceQty > 0 ? '#ecfdf5' : differenceQty < 0 ? '#fffbeb' : '#f1f5f9',
+                                    color: differenceQty > 0 ? '#047857' : differenceQty < 0 ? '#b45309' : '#475569'
+                                }}>
+                                    {differenceQty > 0 ? 'Stock Increase' : differenceQty < 0 ? 'Stock Reduction' : 'No Change'}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -288,8 +395,22 @@ export default function StockReconciliationItemModal({
             {showItemModal && (
                 <ItemModal
                     isOpen={showItemModal}
-                    onClose={() => setShowItemModal(false)}
+                    onClose={() => {
+                        setShowItemModal(false);
+                        sessionStorage.removeItem('navigatingFromItemModal');
+                        sessionStorage.removeItem('itemModalOpen');
+                        sessionStorage.removeItem('itemModalFormData');
+                        sessionStorage.removeItem('itemModalActiveTab');
+                        sessionStorage.removeItem('itemModalReturnPath');
+                        sessionStorage.removeItem('itemReturnUrl');
+                    }}
                     onSubmit={(newItem) => {
+                        sessionStorage.removeItem('navigatingFromItemModal');
+                        sessionStorage.removeItem('itemModalOpen');
+                        sessionStorage.removeItem('itemModalFormData');
+                        sessionStorage.removeItem('itemModalActiveTab');
+                        sessionStorage.removeItem('itemModalReturnPath');
+                        sessionStorage.removeItem('itemReturnUrl');
                         const addedItem = { item_code: newItem.item_code || newItem.name, item_name: newItem.item_name };
                         setLocalItems(prev => [...prev, addedItem]);
                         handleChange('item_code', addedItem.item_code);

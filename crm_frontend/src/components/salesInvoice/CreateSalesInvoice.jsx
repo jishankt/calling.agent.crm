@@ -17,6 +17,7 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
 import { ChevronLeft, ChevronRight, Check, Trash2, Plus, Barcode } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 
 const CreateSalesInvoice = () => {
     const navigate = useNavigate();
@@ -604,6 +605,25 @@ const CreateSalesInvoice = () => {
         }
 
         setIsDirty(true);
+    };
+
+    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+    const handleBarcodeScan = async (e) => {
+        if (e && e.key && e.key !== 'Enter') return;
+        if (e && e.preventDefault) e.preventDefault();
+        const code = formData.scan_barcode;
+        if (!code || !code.trim() || isScanningBarcode) return;
+        setIsScanningBarcode(true);
+        await scanBarcodeAndAddItem({
+            barcode: code,
+            items,
+            setItems,
+            priceType: "selling",
+            onSuccess: () => {
+                setFormData(prev => ({ ...prev, scan_barcode: "" }));
+            },
+        });
+        setIsScanningBarcode(false);
     };
 
     const applyPaymentTermsTemplate = (templateName, templateList) => {
@@ -1437,8 +1457,21 @@ const CreateSalesInvoice = () => {
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Scan Barcode</label>
                                                             <div style={{ position: 'relative' }}>
-                                                                <input className="clp-input" type="text" name="scan_barcode" value={formData.scan_barcode} onChange={handleChange} placeholder="Scan barcode..." />
-                                                                <Barcode style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: '#94a3b8' }} />
+                                                                <input
+                                                                    className="clp-input"
+                                                                    type="text"
+                                                                    name="scan_barcode"
+                                                                    value={formData.scan_barcode}
+                                                                    onChange={handleChange}
+                                                                    onKeyDown={handleBarcodeScan}
+                                                                    placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                    disabled={isReadOnly || isScanningBarcode}
+                                                                />
+                                                                <Barcode
+                                                                    onClick={handleBarcodeScan}
+                                                                    style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                    title="Scan barcode"
+                                                                />
                                                             </div>
                                                         </div>
                                                         <div className="so-checkbox-row" style={{ marginTop: 24 }}>

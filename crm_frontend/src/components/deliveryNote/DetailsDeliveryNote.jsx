@@ -5,8 +5,9 @@ import {
     Check, Settings, Printer, Share2, MoreVertical,
     FileText, DollarSign, Calendar, User, TrendingUp, Sparkles,
     Trash2, Edit3, Layers, MapPin, Receipt, RefreshCw, X, Package, Info,
-    Phone, Mail
+    Phone, Mail, Barcode
 } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -699,6 +700,27 @@ const DetailsDeliveryNote = () => {
         navigate('/create-item');
     };
 
+    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+    const handleBarcodeScan = async (e) => {
+        if (e && e.key && e.key !== 'Enter') return;
+        if (e && e.preventDefault) e.preventDefault();
+        const code = formData.scan_barcode;
+        if (!code || !code.trim() || isScanningBarcode) return;
+        setIsScanningBarcode(true);
+        await scanBarcodeAndAddItem({
+            barcode: code,
+            items,
+            setItems,
+            priceType: "selling",
+            defaultWarehouse: formData.set_source_warehouse || "",
+            onSuccess: () => {
+                setFormData(prev => ({ ...prev, scan_barcode: "" }));
+                setIsDirty(true);
+            },
+        });
+        setIsScanningBarcode(false);
+    };
+
     const handleTableChange = (setter, rowId, field, value) => {
         setter(prev => prev.map(row => (row.id === rowId ? { ...row, [field]: value } : row)));
         setIsDirty(true);
@@ -746,6 +768,10 @@ const DetailsDeliveryNote = () => {
                 qty: parseFloat(item.qty) || 0,
                 rate: parseFloat(item.rate) || 0,
                 amount: parseFloat(item.amount) || 0,
+                batch_no: item.batch_no || null,
+                serial_no: item.serial_no || null,
+                manufacturing_date: item.manufacturing_date || null,
+                expiry_date: item.expiry_date || null,
                 serial_batch_bundle: item.serial_batch_bundle || null
             })),
             sales_taxes: sales_taxes.filter(t => t.type && t.account_head).map(tax => ({
@@ -2442,15 +2468,23 @@ const DetailsDeliveryNote = () => {
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Scan Barcode</label>
-                                                            <input
-                                                                type="text"
-                                                                className="clp-input"
-                                                                name="scan_barcode"
-                                                                value={formData.scan_barcode || ""}
-                                                                onChange={handleChange}
-                                                                placeholder="Scan..."
-                                                                disabled={isReadOnly}
-                                                            />
+                                                            <div style={{ position: 'relative' }}>
+                                                                <input
+                                                                    type="text"
+                                                                    className="clp-input"
+                                                                    name="scan_barcode"
+                                                                    value={formData.scan_barcode || ""}
+                                                                    onChange={handleChange}
+                                                                    onKeyDown={handleBarcodeScan}
+                                                                    placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                    disabled={isReadOnly || isScanningBarcode}
+                                                                />
+                                                                <Barcode
+                                                                    onClick={handleBarcodeScan}
+                                                                    style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                    title="Scan barcode"
+                                                                />
+                                                            </div>
                                                         </div>
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Set Source Warehouse</label>

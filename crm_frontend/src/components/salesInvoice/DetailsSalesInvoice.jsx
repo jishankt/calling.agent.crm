@@ -2,7 +2,8 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2 } from "lucide-react";
+import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2, Barcode } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
@@ -621,6 +622,26 @@ const DetailsSalesInvoice = () => {
 
         setIsDirty(true);
         setIsSaved(false);
+    };
+
+    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+    const handleBarcodeScan = async (e) => {
+        if (e && e.key && e.key !== 'Enter') return;
+        if (e && e.preventDefault) e.preventDefault();
+        const code = formData.scan_barcode;
+        if (!code || !code.trim() || isScanningBarcode) return;
+        setIsScanningBarcode(true);
+        await scanBarcodeAndAddItem({
+            barcode: code,
+            items,
+            setItems,
+            priceType: "selling",
+            onSuccess: () => {
+                setFormData(prev => ({ ...prev, scan_barcode: "" }));
+                setIsDirty(true);
+            },
+        });
+        setIsScanningBarcode(false);
     };
 
     const applyPaymentTermsTemplate = (templateName, templateList) => {
@@ -2108,7 +2129,23 @@ const DetailsSalesInvoice = () => {
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Scan Barcode</label>
-                                                            <input className="clp-input" type="text" name="scan_barcode" value={formData.scan_barcode} onChange={handleChange} placeholder="Scan barcode..." />
+                                                            <div style={{ position: 'relative' }}>
+                                                                <input
+                                                                    className="clp-input"
+                                                                    type="text"
+                                                                    name="scan_barcode"
+                                                                    value={formData.scan_barcode}
+                                                                    onChange={handleChange}
+                                                                    onKeyDown={handleBarcodeScan}
+                                                                    placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                    disabled={isReadOnly || isScanningBarcode}
+                                                                />
+                                                                <Barcode
+                                                                    onClick={handleBarcodeScan}
+                                                                    style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                    title="Scan barcode"
+                                                                />
+                                                            </div>
                                                         </div>
                                                         <div className="so-checkbox-row" style={{ marginTop: 24 }}>
                                                             <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />

@@ -1,6 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState } from "react";
-import { ChevronDown, ChevronUp, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, Settings, Barcode } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
 import ConsumedItemsTable from "../consumedItems/ConsumedItemsTable";
@@ -46,15 +47,7 @@ const CreatePurchaseReceipt = () => {
 
         const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromWarehouse;
 
-        if (isReload && !isReturningFromSubpage) {
-            sessionStorage.removeItem('prFormData');
-            sessionStorage.removeItem('prItemsData');
-            sessionStorage.removeItem('prTaxesData');
-            sessionStorage.removeItem('prPaymentScheduleData');
-            sessionStorage.removeItem('prAddressesData');
-        }
-
-        const saved = (!isReload || isReturningFromSubpage) ? sessionStorage.getItem('prFormData') : null;
+        const saved = sessionStorage.getItem('prFormData');
         if (saved && !location.state?.sourceData) {
             try { return JSON.parse(saved); } catch (e) { }
         }
@@ -77,6 +70,7 @@ const CreatePurchaseReceipt = () => {
             project: "",
             scan_barcode: "",
             accepted_warehouse: "",
+            set_target_warehouse: "",
             rejected_warehouse: "",
             is_subcontracted: false,
             total_quantity: 0,
@@ -188,6 +182,7 @@ const CreatePurchaseReceipt = () => {
     });
 
     const handleChange = (field, value) => {
+        setForm(prev => ({ ...prev, [field]: value }));
         if (field === "currency" && value) {
             fetchExchangeRate(value);
         }
@@ -269,6 +264,26 @@ const CreatePurchaseReceipt = () => {
             }
             return newData;
         });
+    };
+
+    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+    const handleBarcodeScan = async (e) => {
+        if (e && e.key && e.key !== 'Enter') return;
+        if (e && e.preventDefault) e.preventDefault();
+        const code = form.scan_barcode;
+        if (!code || !code.trim() || isScanningBarcode) return;
+        setIsScanningBarcode(true);
+        await scanBarcodeAndAddItem({
+            barcode: code,
+            items,
+            setItems,
+            priceType: "purchase",
+            defaultWarehouse: form.accepted_warehouse || form.set_target_warehouse || "",
+            onSuccess: () => {
+                setForm(prev => ({ ...prev, scan_barcode: "" }));
+            },
+        });
+        setIsScanningBarcode(false);
     };
 
     const navLinks = ["Details", "Address & Contact", "Terms", "More Info"];
@@ -703,12 +718,26 @@ const CreatePurchaseReceipt = () => {
 
             const payload = {
                 ...form,
+                accepted_warehouse: form.accepted_warehouse || form.set_target_warehouse || "",
+                set_target_warehouse: form.set_target_warehouse || form.accepted_warehouse || "",
+                rejected_warehouse: form.rejected_warehouse || "",
                 purchase_order: new URLSearchParams(window.location.search).get("purchase_order_id") || form.purchase_order || "",
                 date: form.date || null,
                 required_by: form.required_by || null,
                 from_date: form.from_date || null,
                 to_date: form.to_date || null,
-                items: items.map(i => ({ ...i, qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
+                items: items.map(i => ({
+                    ...i,
+                    warehouse: i.warehouse || i.delivery_warehouse || form.accepted_warehouse || form.set_target_warehouse || null,
+                    delivery_warehouse: i.delivery_warehouse || i.warehouse || form.accepted_warehouse || form.set_target_warehouse || null,
+                    qty: Number(i.qty) || 0,
+                    rate: Number(i.rate) || 0,
+                    amount: Number(i.amount) || 0,
+                    manufacturing_date: i.manufacturing_date && String(i.manufacturing_date).trim() ? i.manufacturing_date : null,
+                    expiry_date: i.expiry_date && String(i.expiry_date).trim() ? i.expiry_date : null,
+                    batch_no: i.batch_no && String(i.batch_no).trim() ? i.batch_no : null,
+                    serial_no: i.serial_no && String(i.serial_no).trim() ? i.serial_no : null
+                })),
                 taxes: taxes.map(t => ({ ...t, tax_rate: Number(t.tax_rate) || 0, amount: Number(t.amount) || 0, total: Number(t.total) || 0 })),
                 payment_schedule: payment_schedule.map(ps => ({
                     ...ps,
@@ -741,8 +770,16 @@ const CreatePurchaseReceipt = () => {
                     navigate("/purchase-receipts");
                 }
             } else {
-                const errData = await res.json();
-                alert(`Failed to save: ${errData.detail || "Unknown error"}`);
+                const errData = await res.json().catch(() => ({}));
+                let errMsg = "Unknown error";
+                if (typeof errData.detail === "string") {
+                    errMsg = errData.detail;
+                } else if (Array.isArray(errData.detail)) {
+                    errMsg = errData.detail.map(e => `${e.loc ? e.loc.slice(1).join('.') + ': ' : ''}${e.msg}`).join('\n');
+                } else if (errData.detail && typeof errData.detail === "object") {
+                    errMsg = JSON.stringify(errData.detail);
+                }
+                alert(`Failed to save:\n${errMsg}`);
             }
         } catch (err) {
             console.error("Error saving purchase receipt:", err);
@@ -1059,13 +1096,34 @@ const CreatePurchaseReceipt = () => {
                                         <div className="grid-layout-3-cols" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px', marginTop: '16px', marginBottom: '24px' }}>
                                             <div className="so-fg">
                                                 <label className="so-label">Scan Barcode</label>
-                                                <input type="text" className="so-input" value={form.scan_barcode} onChange={(e) => handleChange("scan_barcode", e.target.value)} />
+                                                <div style={{ position: 'relative' }}>
+                                                    <input
+                                                        type="text"
+                                                        className="so-input"
+                                                        value={form.scan_barcode || ""}
+                                                        onChange={(e) => handleChange("scan_barcode", e.target.value)}
+                                                        onKeyDown={handleBarcodeScan}
+                                                        placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                        disabled={isScanningBarcode}
+                                                    />
+                                                    <Barcode
+                                                        onClick={handleBarcodeScan}
+                                                        style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                        title="Scan barcode"
+                                                    />
+                                                </div>
                                             </div>
                                             <div className="so-fg">
                                                 <label className="so-label">Accepted Warehouse</label>
                                                 <SearchableSelect
-                                                    value={form.accepted_warehouse || ""}
-                                                    onChange={(val) => handleChange("accepted_warehouse", val)}
+                                                    value={(() => {
+                                                        const match = warehouses.find(w => w.id === (form.accepted_warehouse || form.set_target_warehouse) || w.warehouse_name === (form.accepted_warehouse || form.set_target_warehouse));
+                                                        return match ? (match.warehouse_name || match.name || match.id) : (form.accepted_warehouse || form.set_target_warehouse || "");
+                                                    })()}
+                                                    onChange={(val) => {
+                                                        handleChange("accepted_warehouse", val);
+                                                        handleChange("set_target_warehouse", val);
+                                                    }}
                                                     options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
                                                     placeholder="Search Warehouse..."
                                                     onCreateNew={() => {
@@ -1079,7 +1137,10 @@ const CreatePurchaseReceipt = () => {
                                             <div className="so-fg">
                                                 <label className="so-label">Rejected Warehouse</label>
                                                 <SearchableSelect
-                                                    value={form.rejected_warehouse || ""}
+                                                    value={(() => {
+                                                        const match = warehouses.find(w => w.id === form.rejected_warehouse || w.warehouse_name === form.rejected_warehouse);
+                                                        return match ? (match.warehouse_name || match.name || match.id) : (form.rejected_warehouse || "");
+                                                    })()}
                                                     onChange={(val) => handleChange("rejected_warehouse", val)}
                                                     options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
                                                     placeholder="Search Warehouse..."

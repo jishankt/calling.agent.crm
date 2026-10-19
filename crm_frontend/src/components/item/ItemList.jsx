@@ -169,7 +169,15 @@ export default function ItemList({ currentModule, onModuleChange }) {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [viewMode, setViewMode] = useState('table');
-    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showCreateModal, setShowCreateModal] = useState(() => {
+        return sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true';
+    });
+
+    useEffect(() => {
+        if (sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true') {
+            setShowCreateModal(true);
+        }
+    }, [location]);
     const [isEditing, setIsEditing] = useState(false);
     const [editData, setEditData] = useState(null);
     const [selectedItems, setSelectedItems] = useState([]);
@@ -283,8 +291,10 @@ export default function ItemList({ currentModule, onModuleChange }) {
     };
 
     const filteredItems = items.filter(item => {
-        const matchesSearch = item.item_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.item_code?.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesSearch = !searchTerm ||
+            item.item_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.item_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.barcode?.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesGroup = !groupFilter || item.item_group_id === groupFilter;
         const matchesType = typeFilter === 'all' ||
             (typeFilter === 'stock' && item.is_stock_item) ||
@@ -517,7 +527,32 @@ export default function ItemList({ currentModule, onModuleChange }) {
                     </div>
                 </div>
             </div>
-            {showCreateModal && <ItemModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} onSubmit={() => { setShowCreateModal(false); fetchItems(); }} initialData={editData} isEditing={isEditing} />}
+            {showCreateModal && (
+                <ItemModal
+                    isOpen={showCreateModal}
+                    onClose={() => {
+                        setShowCreateModal(false);
+                        sessionStorage.removeItem('navigatingFromItemModal');
+                        sessionStorage.removeItem('itemModalOpen');
+                        sessionStorage.removeItem('itemModalFormData');
+                        sessionStorage.removeItem('itemModalActiveTab');
+                        sessionStorage.removeItem('itemModalReturnPath');
+                        sessionStorage.removeItem('itemReturnUrl');
+                    }}
+                    onSubmit={() => {
+                        setShowCreateModal(false);
+                        sessionStorage.removeItem('navigatingFromItemModal');
+                        sessionStorage.removeItem('itemModalOpen');
+                        sessionStorage.removeItem('itemModalFormData');
+                        sessionStorage.removeItem('itemModalActiveTab');
+                        sessionStorage.removeItem('itemModalReturnPath');
+                        sessionStorage.removeItem('itemReturnUrl');
+                        fetchItems();
+                    }}
+                    initialData={editData}
+                    isEditing={isEditing}
+                />
+            )}
         </>
     );
 }

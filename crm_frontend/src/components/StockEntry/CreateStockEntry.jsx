@@ -533,6 +533,10 @@ export default function CreateStockEntry() {
                 allow_zero_valuation_rate: false,
                 serial_and_batch_bundle: "",
                 use_serial_no_batch_fields: false,
+                batch_no: "",
+                serial_no: "",
+                manufacturing_date: "",
+                expiry_date: "",
                 difference_account: "",
                 cost_center: "",
                 project: ""
@@ -927,6 +931,80 @@ export default function CreateStockEntry() {
                                                                     </button>
                                                                 </td>
                                                             </tr>
+                                                            {editingRowIndex === idx && (
+                                                                <tr style={{ background: 'var(--se-bg)', borderBottom: '1px solid var(--se-border)' }}>
+                                                                    <td colSpan={8} style={{ padding: '16px 24px' }}>
+                                                                        <div style={{ background: 'var(--se-card-bg)', border: '1px solid var(--se-border)', borderRadius: '6px', padding: '16px' }}>
+                                                                            <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', fontWeight: '600', color: 'var(--se-text-primary)' }}>
+                                                                                Serial and Batch Tracking (Row #{idx + 1})
+                                                                            </h4>
+                                                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '12px' }}>
+                                                                                <div>
+                                                                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--se-text-secondary)', marginBottom: '4px' }}>Batch No</label>
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        placeholder="e.g. BATCH-001"
+                                                                                        value={item.batch_no || ''}
+                                                                                        onChange={(e) => handleItemChange(idx, "batch_no", e.target.value)}
+                                                                                        style={{ width: '100%', height: '32px', padding: '0 10px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px' }}
+                                                                                    />
+                                                                                </div>
+                                                                                <div>
+                                                                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--se-text-secondary)', marginBottom: '4px' }}>Manufacturing Date</label>
+                                                                                    <input
+                                                                                        type="date"
+                                                                                        value={item.manufacturing_date || ''}
+                                                                                        onChange={(e) => handleItemChange(idx, "manufacturing_date", e.target.value)}
+                                                                                        style={{ width: '100%', height: '32px', padding: '0 10px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px' }}
+                                                                                    />
+                                                                                </div>
+                                                                                <div>
+                                                                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: 'var(--se-text-secondary)', marginBottom: '4px' }}>Expiry Date</label>
+                                                                                    <input
+                                                                                        type="date"
+                                                                                        value={item.expiry_date || ''}
+                                                                                        onChange={(e) => handleItemChange(idx, "expiry_date", e.target.value)}
+                                                                                        style={{ width: '100%', height: '32px', padding: '0 10px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13px' }}
+                                                                                    />
+                                                                                </div>
+                                                                            </div>
+                                                                            <div>
+                                                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                                                                    <label style={{ fontSize: '12px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Serial Nos (one per line)</label>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={async () => {
+                                                                                            if (!item.item_code) { alert("Select an item code first"); return; }
+                                                                                            const qty = Math.floor(Math.abs(parseFloat(item.qty || 0)));
+                                                                                            if (qty <= 0) { alert("Enter a valid quantity greater than 0"); return; }
+                                                                                            try {
+                                                                                                const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+                                                                                                const res = await fetch(`${API_BASE_URL}/api/purchase-receipts/generate-serials?item_code=${encodeURIComponent(item.item_code)}&qty=${qty}`, {
+                                                                                                    headers: { "Authorization": `Bearer ${token}` }
+                                                                                                });
+                                                                                                if (!res.ok) throw new Error("Failed to generate serials");
+                                                                                                const data = await res.json();
+                                                                                                handleItemChange(idx, "serial_no", data.formatted || (data.serial_nos || []).join("\n"));
+                                                                                            } catch (err) {
+                                                                                                alert("Error: " + err.message);
+                                                                                            }
+                                                                                        }}
+                                                                                        style={{ background: '#f0fdf4', border: '1px solid #86efac', color: '#166534', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', cursor: 'pointer', fontWeight: '500' }}
+                                                                                    >
+                                                                                        + Auto-Generate Serials
+                                                                                    </button>
+                                                                                </div>
+                                                                                <textarea
+                                                                                    placeholder="Enter serial numbers, one per line..."
+                                                                                    value={item.serial_no || ''}
+                                                                                    onChange={(e) => handleItemChange(idx, "serial_no", e.target.value)}
+                                                                                    style={{ width: '100%', minHeight: '80px', padding: '8px 10px', border: '1px solid var(--se-input-border)', borderRadius: '4px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '12px', fontFamily: 'monospace' }}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            )}
                                                         </React.Fragment>
                                                     ))
                                                 )}

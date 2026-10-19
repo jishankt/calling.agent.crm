@@ -1,8 +1,57 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
 import { API_BASE_URL } from '../../config';
 import { ChevronDown, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+
+const ModalContext = createContext({ openSections: {}, toggleSection: () => {} });
+
+// Standard CSS classes implemented as static styles outside component to avoid remounting
+const styles = {
+  overlay: { position: "fixed", inset: 0, backgroundColor: "rgba(15, 23, 42, 0.5)", zIndex: 1050, display: "flex", justifyContent: "center" },
+  modal: { width: "100%", maxWidth: "900px", height: "100vh", backgroundColor: "#f3f4f6", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "'Inter', 'DM Sans', sans-serif" },
+  header: { padding: "12px 20px", backgroundColor: "#ffffff", borderBottom: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" },
+  headerTitle: { fontSize: "16px", fontWeight: "600", color: "#1f2937", margin: 0 },
+  headerActions: { display: "flex", gap: "8px", alignItems: "center" },
+  btnGroup: { display: "flex", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "6px", overflow: "hidden" },
+  btnIcon: { backgroundColor: "#fee2e2", color: "#dc2626", border: "none", padding: "6px 12px", borderRight: "1px solid #d1d5db", cursor: "pointer", display: "flex", alignItems: "center" },
+  btnSecondary: { backgroundColor: "transparent", color: "#374151", border: "none", borderRight: "1px solid #d1d5db", padding: "6px 12px", fontSize: "12px", cursor: "pointer", fontWeight: "500" },
+  body: { flex: 1, overflowY: "auto", padding: "20px", backgroundColor: "#ffffff", margin: "0 auto", width: "100%", maxWidth: "860px", borderLeft: "1px solid #e5e7eb", borderRight: "1px solid #e5e7eb", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" },
+  formGroup: { marginBottom: "16px" },
+  label: { display: "block", fontSize: "12px", color: "#4b5563", marginBottom: "4px", fontWeight: "500" },
+  labelStar: { color: "#ef4444" },
+  input: { width: "100%", height: "32px", padding: "4px 10px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", color: "#1f2937", backgroundColor: "#ffffff", outline: "none", transition: "border-color 0.2s" },
+  inputDisabled: { backgroundColor: "#f9fafb", color: "#9ca3af" },
+  textarea: { width: "100%", minHeight: "80px", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", outline: "none", resize: "vertical" },
+  checkboxWrap: { display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" },
+  checkbox: { width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #d1d5db" },
+  checkboxLabel: { fontSize: "12px", color: "#4b5563" },
+  grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" },
+  grid3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px" },
+  sectionHeader: { display: "flex", alignItems: "center", cursor: "pointer", marginTop: "24px", marginBottom: "12px" },
+  sectionTitle: { fontSize: "14px", fontWeight: "600", color: "#1f2937", margin: 0 },
+  caret: { marginLeft: "8px", fontSize: "10px", color: "#6b7280", transform: "rotate(180deg)" },
+  divider: { height: "1px", backgroundColor: "#e5e7eb", margin: "24px 0" },
+  richTextToolbar: { border: "1px solid #d1d5db", borderBottom: "none", borderRadius: "6px 6px 0 0", padding: "6px", backgroundColor: "#f9fafb", display: "flex", gap: "12px", fontSize: "12px", color: "#4b5563" },
+  imageBox: { width: "80px", height: "80px", backgroundColor: "#f3f4f6", border: "1px solid #e5e7eb", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af" },
+  footer: { padding: "12px 20px", backgroundColor: "#f9fafb", borderTop: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" }
+};
+
+// Section defined outside component prevents unmounting/remounting on parent state updates
+const Section = ({ title, id, children }) => {
+  const { openSections, toggleSection } = useContext(ModalContext);
+  const isOpen = openSections ? openSections[id] : true;
+  return (
+    <div>
+      <div style={styles.sectionHeader} onClick={() => toggleSection && toggleSection(id)}>
+        <h5 style={styles.sectionTitle}>{title}</h5>
+        <span style={{ ...styles.caret, transform: isOpen ? "rotate(180deg)" : "rotate(90deg)" }}>✕</span>
+      </div>
+      {isOpen && <div>{children}</div>}
+      <div style={styles.divider} />
+    </div>
+  );
+};
 
 const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const navigate = useNavigate();
@@ -12,11 +61,12 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const [projects, setProjects] = useState([]);
   const [uoms, setUoms] = useState([]);
   const [isWarehouseModalOpen, setIsWarehouseModalOpen] = useState(false);
+  const [isGeneratingSerials, setIsGeneratingSerials] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      fetch(`${API_BASE_URL}/items`, {
+      fetch(`${API_BASE_URL}/items/?limit=1000`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
@@ -89,92 +139,141 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
     billed_amt: 0.00, valuation_rate: 0.00, cross_profit: 0.00,
     supplier_delivers_to_customer: false, supplier: "",
     weight_per_unit: 0.000, weight_uom: "", total_weight: 0,
-    delivery_warehouse: "", against_blanket_order: false,
+    warehouse: "", delivery_warehouse: "", against_blanket_order: false,
     qty_warehouse: 0, qty_company: 0,
     bom_no: "",
     projected_qty: 0, work_order_qty: 0, ordered_qty: 0, delivered_qty: 0, production_plan_qty: 0, picked_qty: 0,
     shopping_cart_notes: "", page_break: false,
     material_request: "", material_request_item: "",
-    cost_center: "Main - KT", project: ""
+    cost_center: "Main - KT", project: "",
+    batch_no: "", serial_no: "", manufacturing_date: "", expiry_date: "", auto_generate_serials: false,
+    has_serial_no: false, has_batch_no: false, has_expiry_date: false
   });
 
   // State to manage which accordion sections are open
   const [openSections, setOpenSections] = useState({
     description: true, image: true, qty_rate: true, price_list: true,
     discount_margin: true, drop_ship: true, weight: true, warehouse: true,
-    available_qty: true, manufacturing: true, planning: true,
+    available_qty: true, manufacturing: true, serial_batch: true, planning: true,
     shopping_cart: true, inter_transfer: true, accounting: true
   });
 
   useEffect(() => {
     if (isOpen && rowData) {
+      const wh = rowData.warehouse || rowData.delivery_warehouse || "";
       setFormData(prev => ({
         ...prev,
         ...rowData,
-        quantity: rowData.qty !== undefined ? rowData.qty : (rowData.quantity !== undefined ? rowData.quantity : prev.quantity)
+        warehouse: wh,
+        delivery_warehouse: wh,
+        quantity: rowData.qty !== undefined ? rowData.qty : (rowData.quantity !== undefined ? rowData.quantity : prev.quantity),
+        has_serial_no: rowData.has_serial_no !== undefined ? Boolean(rowData.has_serial_no) : prev.has_serial_no,
+        has_batch_no: rowData.has_batch_no !== undefined ? Boolean(rowData.has_batch_no) : prev.has_batch_no,
+        has_expiry_date: rowData.has_expiry_date !== undefined ? Boolean(rowData.has_expiry_date) : prev.has_expiry_date,
       }));
     }
   }, [isOpen, rowData]);
 
+  // Automatically sync tracking flags if item matched from available items
+  useEffect(() => {
+    if (formData.item_code && availableItems.length > 0) {
+      const match = availableItems.find(
+        i => (i.item_code || i.name || i.id || '').toString() === (formData.item_code || '').toString()
+      );
+      if (match) {
+        setFormData(prev => ({
+          ...prev,
+          has_serial_no: prev.has_serial_no || Boolean(match.has_serial_no),
+          has_batch_no: prev.has_batch_no || Boolean(match.has_batch_no),
+          has_expiry_date: prev.has_expiry_date || Boolean(match.has_expiry_date),
+        }));
+      }
+    }
+  }, [formData.item_code, availableItems]);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value
-    }));
+    const finalVal = type === "checkbox" ? checked : value;
+    if (name === "delivery_warehouse" || name === "warehouse") {
+      setFormData(prev => ({
+        ...prev,
+        warehouse: finalVal,
+        delivery_warehouse: finalVal
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: finalVal
+      }));
+    }
   };
 
-  const toggleSection = (section) => {
+  const toggleSection = useCallback((section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
+  }, []);
+
+  const handleAutoGenerateSerials = async () => {
+    if (!formData.item_code) {
+      alert("Please select an Item Code first");
+      return;
+    }
+    const qty = Math.floor(Math.abs(parseFloat(formData.quantity || formData.qty || 0)));
+    if (qty <= 0) {
+      alert("Please enter a valid Quantity greater than 0");
+      return;
+    }
+    setIsGeneratingSerials(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/purchase-receipts/generate-serials?item_code=${encodeURIComponent(formData.item_code)}&qty=${qty}`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        let message = "Failed to generate serials";
+        if (typeof err.detail === "string") {
+          message = err.detail;
+        } else if (Array.isArray(err.detail)) {
+          message = err.detail.map(d => `${d.loc ? d.loc.slice(1).join('.') + ': ' : ''}${d.msg}`).join("; ");
+        } else if (err.detail && typeof err.detail === "object") {
+          message = JSON.stringify(err.detail);
+        } else if (err.message) {
+          message = err.message;
+        }
+        throw new Error(message);
+      }
+      const data = await res.json();
+      setFormData(prev => ({
+        ...prev,
+        serial_no: data.formatted || (data.serial_nos || []).join("\n")
+      }));
+    } catch (err) {
+      alert("Error generating serials: " + err.message);
+    } finally {
+      setIsGeneratingSerials(false);
+    }
   };
 
   if (!isOpen) return null;
 
-  // Standard CSS classes implemented as inline styles for immediate copy-paste usability
-  const styles = {
-    overlay: { position: "fixed", inset: 0, backgroundColor: "rgba(15, 23, 42, 0.5)", zIndex: 1050, display: "flex", justifyContent: "center" },
-    modal: { width: "100%", maxWidth: "900px", height: "100vh", backgroundColor: "#f3f4f6", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "'Inter', 'DM Sans', sans-serif" },
-    header: { padding: "12px 20px", backgroundColor: "#ffffff", borderBottom: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" },
-    headerTitle: { fontSize: "16px", fontWeight: "600", color: "#1f2937", margin: 0 },
-    headerActions: { display: "flex", gap: "8px", alignItems: "center" },
-    btnGroup: { display: "flex", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "6px", overflow: "hidden" },
-    btnIcon: { backgroundColor: "#fee2e2", color: "#dc2626", border: "none", padding: "6px 12px", borderRight: "1px solid #d1d5db", cursor: "pointer", display: "flex", alignItems: "center" },
-    btnSecondary: { backgroundColor: "transparent", color: "#374151", border: "none", borderRight: "1px solid #d1d5db", padding: "6px 12px", fontSize: "12px", cursor: "pointer", fontWeight: "500" },
-    body: { flex: 1, overflowY: "auto", padding: "20px", backgroundColor: "#ffffff", margin: "0 auto", width: "100%", maxWidth: "860px", borderLeft: "1px solid #e5e7eb", borderRight: "1px solid #e5e7eb", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" },
-    formGroup: { marginBottom: "16px" },
-    label: { display: "block", fontSize: "12px", color: "#4b5563", marginBottom: "4px", fontWeight: "500" },
-    labelStar: { color: "#ef4444" },
-    input: { width: "100%", height: "32px", padding: "4px 10px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", color: "#1f2937", backgroundColor: "#ffffff", outline: "none", transition: "border-color 0.2s" },
-    inputDisabled: { backgroundColor: "#f9fafb", color: "#9ca3af" },
-    textarea: { width: "100%", minHeight: "80px", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", outline: "none", resize: "vertical" },
-    checkboxWrap: { display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" },
-    checkbox: { width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #d1d5db" },
-    checkboxLabel: { fontSize: "12px", color: "#4b5563" },
-    grid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" },
-    grid3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px" },
-    sectionHeader: { display: "flex", alignItems: "center", cursor: "pointer", marginTop: "24px", marginBottom: "12px" },
-    sectionTitle: { fontSize: "14px", fontWeight: "600", color: "#1f2937", margin: 0 },
-    caret: { marginLeft: "8px", fontSize: "10px", color: "#6b7280", transform: "rotate(180deg)" },
-    divider: { height: "1px", backgroundColor: "#e5e7eb", margin: "24px 0" },
-    richTextToolbar: { border: "1px solid #d1d5db", borderBottom: "none", borderRadius: "6px 6px 0 0", padding: "6px", backgroundColor: "#f9fafb", display: "flex", gap: "12px", fontSize: "12px", color: "#4b5563" },
-    imageBox: { width: "80px", height: "80px", backgroundColor: "#f3f4f6", border: "1px solid #e5e7eb", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af" },
-    footer: { padding: "12px 20px", backgroundColor: "#f9fafb", borderTop: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center" }
-  };
 
-  const Section = ({ title, id, children }) => (
-    <div>
-      <div style={styles.sectionHeader} onClick={() => toggleSection(id)}>
-        <h5 style={styles.sectionTitle}>{title}</h5>
-        <span style={{ ...styles.caret, transform: openSections[id] ? "rotate(180deg)" : "rotate(90deg)" }}>✕</span>
-      </div>
-      {openSections[id] && <div>{children}</div>}
-      <div style={styles.divider} />
-    </div>
+
+  const selectedItemObj = availableItems.find(
+    i => (i.item_code || i.name || i.id || '').toString() === (formData.item_code || '').toString()
   );
+  const isSerialTracked = Boolean(formData.has_serial_no || selectedItemObj?.has_serial_no || (formData.serial_no && String(formData.serial_no).trim()));
+  const isBatchTracked = Boolean(formData.has_batch_no || selectedItemObj?.has_batch_no || (formData.batch_no && String(formData.batch_no).trim()));
+  const isExpiryTracked = Boolean(formData.has_expiry_date || selectedItemObj?.has_expiry_date || formData.expiry_date || isBatchTracked);
+  const showTrackingSection = true;
+
+  const enteredSerialsCount = (formData.serial_no || '').split('\n').map(s => s.trim()).filter(Boolean).length;
+  const targetQty = Math.floor(Math.abs(parseFloat(formData.quantity || formData.qty || 0)));
+  const serialCountMismatch = isSerialTracked && enteredSerialsCount > 0 && enteredSerialsCount !== targetQty;
 
   return (
-    <div style={styles.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={styles.modal}>
+    <ModalContext.Provider value={{ openSections, toggleSection }}>
+      <div style={styles.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+        <div style={styles.modal}>
 
         {/* Header Options matching the ERP layout */}
         <div style={styles.header}>
@@ -210,7 +309,10 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                         rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.rate || selectedItem.price_list_rate || 0.00,
                         price_list_rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.price_list_rate || 0.00,
                         stock_uom: selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || "",
-                        description: selectedItem.description || ""
+                        description: selectedItem.description || "",
+                        has_serial_no: Boolean(selectedItem.has_serial_no),
+                        has_batch_no: Boolean(selectedItem.has_batch_no),
+                        has_expiry_date: Boolean(selectedItem.has_expiry_date)
                       };
 
                       setFormData(prev => ({
@@ -434,12 +536,20 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
           <Section title="Warehouse and Reference" id="warehouse">
             <div style={styles.grid2}>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Delivery Warehouse</label>
+                <label style={styles.label}>Warehouse / Delivery Warehouse</label>
                 <div style={{ display: "flex", gap: "8px" }}>
-                  <select name="delivery_warehouse" value={formData.delivery_warehouse || ""} onChange={handleChange} style={styles.input}>
+                  <select
+                    name="delivery_warehouse"
+                    value={formData.warehouse || formData.delivery_warehouse || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFormData(prev => ({ ...prev, warehouse: val, delivery_warehouse: val }));
+                    }}
+                    style={styles.input}
+                  >
                     <option value="">Select Warehouse</option>
                     {warehouses.map((w, idx) => (
-                      <option key={w.id || idx} value={w.warehouse_name}>{w.warehouse_name}</option>
+                      <option key={w.id || idx} value={w.warehouse_name || w.name || w.id}>{w.warehouse_name || w.name}</option>
                     ))}
                   </select>
                   <button
@@ -481,6 +591,130 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
               <label style={styles.label}>BOM No</label>
               <input type="text" name="bom_no" value={formData.bom_no} onChange={handleChange} style={styles.input} />
             </div>
+          </Section>
+
+          {/* Serial and Batch Tracking */}
+          <Section title="Serial and Batch Tracking" id="serial_batch">
+            <div style={{ display: "flex", gap: "20px", marginBottom: "16px", padding: "10px 14px", backgroundColor: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: "600", color: "#334155", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  name="has_batch_no"
+                  checked={isBatchTracked}
+                  onChange={e => setFormData(prev => ({ ...prev, has_batch_no: e.target.checked }))}
+                  style={{ width: "16px", height: "16px", accentColor: "#0284c7" }}
+                />
+                Track by Batch No
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: "600", color: "#334155", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  name="has_serial_no"
+                  checked={isSerialTracked}
+                  onChange={e => setFormData(prev => ({ ...prev, has_serial_no: e.target.checked }))}
+                  style={{ width: "16px", height: "16px", accentColor: "#0284c7" }}
+                />
+                Track by Serial No
+              </label>
+            </div>
+
+            {isBatchTracked && (
+              <>
+                <div style={styles.grid2}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Batch No <span style={styles.labelStar}>*</span></label>
+                    <input
+                      type="text"
+                      name="batch_no"
+                      placeholder="e.g. BATCH-2026-001"
+                      value={formData.batch_no || ""}
+                      onChange={handleChange}
+                      style={styles.input}
+                    />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Manufacturing Date</label>
+                    <input
+                      type="date"
+                      name="manufacturing_date"
+                      value={formData.manufacturing_date || ""}
+                      onChange={handleChange}
+                      onClick={(e) => { try { e.target.showPicker && e.target.showPicker(); } catch (_) {} }}
+                      onFocus={(e) => { try { e.target.showPicker && e.target.showPicker(); } catch (_) {} }}
+                      style={{ ...styles.input, cursor: "pointer" }}
+                    />
+                  </div>
+                </div>
+                <div style={styles.grid2}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Expiry Date {isExpiryTracked && <span style={styles.labelStar}>*</span>}</label>
+                    <input
+                      type="date"
+                      name="expiry_date"
+                      value={formData.expiry_date || ""}
+                      onChange={handleChange}
+                      onClick={(e) => { try { e.target.showPicker && e.target.showPicker(); } catch (_) {} }}
+                      onFocus={(e) => { try { e.target.showPicker && e.target.showPicker(); } catch (_) {} }}
+                      style={{ ...styles.input, cursor: "pointer" }}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {isSerialTracked && (
+              <div style={styles.formGroup}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                  <label style={styles.label}>
+                    Serial Nos (one per line) <span style={styles.labelStar}>*</span>
+                    <span style={{ marginLeft: "8px", color: serialCountMismatch ? "#ef4444" : "#64748b", fontWeight: "normal" }}>
+                      ({enteredSerialsCount} / {targetQty} entered)
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAutoGenerateSerials}
+                    disabled={isGeneratingSerials}
+                    style={{
+                      backgroundColor: "#f0fdf4",
+                      border: "1px solid #86efac",
+                      color: "#166534",
+                      borderRadius: "4px",
+                      padding: "3px 8px",
+                      fontSize: "12px",
+                      cursor: isGeneratingSerials ? "not-allowed" : "pointer",
+                      fontWeight: "500"
+                    }}
+                  >
+                    {isGeneratingSerials ? "Generating..." : "+ Auto-Generate Serials"}
+                  </button>
+                </div>
+                {serialCountMismatch && (
+                  <div style={{ color: "#ef4444", fontSize: "11px", marginBottom: "4px" }}>
+                    Serial count ({enteredSerialsCount}) must match quantity ({targetQty}).
+                  </div>
+                )}
+                <textarea
+                  name="serial_no"
+                  placeholder="Enter serial numbers, one per line..."
+                  value={formData.serial_no || ""}
+                  onChange={handleChange}
+                  style={{
+                    ...styles.textarea,
+                    minHeight: "100px",
+                    fontFamily: "monospace",
+                    fontSize: "12px",
+                    borderColor: serialCountMismatch ? "#ef4444" : "#d1d5db"
+                  }}
+                />
+              </div>
+            )}
+
+            {!isBatchTracked && !isSerialTracked && (
+              <div style={{ padding: "12px 14px", backgroundColor: "#f1f5f9", borderRadius: "6px", color: "#64748b", fontSize: "12.5px" }}>
+                This item is currently untracked. Check "Track by Batch No" or "Track by Serial No" above to record batch or serial tracking details for this item.
+              </div>
+            )}
           </Section>
 
           {/* Planning */}
@@ -602,20 +836,25 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         </div>
       </div>
 
-      {isWarehouseModalOpen && (
-        <WarehouseModal
-          isOpen={isWarehouseModalOpen}
-          onClose={() => setIsWarehouseModalOpen(false)}
-          onSubmit={(newWarehouse) => {
-            setIsWarehouseModalOpen(false);
-            if (newWarehouse && newWarehouse.warehouse_name) {
-              setWarehouses(prev => [...prev, newWarehouse]);
-              setFormData(prev => ({ ...prev, delivery_warehouse: newWarehouse.warehouse_name }));
-            }
-          }}
-        />
-      )}
-    </div>
+        {isWarehouseModalOpen && (
+          <WarehouseModal
+            isOpen={isWarehouseModalOpen}
+            onClose={() => setIsWarehouseModalOpen(false)}
+            onSubmit={(newWarehouse) => {
+              setIsWarehouseModalOpen(false);
+              if (newWarehouse && newWarehouse.warehouse_name) {
+                setWarehouses(prev => [...prev, newWarehouse]);
+                setFormData(prev => ({
+                  ...prev,
+                  warehouse: newWarehouse.warehouse_name,
+                  delivery_warehouse: newWarehouse.warehouse_name
+                }));
+              }
+            }}
+          />
+        )}
+      </div>
+    </ModalContext.Provider>
   );
 };
 

@@ -423,7 +423,19 @@ export default function StockReconciliationDetails() {
                                                     <input type="checkbox" style={{ width: '14px', height: '14px', accentColor: '#2563eb', cursor: 'pointer' }} disabled />
                                                 </td>
                                                 <td className="text-center text-[#94a3b8] font-medium">{index + 1}</td>
-                                                <td className="font-medium">{item.item_code}</td>
+                                                <td className="font-medium">
+                                                    <div>{item.item_code}</div>
+                                                    {item.batch_no && (
+                                                        <div style={{ fontSize: '11px', color: '#2563eb', fontWeight: 600, marginTop: '2px' }}>
+                                                            Batch: {item.batch_no}
+                                                        </div>
+                                                    )}
+                                                    {item.serial_no && (
+                                                        <div style={{ fontSize: '11px', color: '#059669', fontWeight: 600, marginTop: '2px' }}>
+                                                            Serials: {item.serial_no.split('\n').filter(Boolean).length} counted
+                                                        </div>
+                                                    )}
+                                                </td>
                                                 <td>{getWarehouseName(item.warehouse)}</td>
                                                 <td className="text-right">{parseFloat(item.actual_qty).toFixed(2)}</td>
                                                 <td className="text-right">{parseFloat(item.valuation_rate).toFixed(2)}</td>

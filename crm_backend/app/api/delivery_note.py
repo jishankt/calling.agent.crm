@@ -15,6 +15,7 @@ from app import models, schemas
 from app.database import get_db
 from app.api.naming_series import make_autoname
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
+from app.services.tracking_service import TrackingValidationError
 
 router = APIRouter()
 
@@ -22,6 +23,18 @@ router = APIRouter()
 # ──────────────────────────────────────────────────────────────
 # Helpers
 # ──────────────────────────────────────────────────────────────
+
+def _resolve_company(db: Session, note_company: Optional[str], warehouse_id: Optional[str]) -> Optional[str]:
+    wh_company = None
+    if warehouse_id:
+        wh_obj = db.query(models.Warehouse).filter(models.Warehouse.id == warehouse_id).first()
+        if not wh_obj:
+            wh_obj = db.query(models.Warehouse).filter(models.Warehouse.warehouse_name == warehouse_id).first()
+        if wh_obj and wh_obj.company:
+            wh_company = wh_obj.company
+    if not wh_company and note_company:
+        wh_company = note_company
+    return wh_company
 
 def _build_note(data: schemas.DeliveryNoteCreate) -> models.DeliveryNote:
     """Create a DeliveryNote ORM instance from schema data (no children)."""
@@ -89,6 +102,10 @@ def _add_children(db: Session, note_id: int, data: schemas.DeliveryNoteCreate):
             amount=it.amount,
             total=it.total,
             uom=it.uom or "Nos",
+            batch_no=it.batch_no,
+            serial_no=it.serial_no,
+            manufacturing_date=it.manufacturing_date,
+            expiry_date=it.expiry_date,
         ))
 
     for tx in data.sales_taxes:
@@ -143,11 +160,40 @@ def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends
         db.flush()  # get db_note.id before commit
 
         _add_children(db, db_note.id, note)
+
+        if note.doc_status == "Submitted" and note.set_source_warehouse:
+            company = _resolve_company(db, note.company, note.set_source_warehouse)
+            voucher_type = "Delivery Note Return" if note.is_return else "Delivery Note"
+            qty_mult = 1 if note.is_return else -1
+            for item in note.items:
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=note.set_source_warehouse,
+                    posting_date=note.date,
+                    posting_time=note.posting_time,
+                    voucher_type=voucher_type,
+                    voucher_no=db_note.series,
+                    actual_qty=float(item.qty) * qty_mult,
+                    incoming_rate=float(item.rate or 0),
+                    company=company,
+                    batch_no=item.batch_no,
+                    serial_no=item.serial_no,
+                    manufacturing_date=item.manufacturing_date,
+                    expiry_date=item.expiry_date,
+                )
+
         db.commit()
         # Removed db.refresh(db_note) to prevent ObjectDeletedError on pooled connections
 
         return {"message": "Delivery note created successfully", "id": db_note.id}
 
+    except HTTPException:
+        db.rollback()
+        raise
+    except (ValueError, TrackingValidationError) as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error creating delivery note: {str(e)}")
@@ -212,9 +258,8 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         if not db_note:
             raise HTTPException(status_code=404, detail="Delivery Note not found")
 
-        is_submitting = False
-        if note.doc_status == "Submitted" and db_note.doc_status != "Submitted":
-            is_submitting = True
+        is_submitting = note.doc_status == "Submitted" and db_note.doc_status != "Submitted"
+        is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"
 
         # Update scalar fields
         update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
@@ -230,26 +275,6 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         _delete_children(db, note_id)
         db.flush()
         _add_children(db, note_id, note)
-
-        is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"
-
-        if is_submitting and note.set_source_warehouse:
-            for item in note.items:
-                qty_mult = 1 if note.is_return else -1
-                make_stock_ledger_entry(
-                    db=db,
-                    item_code=item.item_code,
-                    warehouse=note.set_source_warehouse,
-                    posting_date=note.date,
-                    posting_time=note.posting_time,
-                    voucher_type="Delivery Note",
-                    voucher_no=db_note.series,
-                    actual_qty=float(item.qty) * qty_mult,
-                    incoming_rate=float(item.rate or 0)
-                )
-
-        if is_cancelling:
-            cancel_stock_ledger_entries(db, "Delivery Note", db_note.series)
 
         if is_submitting and getattr(db_note, "amended_from", None):
             import re
@@ -281,11 +306,41 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
                         
                     db_note.series = new_series
 
+        if is_submitting and note.set_source_warehouse:
+            company = _resolve_company(db, note.company or db_note.company, note.set_source_warehouse)
+            voucher_type = "Delivery Note Return" if (note.is_return or db_note.is_return) else "Delivery Note"
+            qty_mult = 1 if (note.is_return or db_note.is_return) else -1
+            for item in note.items:
+                make_stock_ledger_entry(
+                    db=db,
+                    item_code=item.item_code,
+                    warehouse=note.set_source_warehouse,
+                    posting_date=note.date,
+                    posting_time=note.posting_time,
+                    voucher_type=voucher_type,
+                    voucher_no=db_note.series,
+                    actual_qty=float(item.qty) * qty_mult,
+                    incoming_rate=float(item.rate or 0),
+                    company=company,
+                    batch_no=item.batch_no,
+                    serial_no=item.serial_no,
+                    manufacturing_date=item.manufacturing_date,
+                    expiry_date=item.expiry_date,
+                )
+
+        if is_cancelling:
+            cancel_voucher_type = "Delivery Note Return" if db_note.is_return else "Delivery Note"
+            cancel_stock_ledger_entries(db, cancel_voucher_type, db_note.series)
+
         db.commit()
         return {"message": "Delivery note updated successfully", "id": note_id}
 
     except HTTPException:
+        db.rollback()
         raise
+    except (ValueError, TrackingValidationError) as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error updating delivery note: {str(e)}")
@@ -300,6 +355,9 @@ def delete_delivery_note(note_id: int, db: Session = Depends(get_db)):
     db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+    if db_note.doc_status == "Submitted":
+        raise HTTPException(status_code=400, detail="Cannot delete a Submitted delivery note. Cancel it first.")
 
     try:
         _delete_children(db, note_id)

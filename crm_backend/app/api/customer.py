@@ -51,7 +51,8 @@ def get_customer_meta(
     current_user: dict = Depends(get_current_user)
 ):
     """Get customer metadata options for dropdowns"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=user_email):
         raise HTTPException(403, "No permission to view customers")
     
     return {
@@ -88,7 +89,8 @@ def get_customers(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all customers with filters"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=user_email):
         raise HTTPException(403, "No permission to view customers")
     
     query = db.query(Customer)
@@ -218,7 +220,8 @@ def create_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Create a new customer with all related data"""
-    if not has_permission(db, current_user["role"], "Customer", "create"):
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not has_permission(db, current_user["role"], "Customer", "create", current_user_email=user_email):
         raise HTTPException(403, "No permission to create customers")
     
     # Check for duplicates
@@ -378,7 +381,8 @@ def update_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Update an existing customer and all child records"""
-    if not has_permission(db, current_user["role"], "Customer", "write"):
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not has_permission(db, current_user["role"], "Customer", "write", current_user_email=user_email):
         raise HTTPException(403, "No permission to edit customers")
     
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
@@ -532,7 +536,8 @@ def delete_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Delete a customer"""
-    if not has_permission(db, current_user["role"], "Customer", "delete"):
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not has_permission(db, current_user["role"], "Customer", "delete", current_user_email=user_email):
         raise HTTPException(403, "No permission to delete customers")
     
     customer = db.query(Customer).filter(Customer.id == customer_id).first()

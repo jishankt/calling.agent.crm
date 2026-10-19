@@ -1,8 +1,8 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
     Tag,
@@ -438,6 +438,7 @@ function ItemSearchableSelect({
 
 export default function PriceListModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
     const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
     const [currencies, setCurrencies] = useState([]);
@@ -452,12 +453,23 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const [parentPriceListsData, setParentPriceListsData] = useState([]);
     const [items, setItems] = useState([]);
     const [itemsData, setItemsData] = useState([]);
-    const [showCreateItemModal, setShowCreateItemModal] = useState(false);
-    const [pendingItemRowIndex, setPendingItemRowIndex] = useState(null);
+    const [showCreateItemModal, setShowCreateItemModal] = useState(() => {
+        return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('price-list') || sessionStorage.getItem('itemReturnUrl')?.includes('price-list'));
+    });
+    const [pendingItemRowIndex, setPendingItemRowIndex] = useState(() => {
+        const savedIdx = sessionStorage.getItem('itemModalPendingIndex');
+        return savedIdx !== null && savedIdx !== undefined ? parseInt(savedIdx, 10) : null;
+    });
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+
+    useEffect(() => {
+        if (sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('price-list') || sessionStorage.getItem('itemReturnUrl')?.includes('price-list'))) {
+            setShowCreateItemModal(true);
+        }
+    }, [location]);
 
     useEffect(() => {
         if (isOpen) {
@@ -1438,6 +1450,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                             placeholder="Search/Type Item..."
                                                                             onCreateNew={() => {
                                                                                 setPendingItemRowIndex(index);
+                                                                                sessionStorage.setItem('itemModalPendingIndex', String(index));
                                                                                 setShowCreateItemModal(true);
                                                                             }}
                                                                         />
@@ -1585,9 +1598,23 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                         isOpen={showCreateItemModal}
                         onClose={() => {
                             setShowCreateItemModal(false);
+                            sessionStorage.removeItem('navigatingFromItemModal');
+                            sessionStorage.removeItem('itemModalOpen');
+                            sessionStorage.removeItem('itemModalFormData');
+                            sessionStorage.removeItem('itemModalActiveTab');
+                            sessionStorage.removeItem('itemModalReturnPath');
+                            sessionStorage.removeItem('itemReturnUrl');
+                            sessionStorage.removeItem('itemModalPendingIndex');
                             setPendingItemRowIndex(null);
                         }}
                         onSubmit={async (newItem) => {
+                            sessionStorage.removeItem('navigatingFromItemModal');
+                            sessionStorage.removeItem('itemModalOpen');
+                            sessionStorage.removeItem('itemModalFormData');
+                            sessionStorage.removeItem('itemModalActiveTab');
+                            sessionStorage.removeItem('itemModalReturnPath');
+                            sessionStorage.removeItem('itemReturnUrl');
+                            sessionStorage.removeItem('itemModalPendingIndex');
                             await fetchItems();
                             if (newItem && pendingItemRowIndex !== null) {
                                 const itemVal = newItem.item_code || newItem.name || newItem.item_name || "";

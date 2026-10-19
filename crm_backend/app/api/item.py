@@ -6,6 +6,7 @@ from typing import List, Optional
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from sqlalchemy import text
@@ -23,6 +24,9 @@ from app.models import (
     ItemAttribute,
 )
 from app.schemas import (
+    BarcodeGenerateRequest,
+    BarcodeGenerateResponse,
+    BarcodeTypeInfo,
     ChangeStockUOMRequest,
     ItemBarcodeLookupResponse,
     ItemBarcodeResponse,
@@ -33,6 +37,15 @@ from app.schemas import (
 )
 
 from app.utils import UPLOAD_DIR, log_activity, get_utc_now
+from app.services.barcode_service import (
+    BARCODE_TYPES_CATALOG,
+    allocate_internal_barcode,
+    canonicalize_barcode_type,
+    check_barcode_uniqueness_across_sources,
+    lookup_barcode_unified,
+    normalize_barcode,
+    validate_barcode_format,
+)
 
 router = APIRouter(prefix="/api/items", tags=["Items"])
 
@@ -44,6 +57,8 @@ router = APIRouter(prefix="/api/items", tags=["Items"])
 def _uom_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
     if not name: return None
     row = db.query(UOMMaster).filter(UOMMaster.uom_name == name).first()
+    if not row:
+        row = db.query(UOMMaster).filter(UOMMaster.id == name).first()
     return row.id if row else None
 
 
@@ -171,12 +186,14 @@ def _enrich_item(item: ItemMaster) -> dict:
     # Response-side aliases — frontend reads these specific key names
     d["standard_selling_rate"] = item.standard_rate
     d["shelf_life"] = item.shelf_life_in_days
+    d["barcode_type"] = item.barcode_type
 
     d["barcodes"] = [
         {
             "id": b.id, "item_code": b.item_code, "barcode": b.barcode,
             "barcode_type": b.barcode_type, "uom_id": b.uom_id,
             "uom_name": b.uom.uom_name if b.uom else None,
+            "uom": b.uom.uom_name if b.uom else None,
             "is_active": b.is_active, "created_at": b.created_at,
         }
         for b in (item.barcodes or [])
@@ -328,19 +345,36 @@ def _sync_uom_conversions(item_code: str, stock_uom_id: str, rows, db: Session):
 
 def _sync_barcodes(item_code: str, rows, db: Session):
     db.query(ItemBarcode).filter(ItemBarcode.item_code == item_code).delete()
+    submitted_barcodes = set()
     for b in (rows or []):
-        if not b.barcode: continue
-        existing = db.query(ItemBarcode).filter(
-            ItemBarcode.barcode == b.barcode,
-            ItemBarcode.item_code != item_code,
-        ).first()
-        if existing:
-            raise HTTPException(400, f"Barcode '{b.barcode}' is already used by another item")
+        if not b.barcode:
+            continue
+        norm_barcode = normalize_barcode(b.barcode)
+        if not norm_barcode:
+            continue
+        if norm_barcode in submitted_barcodes:
+            raise HTTPException(400, f"Duplicate barcode '{norm_barcode}' in alternate barcodes")
+        submitted_barcodes.add(norm_barcode)
+
+        if b.barcode_type:
+            validate_barcode_format(norm_barcode, b.barcode_type)
+
+        # Check against all 4 barcode sources in active tenant schema
+        collision = check_barcode_uniqueness_across_sources(
+            db, norm_barcode, exclude_item_code=item_code
+        )
+        if collision:
+            raise HTTPException(400, collision["message"])
+
+        uom_id = _uom_id_by_name(b.uom, db)
+        if b.uom and not uom_id:
+            raise HTTPException(400, f"UOM '{b.uom}' for barcode '{norm_barcode}' not found")
+
         db.add(ItemBarcode(
             item_code=item_code,
-            barcode=b.barcode,
+            barcode=norm_barcode,
             barcode_type=b.barcode_type,
-            uom_id=_uom_id_by_name(b.uom, db),
+            uom_id=uom_id,
             is_active=b.is_active if b.is_active is not None else True,
         ))
 
@@ -658,6 +692,20 @@ def create_item(
 
         flat_data = payload.model_dump(exclude=_CHILD_ARRAY_FIELDS)
         flat_data = _resolve_flat_fk_fields(flat_data, db)
+        if "barcode" in flat_data:
+            raw_bc = flat_data.get("barcode")
+            norm_bc = normalize_barcode(raw_bc) if raw_bc else None
+            if norm_bc:
+                bc_type = flat_data.get("barcode_type")
+                if bc_type:
+                    validate_barcode_format(norm_bc, bc_type)
+                collision = check_barcode_uniqueness_across_sources(db, norm_bc)
+                if collision:
+                    raise HTTPException(400, collision["message"])
+                flat_data["barcode"] = norm_bc
+            else:
+                flat_data["barcode"] = None
+
         item = ItemMaster(**flat_data)
         item.created_by = current_user.get("email") or "System"
         db.add(item)
@@ -681,6 +729,15 @@ def create_item(
         db.refresh(item)
         return _enrich_item(item)
 
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as ie:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A unique constraint conflict occurred. Barcode may have been registered concurrently."
+        )
     except Exception as e:
         db.rollback()
         import traceback
@@ -710,7 +767,7 @@ def list_items(
     if has_variants is not None: q = q.filter(ItemMaster.has_variants == has_variants)
     if item_group_id: q = q.filter(ItemMaster.item_group_id == item_group_id)
     if brand: q = q.filter(ItemMaster.brand.ilike(f"%{brand}%"))
-    if search: q = q.filter(ItemMaster.item_code.ilike(f"%{search}%") | ItemMaster.item_name.ilike(f"%{search}%") | ItemMaster.brand.ilike(f"%{search}%"))
+    if search: q = q.filter(ItemMaster.item_code.ilike(f"%{search}%") | ItemMaster.item_name.ilike(f"%{search}%") | ItemMaster.brand.ilike(f"%{search}%") | ItemMaster.barcode.ilike(f"%{search}%"))
     
     total = q.count() if paginate else 0
     items = q.order_by(ItemMaster.item_name).offset(skip).limit(limit).all()
@@ -748,12 +805,63 @@ def debug_schema(db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/barcode/{barcode}", response_model=ItemBarcodeLookupResponse)
-def lookup_item_barcode(barcode: str, db: Session = Depends(get_db)):
-    row = db.query(ItemBarcode).options(joinedload(ItemBarcode.item), joinedload(ItemBarcode.uom)).filter(ItemBarcode.barcode == barcode, ItemBarcode.is_active == True).first()
-    if not row: raise HTTPException(404, f"Barcode '{barcode}' not found")
+def lookup_item_barcode(
+    barcode: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    result = lookup_barcode_unified(db, barcode)
+    if not result or result.get("is_global_uom_only") or not result.get("item_code"):
+        normalized = normalize_barcode(barcode)
+        raise HTTPException(404, f"Barcode '{normalized}' not found")
     return ItemBarcodeLookupResponse(
-        barcode=barcode, item_code=row.item_code, item_name=row.item.item_name if row.item else "Unknown",
-        uom_id=row.uom_id, uom_name=row.uom.uom_name if row.uom else None, barcode_type=row.barcode_type,
+        barcode=result["barcode"],
+        item_code=result["item_code"],
+        item_name=result["item_name"],
+        uom_id=result["uom_id"],
+        uom_name=result["uom_name"],
+        barcode_type=result["barcode_type"],
+        source=result["source"],
+        conversion_factor=result["conversion_factor"],
+        standard_rate=result["standard_rate"],
+        selling_price=result["selling_price"],
+        purchase_price=result["purchase_price"],
+    )
+
+
+@router.get("/barcode", include_in_schema=False)
+@router.get("/barcode/", include_in_schema=False)
+def lookup_item_barcode_empty(current_user: dict = Depends(get_current_user)):
+    raise HTTPException(status_code=400, detail="Barcode cannot be empty")
+
+
+# ══════════════════════════════════════════════════════════════
+#  BARCODE TYPES & GENERATION ENDPOINTS
+# ══════════════════════════════════════════════════════════════
+
+@router.get("/barcode-types", response_model=List[BarcodeTypeInfo])
+def get_barcode_types(current_user: dict = Depends(get_current_user)):
+    """
+    Returns supported barcode symbologies with technical metadata and generation capability.
+    """
+    return [BarcodeTypeInfo(**bt) for bt in BARCODE_TYPES_CATALOG]
+
+
+@router.post("/generate-barcode", response_model=BarcodeGenerateResponse)
+def generate_barcode(
+    payload: BarcodeGenerateRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    User-triggered endpoint to allocate a unique, collision-free internal barcode.
+    Currently allocates CODE128 formatted sequential barcodes.
+    """
+    generated_code = allocate_internal_barcode(db, barcode_type=payload.barcode_type)
+    db.commit()
+    return BarcodeGenerateResponse(
+        barcode=generated_code,
+        barcode_type=canonicalize_barcode_type(payload.barcode_type) or payload.barcode_type
     )
 
 
@@ -794,6 +902,21 @@ def update_item(
 
         flat_updates = payload.model_dump(exclude_unset=True, exclude=_CHILD_ARRAY_FIELDS)
         flat_updates = _resolve_flat_fk_fields(flat_updates, db)
+        if "barcode" in flat_updates:
+            raw_bc = flat_updates.get("barcode")
+            norm_bc = normalize_barcode(raw_bc) if raw_bc else None
+            if norm_bc:
+                bc_type = flat_updates.get("barcode_type") or item.barcode_type
+                if bc_type:
+                    validate_barcode_format(norm_bc, bc_type)
+                collision = check_barcode_uniqueness_across_sources(
+                    db, norm_bc, exclude_item_code=item_code
+                )
+                if collision:
+                    raise HTTPException(400, collision["message"])
+                flat_updates["barcode"] = norm_bc
+            else:
+                flat_updates["barcode"] = None
 
         for field, value in flat_updates.items():
             old_value = getattr(item, field, None)
@@ -817,12 +940,21 @@ def update_item(
         db.refresh(item)
         return _enrich_item(item)
 
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as ie:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A unique constraint conflict occurred. Barcode may have been registered concurrently."
+        )
     except Exception as e:
-            db.rollback()
-            print(f"🔴 FULL ERROR: {repr(e)}")   # ← add this line
-            if "ForeignKeyViolation" in str(e):
-                raise HTTPException(status_code=400, detail="One or more linked records (Customer, Supplier, etc.) are missing. Please select valid records and try again.")
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        db.rollback()
+        print(f"🔴 FULL ERROR: {repr(e)}")   # ← add this line
+        if "ForeignKeyViolation" in str(e):
+            raise HTTPException(status_code=400, detail="One or more linked records (Customer, Supplier, etc.) are missing. Please select valid records and try again.")
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
 
 @router.delete("/{item_code}", status_code=204)

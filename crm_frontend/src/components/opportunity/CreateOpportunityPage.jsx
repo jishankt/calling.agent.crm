@@ -1884,7 +1884,15 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(false);
+  const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(() => {
+    return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('opportunit') || sessionStorage.getItem('itemReturnUrl')?.includes('opportunit'));
+  });
+
+  useEffect(() => {
+    if (sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('opportunit') || sessionStorage.getItem('itemReturnUrl')?.includes('opportunit'))) {
+      setIsCreateItemModalOpen(true);
+    }
+  }, [location]);
   const [isAdvSearchOpen, setIsAdvSearchOpen] = useState(false);
   const [advSearchTerm, setAdvSearchTerm] = useState('');
   const [isOppTypeAdvSearchOpen, setIsOppTypeAdvSearchOpen] = useState(false);
@@ -3519,7 +3527,15 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           <div onClick={(e) => e.stopPropagation()}>
             <ItemModal
               isOpen={isCreateItemModalOpen}
-              onClose={() => setIsCreateItemModalOpen(false)}
+              onClose={() => {
+                setIsCreateItemModalOpen(false);
+                sessionStorage.removeItem('navigatingFromItemModal');
+                sessionStorage.removeItem('itemModalOpen');
+                sessionStorage.removeItem('itemModalFormData');
+                sessionStorage.removeItem('itemModalActiveTab');
+                sessionStorage.removeItem('itemModalReturnPath');
+                sessionStorage.removeItem('itemReturnUrl');
+              }}
               onSubmit={async (itemData) => {
                 try {
                   const token = localStorage.getItem('access_token');
@@ -3531,6 +3547,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   if (res.ok) {
                     alert('Item created successfully!');
                     setIsCreateItemModalOpen(false);
+                    sessionStorage.removeItem('navigatingFromItemModal');
+                    sessionStorage.removeItem('itemModalOpen');
+                    sessionStorage.removeItem('itemModalFormData');
+                    sessionStorage.removeItem('itemModalActiveTab');
+                    sessionStorage.removeItem('itemModalReturnPath');
+                    sessionStorage.removeItem('itemReturnUrl');
                   } else {
                     const err = await res.json();
                     alert('Error: ' + (err.detail || 'Failed to create item.'));

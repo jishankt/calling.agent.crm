@@ -311,6 +311,7 @@ export default function AccountModal({
     isOpen,
     onClose,
     onSuccess,
+    onSubmit,
     initialData,
     isEditing,
     asPage = false,
@@ -502,9 +503,9 @@ export default function AccountModal({
         return [];
     };
 
-    // -- Browser Back Button Popstate Handling --
+    // -- Browser Back Button Popstate Handling (only for popup overlay modal, not standalone page) --
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen || asPage) return;
 
         if (window.location.hash !== "#account-modal") {
             window.history.pushState(
@@ -513,9 +514,11 @@ export default function AccountModal({
                 window.location.pathname + window.location.search + "#account-modal"
             );
         }
-    }, [isOpen]);
+    }, [isOpen, asPage]);
 
     useEffect(() => {
+        if (!isOpen || asPage) return;
+
         const handlePopState = () => {
             if (!isOpen) return;
 
@@ -528,7 +531,7 @@ export default function AccountModal({
                         "",
                         window.location.pathname + window.location.search + "#account-modal"
                     );
-                } else {
+                } else if (onClose) {
                     onClose();
                 }
             }
@@ -536,13 +539,41 @@ export default function AccountModal({
 
         window.addEventListener("popstate", handlePopState);
         return () => window.removeEventListener("popstate", handlePopState);
-    }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, onClose]);
+    }, [isOpen, asPage, showCreateCompanyModal, showCreateCurrencyModal, onClose]);
 
     const handleModalClose = () => {
+        const returnUrl = location.state?.returnTo ||
+            location.state?.returnUrl ||
+            location.state?.itemReturnUrl ||
+            sessionStorage.getItem("itemModalReturnPath") ||
+            sessionStorage.getItem("itemReturnUrl") ||
+            (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
+
         if (window.location.hash === "#account-modal") {
+            try {
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            } catch (e) {}
+        }
+
+        if (asPage && returnUrl) {
+            navigate(returnUrl, { replace: true, state: location.state });
+            return;
+        }
+
+        if (onClose) {
+            onClose();
+            return;
+        }
+
+        if (returnUrl) {
+            navigate(returnUrl, { replace: true, state: location.state });
+            return;
+        }
+
+        if (window.history.length > 1) {
             window.history.back();
         } else {
-            onClose();
+            navigate("/accounts");
         }
     };
 
@@ -688,6 +719,10 @@ export default function AccountModal({
                 const newAccount = await res.json();
                 sessionStorage.removeItem("accountModalFormData");
                 sessionStorage.removeItem("navigatingFromAccountModal");
+                const accName = newAccount.account_name || newAccount.name || formData.account_name;
+                if (accName) {
+                    sessionStorage.setItem("newlyCreatedAccount", accName);
+                }
                 setSuccess(
                     isEditing
                         ? "Account updated successfully!"
@@ -695,16 +730,29 @@ export default function AccountModal({
                 );
                 setTimeout(() => {
                     if (!isMounted.current) return;
+                    if (onSubmit) onSubmit(newAccount);
                     if (onSuccess) onSuccess(newAccount);
-                    if (location.state && location.state.returnUrl) {
-                        navigate(location.state.returnUrl, {
+                    const targetReturn = location.state?.returnUrl ||
+                        location.state?.returnTo ||
+                        location.state?.itemReturnUrl ||
+                        sessionStorage.getItem("itemModalReturnPath") ||
+                        sessionStorage.getItem("itemReturnUrl") ||
+                        (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
+
+                    if (targetReturn) {
+                        navigate(targetReturn, {
                             state: {
-                                returnTo: location.state.returnTo,
-                                newAccount: newAccount.account_name || newAccount.name,
+                                ...location.state,
+                                returnTo: targetReturn,
+                                returnUrl: targetReturn,
+                                newAccount: accName,
                             },
+                            replace: true,
                         });
                     } else if (onClose) {
                         handleModalClose();
+                    } else {
+                        navigate("/accounts");
                     }
                 }, 1200);
             } else {

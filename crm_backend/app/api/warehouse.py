@@ -24,6 +24,7 @@ def _validate_parent(parent_id: str, company: str, db: Session):
     return parent
 
 
+@router.post("", response_model=WarehouseResponse, status_code=201)
 @router.post("/", response_model=WarehouseResponse, status_code=201)
 def create_warehouse(payload: WarehouseCreate, db: Session = Depends(get_db)):
     if payload.parent_warehouse:
@@ -46,6 +47,7 @@ def create_warehouse(payload: WarehouseCreate, db: Session = Depends(get_db)):
     return wh
 
 
+@router.get("", response_model=List[WarehouseResponse])
 @router.get("/", response_model=List[WarehouseResponse])
 def list_warehouses(
     company:        Optional[str]  = Query(None),

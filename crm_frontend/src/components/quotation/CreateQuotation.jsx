@@ -25,8 +25,9 @@ import {
   Building, MapPin, Phone, Mail, FileText, Sparkles, Plus, Edit3, Trash2,
   Info, User, Globe, Tag, DollarSign, Layers, Shield, Hash, ExternalLink,
   Save, Clock, Briefcase, X, CreditCard, Percent, ArrowRight, RefreshCw,
-  MoreVertical, Settings
+  MoreVertical, Settings, Barcode
 } from 'lucide-react';
+import { scanBarcodeAndAddItem } from '../../utils/barcodeScanner';
 
 const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
 
@@ -1411,6 +1412,25 @@ const CreateQuotation = () => {
     }
   };
 
+  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+  const handleBarcodeScan = async (e) => {
+    if (e && e.key && e.key !== 'Enter') return;
+    if (e && e.preventDefault) e.preventDefault();
+    const code = header.scan_barcode;
+    if (!code || !code.trim() || isScanningBarcode) return;
+    setIsScanningBarcode(true);
+    await scanBarcodeAndAddItem({
+      barcode: code,
+      items,
+      setItems,
+      priceType: "selling",
+      onSuccess: () => {
+        setHeader(prev => ({ ...prev, scan_barcode: "" }));
+      },
+    });
+    setIsScanningBarcode(false);
+  };
+
   const handleItemChange = (index, field, value) => {
     const updatedItems = [...items];
     updatedItems[index][field] = value;
@@ -1914,14 +1934,23 @@ const CreateQuotation = () => {
                       {/* Scan Barcode */}
                       <div className="clp-form-group">
                         <label className="clp-label">Scan Barcode</label>
-                        <input
-                          type="text"
-                          name="scan_barcode"
-                          className="clp-input"
-                          value={header.scan_barcode}
-                          onChange={handleHeaderChange}
-                          placeholder="Scan barcode..."
-                        />
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            type="text"
+                            name="scan_barcode"
+                            className="clp-input"
+                            value={header.scan_barcode}
+                            onChange={handleHeaderChange}
+                            onKeyDown={handleBarcodeScan}
+                            placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                            disabled={isScanningBarcode}
+                          />
+                          <Barcode
+                            onClick={handleBarcodeScan}
+                            style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                            title="Scan barcode"
+                          />
+                        </div>
                       </div>
                     </div>
 

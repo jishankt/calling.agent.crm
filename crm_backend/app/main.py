@@ -101,6 +101,8 @@ from app.api import supplier_quotation
 from app.api import email_domains
 
 from app.api import user_group
+from app.api import roles
+from app.api import role_permissions
 # NEW
 from app.api import modules,doctypes,docfields,dynamic_documents
 from app.api import estimations
@@ -117,6 +119,9 @@ from app.api import item, quotations, uom, warehouse, integration, warehouse_typ
 from app.api import material_requests
 from app.api import stock_reconciliation
 from app.api import coupon
+from app.api import pick_list
+from app.api import stock_settings
+from app.api import landed_cost_voucher
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -446,6 +451,7 @@ app.add_middleware(
 
 from fastapi.exceptions import RequestValidationError
 from fastapi import Request
+from fastapi.encoders import jsonable_encoder
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -456,7 +462,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         f.write(str(exc.body) + "\n")
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors()}
+        content={"detail": jsonable_encoder(exc.errors())}
     )
 
 from fastapi.responses import JSONResponse
@@ -635,6 +641,8 @@ app.include_router(vehicles.router)
 
 app.include_router(supplier_quotation.router)
 app.include_router(user_group.router)
+app.include_router(roles.router)
+app.include_router(role_permissions.router)
 app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
 app.include_router(integration.router)
 
@@ -690,6 +698,9 @@ app.include_router(stock_entry_type.router, prefix="/api/stock-entry-type", tags
 app.include_router(stock_ledger.router, prefix="/api/stock-ledger", tags=["Stock Ledger"])
 app.include_router(stock_reconciliation.router, prefix="/api/stock-reconciliation", tags=["Stock Reconciliation"])
 app.include_router(coupon.router, tags=["Coupons"])
+app.include_router(pick_list.router)
+app.include_router(stock_settings.router, prefix='/api', tags=['Stock Settings'])
+app.include_router(landed_cost_voucher.router, prefix="/api/landed-cost-vouchers", tags=["Landed Cost Voucher"])
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)
@@ -937,6 +948,33 @@ try:
                     if not col_exists:
                         conn.execute(text(f"ALTER TABLE {schema}.purchase_receipts ADD COLUMN {col} {col_type}"))
                         print(f"[OK] Added {col} to {schema}.purchase_receipts")
+
+            # Check for stock_settings missing columns
+            ss_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'stock_settings'
+                )
+            """), {"schema": schema}).scalar()
+            if ss_exists:
+                for col, col_type in [
+                    ('allow_material_transfer_from_purchase_receipt_to_purchase_invoice', 'BOOLEAN DEFAULT FALSE'),
+                    ('allow_material_transfer_from_delivery_note_to_sales_invoice', 'BOOLEAN DEFAULT FALSE'),
+                    ('enable_stock_reservation', 'BOOLEAN DEFAULT FALSE'),
+                    ('auto_reserve_stock', 'BOOLEAN DEFAULT FALSE'),
+                    ('allow_partial_reservation', 'BOOLEAN DEFAULT FALSE'),
+                    ('auto_reserve_stock_on_purchase', 'BOOLEAN DEFAULT FALSE'),
+                    ('auto_reserve_serial_batch', 'BOOLEAN DEFAULT FALSE')
+                ]:
+                    col_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'stock_settings' AND column_name = :col
+                        )
+                    """), {"schema": schema, "col": col}).scalar()
+                    if not col_exists:
+                        conn.execute(text(f'ALTER TABLE "{schema}".stock_settings ADD COLUMN {col} {col_type}'))
+                        print(f"[OK] Added {col} to {schema}.stock_settings")
 
 
 except Exception as migration_err:

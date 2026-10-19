@@ -18,6 +18,7 @@ from app.schemas import (
     UOMMasterCreate, UOMMasterResponse, UOMMasterUpdate,
     UOMSettingsResponse, UOMSettingsSchema,
 )
+from app.services.barcode_service import lookup_barcode_unified, normalize_barcode
 
 router = APIRouter(prefix="/api/uom", tags=["UOM"])
 
@@ -138,6 +139,7 @@ def _resolve_conversion_factor(
 #  MUST come before /{uom_id} wildcard
 # ══════════════════════════════════════════════════════════════
 
+@router.post("", response_model=UOMMasterResponse, status_code=201)
 @router.post("/", response_model=UOMMasterResponse, status_code=201)
 def create_uom(payload: UOMMasterCreate, db: Session = Depends(get_db)):
     _check_duplicate_uom_name(payload.uom_name, db)
@@ -185,6 +187,7 @@ def create_uom(payload: UOMMasterCreate, db: Session = Depends(get_db)):
     return uom
 
 
+@router.get("", response_model=List[UOMMasterResponse])
 @router.get("/", response_model=List[UOMMasterResponse])
 def list_uoms(
     is_active:        Optional[bool] = Query(None),
@@ -419,34 +422,31 @@ def convert_quantity(payload: ConvertQtyRequest, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/barcode/{barcode}", response_model=BarcodeLookupResponse)
-def lookup_barcode(barcode: str, db: Session = Depends(get_db)):
-    item_row = db.query(ItemUOMConversion).filter(
-        ItemUOMConversion.barcode   == barcode,
-        ItemUOMConversion.is_active == True,
-    ).first()
-    if item_row:
-        uom = db.query(UOMMaster).filter(UOMMaster.id == item_row.uom_id).first()
-        return BarcodeLookupResponse(
-            barcode=barcode,
-            uom_id=item_row.uom_id,
-            uom_name=uom.uom_name if uom else "Unknown",
-            item_id=item_row.item_id,
-            conversion_factor=item_row.conversion_factor,
-        )
+def lookup_barcode(
+    barcode: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    result = lookup_barcode_unified(db, barcode)
+    if not result or not result.get("uom_id"):
+        normalized = normalize_barcode(barcode)
+        raise HTTPException(404, f"Barcode '{normalized}' not mapped to any UOM")
 
-    global_row = db.query(UOMBarcode).filter(
-        UOMBarcode.barcode   == barcode,
-        UOMBarcode.is_active == True,
-    ).first()
-    if global_row:
-        uom = db.query(UOMMaster).filter(UOMMaster.id == global_row.uom_id).first()
-        return BarcodeLookupResponse(
-            barcode=barcode,
-            uom_id=global_row.uom_id,
-            uom_name=uom.uom_name if uom else "Unknown",
-        )
+    return BarcodeLookupResponse(
+        barcode=result["barcode"],
+        uom_id=result["uom_id"],
+        uom_name=result["uom_name"],
+        item_id=result.get("item_code"),
+        conversion_factor=result.get("conversion_factor"),
+        barcode_type=result.get("barcode_type"),
+        source=result.get("source"),
+    )
 
-    raise HTTPException(404, f"Barcode '{barcode}' not mapped to any UOM")
+
+@router.get("/barcode", include_in_schema=False)
+@router.get("/barcode/", include_in_schema=False)
+def lookup_uom_barcode_empty(current_user: dict = Depends(get_current_user)):
+    raise HTTPException(status_code=400, detail="Barcode cannot be empty")
 
 
 # ══════════════════════════════════════════════════════════════

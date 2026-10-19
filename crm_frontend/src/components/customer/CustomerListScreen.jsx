@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
@@ -98,7 +98,9 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
         fetchCustomers();
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || 'Failed to delete');
+        const errMsg = errorData.detail || 'Failed to delete';
+        setError(errMsg);
+        alert(errMsg);
       }
     } catch (err) {
       console.error(err);
