@@ -179,7 +179,7 @@ function SearchableSelect({
           {isOpen && !loading && (
             <div
               ref={dropdownRef}
-              className="dropdown-list"
+              className="dropdown-list address-fixed-dropdown"
               style={dropdownStyle}
             >
               <input

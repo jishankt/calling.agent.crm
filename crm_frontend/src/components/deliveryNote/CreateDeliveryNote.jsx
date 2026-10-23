@@ -680,8 +680,9 @@ const CreateDeliveryNote = () => {
                     if (foundCustomer.primary_address) {
                         newData.customer_address = foundCustomer.primary_address;
                     }
-                    if (foundCustomer.currency) {
-                        newData.currency = foundCustomer.currency;
+                    const custCurr = foundCustomer.currency || foundCustomer.default_currency;
+                    if (custCurr) {
+                        newData.currency = custCurr;
                     }
                 }
             }
@@ -694,8 +695,9 @@ const CreateDeliveryNote = () => {
 
         if (name === "customer" && value) {
             const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
-            if (foundCustomer && foundCustomer.currency) {
-                fetchExchangeRate(foundCustomer.currency);
+            const custCurr = foundCustomer?.currency || foundCustomer?.default_currency;
+            if (custCurr) {
+                fetchExchangeRate(custCurr);
             }
         }
     };

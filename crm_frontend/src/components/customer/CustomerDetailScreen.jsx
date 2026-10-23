@@ -19,6 +19,7 @@ import RecordSidebar from "../common/RecordSidebar";
 import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
@@ -879,6 +880,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 }
 
 export default function CustomerDetailScreen() {
+  const companyCurrency = useCompanyCurrency();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1212,7 +1214,7 @@ export default function CustomerDetailScreen() {
         trade_license_no: data.trade_license_no || "",
         trade_license_issued: data.trade_license_issued || "",
         trade_license_expiry: data.trade_license_expiry || "",
-        currency: data.currency || "",
+        currency: data.currency || companyCurrency || localStorage.getItem("company_currency") || "INR",
         credit_limit: data.credit_limit || "",
         payment_terms: data.payment_terms || data.payment_terms_template || "",
         price_list: data.price_list || "Standard",

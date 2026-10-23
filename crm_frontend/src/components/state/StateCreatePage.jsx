@@ -1,4 +1,3 @@
-import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,22 +8,17 @@ import {
   Info,
   ShieldCheck,
   Zap,
-  ChevronLeft
+  ChevronLeft,
+  ChevronDown
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-// Import your Country sub-form modal
-import CountryCreateForm from "../country/CountryCreateForm";
-
-// -- Searchable Dropdown Sub-Component --
+// -- Searchable Country Dropdown Component --
 function AdvancedSearchableDropdown({
   options = [],
   value,
   onChange,
-  placeholder,
-  entityName,
-  onCreateNew,
-  onAdvancedSearch,
+  placeholder = "Search or choose a country...",
   loading = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -34,161 +28,214 @@ function AdvancedSearchableDropdown({
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-        inputRef.current && !inputRef.current.contains(event.target)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
+        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displayValue = searchTerm || value || "";
-
-  const filteredOptions = !searchTerm.trim()
-    ? options.slice(0, 20)
-    : options.filter(opt => opt.toLowerCase().includes(searchTerm.toLowerCase())).slice(0, 20);
-
-  return (
-    <div className="searchable-wrapper" ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
-      <input
-        ref={inputRef}
-        type="text"
-        className="state-input"
-        value={displayValue}
-        onClick={() => !loading && setIsOpen(true)}
-        onChange={(e) => {
-          setSearchTerm(e.target.value);
-          setIsOpen(true);
-          if (e.target.value === "") onChange("");
-        }}
-        placeholder={loading ? `Loading ${entityName}...` : placeholder}
-        disabled={loading}
-      />
-      {isOpen && !loading && (
-        // Inside AdvancedSearchableDropdown component
-        <div className="dropdown-list" style={{
-          position: 'absolute',
-          top: '100%',
-          left: 0,
-          right: 0,
-          background: '#fff',
-          border: '1.5px solid #dee2e6',
-          borderRadius: '12px',
-          marginTop: '4px',
-          maxHeight: '250px',
-          overflowY: 'auto',
-          zIndex: 9999,
-          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.2)', // Larger shadow to stand out
-        }}>
-          <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-            {filteredOptions.length > 0 ? (
-              filteredOptions.map((opt, idx) => (
-                <div
-                  key={idx}
-                  className="dropdown-item"
-                  onClick={() => {
-                    onChange(opt);
-                    setIsOpen(false);
-                    setSearchTerm("");
-                  }}
-                  style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f3f5", fontSize: "14px" }}
-                >
-                  {opt}
-                </div>
-              ))
-            ) : (
-              <div style={{ padding: "10px 16px", color: "#868e96", fontStyle: "italic" }}>No results found</div>
-            )}
-          </div>
-          <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
-          <div
-            className="dropdown-item"
-            style={{ color: "#0e8a66", fontWeight: 600, cursor: "pointer", padding: "10px 16px", fontSize: "14px" }}
-            onClick={() => {
-              if (onCreateNew) onCreateNew();
-              setIsOpen(false);
-              setSearchTerm("");
-            }}
-          >
-            + Create {getDoctypeAlias('New')} {entityName}
-          </div>
-          <div
-            className="dropdown-item"
-            style={{ color: "#6b7280", fontWeight: 500, borderTop: "1px solid #e9ecef", cursor: "pointer", padding: "10px 16px", fontSize: "14px" }}
-            onClick={() => {
-              if (onAdvancedSearch) onAdvancedSearch();
-              setIsOpen(false);
-              setSearchTerm("");
-            }}
-          >
-            🔍 Advanced Search
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// -- Advanced Search Modal Sub-Component --
-function AdvancedSearchModal({ title, options, onSelect, onClose }) {
-  const [pattern, setPattern] = useState("");
-
-  const filtered = (options || []).filter(opt => {
-    if (!pattern.trim()) return true;
-    const p = pattern.toLowerCase();
-    const clean = p.replace(/%/g, "");
-    const isStart = p.startsWith("%");
-    const isEnd = p.endsWith("%");
-    const s = opt.toString().toLowerCase();
-    if (isStart && isEnd) return s.includes(clean);
-    if (isStart) return s.endsWith(clean);
-    if (isEnd) return s.startsWith(clean);
-    return s.includes(clean);
+  const filteredOptions = (options || []).filter((opt) => {
+    if (!searchTerm.trim()) return true;
+    return (opt || "")
+      .toString()
+      .toLowerCase()
+      .includes(searchTerm.trim().toLowerCase());
   });
 
+  const handleSelect = (opt) => {
+    onChange(opt);
+    setIsOpen(false);
+    setSearchTerm("");
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange("");
+    setSearchTerm("");
+    if (inputRef.current) inputRef.current.focus();
+  };
+
+  const inputValue = isOpen
+    ? (searchTerm !== "" ? searchTerm : (value || ""))
+    : (value || "");
+
   return (
-    <div className="state-overlay" style={{ zIndex: 1200 }} onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: "white", borderRadius: "20px", width: "500px", maxWidth: "90vw",
-        maxHeight: "80vh", overflow: "hidden", display: "flex", flexDirection: "column",
-        boxShadow: "0 25px 50px rgba(0,0,0,0.25)", fontFamily: "'DM Sans', sans-serif"
-      }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
-          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: "16px", fontWeight: 600 }}>Advanced Search — {title}</h4>
-          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b" }}>—</button>
-        </div>
-        <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          <div style={{ marginBottom: "16px" }}>
-            <input
-              autoFocus
-              type="text"
-              value={pattern}
-              onChange={e => setPattern(e.target.value)}
-              placeholder="Use % for wildcards (e.g. United%, %Island)"
-              style={{ width: "100%", height: "42px", padding: "0 14px", border: "1.5px solid #e2e8f0", borderRadius: "10px", outline: "none" }}
+    <div
+      className="state-searchable-wrapper"
+      ref={dropdownRef}
+      style={{ position: "relative", width: "100%" }}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="text"
+          className="state-input"
+          value={inputValue}
+          onFocus={() => {
+            if (!loading) setIsOpen(true);
+          }}
+          onClick={() => {
+            if (!loading) setIsOpen(true);
+          }}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setIsOpen(true);
+            if (e.target.value === "") {
+              onChange("");
+            }
+          }}
+          placeholder={loading ? "Loading countries..." : placeholder}
+          disabled={loading}
+          style={{
+            paddingRight: (value || searchTerm) ? "64px" : "38px",
+            cursor: loading ? "not-allowed" : "pointer",
+          }}
+        />
+
+        <div
+          style={{
+            position: "absolute",
+            right: "10px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            display: "flex",
+            alignItems: "center",
+            gap: "2px",
+            zIndex: 2,
+          }}
+        >
+          {(value || searchTerm) && (
+            <button
+              type="button"
+              onClick={handleClear}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                padding: "4px",
+                color: "#9b98b8",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: "4px",
+                transition: "color 0.15s",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "#e74c3c")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "#9b98b8")}
+              title="Clear selection"
+            >
+              <X size={15} />
+            </button>
+          )}
+
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!loading) {
+                setIsOpen((prev) => !prev);
+                if (isOpen) setSearchTerm("");
+              }
+            }}
+            style={{
+              cursor: "pointer",
+              padding: "4px",
+              color: "#6b6884",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "4px",
+            }}
+            title={isOpen ? "Close dropdown" : "Open dropdown"}
+          >
+            <ChevronDown
+              size={18}
+              style={{
+                transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.2s ease",
+                color: isOpen ? "#0e8a66" : "#6b6884",
+              }}
             />
-          </div>
-          <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "10px", marginBottom: "16px" }}>
-            {filtered.length > 0 ? (
-              filtered.map(opt => (
-                <div
-                  key={opt}
-                  onClick={() => { onSelect(opt); onClose(); }}
-                  style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}
-                >
-                  {opt}
-                </div>
-              ))
-            ) : (
-              <div style={{ padding: "40px", textAlign: "center", color: "#9ca3af" }}>No results found</div>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-            <button onClick={onClose} className="state-btn state-btn-secondary" style={{ height: "38px", padding: "0 16px" }}>Close</button>
           </div>
         </div>
       </div>
+
+      {isOpen && !loading && (
+        <div
+          className="state-dropdown-menu"
+          style={{
+            position: "absolute",
+            top: "calc(100% + 4px)",
+            left: 0,
+            right: 0,
+            background: "#ffffff",
+            border: "1.5px solid #dee2e6",
+            borderRadius: "12px",
+            maxHeight: "260px",
+            overflowY: "auto",
+            zIndex: 99999,
+            boxShadow: "0 12px 32px rgba(15, 14, 30, 0.18)",
+          }}
+        >
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((opt, idx) => {
+              const isSelected = opt === value;
+              return (
+                <div
+                  key={idx}
+                  className="state-dropdown-item"
+                  onClick={() => handleSelect(opt)}
+                  style={{
+                    padding: "10px 16px",
+                    cursor: "pointer",
+                    borderBottom: idx === filteredOptions.length - 1 ? "none" : "1px solid #f1f3f5",
+                    fontSize: "14px",
+                    backgroundColor: isSelected ? "#edf8f4" : "transparent",
+                    color: isSelected ? "#0e8a66" : "#1c1b2e",
+                    fontWeight: isSelected ? 600 : 400,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    transition: "background 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSelected) e.currentTarget.style.backgroundColor = "#f8f9fa";
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) e.currentTarget.style.backgroundColor = "transparent";
+                  }}
+                >
+                  <span>{opt}</span>
+                  {isSelected && <CheckCircle2 size={16} color="#0e8a66" />}
+                </div>
+              );
+            })
+          ) : (
+            <div
+              style={{
+                padding: "14px 16px",
+                color: "#868e96",
+                fontStyle: "italic",
+                fontSize: "13px",
+              }}
+            >
+              No matching countries found
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -203,10 +250,6 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
   const [countriesLoading, setCountriesLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Sub-modal visibility states
-  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
-  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
-
   useEffect(() => {
     if (isOpen) {
       setStateName(initialData?.state_name || "");
@@ -220,7 +263,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
     if (countriesRaw.length > 0) {
       if (initialData?.country_id) {
         const found = countriesRaw.find(c => c.id === initialData.country_id);
-        if (found) setSelectedCountryName(found.country_name);
+        if (found) setSelectedCountryName(found.country_name || found.name || "");
       } else if (defaultCountry) {
         setSelectedCountryName(defaultCountry);
       } else {
@@ -232,16 +275,16 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
   const fetchCountries = async () => {
     setCountriesLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/countries`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token") || "";
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const response = await fetch(`${API_BASE_URL}/countries`, { headers });
       if (response.ok) {
         const data = await response.json();
-        setCountriesRaw(data);
+        const list = Array.isArray(data) ? data : (data.items || data.data || []);
+        setCountriesRaw(list);
       }
     } catch (err) {
-      console.error(err);
+      console.error("Error fetching countries:", err);
     } finally {
       setCountriesLoading(false);
     }
@@ -251,7 +294,9 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
     if (e) e.preventDefault();
 
     // Map your human-readable country name string back to the numeric ID payload requirement
-    const targetCountry = countriesRaw.find(c => c.country_name === selectedCountryName);
+    const targetCountry = countriesRaw.find(
+      c => (c.country_name || c.name) === selectedCountryName
+    );
 
     if (!stateName.trim() || !targetCountry) {
       setError("Incomplete jurisdiction details");
@@ -688,14 +733,11 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
 
                     {/* Integrated custom searchable wrapper dropdown */}
                     <AdvancedSearchableDropdown
-                      options={countriesRaw.map(c => c.country_name)}
+                      options={countriesRaw.map(c => c.country_name || c.name).filter(Boolean)}
                       value={selectedCountryName}
                       onChange={(val) => setSelectedCountryName(val)}
                       placeholder="Search or choose a country..."
-                      entityName="Country"
                       loading={countriesLoading}
-                      onCreateNew={() => setShowCreateCountryModal(true)}
-                      onAdvancedSearch={() => setShowAdvancedSearch(true)}
                     />
 
                     <div className="state-hint">Select the parent country for this jurisdiction</div>
@@ -760,30 +802,6 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           </div>
         </div>
       </div>
-
-      {/* -- Country Inline Form Submodal -- */}
-      {showCreateCountryModal && (
-        <CountryCreateForm
-          isOpen={showCreateCountryModal}
-          onClose={() => setShowCreateCountryModal(false)}
-          onSuccess={async (newCountry) => {
-            await fetchCountries();
-            const name = typeof newCountry === "string" ? newCountry : newCountry?.country_name;
-            if (name) setSelectedCountryName(name);
-            setShowCreateCountryModal(false);
-          }}
-        />
-      )}
-
-      {/* -- Country Pattern-Matching Advanced Search Modal -- */}
-      {showAdvancedSearch && (
-        <AdvancedSearchModal
-          title="Country"
-          options={countriesRaw.map(c => c.country_name)}
-          onSelect={(val) => setSelectedCountryName(val)}
-          onClose={() => setShowAdvancedSearch(false)}
-        />
-      )}
     </>
   );
 }

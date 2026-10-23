@@ -17,6 +17,7 @@ import CampaignModal from "../campaign/CampaignModal";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
+import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode } from "../../hooks/useCompanyCurrency";
 import {
   Calendar as CalendarIcon,
   Check,
@@ -1519,62 +1520,308 @@ const pageCss = `
     padding-right: 32px !important;
   }
 
-  /* ── SAAS SWITCH TOGGLE ── */
-  .clp-toggle-box {
+  /* ── DEDICATED CURRENCY INPUT WRAPPER (NO-OVERLAP FLEX DESIGN) ── */
+  .clp-currency-field-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
     height: 38px;
+    background: var(--clp-input-bg, #ffffff);
+    border: 1px solid var(--clp-border, #cbd5e1);
+    border-radius: var(--clp-radius, 8px);
+    transition: all 0.2s ease;
+    overflow: hidden;
+  }
+  .clp-currency-field-wrap:focus-within {
+    border-color: var(--clp-primary, #4361ee) !important;
+    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15) !important;
+  }
+  .clp-currency-field-prefix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 0 12px;
-    border: 1px solid var(--clp-input-border);
-    border-radius: 7px;
-    background: var(--clp-input-bg);
+    height: 100%;
+    color: var(--clp-text-muted, #64748b);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--clp-card-subtle, #f8fafc);
+    border-right: 1px solid var(--clp-border, #cbd5e1);
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .clp-currency-field-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 12px !important;
+    font-size: 13.5px;
+    color: var(--clp-text-primary, #1e293b);
+  }
+  .clp-currency-field-input::placeholder {
+    color: var(--clp-text-muted, #94a3b8);
+  }
+
+  [data-theme="dark"] .clp-currency-field-wrap,
+  html[data-theme="dark"] .clp-currency-field-wrap {
+    background: var(--clp-card-bg, #1e293b);
+    border-color: var(--clp-border, #334155);
+  }
+  [data-theme="dark"] .clp-currency-field-prefix,
+  html[data-theme="dark"] .clp-currency-field-prefix {
+    background: rgba(255, 255, 255, 0.04);
+    border-right-color: var(--clp-border, #334155);
+    color: var(--clp-text-secondary, #cbd5e1);
+  }
+  [data-theme="dark"] .clp-currency-field-input,
+  html[data-theme="dark"] .clp-currency-field-input {
+    color: var(--clp-text-primary, #f1f5f9);
+  }
+
+  /* ── DEDICATED TOGGLE SWITCHES (MATCHING STOCK SETTINGS) ── */
+  .lead-switch-control-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .lead-switch-state-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.2s ease, font-weight 0.2s ease;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+  }
+  .lead-switch-state-label.is-active {
+    color: #1e293b;
+    font-weight: 600;
+  }
+  .lead-switch-btn {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    line-height: 0;
+  }
+  .lead-switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .lead-switch-track {
+    display: block;
+    width: 38px;
+    height: 20px;
+    background: #e2e8f0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    box-sizing: border-box;
+  }
+  .lead-switch-input:checked + .lead-switch-track {
+    background: #16a34a;
+    border-color: #15803d;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .lead-switch-icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .lead-switch-icon-check {
+    left: 4.5px;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-icon-cross {
+    right: 4.5px;
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-check {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-cross {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1.5px;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border-radius: 4.5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-thumb {
+    transform: translateX(17.5px);
+  }
+  .lead-switch-grip {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    pointer-events: none;
+  }
+  .lead-switch-grip span {
+    display: block;
+    width: 1.2px;
+    height: 7.5px;
+    background: #cbd5e1;
+    border-radius: 1px;
+    transition: background 0.2s ease;
+  }
+
+  /* Dark mode overrides for dedicated switches */
+  html[data-theme="dark"] .lead-switch-state-label, [data-theme="dark"] .lead-switch-state-label { color: #64748B; }
+  html[data-theme="dark"] .lead-switch-state-label.is-active, [data-theme="dark"] .lead-switch-state-label.is-active { color: #F1F5F9; }
+  html[data-theme="dark"] .lead-switch-track, [data-theme="dark"] .lead-switch-track { background: #1E293B; border-color: #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .lead-switch-input:checked + .lead-switch-track, [data-theme="dark"] .lead-switch-input:checked + .lead-switch-track { background: #16a34a; border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+  html[data-theme="dark"] .lead-switch-thumb, [data-theme="dark"] .lead-switch-thumb { background: #F8FAFC; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  html[data-theme="dark"] .lead-switch-grip span, [data-theme="dark"] .lead-switch-grip span { background: #94A3B8; }
+  html[data-theme="dark"] .lead-switch-icon-cross svg, [data-theme="dark"] .lead-switch-icon-cross svg { stroke: #94A3B8; }
+
+  /* ── ADDITIONAL INFORMATION: INPUTS ON TOP, TOGGLES ON BOTTOM ── */
+  .clp-additional-inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 100%;
+  }
+  .clp-additional-toggles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+  }
+
+  /* ── ADDITIONAL INFORMATION: SPLIT LAYOUT (CAMPAIGN/COMPANY ON LEFT, TOGGLES ON RIGHT) ── */
+  .clp-additional-split-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    align-items: stretch;
+  }
+  .clp-additional-left-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .clp-additional-right-toggles {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+  }
+  .clp-toggle-box {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    padding: 10px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s ease;
     box-sizing: border-box;
-    width: 100%;
+    min-height: 46px;
   }
   .clp-toggle-box:hover {
-    border-color: var(--clp-input-hover);
+    background: #f1f5f9;
+    border-color: #cbd5e1;
   }
-
-  .clp-toggle-desc {
-    font-size: 11.5px;
-    color: var(--clp-text-muted);
+  .clp-toggle-box .clp-form-group {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .clp-toggle-box .clp-form-group .clp-label {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #1e293b !important;
+    cursor: default;
     user-select: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+  .clp-toggle-box .lead-switch-control-wrap {
+    margin-top: 0 !important;
   }
 
-  .clp-switch {
-    width: 36px;
-    height: 20px;
-    border-radius: 9999px;
-    background: var(--clp-border);
-    position: relative;
-    transition: background 0.2s ease;
-    flex-shrink: 0;
+  @media (max-width: 900px) {
+    .clp-additional-toggles-grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
   }
 
-  .clp-switch.checked {
-    background: var(--clp-primary);
+  @media (max-width: 820px) {
+    .clp-additional-split-layout {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .clp-additional-right-toggles {
+      justify-content: flex-start;
+      gap: 10px;
+    }
   }
 
-  .clp-switch-handle {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  @media (max-width: 640px) {
+    .clp-additional-inputs-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .clp-additional-toggles-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
   }
 
-  .clp-switch.checked .clp-switch-handle {
-    transform: translateX(16px);
+  /* Dark Theme Overrides for clp-toggle-box */
+  html[data-theme="dark"] .clp-toggle-box,
+  [data-theme="dark"] .clp-toggle-box {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .clp-toggle-box:hover,
+  [data-theme="dark"] .clp-toggle-box:hover {
+    background: #182330;
+    border-color: #334155;
+  }
+  html[data-theme="dark"] .clp-toggle-box .clp-form-group .clp-label,
+  [data-theme="dark"] .clp-toggle-box .clp-form-group .clp-label {
+    color: #E2E8F0 !important;
   }
 
   /* ── CUSTOM FIELDS BUILDER CARD ── */
@@ -2053,6 +2300,7 @@ const INITIAL_LAYOUT = [
       { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
       { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
       { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Float", is_default: true },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
       { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
     ]
   },
@@ -2131,7 +2379,7 @@ const STATUS_OPTIONS = [
 const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
-const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
 const PRIMARY_CONTACT_OPTIONS = ["Mobile No", "Email", "Phone", "WhatsApp"];
 
@@ -2421,6 +2669,63 @@ function SearchableDropdown({
   );
 }
 
+function LeadSwitch({
+  checked = false,
+  onChange,
+  activeText = "Active",
+  inactiveText = "Inactive",
+  disabled = false,
+  name
+}) {
+  const isChecked = Boolean(checked);
+  return (
+    <div className="lead-switch-control-wrap" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+      <span
+        className={`lead-switch-state-label ${isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && !isChecked && onChange?.(true)}
+      >
+        {activeText}
+      </span>
+      <label className="lead-switch-btn" title={isChecked ? activeText : inactiveText}>
+        <input
+          type="checkbox"
+          className="lead-switch-input"
+          name={name}
+          checked={isChecked}
+          onChange={e => onChange?.(e.target.checked)}
+          disabled={disabled}
+        />
+        <span className="lead-switch-track">
+          <span className="lead-switch-icon lead-switch-icon-check" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span className="lead-switch-icon lead-switch-icon-cross" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+          <span className="lead-switch-thumb">
+            <span className="lead-switch-grip">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        </span>
+      </label>
+      <span
+        className={`lead-switch-state-label ${!isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && isChecked && onChange?.(false)}
+      >
+        {inactiveText}
+      </span>
+    </div>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────
    MAIN COMPONENT: CreateLeadPage
 ───────────────────────────────────────────────────────────── */
@@ -2432,6 +2737,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSubModal = searchParams.get("modal");
 
+  const companyCurrency = useCompanyCurrency();
   const [activeStep, setActiveStep] = useState("main_info");
   const [collapsedSections, setCollapsedSections] = useState({});
 
@@ -2459,13 +2765,28 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     }
 
     const today = new Date().toISOString().split('T')[0];
+    const initialCurr = baseForm.currency || localStorage.getItem("company_currency") || "INR";
     return {
       ...baseForm,
+      currency: initialCurr,
       company: companyName,
       leadOwner: currentUserEmail,
       date: (initialData && initialData.id) ? baseForm.date : today,
     };
   });
+
+  const userManuallySetCurrencyRef = useRef(false);
+
+  useEffect(() => {
+    if (companyCurrency && !initialData?.currency && !userManuallySetCurrencyRef.current) {
+      setFormData(prev => {
+        if (prev.currency !== companyCurrency) {
+          return { ...prev, currency: companyCurrency };
+        }
+        return prev;
+      });
+    }
+  }, [companyCurrency, initialData]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -2494,7 +2815,17 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [countriesRawData, setCountriesRawData] = useState([]);
   const [stateOptions, setStateOptions] = useState([]);
 
-  const [currencyOptions, setCurrencyOptions] = useState(TOP_CURRENCIES);
+  const [currencyOptions, setCurrencyOptions] = useState(() => {
+    const defaultCurr = localStorage.getItem("company_currency");
+    return Array.from(new Set([defaultCurr, ...TOP_CURRENCIES].filter(Boolean)));
+  });
+
+  useEffect(() => {
+    if (companyCurrency) {
+      setCurrencyOptions(prev => Array.from(new Set([companyCurrency, ...prev].filter(Boolean))));
+    }
+  }, [companyCurrency]);
+
   const [countryCodes, setCountryCodes] = useState(["+91", "+1", "+44", "+971", "+61", "+65", "+49"]);
 
   // Custom Fields & Layout State
@@ -2515,6 +2846,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   };
 
   const handleChange = (field, value) => {
+    if (field === "currency") {
+      userManuallySetCurrencyRef.current = true;
+    }
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -3220,27 +3554,20 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           </div>
         );
 
-      case "estimatedValue":
+      case "estimatedValue": {
+        const curr = formData.currency || companyCurrency || "INR";
+        const symbol = getCurrencySymbol(curr);
         return (
           <div className="clp-form-group" key="estimatedValue">
             <label className="clp-label">{label}</label>
-            <div className="clp-input-prefix-wrapper">
-              <span className="clp-input-prefix" style={{ fontSize: '14px', fontWeight: '500' }}>
-                {(() => {
-                  const curr = formData.currency || "USD";
-                  try {
-                    const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: curr });
-                    const parts = formatter.formatToParts(0);
-                    const currencyPart = parts.find(p => p.type === 'currency');
-                    return currencyPart ? currencyPart.value : curr;
-                  } catch (e) {
-                    return curr;
-                  }
-                })()}
+            <div className="clp-currency-field-wrap">
+              <span className="clp-currency-field-prefix" title={curr}>
+                {symbol}
               </span>
               <input
                 type="number"
-                className="clp-input clp-input-with-prefix"
+                step="any"
+                className="clp-currency-field-input"
                 value={formData.estimatedValue}
                 onChange={(e) => handleChange("estimatedValue", e.target.value)}
                 placeholder="0.00"
@@ -3248,6 +3575,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </div>
           </div>
         );
+      }
 
       case "requestType":
         return (
@@ -3291,7 +3619,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               className="clp-input"
               value={formData.annualRevenue}
               onChange={(e) => handleChange("annualRevenue", e.target.value)}
-              placeholder="e.g. $1,000,000"
+              placeholder={`e.g. ${getCleanCurrencyCode(formData.currency || companyCurrency || 'INR')} 1,000,000`}
             />
           </div>
         );
@@ -3677,15 +4005,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="clp-form-group" key="disabled">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange("disabled", !formData.disabled)}
-            >
-              <span className="clp-toggle-desc">Deactivate this lead</span>
-              <div className={`clp-switch ${formData.disabled ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={formData.disabled}
+              onChange={(val) => handleChange("disabled", val)}
+              name="disabled"
+            />
           </div>
         );
 
@@ -3693,15 +4017,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="clp-form-group" key="unsubscribed">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange("unsubscribed", !formData.unsubscribed)}
-            >
-              <span className="clp-toggle-desc">Opt-out from marketing</span>
-              <div className={`clp-switch ${formData.unsubscribed ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={formData.unsubscribed}
+              onChange={(val) => handleChange("unsubscribed", val)}
+              name="unsubscribed"
+            />
           </div>
         );
 
@@ -3709,15 +4029,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="clp-form-group" key="blogSubscriber">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange("blogSubscriber", !formData.blogSubscriber)}
-            >
-              <span className="clp-toggle-desc">Subscribe to newsletter/blog</span>
-              <div className={`clp-switch ${formData.blogSubscriber ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={formData.blogSubscriber}
+              onChange={(val) => handleChange("blogSubscriber", val)}
+              name="blogSubscriber"
+            />
           </div>
         );
 
@@ -4175,14 +4491,20 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                       <div className="clp-section-body">
                         {currentSection.key === 'additional_info' ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px 18px', width: '100%' }}>
+                            <div className="clp-additional-inputs-grid">
                               {renderDefaultField('campaignName', 'Campaign Name')}
                               {renderDefaultField('company', 'Company')}
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px 18px', width: '100%' }}>
-                              {renderDefaultField('disabled', 'Disabled')}
-                              {renderDefaultField('unsubscribed', 'Unsubscribed')}
-                              {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
+                            <div className="clp-additional-toggles-grid">
+                              <div className="clp-toggle-box">
+                                {renderDefaultField('disabled', 'Disabled')}
+                              </div>
+                              <div className="clp-toggle-box">
+                                {renderDefaultField('unsubscribed', 'Unsubscribed')}
+                              </div>
+                              <div className="clp-toggle-box">
+                                {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
+                              </div>
                             </div>
                           </div>
                         ) : (

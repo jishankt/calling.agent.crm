@@ -2,6 +2,7 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import {
     ChevronLeft, Save, Package, User, Tag, Share2,
     Heart, MessageCircle, Paperclip, Plus, MoreVertical,
@@ -1380,7 +1381,7 @@ const INITIAL_FORM = {
     delivered_by_supplier: false, supplier_items: [], country_of_origin: "",
     selling_price: 0, min_selling_price: 0, max_discount: 0, grant_commission: false,
     allow_sales: true, customer_items: [], purchase_price: 0, wholesale_price: 0,
-    retail_price: 0, distributor_price: 0, currency: "USD", price_list_items: [],
+    retail_price: 0, distributor_price: 0, currency: localStorage.getItem("company_currency") || "INR", price_list_items: [],
     tax_category: "", gst_rate: 0, cgst: 0, sgst: 0, igst: 0, tax_mappings: [],
     default_bom: "", routing: "", production_uom_id: "", scrap_percentage: 0,
     yield_percentage: 0, make_to_stock: false, make_to_order: false,
@@ -1421,9 +1422,16 @@ export default function ItemDetail() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeSubModal = searchParams.get('modal');
+    const companyCurrency = useCompanyCurrency();
 
     const [form, setForm] = useState(INITIAL_FORM);
     const [originalItem, setOriginalItem] = useState(null);
+
+    useEffect(() => {
+        if (companyCurrency && (!form.currency || form.currency === "USD")) {
+            setForm(prev => ({ ...prev, currency: companyCurrency }));
+        }
+    }, [companyCurrency]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
@@ -1602,7 +1610,7 @@ export default function ItemDetail() {
                     url: `${API_BASE_URL}/currencies`, setter: (data) => {
                         const apiCurrencies = Array.isArray(data) ? data : (data.data || data.currencies || []);
                         const currencyNames = apiCurrencies.map(c => c.currency_name || c.name);
-                        const topCurrencies = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+                        const topCurrencies = [companyCurrency, "INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"].filter(Boolean);
                         setMasterCurrencies([...new Set([...topCurrencies, ...currencyNames])]);
                     }
                 },
@@ -2062,7 +2070,7 @@ export default function ItemDetail() {
                 }),
                 price_list_items: (form.price_list_items || []).filter(p => p.price_list).map(p => ({
                     price_list: p.price_list,
-                    currency: p.currency || "USD",
+                    currency: p.currency || form.currency || companyCurrency || "INR",
                     rate: safeFloat(p.rate),
                     valid_from: emptyToNull(p.valid_from),
                     valid_to: emptyToNull(p.valid_to)
@@ -2110,7 +2118,7 @@ export default function ItemDetail() {
                 wholesale_price: safeFloat(form.wholesale_price),
                 retail_price: safeFloat(form.retail_price),
                 distributor_price: safeFloat(form.distributor_price),
-                currency: form.currency || "USD",
+                currency: form.currency || companyCurrency || "INR",
                 tax_category: emptyToNull(form.tax_category),
                 gst_rate: safeFloat(form.gst_rate),
                 cgst: safeFloat(form.cgst),
@@ -2351,7 +2359,7 @@ export default function ItemDetail() {
         setIsDirty(true);
     };
     const addPriceListItemRow = () => {
-        setForm(prev => ({ ...prev, price_list_items: [...(prev.price_list_items || []), { price_list: "", currency: "USD", rate: 0, valid_from: "", valid_to: "" }] }));
+        setForm(prev => ({ ...prev, price_list_items: [...(prev.price_list_items || []), { price_list: "", currency: form.currency || companyCurrency || "INR", rate: 0, valid_from: "", valid_to: "" }] }));
         setIsDirty(true);
     };
     const removePriceListItemRow = (index) => {
@@ -3517,7 +3525,7 @@ export default function ItemDetail() {
                                         </div>
                                         <div className="form-group">
                                             <label>Currency</label>
-                                            <SearchableSelect options={masterCurrencies} value={form.currency || "USD"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
+                                            <SearchableSelect options={masterCurrencies} value={form.currency || companyCurrency || "INR"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
                                             <div className="helper-text">Default currency for pricing</div>
                                         </div>
                                     </div>

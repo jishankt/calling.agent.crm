@@ -1,9 +1,122 @@
-﻿// src/components/PrintFormat/PrintFormatEdit.jsx
+// src/components/PrintFormat/PrintFormatEdit.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Save, Code, CheckCircle, ToggleLeft, ToggleRight, ArrowLeft } from 'lucide-react';
+import { Save, Code, CheckCircle, ArrowLeft } from 'lucide-react';
 
 import { API_BASE_URL } from '../../config';
+
+function PrintFormatSwitch({ checked, onChange, label }) {
+  return (
+    <div
+      onClick={() => onChange(!checked)}
+      style={{
+        marginBottom: '24px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '12px',
+        cursor: 'pointer',
+        userSelect: 'none'
+      }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          display: 'inline-block',
+          width: '38px',
+          height: '20px',
+          backgroundColor: checked ? '#16a34a' : '#e2e8f0',
+          border: `1.2px solid ${checked ? '#15803d' : '#cbd5e1'}`,
+          borderRadius: '6px',
+          boxShadow: checked ? '0 1.5px 5px rgba(22, 163, 74, 0.28)' : 'inset 0 1px 2px rgba(0, 0, 0, 0.05)',
+          transition: 'all 0.22s ease',
+          flexShrink: 0,
+          boxSizing: 'border-box'
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '4.5px',
+            transform: `translateY(-50%) scale(${checked ? 1 : 0.65})`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: checked ? 1 : 0,
+            transition: 'opacity 0.18s ease, transform 0.18s ease',
+            pointerEvents: 'none'
+          }}
+        >
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </span>
+        <span
+          style={{
+            position: 'absolute',
+            top: '50%',
+            right: '4.5px',
+            transform: `translateY(-50%) scale(${!checked ? 1 : 0.65})`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: checked ? 0 : 1,
+            transition: 'opacity 0.18s ease, transform 0.18s ease',
+            pointerEvents: 'none'
+          }}
+        >
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </span>
+        <span
+          style={{
+            position: 'absolute',
+            top: '1px',
+            left: '1.5px',
+            width: '16px',
+            height: '16px',
+            backgroundColor: '#ffffff',
+            borderRadius: '4.5px',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08)',
+            transform: checked ? 'translateX(17.5px)' : 'translateX(0)',
+            transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxSizing: 'border-box'
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '1.5px', pointerEvents: 'none' }}>
+            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
+            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
+            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
+          </span>
+        </span>
+      </div>
+      <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+        {label}
+      </span>
+      <span
+        style={{
+          fontSize: '10px',
+          fontWeight: '700',
+          padding: '2px 7px',
+          borderRadius: '4px',
+          letterSpacing: '0.03em',
+          textTransform: 'uppercase',
+          backgroundColor: checked ? '#DCFCE7' : '#F1F5F9',
+          color: checked ? '#15803D' : '#64748B',
+          border: `1px solid ${checked ? '#BBF7D0' : '#E2E8F0'}`,
+          transition: 'all 0.2s ease'
+        }}
+      >
+        {checked ? 'ON' : 'OFF'}
+      </span>
+    </div>
+  );
+}
 
 export default function PrintFormatEdit() {
   const { id } = useParams();
@@ -100,11 +213,12 @@ export default function PrintFormatEdit() {
           </div>
         </div>
 
-        {/* Toggle Execution Handle Switcher */}
-        <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setIsEnabled(!isEnabled)}>
-          {isEnabled ? <ToggleRight color="#00897b" size={32} /> : <ToggleLeft color="#94a3b8" size={32} />}
-          <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Enable this print format layout for active workspace routing</span>
-        </div>
+        {/* Toggle Execution Handle Switcher (Stock Settings Design) */}
+        <PrintFormatSwitch
+          checked={isEnabled}
+          onChange={setIsEnabled}
+          label="Enable this print format layout for active workspace routing"
+        />
 
         {/* Live Code area View Editor */}
         <div style={{ marginBottom: '32px' }}>

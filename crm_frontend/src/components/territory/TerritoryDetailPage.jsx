@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ItemGroupCreate from "../item/ItemGroupCreate";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
@@ -725,6 +726,11 @@ export default function TerritoryDetailPage() {
   const [countryOptions, setCountryOptions] = useState([]);
   const [countriesLoading, setCountriesLoading] = useState(false);
 
+  const [itemGroups, setItemGroups] = useState([]);
+  const [itemGroupsLoading, setItemGroupsLoading] = useState(false);
+  const [showItemGroupModal, setShowItemGroupModal] = useState(false);
+  const [editingTargetIdx, setEditingTargetIdx] = useState(null);
+
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -733,8 +739,28 @@ export default function TerritoryDetailPage() {
     fetchTerritoryDetails();
     fetchTerritoriesList();
     fetchCountries();
+    fetchItemGroups();
     checkPermissions();
   }, [id]);
+
+  const fetchItemGroups = async () => {
+    setItemGroupsLoading(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const list = Array.isArray(data) ? data : data?.data || [];
+        setItemGroups(list.map((g) => g.name || g.item_group_name).filter(Boolean));
+      }
+    } catch (err) {
+      console.error("Failed to fetch item groups", err);
+    } finally {
+      setItemGroupsLoading(false);
+    }
+  };
 
   const fetchCountries = async () => {
     setCountriesLoading(true);
@@ -1233,20 +1259,41 @@ export default function TerritoryDetailPage() {
                               #{idx + 1}
                             </td>
                             <td>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                placeholder="e.g. Software, Hardware, Services"
+                              <select
+                                className="clp-input clp-select"
+                                style={{ height: "36px", fontSize: "13px" }}
                                 value={row.item_group || ""}
-                                onChange={(e) =>
-                                  handleTargetChange(
-                                    idx,
-                                    "item_group",
-                                    e.target.value
-                                  )
-                                }
+                                onChange={(e) => {
+                                  if (e.target.value === "__create_new__") {
+                                    setEditingTargetIdx(idx);
+                                    setShowItemGroupModal(true);
+                                  } else {
+                                    handleTargetChange(
+                                      idx,
+                                      "item_group",
+                                      e.target.value
+                                    );
+                                  }
+                                }}
                                 disabled={permissionsLoaded && !canWrite}
-                              />
+                              >
+                                <option value="">
+                                  {itemGroupsLoading ? "Loading Item Groups..." : "Select Item Group..."}
+                                </option>
+                                {itemGroups.map((ig) => (
+                                  <option key={ig} value={ig}>
+                                    {ig}
+                                  </option>
+                                ))}
+                                {row.item_group && !itemGroups.includes(row.item_group) && (
+                                  <option value={row.item_group}>{row.item_group}</option>
+                                )}
+                                {(!permissionsLoaded || canWrite) && (
+                                  <option value="__create_new__" style={{ color: "var(--clp-primary, #2563eb)", fontWeight: 600 }}>
+                                    + Create New Item Group
+                                  </option>
+                                )}
+                              </select>
                             </td>
                             <td>
                               <input
@@ -1331,6 +1378,24 @@ export default function TerritoryDetailPage() {
           </div>
         </div>
       </div>
+      {showItemGroupModal && (
+        <ItemGroupCreate
+          isOpen={showItemGroupModal}
+          onClose={() => setShowItemGroupModal(false)}
+          onSuccess={async (newGroup) => {
+            await fetchItemGroups();
+            setShowItemGroupModal(false);
+            if (editingTargetIdx !== null) {
+              const groupName = typeof newGroup === "string" ? newGroup : (newGroup?.name || newGroup?.item_group_name);
+              if (groupName) {
+                handleTargetChange(editingTargetIdx, "item_group", groupName);
+              }
+              setEditingTargetIdx(null);
+            }
+          }}
+          navigate={navigate}
+        />
+      )}
     </>
   );
 }

@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { scanBarcodeAndAddItem } from '../../utils/barcodeScanner';
 
-const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 
 /* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES OPPORTUNITY DESIGN) ── */
 function SearchableCurrencyDropdown({ options = [], value, onChange, disabled = false }) {
@@ -1808,10 +1808,11 @@ const CreateQuotation = () => {
                             setHeader(prev => ({
                               ...prev,
                               customer: val,
-                              ...(partyObj?.currency ? { currency: partyObj.currency } : {})
+                              ...(partyObj?.currency || partyObj?.default_currency ? { currency: partyObj.currency || partyObj.default_currency } : {})
                             }));
-                            if (partyObj?.currency) {
-                              fetchExchangeRate(partyObj.currency);
+                            const targetCurr = partyObj?.currency || partyObj?.default_currency;
+                            if (targetCurr) {
+                              fetchExchangeRate(targetCurr);
                             }
                             setPartySearch('');
                             hasPrefilledAddresses.current = false;
@@ -2129,7 +2130,24 @@ const CreateQuotation = () => {
                               style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                             />
                             <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
-                              <span className="clp-switch-thumb" />
+                              <span className="clp-switch-icon clp-switch-icon-check" aria-hidden="true">
+                                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                              </span>
+                              <span className="clp-switch-icon clp-switch-icon-cross" aria-hidden="true">
+                                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                  <line x1="18" y1="6" x2="6" y2="18" />
+                                  <line x1="6" y1="6" x2="18" y2="18" />
+                                </svg>
+                              </span>
+                              <span className="clp-switch-thumb">
+                                <span className="clp-switch-grip">
+                                  <span />
+                                  <span />
+                                  <span />
+                                </span>
+                              </span>
                             </span>
                             <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
                               <span className="clp-label-full-text">Disable Rounded Total</span>

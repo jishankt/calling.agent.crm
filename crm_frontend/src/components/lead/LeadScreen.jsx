@@ -40,6 +40,7 @@ import ShareModal from "../lead/ShareModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CustomerModal from "../customer/CustomerModal";
 import RecordSidebar from "../common/RecordSidebar";
+import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode, formatCurrency } from "../../hooks/useCompanyCurrency";
 
 
 const css = `
@@ -3612,6 +3613,52 @@ input:checked + .slider:before { transform: translateX(14px); }
     box-shadow: 0 0 0 3px var(--clp-input-focus-ring);
   }
 
+  /* ── DEDICATED CURRENCY INPUT WRAPPER (NO-OVERLAP FLEX DESIGN) ── */
+  .clp-currency-field-wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 36px;
+    background: var(--clp-input-bg, #ffffff);
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px;
+    transition: all 0.15s ease;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .clp-currency-field-wrap:focus-within {
+    border-color: var(--clp-primary, #4361ee) !important;
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(67, 97, 238, 0.15)) !important;
+  }
+  .clp-currency-field-prefix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    height: 100%;
+    color: var(--lp-text-muted, #64748b);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--lp-card-subtle, rgba(0, 0, 0, 0.03));
+    border-right: 1px solid var(--clp-input-border, #cbd5e1);
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .clp-currency-field-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 10px !important;
+    font-size: 13px;
+    color: var(--clp-text-primary, #1e293b);
+    box-sizing: border-box;
+  }
+
   @media (max-width: 429px) {
     .clp-input, .clp-select {
       height: 40px;
@@ -4068,62 +4115,245 @@ input:checked + .slider:before { transform: translateX(14px); }
     }
   }
 
-  /* ── SAAS SWITCH TOGGLE ── */
+  /* ── DEDICATED TOGGLE SWITCHES (MATCHING STOCK SETTINGS) ── */
+  .lead-switch-control-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .lead-switch-state-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.2s ease, font-weight 0.2s ease;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+  }
+  .lead-switch-state-label.is-active {
+    color: #1e293b;
+    font-weight: 600;
+  }
+  .lead-switch-btn {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    line-height: 0;
+  }
+  .lead-switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .lead-switch-track {
+    display: block;
+    width: 38px;
+    height: 20px;
+    background: #e2e8f0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    box-sizing: border-box;
+  }
+  .lead-switch-input:checked + .lead-switch-track {
+    background: #16a34a;
+    border-color: #15803d;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .lead-switch-icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .lead-switch-icon-check {
+    left: 4.5px;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-icon-cross {
+    right: 4.5px;
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-check {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-cross {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1.5px;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border-radius: 4.5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-thumb {
+    transform: translateX(17.5px);
+  }
+  .lead-switch-grip {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    pointer-events: none;
+  }
+  .lead-switch-grip span {
+    display: block;
+    width: 1.2px;
+    height: 7.5px;
+    background: #cbd5e1;
+    border-radius: 1px;
+    transition: background 0.2s ease;
+  }
+
+  /* Dark mode overrides for dedicated switches */
+  html[data-theme="dark"] .lead-switch-state-label, [data-theme="dark"] .lead-switch-state-label { color: #64748B; }
+  html[data-theme="dark"] .lead-switch-state-label.is-active, [data-theme="dark"] .lead-switch-state-label.is-active { color: #F1F5F9; }
+  html[data-theme="dark"] .lead-switch-track, [data-theme="dark"] .lead-switch-track { background: #1E293B; border-color: #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .lead-switch-input:checked + .lead-switch-track, [data-theme="dark"] .lead-switch-input:checked + .lead-switch-track { background: #16a34a; border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+  html[data-theme="dark"] .lead-switch-thumb, [data-theme="dark"] .lead-switch-thumb { background: #F8FAFC; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  html[data-theme="dark"] .lead-switch-grip span, [data-theme="dark"] .lead-switch-grip span { background: #94A3B8; }
+  html[data-theme="dark"] .lead-switch-icon-cross svg, [data-theme="dark"] .lead-switch-icon-cross svg { stroke: #94A3B8; }
+
+  /* ── ADDITIONAL INFORMATION: INPUTS ON TOP, TOGGLES ON BOTTOM ── */
+  .clp-additional-inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 100%;
+  }
+  .clp-additional-toggles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+  }
+
+  /* ── ADDITIONAL INFORMATION: SPLIT LAYOUT (CAMPAIGN/COMPANY ON LEFT, TOGGLES ON RIGHT) ── */
+  .clp-additional-split-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    align-items: stretch;
+  }
+  .clp-additional-left-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .clp-additional-right-toggles {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+  }
   .clp-toggle-box {
-    height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--clp-input-border);
-    border-radius: 7px;
-    background: var(--clp-input-bg);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    padding: 10px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s ease;
     box-sizing: border-box;
-    width: 100%;
+    min-height: 46px;
   }
   .clp-toggle-box:hover {
-    border-color: var(--clp-input-hover);
+    background: #f1f5f9;
+    border-color: #cbd5e1;
   }
-
-  .clp-toggle-desc {
-    font-size: 11.5px;
-    color: var(--clp-text-muted);
+  .clp-toggle-box .clp-form-group {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .clp-toggle-box .clp-form-group .clp-label {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #1e293b !important;
+    cursor: default;
     user-select: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+  .clp-toggle-box .lead-switch-control-wrap {
+    margin-top: 0 !important;
   }
 
-  .clp-switch {
-    width: 36px;
-    height: 20px;
-    border-radius: 9999px;
-    background: var(--clp-border);
-    position: relative;
-    transition: background 0.2s ease;
-    flex-shrink: 0;
+  @media (max-width: 900px) {
+    .clp-additional-toggles-grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
   }
 
-  .clp-switch.checked {
-    background: var(--clp-primary);
+  @media (max-width: 820px) {
+    .clp-additional-split-layout {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .clp-additional-right-toggles {
+      justify-content: flex-start;
+      gap: 10px;
+    }
   }
 
-  .clp-switch-handle {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  @media (max-width: 640px) {
+    .clp-additional-inputs-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .clp-additional-toggles-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
   }
 
-  .clp-switch.checked .clp-switch-handle {
-    transform: translateX(16px);
+  /* Dark Theme Overrides for clp-toggle-box */
+  html[data-theme="dark"] .clp-toggle-box,
+  [data-theme="dark"] .clp-toggle-box {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .clp-toggle-box:hover,
+  [data-theme="dark"] .clp-toggle-box:hover {
+    background: #182330;
+    border-color: #334155;
+  }
+  html[data-theme="dark"] .clp-toggle-box .clp-form-group .clp-label,
+  [data-theme="dark"] .clp-toggle-box .clp-form-group .clp-label {
+    color: #E2E8F0 !important;
   }
 
   /* ── DROPDOWNS & AUTOCOMPLETE ── */
@@ -4879,7 +5109,7 @@ const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", 
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
-const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
 const DEFAULT_STATES = [
   "Kerala", "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Uttar Pradesh", "Telangana",
@@ -8219,10 +8449,66 @@ const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
 
-const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
+function LeadSwitch({
+  checked = false,
+  onChange,
+  activeText = "Active",
+  inactiveText = "Inactive",
+  disabled = false,
+  name
+}) {
+  const isChecked = Boolean(checked);
+  return (
+    <div className="lead-switch-control-wrap" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+      <span
+        className={`lead-switch-state-label ${isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && !isChecked && onChange?.(true)}
+      >
+        {activeText}
+      </span>
+      <label className="lead-switch-btn" title={isChecked ? activeText : inactiveText}>
+        <input
+          type="checkbox"
+          className="lead-switch-input"
+          name={name}
+          checked={isChecked}
+          onChange={e => onChange?.(e.target.checked)}
+          disabled={disabled}
+        />
+        <span className="lead-switch-track">
+          <span className="lead-switch-icon lead-switch-icon-check" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span className="lead-switch-icon lead-switch-icon-cross" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+          <span className="lead-switch-thumb">
+            <span className="lead-switch-grip">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        </span>
+      </label>
+      <span
+        className={`lead-switch-state-label ${!isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && isChecked && onChange?.(false)}
+      >
+        {inactiveText}
+      </span>
+    </div>
+  );
+}
 
 export default function LeadScreen() {
   const { id } = useParams();
+  const companyCurrency = useCompanyCurrency();
   const [searchParams] = useSearchParams();
   const companySchema = searchParams.get("schema");
 
@@ -8236,6 +8522,16 @@ export default function LeadScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [form, setForm] = useState(null);
+
+  const userManuallySetCurrencyRef = useRef(false);
+
+  useEffect(() => {
+    if (companyCurrency && form && (!lead?.currency || !id || id === 'new') && !userManuallySetCurrencyRef.current) {
+      if (form.currency !== companyCurrency) {
+        setForm(prev => prev ? ({ ...prev, currency: companyCurrency }) : prev);
+      }
+    }
+  }, [companyCurrency, lead?.currency, id, form?.currency]);
   // Interactive Customization Mode States
   const [isCustomizeMode, setIsCustomizeMode] = useState(false);
   const [customLayout, setCustomLayout] = useState(null);
@@ -8465,6 +8761,20 @@ export default function LeadScreen() {
   const [liveModalSearchQuery, setLiveModalSearchQuery] = useState('');
   const [showAiSummaryModal, setShowAiSummaryModal] = useState(false);
   const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
+  const [isAssignedPopoverOpen, setIsAssignedPopoverOpen] = useState(false);
+  const assignedCardRef = useRef(null);
+
+  useEffect(() => {
+    if (!isAssignedPopoverOpen) return;
+    const handleClickOutside = (e) => {
+      if (assignedCardRef.current && !assignedCardRef.current.contains(e.target)) {
+        setIsAssignedPopoverOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isAssignedPopoverOpen]);
+
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [isAddingTagInline, setIsAddingTagInline] = useState(false);
   const [inlineTagInput, setInlineTagInput] = useState("");
@@ -8490,7 +8800,7 @@ export default function LeadScreen() {
     delete duplicateData.created_at;
     delete duplicateData.updated_at;
     delete duplicateData.series;
-    
+
     navigate('/lead/new', { state: { initialData: duplicateData, isEditing: false } });
   };
 
@@ -8559,6 +8869,93 @@ export default function LeadScreen() {
       default:
         return false;
     }
+  };
+
+  const AVATAR_COLORS = [
+    { bg: '#EEF2FF', text: '#4F46E5', border: '#C7D2FE' },
+    { bg: '#ECFDF5', text: '#059669', border: '#A7F3D0' },
+    { bg: '#EFF6FF', text: '#2563EB', border: '#BFDBFE' },
+    { bg: '#FDF4FF', text: '#C026D3', border: '#F5D0FE' },
+    { bg: '#FFF7ED', text: '#EA580C', border: '#FED7AA' },
+    { bg: '#F0FDFA', text: '#0D9488', border: '#99F6E4' },
+    { bg: '#FEF2F2', text: '#DC2626', border: '#FECACA' },
+    { bg: '#FAF5FF', text: '#9333EA', border: '#E9D5FF' },
+  ];
+
+  const getAvatarColor = (name = '') => {
+    let hash = 0;
+    const str = String(name || '');
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const index = Math.abs(hash) % AVATAR_COLORS.length;
+    return AVATAR_COLORS[index];
+  };
+
+  const getAssignedUsersList = (assignedToValue) => {
+    if (!assignedToValue || assignedToValue === 'null' || assignedToValue === 'undefined') return [];
+    const parts = String(assignedToValue).split(',').map(item => item.trim()).filter(Boolean);
+    if (parts.length === 0) return [];
+    return parts.map(val => {
+      const u = (users || []).find(user => 
+        (user.email && user.email.toLowerCase() === val.toLowerCase()) ||
+        String(user.id) === val ||
+        (user.username && user.username.toLowerCase() === val.toLowerCase()) ||
+        (user.name && user.name.toLowerCase() === val.toLowerCase()) ||
+        (user.full_name && user.full_name.toLowerCase() === val.toLowerCase())
+      );
+      if (u) {
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.full_name || u.name;
+        const displayName = fullName || u.username || u.email || val;
+        const initials = displayName
+          .split(' ')
+          .map(w => w[0])
+          .filter(Boolean)
+          .slice(0, 2)
+          .join('')
+          .toUpperCase() || 'U';
+        return {
+          id: u.id || val,
+          name: displayName,
+          email: u.email || '',
+          initials,
+          raw: val
+        };
+      }
+      const initials = val
+        .split(' ')
+        .map(w => w[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join('')
+        .toUpperCase() || 'U';
+      return {
+        id: val,
+        name: val,
+        email: '',
+        initials,
+        raw: val
+      };
+    });
+  };
+
+  const getAssignedUserDisplay = (assignedToValue) => {
+    if (!assignedToValue || assignedToValue === 'null' || assignedToValue === 'undefined') return '--';
+    const parts = String(assignedToValue).split(',').map(item => item.trim()).filter(Boolean);
+    if (parts.length === 0) return '--';
+    return parts.map(val => {
+      const u = (users || []).find(user => 
+        (user.email && user.email.toLowerCase() === val.toLowerCase()) ||
+        String(user.id) === val ||
+        (user.username && user.username.toLowerCase() === val.toLowerCase())
+      );
+      if (u) {
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.full_name || u.name;
+        if (fullName) return fullName;
+        return u.email || u.username || (u.id ? `User #${u.id}` : val);
+      }
+      return val;
+    }).join(', ');
   };
 
   const getSectionFilledCount = (sectionKey) => {
@@ -10234,7 +10631,7 @@ export default function LeadScreen() {
         industry: raw.industry || "",
         fax: raw.fax || "",
         marketSegment: raw.market_segment || "",
-        currency: raw.currency || "",
+        currency: raw.currency || companyCurrency || "INR",
         city: raw.city || "",
         stateProvince: raw.state_province || "",
         country: raw.country || "India",
@@ -10330,6 +10727,9 @@ export default function LeadScreen() {
   };
 
   const handleChange = (field, value) => {
+    if (field === "currency") {
+      userManuallySetCurrencyRef.current = true;
+    }
     setForm(prev => {
       let updated = { ...prev, [field]: value };
 
@@ -11201,37 +11601,30 @@ export default function LeadScreen() {
             />
           </div>
         );
-      case 'estimatedValue':
+      case 'estimatedValue': {
+        const curr = form.currency || companyCurrency || "INR";
+        const symbol = getCurrencySymbol(curr);
         return (
           <div className="clp-form-group clp-field-compact" key="estimatedValue">
             <label className="clp-label">
               <span>{label}{required && <span className="clp-required-star">*</span>}</span>
             </label>
-            <div className="clp-currency-input-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <span style={{ position: 'absolute', left: '12px', color: 'var(--lp-text-muted)', fontSize: '13px', fontWeight: 600 }}>
-                {(() => {
-                  const curr = form.currency || "USD";
-                  try {
-                    const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: curr });
-                    const parts = formatter.formatToParts(0);
-                    const currencyPart = parts.find(p => p.type === 'currency');
-                    return currencyPart ? currencyPart.value : curr;
-                  } catch (e) {
-                    return curr;
-                  }
-                })()}
+            <div className="clp-currency-field-wrap">
+              <span className="clp-currency-field-prefix" title={curr}>
+                {symbol}
               </span>
               <input
                 type="number"
-                className="clp-input"
-                style={{ paddingLeft: '28px', textAlign: 'right' }}
+                step="any"
+                className="clp-currency-field-input"
                 value={form.estimatedValue || ""}
                 onChange={e => handleChange('estimatedValue', e.target.value)}
-                placeholder="0"
+                placeholder="0.00"
               />
             </div>
           </div>
         );
+      }
       case 'email':
         return (
           <div className="clp-form-group clp-field-full" key="email">
@@ -11789,45 +12182,33 @@ export default function LeadScreen() {
         return (
           <div className="clp-form-group clp-field-full" key="disabled">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange('disabled', !form.disabled)}
-            >
-              <span className="clp-toggle-desc">Deactivate this lead</span>
-              <div className={`clp-switch ${form.disabled ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={form.disabled}
+              onChange={(val) => handleChange('disabled', val)}
+              name="disabled"
+            />
           </div>
         );
       case 'unsubscribed':
         return (
           <div className="clp-form-group clp-field-full" key="unsubscribed">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange('unsubscribed', !form.unsubscribed)}
-            >
-              <span className="clp-toggle-desc">Opt-out from marketing</span>
-              <div className={`clp-switch ${form.unsubscribed ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={form.unsubscribed}
+              onChange={(val) => handleChange('unsubscribed', val)}
+              name="unsubscribed"
+            />
           </div>
         );
       case 'blogSubscriber':
         return (
           <div className="clp-form-group clp-field-full" key="blogSubscriber">
             <label className="clp-label">{label}</label>
-            <div
-              className="clp-toggle-box"
-              onClick={() => handleChange('blogSubscriber', !form.blogSubscriber)}
-            >
-              <span className="clp-toggle-desc">Subscribe to newsletter/blog</span>
-              <div className={`clp-switch ${form.blogSubscriber ? "checked" : ""}`}>
-                <div className="clp-switch-handle" />
-              </div>
-            </div>
+            <LeadSwitch
+              checked={form.blogSubscriber}
+              onChange={(val) => handleChange('blogSubscriber', val)}
+              name="blogSubscriber"
+            />
           </div>
         );
       default:
@@ -11872,26 +12253,16 @@ export default function LeadScreen() {
           marginTop: "4px"
         }}>
           {checkboxFields.map(field => {
-            const { checked, onChange } = getCheckboxProps(field.fieldname);
+            const { checked } = getCheckboxProps(field.fieldname);
             return (
-              <label key={field.fieldname} className="field-checkbox-row" style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                cursor: "pointer",
-                padding: "8px 16px",
-                background: "#f8fafc",
-                borderRadius: "8px",
-                border: "1px solid #e2e8f0"
-              }}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={onChange}
-                  style={{ width: "16px", height: "16px", accentColor: "#099268", cursor: "pointer" }}
+              <div key={field.fieldname} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--lp-text-secondary, #64748B)" }}>{field.label}</span>
+                <LeadSwitch
+                  checked={Boolean(checked)}
+                  onChange={(val) => handleChange(field.fieldname, val)}
+                  name={field.fieldname}
                 />
-                <span style={{ fontSize: "13px", fontWeight: "500", color: "#374151" }}>{field.label}</span>
-              </label>
+              </div>
             );
           })}
         </div>
@@ -11945,16 +12316,13 @@ export default function LeadScreen() {
     // Helper for checkbox fields - LABEL FIRST, then Yes/No
     const renderCheckboxField = (fieldname, label, value) => {
       return (
-        <div className="checkbox-field-row" key={fieldname}>
+        <div className="checkbox-field-row" key={fieldname} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px' }}>
           <span className="checkbox-field-label">{label}</span>
           <div className="checkbox-field-value">
-            <InlineEditableField
-              fieldName={fieldname}
-              value={value ? 'Yes' : 'No'}
-              onSave={(field, val) => handleChange(field, val === 'Yes')}
-              type="select"
-              options={['Yes', 'No']}
-              placeholder="-"
+            <LeadSwitch
+              checked={Boolean(value)}
+              onChange={(val) => handleChange(fieldname, val)}
+              name={fieldname}
             />
           </div>
         </div>
@@ -12560,32 +12928,21 @@ export default function LeadScreen() {
           <div className="field-label" style={{ marginBottom: "12px" }}>Status Settings</div>
           <div style={{
             display: "flex",
-            gap: "16px",
+            gap: "24px",
             flexWrap: "wrap",
             padding: "12px 0"
           }}>
             {checkboxFields.map(field => {
-              const { checked, onChange } = getCheckboxProps(field.fieldname);
+              const { checked } = getCheckboxProps(field.fieldname);
               return (
-                <label key={field.fieldname} className="field-checkbox-row" style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  cursor: "pointer",
-                  padding: "8px 16px",
-                  background: "#f8fafc",
-                  borderRadius: "8px",
-                  border: "1px solid #e2e8f0",
-                  margin: 0
-                }}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={onChange}
-                    style={{ width: "16px", height: "16px", accentColor: "#099268", cursor: "pointer" }}
+                <div key={field.fieldname} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--lp-text-secondary, #64748B)" }}>{field.label}</span>
+                  <LeadSwitch
+                    checked={Boolean(checked)}
+                    onChange={(val) => handleChange(field.fieldname, val)}
+                    name={field.fieldname}
                   />
-                  <span style={{ fontSize: "13px", fontWeight: "500", color: "#374151" }}>{field.label}</span>
-                </label>
+                </div>
               );
             })}
           </div>
@@ -13206,7 +13563,7 @@ export default function LeadScreen() {
                       <Briefcase size={14} color="#3b82f6" /> Opportunity
                     </div>
                     <div
-                      onClick={() => { setShowCreateDropdown(false); const quotationData = { lead_id: id, party: fullName || form?.organizationName || form?.firstName, customer_name: fullName || form?.organizationName || form?.firstName, company: form?.organizationName || form?.company, email: form?.email, phone: form?.phone || form?.mobileNo, mobile: form?.mobileNo, address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '', address_line_1: form?.addressLine1 || '', address_line_2: form?.addressLine2 || '', city: form?.city || '', state: form?.stateProvince || '', country: form?.country || '', postal_code: form?.postalCode || '', currency: form?.currency || 'USD', source: form?.source || '', sales_person: form?.leadOwner || '', territory: form?.territory || '', industry: form?.industry || '', website: form?.website || '', notes: form?.notes || '' }; sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData)); saveCurrentState(); navigate(`/quotations/new?lead_id=${id}`); }}
+                      onClick={() => { setShowCreateDropdown(false); const quotationData = { lead_id: id, party: fullName || form?.organizationName || form?.firstName, customer_name: fullName || form?.organizationName || form?.firstName, company: form?.organizationName || form?.company, email: form?.email, phone: form?.phone || form?.mobileNo, mobile: form?.mobileNo, address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '', address_line_1: form?.addressLine1 || '', address_line_2: form?.addressLine2 || '', city: form?.city || '', state: form?.stateProvince || '', country: form?.country || '', postal_code: form?.postalCode || '', currency: form?.currency || companyCurrency || 'INR', source: form?.source || '', sales_person: form?.leadOwner || '', territory: form?.territory || '', industry: form?.industry || '', website: form?.website || '', notes: form?.notes || '' }; sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData)); saveCurrentState(); navigate(`/quotations/new?lead_id=${id}`); }}
                       style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                     >
                       <FileText size={14} color="var(--lp-accent-primary)" /> Quotation
@@ -13293,22 +13650,12 @@ export default function LeadScreen() {
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               fontSize: '16px', fontWeight: 700
             }}>
-              {(() => {
-                const curr = form.currency || "USD";
-                try {
-                  const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: curr });
-                  const parts = formatter.formatToParts(0);
-                  const currencyPart = parts.find(p => p.type === 'currency');
-                  return currencyPart ? currencyPart.value : curr;
-                } catch (e) {
-                  return curr;
-                }
-              })()}
+              {getCurrencySymbol(form.currency || companyCurrency || "INR")}
             </div>
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
               <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ESTIMATED VALUE</div>
               <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: form.estimatedValue ? 'var(--lp-accent-primary)' : 'var(--lp-text-muted)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue) : '--'}
+                {form.estimatedValue ? `${getCurrencySymbol(form.currency || companyCurrency || 'INR')} ${Number(form.estimatedValue).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '--'}
               </div>
             </div>
           </div>
@@ -13331,27 +13678,160 @@ export default function LeadScreen() {
           </div>
 
           {/* Card 4: Assigned To */}
-          <div className="clp-metric-card">
-            <div className="clp-metric-icon" style={{
-              width: '34px', height: '34px', borderRadius: '8px',
-              background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-            }}>
-              <User size={17} />
-            </div>
-            <div style={{ minWidth: 0, overflow: 'hidden' }}>
-              <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ASSIGNED TO</div>
-              <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {form.assigned_to ? form.assigned_to.split(',').map(email => {
-                  const u = users.find(user => user.email === email.trim());
-                  if (u && (u.first_name || u.last_name)) {
-                    return `${u.first_name ? u.first_name[0].toUpperCase() : ''}${u.last_name ? u.last_name[0].toUpperCase() : ''}`;
-                  }
-                  return email.trim().split('@')[0];
-                }).join(', ') : '--'}
+          {(() => {
+            const assignedList = getAssignedUsersList(form.assigned_to);
+            return (
+              <div
+                className="clp-metric-card"
+                ref={assignedCardRef}
+                style={{ position: 'relative', cursor: assignedList.length > 0 ? 'pointer' : 'default' }}
+                onClick={() => assignedList.length > 0 && setIsAssignedPopoverOpen(prev => !prev)}
+                onMouseEnter={() => assignedList.length > 1 && setIsAssignedPopoverOpen(true)}
+                onMouseLeave={() => setIsAssignedPopoverOpen(false)}
+              >
+                <div className="clp-metric-icon" style={{
+                  width: '34px', height: '34px', borderRadius: '8px',
+                  background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-metric-icon-color-slate)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                }}>
+                  <User size={17} />
+                </div>
+                <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                  <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    ASSIGNED TO
+                  </div>
+                  <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center' }}>
+                    {assignedList.length === 0 ? (
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-muted)' }}>Unassigned</span>
+                    ) : assignedList.length === 1 ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                        <div style={{
+                          width: '20px', height: '20px', borderRadius: '50%',
+                          background: getAvatarColor(assignedList[0].name).bg,
+                          color: getAvatarColor(assignedList[0].name).text,
+                          border: `1.5px solid ${getAvatarColor(assignedList[0].name).border}`,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          fontSize: '9.5px', fontWeight: 700, flexShrink: 0
+                        }}>
+                          {assignedList[0].initials}
+                        </div>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {assignedList[0].name}
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                          {assignedList.slice(0, 3).map((u, idx) => {
+                            const col = getAvatarColor(u.name);
+                            return (
+                              <div
+                                key={idx}
+                                title={u.name}
+                                style={{
+                                  width: '22px', height: '22px', borderRadius: '50%',
+                                  background: col.bg, color: col.text,
+                                  border: '2px solid var(--lp-bg-card, #ffffff)',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  fontSize: '9.5px', fontWeight: 700,
+                                  marginLeft: idx === 0 ? 0 : '-6px',
+                                  zIndex: 3 - idx,
+                                  boxShadow: '0 1px 2px rgba(0,0,0,0.06)'
+                                }}
+                              >
+                                {u.initials}
+                              </div>
+                            );
+                          })}
+                          {assignedList.length > 3 && (
+                            <div
+                              style={{
+                                height: '22px', padding: '0 5px', borderRadius: '11px',
+                                background: 'var(--lp-pill-bg-slate, #f1f5f9)',
+                                color: 'var(--lp-text-primary, #334155)',
+                                border: '2px solid var(--lp-bg-card, #ffffff)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: '10px', fontWeight: 700,
+                                marginLeft: '-6px',
+                                zIndex: 0
+                              }}
+                            >
+                              +{assignedList.length - 3}
+                            </div>
+                          )}
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-secondary, #64748b)', whiteSpace: 'nowrap' }}>
+                          {assignedList.length} members
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Floating Popover on Hover/Click */}
+                {isAssignedPopoverOpen && assignedList.length > 0 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 6px)',
+                      left: 0,
+                      width: '260px',
+                      background: 'var(--lp-bg-card, #ffffff)',
+                      border: '1px solid var(--lp-border, #e2e8f0)',
+                      borderRadius: '12px',
+                      boxShadow: '0 12px 28px -4px rgba(0,0,0,0.15), 0 6px 12px -4px rgba(0,0,0,0.08)',
+                      padding: '12px',
+                      zIndex: 1000,
+                      textAlign: 'left'
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid var(--lp-border, #f1f5f9)' }}>
+                      <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--lp-text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        Assigned Users ({assignedList.length})
+                      </span>
+                      {checkLeadPerm('assigned_to').can_edit && (
+                        <button
+                          type="button"
+                          onClick={() => { setIsAssignedPopoverOpen(false); setIsAssignUserOpen(true); }}
+                          style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary, #4f46e5)', fontSize: '11px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                        >
+                          Manage
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '200px', overflowY: 'auto' }}>
+                      {assignedList.map((u, i) => {
+                        const col = getAvatarColor(u.name);
+                        return (
+                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 8px', borderRadius: '8px', background: 'var(--lp-bg-hover, #f8fafc)' }}>
+                            <div style={{
+                              width: '26px', height: '26px', borderRadius: '50%',
+                              background: col.bg, color: col.text, border: `1px solid ${col.border}`,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              fontSize: '10px', fontWeight: 700, flexShrink: 0
+                            }}>
+                              {u.initials}
+                            </div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-primary, #0f172a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {u.name}
+                              </div>
+                              {u.email && (
+                                <div style={{ fontSize: '10.5px', color: 'var(--lp-text-muted, #64748b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {u.email}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Card 5: Tags */}
           <div className="clp-metric-card">
@@ -13479,7 +13959,7 @@ export default function LeadScreen() {
                           </div>
                           <div className="clp-review-row">
                             <span className="clp-review-label">Currency:</span>
-                            <span className="clp-review-value">{form?.currency || "USD"}</span>
+                            <span className="clp-review-value">{form?.currency || companyCurrency || "INR"}</span>
                           </div>
                         </div>
 
@@ -13602,14 +14082,20 @@ export default function LeadScreen() {
                         <div className="clp-section-body">
                           {currentSection.key === 'additional_info' ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '12px 18px', width: '100%' }}>
+                              <div className="clp-additional-inputs-grid">
                                 {renderDefaultField('campaignName', 'Campaign Name')}
                                 {renderDefaultField('company', 'Company')}
                               </div>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '12px 18px', width: '100%' }}>
-                                {renderDefaultField('disabled', 'Disabled')}
-                                {renderDefaultField('unsubscribed', 'Unsubscribed')}
-                                {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
+                              <div className="clp-additional-toggles-grid">
+                                <div className="clp-toggle-box">
+                                  {renderDefaultField('disabled', 'Disabled')}
+                                </div>
+                                <div className="clp-toggle-box">
+                                  {renderDefaultField('unsubscribed', 'Unsubscribed')}
+                                </div>
+                                <div className="clp-toggle-box">
+                                  {renderDefaultField('blogSubscriber', 'Blog Subscriber')}
+                                </div>
                               </div>
                             </div>
                           ) : (
@@ -13775,7 +14261,7 @@ export default function LeadScreen() {
                               state: form?.stateProvince || '',
                               country: form?.country || '',
                               postal_code: form?.postalCode || '',
-                              currency: form?.currency || 'USD',
+                              currency: form?.currency || companyCurrency || 'INR',
                               source: form?.source || '',
                               sales_person: form?.leadOwner || '',
                               territory: form?.territory || '',
@@ -13901,7 +14387,7 @@ export default function LeadScreen() {
                               state: form?.stateProvince || '',
                               country: form?.country || '',
                               postal_code: form?.postalCode || '',
-                              currency: form?.currency || 'USD',
+                              currency: form?.currency || companyCurrency || 'INR',
                               sales_person: form?.leadOwner || '',
                               territory: form?.territory || ''
                             };
@@ -16014,7 +16500,7 @@ export default function LeadScreen() {
                           <EditableSummaryField label="Organization" value={form?.organizationName} fieldName="organizationName" />
                           <EditableSummaryField label="Industry" value={form?.industry} fieldName="industry" options={industryOptions} />
                           <EditableSummaryField label="Territory" value={form?.territory} fieldName="territory" options={territoryOptions} />
-                          <EditableSummaryField label="Currency" value={form?.currency || "USD"} fieldName="currency" options={currencyOptions} />
+                          <EditableSummaryField label="Currency" value={form?.currency || companyCurrency || "INR"} fieldName="currency" options={currencyOptions} />
                           <button
                             type="button"
                             className="clp-summary-add-field-btn"
@@ -16217,27 +16703,86 @@ export default function LeadScreen() {
                           <User size={14} color="var(--clp-text-secondary)" />
                           <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)' }}>Assigned To</span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {form?.assigned_to ? form.assigned_to.split(',').map(email => {
-                              const u = users.find(user => user.email === email.trim());
-                              if (u && (u.first_name || u.last_name)) {
-                                return `${u.first_name ? u.first_name[0].toUpperCase() : ''}${u.last_name ? u.last_name[0].toUpperCase() : ''}`;
-                              }
-                              return email.trim().split('@')[0];
-                            }).join(', ') : '--'}
-                          </span>
-                          {checkLeadPerm('assigned_to').can_edit && (
-                            <button
-                              type="button"
-                              className="clp-summary-util-btn"
-                              onClick={() => setIsAssignUserOpen(true)}
-                              title="Assign User"
-                            >
-                              <Plus size={13} />
-                            </button>
-                          )}
-                        </div>
+                        {(() => {
+                          const assignedList = getAssignedUsersList(form?.assigned_to);
+                          return (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                              {assignedList.length === 0 ? (
+                                <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)' }}>Unassigned</span>
+                              ) : assignedList.length === 1 ? (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                                  <div style={{
+                                    width: '18px', height: '18px', borderRadius: '50%',
+                                    background: getAvatarColor(assignedList[0].name).bg,
+                                    color: getAvatarColor(assignedList[0].name).text,
+                                    border: `1px solid ${getAvatarColor(assignedList[0].name).border}`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: '9px', fontWeight: 700, flexShrink: 0
+                                  }}>
+                                    {assignedList[0].initials}
+                                  </div>
+                                  <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={assignedList[0].name}>
+                                    {assignedList[0].name}
+                                  </span>
+                                </div>
+                              ) : (
+                                <div
+                                  style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+                                  onClick={() => setIsAssignUserOpen(true)}
+                                  title={assignedList.map(u => u.name).join(', ')}
+                                >
+                                  {assignedList.slice(0, 3).map((u, idx) => {
+                                    const col = getAvatarColor(u.name);
+                                    return (
+                                      <div
+                                        key={idx}
+                                        style={{
+                                          width: '20px', height: '20px', borderRadius: '50%',
+                                          background: col.bg, color: col.text,
+                                          border: '1.5px solid var(--clp-bg-card, #ffffff)',
+                                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                          fontSize: '9px', fontWeight: 700,
+                                          marginLeft: idx === 0 ? 0 : '-5px',
+                                          zIndex: 3 - idx
+                                        }}
+                                      >
+                                        {u.initials}
+                                      </div>
+                                    );
+                                  })}
+                                  {assignedList.length > 3 && (
+                                    <div
+                                      style={{
+                                        height: '20px', padding: '0 4px', borderRadius: '10px',
+                                        background: 'var(--lp-pill-bg-slate, #f1f5f9)',
+                                        color: 'var(--lp-text-primary, #334155)',
+                                        border: '1.5px solid var(--clp-bg-card, #ffffff)',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        fontSize: '9px', fontWeight: 700,
+                                        marginLeft: '-5px'
+                                      }}
+                                    >
+                                      +{assignedList.length - 3}
+                                    </div>
+                                  )}
+                                  <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', marginLeft: '6px' }}>
+                                    ({assignedList.length})
+                                  </span>
+                                </div>
+                              )}
+                              {checkLeadPerm('assigned_to').can_edit && (
+                                <button
+                                  type="button"
+                                  className="clp-summary-util-btn"
+                                  onClick={() => setIsAssignUserOpen(true)}
+                                  title="Assign User"
+                                >
+                                  <Plus size={13} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
 

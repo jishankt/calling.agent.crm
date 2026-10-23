@@ -15,6 +15,8 @@ import {
   ChevronDown
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CompanyCreateModal from "../company/CompanyCreateModal";
+import AccountModal from "../accounts/AccountModal";
 
 // Reusable SearchableSelect component for account mapping
 function SearchableSelect({
@@ -24,7 +26,8 @@ function SearchableSelect({
   placeholder = "Select account...",
   entityName = "Account",
   loading = false,
-  disabled = false
+  disabled = false,
+  onCreateNew,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -153,6 +156,36 @@ function SearchableSelect({
               </div>
             )}
           </div>
+
+          {onCreateNew && (
+            <div
+              className="searchable-select-action"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setIsOpen(false);
+                setSearchTerm("");
+                onCreateNew();
+              }}
+              style={{
+                borderTop: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                background: "var(--clp-bg-subtle, #f8fafc)",
+                padding: "9px 12px",
+                cursor: "pointer",
+                fontSize: "12.5px",
+                fontWeight: 600,
+                color: "#0e8a66",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                transition: "background 0.15s ease",
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #edf8f4)"}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "var(--clp-bg-subtle, #f8fafc)"}
+            >
+              <Plus size={14} />
+              <span>+ Create {getDoctypeAlias('New')} {entityName}</span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -197,6 +230,9 @@ export default function ModeOfPaymentDetail({
   );
   const [companies, setCompanies] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [targetRowIndex, setTargetRowIndex] = useState(null);
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -483,6 +519,30 @@ export default function ModeOfPaymentDetail({
     setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));
   };
 
+  const handleCompanyCreated = async (newCompany) => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    await fetchCompanies();
+    if (newCompany && targetRowIndex !== null) {
+      const compName = newCompany.company_name || newCompany.name;
+      const compId = newCompany.id;
+      if (compId) handleAccountChange(targetRowIndex, 'company_id', compId);
+      if (compName) handleAccountChange(targetRowIndex, 'company_name', compName);
+    }
+    setShowCompanyModal(false);
+    setTargetRowIndex(null);
+  };
+
+  const handleAccountCreated = async (newAccount) => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    await fetchAccounts();
+    const accName = newAccount?.account_name || newAccount?.name;
+    if (accName && targetRowIndex !== null) {
+      handleAccountChange(targetRowIndex, 'account_name', accName);
+    }
+    setShowAccountModal(false);
+    setTargetRowIndex(null);
+  };
+
   if (loading) {
     return (
       <div className="clp-page" style={{ justifyContent: 'center', alignItems: 'center' }}>
@@ -767,31 +827,42 @@ export default function ModeOfPaymentDetail({
                     </td>
                     <td>
                       {isEditing ? (
-                        <select
-                          className="clp-input"
-                          value={mapping.company_id}
-                          onChange={(e) => handleAccountChange(index, 'company_id', e.target.value)}
-                        >
-                          <option value="">Select Company</option>
-                          {companies.map(c => (
-                            <option key={c.id} value={c.id}>
-                              {c.company_name}
-                            </option>
-                          ))}
-                        </select>
+                        <SearchableSelect
+                          options={companies.map(c => c.company_name).filter(Boolean)}
+                          value={mapping.company_name || companies.find(c => String(c.id) === String(mapping.company_id))?.company_name || ""}
+                          onChange={(compName) => {
+                            const found = companies.find(c => c.company_name === compName);
+                            handleAccountChange(index, 'company_id', found ? found.id : "");
+                            handleAccountChange(index, 'company_name', compName || "");
+                          }}
+                          placeholder="Select Company"
+                          entityName="Company"
+                          onCreateNew={() => {
+                            setTargetRowIndex(index);
+                            setShowCompanyModal(true);
+                          }}
+                        />
                       ) : (
                         <span className="mop-readonly-val">
-                          {mapping.company_name || mapping.company_id || '—'}
+                          {mapping.company_name || companies.find(c => String(c.id) === String(mapping.company_id))?.company_name || mapping.company_id || '—'}
                         </span>
                       )}
                     </td>
                     <td>
                       {isEditing ? (
                         <SearchableSelect
-                          options={accounts.filter(a => !mapping.company_id || a.company === mapping.company_id).map(a => a.account_name)}
+                          options={accounts
+                            .filter(a => !mapping.company_id || String(a.company) === String(mapping.company_id) || a.company === mapping.company_name)
+                            .map(a => a.account_name)
+                            .filter(Boolean)}
                           value={mapping.account_name}
                           onChange={(val) => handleAccountChange(index, 'account_name', val)}
                           placeholder="Select group account"
+                          entityName="Account"
+                          onCreateNew={() => {
+                            setTargetRowIndex(index);
+                            setShowAccountModal(true);
+                          }}
                         />
                       ) : (
                         <span className="mop-readonly-val">
@@ -877,6 +948,36 @@ export default function ModeOfPaymentDetail({
         [data-theme="dark"] .searchable-select-empty,
         html[data-theme="dark"] .searchable-select-empty {
           color: #64748B !important;
+        }
+
+        .searchable-select-action {
+          border-top: 1px solid var(--clp-border-subtle, #f1f5f9);
+          background: var(--clp-bg-subtle, #f8fafc);
+          padding: 9px 12px;
+          cursor: pointer;
+          font-size: 12.5px;
+          font-weight: 600;
+          color: #0e8a66;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          transition: background 0.15s ease;
+        }
+
+        .searchable-select-action:hover {
+          background-color: var(--clp-card-hover, #edf8f4);
+        }
+
+        [data-theme="dark"] .searchable-select-action,
+        html[data-theme="dark"] .searchable-select-action {
+          background-color: #111A24 !important;
+          border-top-color: #1E293B !important;
+          color: #10B981 !important;
+        }
+
+        [data-theme="dark"] .searchable-select-action:hover,
+        html[data-theme="dark"] .searchable-select-action:hover {
+          background-color: #151F2B !important;
         }
 
         .mop-modal-overlay {
@@ -1066,6 +1167,38 @@ export default function ModeOfPaymentDetail({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modals for Create New */}
+      {showCompanyModal && (
+        <CompanyCreateModal
+          isOpen={showCompanyModal}
+          onClose={() => {
+            setShowCompanyModal(false);
+            setTargetRowIndex(null);
+          }}
+          onSubmit={handleCompanyCreated}
+          onSuccess={handleCompanyCreated}
+          isEditing={false}
+        />
+      )}
+
+      {showAccountModal && (
+        <AccountModal
+          isOpen={showAccountModal}
+          onClose={() => {
+            setShowAccountModal(false);
+            setTargetRowIndex(null);
+          }}
+          onSuccess={handleAccountCreated}
+          onSubmit={handleAccountCreated}
+          initialData={
+            targetRowIndex !== null && (editForm.account_mappings[targetRowIndex]?.company_name || editForm.account_mappings[targetRowIndex]?.company_id)
+              ? { company: editForm.account_mappings[targetRowIndex].company_name || editForm.account_mappings[targetRowIndex].company_id }
+              : undefined
+          }
+          isEditing={false}
+        />
       )}
     </>
   );

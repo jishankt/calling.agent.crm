@@ -1,5 +1,5 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useRef } from 'react';
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User,
@@ -12,11 +12,293 @@ import {
   Plus,
   CheckCircle2,
   X,
-  ChevronLeft
+  ChevronLeft,
+  ChevronDown,
+  Building2,
+  Search
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function CreateContact() {
+// Sub-modals for inline entity creation
+import AddressModal from "../addressList/AddressModal";
+import CompanyCreateModal from "../company/CompanyCreateModal";
+import NewGenderPage from "../subModals/NewGenderPage";
+
+// --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
+function ContactSearchableSelect({
+  label,
+  required = false,
+  value,
+  options = [], // array of { id, label, sublabel } or string[]
+  placeholder = "Select...",
+  onChange,
+  onCreateNew,
+  createNewText = "Create New",
+  allowCustom = false,
+  disabled = false,
+  extraHeaderAction = null
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef(null);
+
+  const normalizedOptions = useMemo(() => {
+    return (options || []).map(opt => {
+      if (typeof opt === 'object' && opt !== null) {
+        return {
+          id: opt.id ?? opt.value ?? opt.name ?? opt.company_name ?? opt.supplier_name,
+          label: opt.label ?? opt.supplier_name ?? opt.company_name ?? opt.name ?? String(opt.id),
+          sublabel: opt.sublabel ?? opt.supplier_type ?? opt.country ?? ""
+        };
+      }
+      return { id: opt, label: String(opt), sublabel: "" };
+    });
+  }, [options]);
+
+  const selectedItem = useMemo(() => {
+    if (value === undefined || value === null || value === "") return null;
+    return normalizedOptions.find(o => String(o.id) === String(value) || String(o.label) === String(value));
+  }, [normalizedOptions, value]);
+
+  const filteredOptions = useMemo(() => {
+    if (!searchTerm.trim()) return normalizedOptions;
+    const term = searchTerm.toLowerCase();
+    return normalizedOptions.filter(o =>
+      o.label.toLowerCase().includes(term) ||
+      (o.sublabel && o.sublabel.toLowerCase().includes(term))
+    );
+  }, [normalizedOptions, searchTerm]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        if (allowCustom && searchTerm.trim() && (!selectedItem || selectedItem.label !== searchTerm)) {
+          onChange(searchTerm.trim(), { id: searchTerm.trim(), label: searchTerm.trim() });
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [allowCustom, searchTerm, selectedItem, onChange]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (selectedItem) {
+        setSearchTerm(selectedItem.label);
+      } else if (allowCustom && value) {
+        setSearchTerm(String(value));
+      } else {
+        setSearchTerm("");
+      }
+    }
+  }, [isOpen, selectedItem, value, allowCustom]);
+
+  const handleSelect = (item) => {
+    onChange(item.id, item);
+    setSearchTerm(item.label);
+    setIsOpen(false);
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange("", null);
+    setSearchTerm("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="contact-group" ref={containerRef}>
+      {label && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label className={`contact-label ${required ? 'contact-label-required' : ''}`}>
+            {label}
+          </label>
+          {extraHeaderAction}
+        </div>
+      )}
+
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            width: '100%'
+          }}
+        >
+          <input
+            type="text"
+            className="contact-input"
+            disabled={disabled}
+            placeholder={placeholder}
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              if (allowCustom) {
+                onChange(e.target.value, { id: e.target.value, label: e.target.value });
+              }
+            }}
+            onFocus={() => setIsOpen(true)}
+            style={{
+              paddingRight: '64px',
+              cursor: disabled ? 'not-allowed' : 'text'
+            }}
+          />
+
+          <div
+            style={{
+              position: 'absolute',
+              right: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear selection"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px',
+                  cursor: 'pointer',
+                  color: '#9b98b8',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsOpen(prev => !prev)}
+              tabIndex={-1}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px',
+                cursor: 'pointer',
+                color: '#9b98b8',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <ChevronDown
+                size={16}
+                style={{
+                  transform: isOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.15s ease'
+                }}
+              />
+            </button>
+          </div>
+        </div>
+
+        {isOpen && !disabled && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              width: '100%',
+              backgroundColor: '#ffffff',
+              border: '1.5px solid #e4e2f0',
+              borderRadius: '12px',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
+              zIndex: 1050,
+              maxHeight: '250px',
+              overflowY: 'auto',
+              padding: '6px 0'
+            }}
+          >
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
+                return (
+                  <div
+                    key={String(opt.id)}
+                    className="contact-autocomplete-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(opt);
+                    }}
+                    style={{
+                      padding: '10px 16px',
+                      fontSize: '13.5px',
+                      cursor: 'pointer',
+                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
+                      color: isSelected ? '#0e8a66' : '#1c1b2e',
+                      fontWeight: isSelected ? '600' : '400',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {opt.sublabel && (
+                      <span style={{ fontSize: '11px', color: '#9b98b8', marginLeft: '8px' }}>
+                        {opt.sublabel}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div
+                style={{
+                  padding: '12px 16px',
+                  fontSize: '13px',
+                  color: '#9b98b8',
+                  fontStyle: 'italic'
+                }}
+              >
+                {allowCustom && searchTerm.trim()
+                  ? `Press enter or click outside to use "${searchTerm}"`
+                  : 'No matches found.'}
+              </div>
+            )}
+
+            {/* Create New option at the end of dropdown */}
+            {onCreateNew && (
+              <div
+                className="contact-autocomplete-create-btn"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '11px 16px',
+                  fontWeight: 600,
+                  fontSize: '13.5px',
+                  color: '#0e8a66',
+                  backgroundColor: '#ffffff',
+                  borderTop: '1px solid #e4e2f0',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.15s ease'
+                }}
+              >
+                <Plus size={14} />
+                <span>{createNewText.replace(/^\+\s*/, '')}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- MAIN CREATE CONTACT COMPONENT ---
+export default function CreateContact({ isModal = false, onClose, onSuccess, initialData = null } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
@@ -24,15 +306,27 @@ export default function CreateContact() {
   // Core Dropdown Dependencies lists arrays
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [savedSuppliers, setSavedSuppliers] = useState([]);
+  const [savedCompanies, setSavedCompanies] = useState([]);
+  const [genderOptions, setGenderOptions] = useState([
+    'Male',
+    'Female',
+    'Other',
+    'Prefer not to say'
+  ]);
   const [loading, setLoading] = useState(true);
   const [selectedAddressPreview, setSelectedAddressPreview] = useState('');
 
-  // Autocomplete query and filter states
+  // Sub-modal visibility states
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
+  const [showGenderModal, setShowGenderModal] = useState(false);
+
+  // Autocomplete query and filter states for Address
   const [addressSearchQuery, setAddressSearchQuery] = useState('');
   const [filteredAddresses, setFilteredAddresses] = useState([]);
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
 
-  // 1. Consolidated state architecture 
+  // Consolidated form data state
   const [formData, setFormData] = useState({
     first_name: '',
     middle_name: '',
@@ -49,72 +343,132 @@ export default function CreateContact() {
     social_links: [{ platform: 'LinkedIn', profile_url: '' }]
   });
 
-  // 2. Fetch available addresses registry with JWT Bearer token authentication
+  // Apply initial data if editing or pre-populating
   useEffect(() => {
-    const fetchCRMDependencies = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
+    if (initialData) {
+      setFormData(prev => ({
+        ...prev,
+        ...initialData,
+        phone_numbers: initialData.phone_numbers && initialData.phone_numbers.length > 0
+          ? initialData.phone_numbers
+          : [{ phone_type: 'Mobile', phone_number: '' }],
+        social_links: initialData.social_links && initialData.social_links.length > 0
+          ? initialData.social_links
+          : [{ platform: 'LinkedIn', profile_url: '' }]
+      }));
+    }
+  }, [initialData]);
 
-        const [addrRes, suppRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/addresses?skip=0&limit=100`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          }),
-          fetch(`${API_BASE_URL}/suppliers?skip=0&limit=100`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          })
-        ]);
+  // Fetch available addresses, suppliers, companies, and genders
+  const fetchCRMDependencies = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
 
-        if (addrRes.ok && suppRes.ok) {
-          const addrResult = await addrRes.json();
-          const suppResult = await suppRes.json();
+      const [addrRes, suppRes, compRes, genRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/addresses?skip=0&limit=200`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/suppliers?skip=0&limit=200`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/genders`, { headers }).catch(() => null)
+      ]);
 
-          const addrList = addrResult.data || addrResult || [];
-          const suppList = suppResult.data || suppResult || [];
+      if (addrRes && addrRes.ok) {
+        const addrResult = await addrRes.json();
+        const addrList = addrResult.data || addrResult || [];
+        const safeAddrList = Array.isArray(addrList) ? addrList : [];
+        setSavedAddresses(safeAddrList);
+        setFilteredAddresses(safeAddrList);
 
-          setSavedAddresses(addrList);
-          setFilteredAddresses(addrList);
-          setSavedSuppliers(suppList);
+        // Auto-restore draft text if returning backwards
+        const cachedForm = sessionStorage.getItem('contact_form_draft');
+        if (cachedForm) {
+          const parsedForm = JSON.parse(cachedForm);
+          sessionStorage.removeItem('contact_form_draft');
 
-          // Auto-restore draft text if returning backwards from the address wizard window
-          const cachedForm = sessionStorage.getItem('contact_form_draft');
-          if (cachedForm) {
-            const parsedForm = JSON.parse(cachedForm);
-            sessionStorage.removeItem('contact_form_draft');
+          const newlyCreatedId = location.state?.newlyCreatedId || parsedForm.address_id;
+          if (newlyCreatedId) {
+            const targetedObj = safeAddrList.find(a => String(a.id) === String(newlyCreatedId));
+            if (targetedObj) {
+              parsedForm.address_id = targetedObj.id;
+              setAddressSearchQuery(targetedObj.address_title);
 
-            const newlyCreatedId = location.state?.newlyCreatedId || parsedForm.address_id;
-            if (newlyCreatedId) {
-              const targetedObj = addrList.find(a => a.id === parseInt(newlyCreatedId));
-              if (targetedObj) {
-                parsedForm.address_id = targetedObj.id;
-                setAddressSearchQuery(targetedObj.address_title);
+              const addressLines = [
+                targetedObj.address_title,
+                `Type: ${targetedObj.address_type}`,
+                targetedObj.address_line1,
+                targetedObj.address_line2,
+                targetedObj.city,
+                targetedObj.state,
+                `${targetedObj.country} - ${targetedObj.postal_code}`
+              ].filter(line => line && line.trim() !== '');
 
-                const addressLines = [
-                  targetedObj.address_title,
-                  `Type: ${targetedObj.address_type}`,
-                  targetedObj.address_line1,
-                  targetedObj.address_line2,
-                  targetedObj.city,
-                  targetedObj.state,
-                  `${targetedObj.country} - ${targetedObj.postal_code}`
-                ].filter(line => line && line.trim() !== '');
-
-                setSelectedAddressPreview(addressLines.join('\n'));
-              }
-            } else if (parsedForm.custom_address_text) {
-              setAddressSearchQuery(parsedForm.custom_address_text);
+              setSelectedAddressPreview(addressLines.join('\n'));
             }
-            setFormData(parsedForm);
+          } else if (parsedForm.custom_address_text) {
+            setAddressSearchQuery(parsedForm.custom_address_text);
           }
+          setFormData(parsedForm);
         }
-      } catch (err) {
-        console.error("Failed to sync structural dependencies arrays:", err);
-      } finally {
-        setLoading(false);
       }
-    };
+
+      if (suppRes && suppRes.ok) {
+        const suppResult = await suppRes.json();
+        const suppList = suppResult.data || suppResult || [];
+        const safeSuppList = Array.isArray(suppList) ? suppList : [];
+        setSavedSuppliers(safeSuppList);
+
+        // Check if returning from SupplierPage with a newly created supplier
+        const newlyCreatedSupplierName = location.state?.newSupplierValue || sessionStorage.getItem('newlyCreatedSupplier');
+        let newSupplierId = location.state?.newlyCreatedSupplierId;
+        try {
+          const raw = sessionStorage.getItem('itemCreatedSupplier');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.id) newSupplierId = parsed.id;
+          }
+        } catch (e) {}
+
+        if (newSupplierId || newlyCreatedSupplierName) {
+          const targetedSupp = safeSuppList.find(s =>
+            (newSupplierId && String(s.id) === String(newSupplierId)) ||
+            (newlyCreatedSupplierName && s.supplier_name?.toLowerCase() === newlyCreatedSupplierName.toLowerCase())
+          );
+          if (targetedSupp) {
+            setFormData(prev => ({ ...prev, supplier_id: String(targetedSupp.id) }));
+          } else if (newSupplierId) {
+            setFormData(prev => ({ ...prev, supplier_id: String(newSupplierId) }));
+          }
+          sessionStorage.removeItem('newlyCreatedSupplier');
+          sessionStorage.removeItem('itemCreatedSupplier');
+        }
+      }
+
+      if (compRes && compRes.ok) {
+        const compResult = await compRes.json();
+        const compList = compResult.data || compResult || [];
+        setSavedCompanies(Array.isArray(compList) ? compList : []);
+      }
+
+      if (genRes && genRes.ok) {
+        const genResult = await genRes.json();
+        const list = Array.isArray(genResult) ? genResult : (genResult.data || []);
+        if (list.length > 0) {
+          const names = list.map(g => (typeof g === 'string' ? g : g.name)).filter(Boolean);
+          setGenderOptions(prev => Array.from(new Set([...prev, ...names])));
+        }
+      }
+    } catch (err) {
+      console.error("Failed to sync structural dependencies arrays:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchCRMDependencies();
   }, [location.state]);
 
+  // Click outside for address dropdown
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -127,10 +481,10 @@ export default function CreateContact() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  // ?? 3. Filter query changes & handle matching on address_type
+  // Address search query and filter
   const handleAddressSearchChange = (e) => {
     const query = e.target.value;
     setAddressSearchQuery(query);
@@ -138,7 +492,7 @@ export default function CreateContact() {
 
     if (!query.trim()) {
       setFilteredAddresses(savedAddresses);
-      setFormData({ ...formData, address_id: '', custom_address_text: '' });
+      setFormData(prev => ({ ...prev, address_id: '', custom_address_text: '' }));
       setSelectedAddressPreview('');
       return;
     }
@@ -149,17 +503,17 @@ export default function CreateContact() {
     );
     setFilteredAddresses(matched);
 
-    setFormData({
-      ...formData,
+    setFormData(prev => ({
+      ...prev,
       address_id: '',
       custom_address_text: query
-    });
+    }));
     setSelectedAddressPreview(`Custom address input entered:\n${query}`);
   };
 
-  // 4. Select Item Handler from search list
+  // Select Item Handler from search list
   const selectAddressItem = (addr) => {
-    setFormData({ ...formData, address_id: addr.id, custom_address_text: '' });
+    setFormData(prev => ({ ...prev, address_id: addr.id, custom_address_text: '' }));
     setAddressSearchQuery(addr.address_title);
     setShowAddressDropdown(false);
 
@@ -176,9 +530,52 @@ export default function CreateContact() {
     setSelectedAddressPreview(addressLines.join('\n'));
   };
 
-  const handleCreateNewAddressRedirect = () => {
+  // Sub-modal creation callbacks
+  const handleAddressCreated = (newAddr) => {
+    if (!newAddr) return;
+    setSavedAddresses(prev => {
+      const filtered = prev.filter(a => a.id !== newAddr.id);
+      return [newAddr, ...filtered];
+    });
+    setFilteredAddresses(prev => {
+      const filtered = prev.filter(a => a.id !== newAddr.id);
+      return [newAddr, ...filtered];
+    });
+    selectAddressItem(newAddr);
+    setShowAddressModal(false);
+  };
+
+  const handleNavigateToCreateSupplier = () => {
     sessionStorage.setItem('contact_form_draft', JSON.stringify(formData));
-    navigate('/address', { state: { returnToContact: true } });
+    navigate('/create-supplier', {
+      state: {
+        returnTo: location.pathname || '/create-contact',
+        returnUrl: location.pathname || '/create-contact'
+      }
+    });
+  };
+
+  const handleCompanyCreated = (newComp) => {
+    if (!newComp) return;
+    const compName = newComp.company_name || newComp.name || '';
+    setSavedCompanies(prev => {
+      const filtered = prev.filter(c => (c.company_name || c.name) !== compName);
+      return [newComp, ...filtered];
+    });
+    setFormData(prev => ({ ...prev, company_name: compName }));
+    setShowCompanyModal(false);
+  };
+
+  const handleGenderCreated = (newGenderName) => {
+    if (!newGenderName) return;
+    const trimmed = typeof newGenderName === 'string' ? newGenderName.trim() : (newGenderName.name || '');
+    if (!trimmed) return;
+    setGenderOptions(prev => {
+      if (prev.includes(trimmed)) return prev;
+      return [...prev, trimmed];
+    });
+    setFormData(prev => ({ ...prev, gender: trimmed }));
+    setShowGenderModal(false);
   };
 
   // Dynamic Child Tables Matrix Handlers
@@ -223,21 +620,25 @@ export default function CreateContact() {
         last_name: formData.last_name.trim(),
         email_address: formData.email_address.toLowerCase().trim(),
         designation: formData.designation ? formData.designation.trim() : null,
-        gender: formData.gender,
-        status: formData.status,
+        gender: formData.gender || 'Prefer not to say',
+        status: formData.status || 'Open',
         company_name: formData.company_name ? formData.company_name.trim() : null,
 
         address_id: formData.address_id || null,
         supplier_id: formData.supplier_id ? parseInt(formData.supplier_id) : null,
 
-        phone_numbers: formData.phone_numbers.map(p => ({
-          phone_type: p.phone_type,
-          phone_number: p.phone_number.trim()
-        })),
-        social_links: formData.social_links.map(s => ({
-          platform: s.platform,
-          profile_url: s.profile_url.trim()
-        }))
+        phone_numbers: formData.phone_numbers
+          .filter(p => p.phone_number && p.phone_number.trim())
+          .map(p => ({
+            phone_type: p.phone_type,
+            phone_number: p.phone_number.trim()
+          })),
+        social_links: formData.social_links
+          .filter(s => s.profile_url && s.profile_url.trim())
+          .map(s => ({
+            platform: s.platform,
+            profile_url: s.profile_url.trim()
+          }))
       };
 
       const response = await fetch(`${API_BASE_URL}/contacts`, {
@@ -250,12 +651,17 @@ export default function CreateContact() {
       });
 
       if (response.ok) {
-        const result = await response.json(); // Capture the API response to get the new ID
-        const newContactId = result.id || result.contact_id || result.data?.id; // Extract ID
+        const result = await response.json();
+        const newContactId = result.id || result.contact_id || result.data?.id;
 
         alert("Contact Created!");
 
-        // 1. Check if we navigated here from the Customer Modal
+        if (isModal && onSuccess) {
+          onSuccess(result);
+          if (onClose) onClose();
+          return;
+        }
+
         const isFromCustomerModal = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
         const returnUrl = location.state?.returnUrl;
 
@@ -266,14 +672,11 @@ export default function CreateContact() {
           }
           navigate(returnUrl, { state: { ...location.state } });
         } else if (isFromCustomerModal) {
-          // 2. Save the new ID to session storage so Customer Modal can pick it up
           if (newContactId) {
             sessionStorage.setItem('newlyCreatedContactId', newContactId);
           }
-          // 3. Navigate back to the previous page (which will reopen the modal)
           navigate(-1);
         } else {
-          // Normal behavior
           navigate('/contact-list');
         }
       } else {
@@ -370,7 +773,7 @@ export default function CreateContact() {
           background: #fff;
           border: 1px solid #e4e2f0;
           border-radius: 20px;
-          overflow: hidden;
+          overflow: visible;
           margin-bottom: 24px;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
         }
@@ -382,6 +785,8 @@ export default function CreateContact() {
           padding: 20px 28px;
           border-bottom: 1px solid #f0eef8;
           background: #fefefe;
+          border-top-left-radius: 20px;
+          border-top-right-radius: 20px;
         }
 
         .contact-card-number {
@@ -428,6 +833,7 @@ export default function CreateContact() {
           display: flex;
           flex-direction: column;
           gap: 8px;
+          position: relative;
         }
 
         .contact-group-full {
@@ -503,27 +909,30 @@ export default function CreateContact() {
           background-color: #ffffff;
           border: 1.5px solid #e4e2f0;
           border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-          z-index: 999;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+          z-index: 1050;
           max-height: 240px;
           overflow-y: auto;
           padding: 8px 0;
         }
 
         .contact-autocomplete-create-btn {
-          padding: 12px 18px;
+          padding: 11px 16px;
           font-size: 13.5px;
           font-weight: 600;
           color: #0e8a66;
-          background-color: #e8f5e0;
-          border-bottom: 1.5px solid #f0eef8;
+          background-color: #ffffff;
+          border-top: 1px solid #e4e2f0;
           cursor: pointer;
           transition: background-color 0.15s ease;
           text-align: left;
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
 
         .contact-autocomplete-create-btn:hover {
-          background-color: #d8ebd0;
+          background-color: #f8fafc;
         }
 
         .contact-autocomplete-item {
@@ -682,9 +1091,29 @@ export default function CreateContact() {
               <span className="contact-subtitle">— Define contact specifications</span>
             </h2>
           </div>
+          {isModal && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#6b6884',
+                padding: '8px',
+                borderRadius: '8px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+              title="Close Modal"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
-        {/* body WORKSPACE */}
+        {/* BODY WORKSPACE */}
         <div className="contact-body">
           <div className="contact-container">
             <form onSubmit={handleSubmit}>
@@ -749,23 +1178,25 @@ export default function CreateContact() {
                         placeholder="john.doe@company.com"
                       />
                     </div>
-                    <div className="contact-group">
-                      <label className="contact-label contact-label-required">Pipeline Status Context</label>
-                      <select name="status" value={formData.status} onChange={handleInputChange} className="contact-select">
-                        <option value="Open">Open</option>
-                        <option value="Passive">Passive</option>
-                        <option value="Replied">Replied</option>
-                      </select>
-                    </div>
-                    <div className="contact-group">
-                      <label className="contact-label">Gender Classification</label>
-                      <select name="gender" value={formData.gender} onChange={handleInputChange} className="contact-select">
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                        <option value="Prefer not to say">Prefer not to say</option>
-                      </select>
-                    </div>
+
+                    <ContactSearchableSelect
+                      label="Pipeline Status Context"
+                      required={true}
+                      value={formData.status}
+                      placeholder="Select status..."
+                      options={['Open', 'Passive', 'Replied']}
+                      onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
+                    />
+
+                    <ContactSearchableSelect
+                      label="Gender Classification"
+                      value={formData.gender}
+                      placeholder="Select gender..."
+                      options={genderOptions}
+                      onChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
+                      onCreateNew={() => setShowGenderModal(true)}
+                      createNewText="Create New Gender"
+                    />
                   </div>
 
                   <div className="contact-grid-2col">
@@ -780,17 +1211,21 @@ export default function CreateContact() {
                         placeholder="e.g. Chief Procurement Analyst"
                       />
                     </div>
-                    <div className="contact-group">
-                      <label className="contact-label">Company Name Fallback</label>
-                      <input
-                        type="text"
-                        name="company_name"
-                        value={formData.company_name}
-                        onChange={handleInputChange}
-                        className="contact-input"
-                        placeholder="Textual reference fallback title"
-                      />
-                    </div>
+
+                    <ContactSearchableSelect
+                      label="Company Name"
+                      value={formData.company_name}
+                      placeholder="Select or enter company name..."
+                      options={savedCompanies.map(c => ({
+                        id: c.company_name || c.name,
+                        label: c.company_name || c.name,
+                        sublabel: c.country ? `${c.country}` : ''
+                      }))}
+                      onChange={(val) => setFormData(prev => ({ ...prev, company_name: val }))}
+                      onCreateNew={() => setShowCompanyModal(true)}
+                      createNewText="Create New Company"
+                      allowCustom={true}
+                    />
                   </div>
                 </div>
               </div>
@@ -826,7 +1261,7 @@ export default function CreateContact() {
                                 transition: 'all 0.15s'
                               }}
                             >
-                              Details ?
+                              Details ↗
                             </button>
                           )}
                         </div>
@@ -838,16 +1273,12 @@ export default function CreateContact() {
                             onChange={handleAddressSearchChange}
                             onFocus={() => setShowAddressDropdown(true)}
                             className="contact-input"
-                            placeholder="Type to search saved rows..."
+                            placeholder="Type to search saved addresses..."
                             style={{ borderColor: '#0e8a66' }}
                           />
 
                           {showAddressDropdown && (
                             <div className="contact-autocomplete-dropdown">
-                              <div className="contact-autocomplete-create-btn" onClick={handleCreateNewAddressRedirect}>
-                                ? + Create New {getDoctypeAlias('Address Wizard')}
-                              </div>
-
                               {filteredAddresses.length > 0 ? (
                                 filteredAddresses.map(addr => (
                                   <div key={addr.id} className="contact-autocomplete-item" onClick={() => selectAddressItem(addr)}>
@@ -857,20 +1288,36 @@ export default function CreateContact() {
                               ) : (
                                 <div className="contact-autocomplete-no-results">No saved database match. Keeping custom text mode...</div>
                               )}
+
+                              {/* Create New option at the end of dropdown */}
+                              <div
+                                className="contact-autocomplete-create-btn"
+                                onClick={() => {
+                                  setShowAddressDropdown(false);
+                                  setShowAddressModal(true);
+                                }}
+                              >
+                                <Plus size={14} />
+                                <span>Create New {getDoctypeAlias('Address Wizard')}</span>
+                              </div>
                             </div>
                           )}
                         </div>
                       </div>
 
-                      <div className="contact-group">
-                        <label className="contact-label">Relational Supplier Master Anchor</label>
-                        <select name="supplier_id" value={formData.supplier_id} onChange={handleInputChange} className="contact-select">
-                          <option value="">-- No Supplier Mapping Link --</option>
-                          {savedSuppliers.map(supp => (
-                            <option key={supp.id} value={supp.id}>{supp.supplier_name}</option>
-                          ))}
-                        </select>
-                      </div>
+                      <ContactSearchableSelect
+                        label="Relational Supplier Master Anchor"
+                        value={formData.supplier_id}
+                        placeholder="-- Select or search supplier --"
+                        options={savedSuppliers.map(supp => ({
+                          id: String(supp.id),
+                          label: supp.supplier_name,
+                          sublabel: supp.supplier_type ? `(${supp.supplier_type})` : ''
+                        }))}
+                        onChange={(val) => setFormData(prev => ({ ...prev, supplier_id: val }))}
+                        onCreateNew={handleNavigateToCreateSupplier}
+                        createNewText="Create New Supplier"
+                      />
                     </div>
 
                     <div className="contact-group" style={{ height: '100%' }}>
@@ -975,7 +1422,14 @@ export default function CreateContact() {
 
               {/* ACTION FOOTER */}
               <div className="contact-footer">
-                <button type="button" onClick={() => navigate('/contact-list')} className="contact-btn contact-btn-secondary">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isModal && onClose) onClose();
+                    else navigate('/contact-list');
+                  }}
+                  className="contact-btn contact-btn-secondary"
+                >
                   <X size={16} /> Cancel Process
                 </button>
                 <button type="submit" className="contact-btn contact-btn-primary">
@@ -987,10 +1441,26 @@ export default function CreateContact() {
           </div>
         </div>
       </div>
+
+      {/* Sub-modals for inline entity creation */}
+      <AddressModal
+        isOpen={showAddressModal}
+        onClose={() => setShowAddressModal(false)}
+        onSubmit={handleAddressCreated}
+      />
+
+      <CompanyCreateModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        onSubmit={handleCompanyCreated}
+        isEditing={false}
+      />
+
+      <NewGenderPage
+        isOpen={showGenderModal}
+        onClose={() => setShowGenderModal(false)}
+        onSuccess={handleGenderCreated}
+      />
     </>
   );
 }
-
-
-
-

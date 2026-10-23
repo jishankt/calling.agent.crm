@@ -1773,7 +1773,7 @@ class ContactBaseSchema(BaseModel):
     last_name: str = Field(..., max_length=100)
     email_address: EmailStr
     designation: Optional[str] = Field(None, max_length=150)
-    gender: ContactGender = ContactGender.NOT_SPECIFIED
+    gender: Optional[str] = "Prefer not to say"
     status: ContactStatus = ContactStatus.OPEN
     company_name: Optional[str] = Field(None, max_length=200)
     address_id: Optional[str] = None
@@ -6616,3 +6616,421 @@ from pydantic import BaseModel, ConfigDict, Field, validator
 from typing import Optional
 
 from datetime import date, datetime
+
+# ==============================================================
+# BILL OF MATERIALS (BOM) SCHEMAS
+# ==============================================================
+
+VALID_BOM_STATUSES = {"Draft", "Submitted", "Cancelled"}
+VALID_RATE_BASED_ON = {"Valuation Rate", "Last Purchase Rate", "Standard Rate", "Price List"}
+VALID_TRANSFER_AGAINST = {"Work Order", "Job Card"}
+
+# ── Raw Materials (BOM Items) ──
+
+class BOMItemBase(BaseModel):
+    item_code: Optional[str] = ""
+    quantity: Optional[float] = 1.0
+    uom: Optional[str] = "Nos"
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    row_order: Optional[int] = 1
+    item_name: Optional[str] = None
+    description: Optional[str] = None
+    stock_uom: Optional[str] = None
+    conversion_factor: Optional[float] = 1.0
+    stock_qty: Optional[float] = None
+    allow_alternative_item: Optional[bool] = False
+    bom_no: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_item_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+    @field_validator("item_code")
+    def validate_item_code(cls, v):
+        return str(v).strip() if v else ""
+
+    @field_validator("quantity")
+    def validate_quantity(cls, v):
+        if v is None or v <= 0:
+            return 1.0
+        return v
+
+    @field_validator("uom")
+    def validate_uom(cls, v):
+        return str(v).strip() if v else "Nos"
+
+    @field_validator("rate")
+    def validate_rate(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Raw material rate cannot be negative")
+        return v or 0.0
+
+    @field_validator("amount")
+    def validate_amount(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Raw material amount cannot be negative")
+        return v or 0.0
+
+
+class BOMItemCreate(BOMItemBase):
+    pass
+
+
+class BOMItemUpdate(BaseModel):
+    id: Optional[str] = None
+    item_code: Optional[str] = None
+    quantity: Optional[float] = None
+    uom: Optional[str] = None
+    rate: Optional[float] = None
+    amount: Optional[float] = None
+    row_order: Optional[int] = None
+    item_name: Optional[str] = None
+    description: Optional[str] = None
+    stock_uom: Optional[str] = None
+    conversion_factor: Optional[float] = None
+    stock_qty: Optional[float] = None
+    allow_alternative_item: Optional[bool] = None
+    bom_no: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_update_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+
+class BOMItemResponse(BOMItemBase):
+    id: str
+    bom_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── Operations ──
+
+class BOMOperationBase(BaseModel):
+    operation: Optional[str] = ""
+    workstation_type: Optional[str] = None
+    workstation: Optional[str] = None
+    operation_time: Optional[float] = 0.0  # in minutes
+    fixed_time: Optional[bool] = False
+    hour_rate: Optional[float] = 0.0
+    operating_cost: Optional[float] = 0.0
+    batch_size: Optional[float] = 1.0
+    description: Optional[str] = None
+    row_order: Optional[int] = 1
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_op_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+    @field_validator("operation")
+    def validate_operation(cls, v):
+        return str(v).strip() if v else ""
+
+    @field_validator("operation_time")
+    def validate_time(cls, v):
+        if v is None or v < 0:
+            return 0.0
+        return v
+
+    @field_validator("operating_cost", "hour_rate")
+    def validate_costs(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Operation cost and hourly rate cannot be negative")
+        return v or 0.0
+
+
+class BOMOperationCreate(BOMOperationBase):
+    pass
+
+
+class BOMOperationUpdate(BaseModel):
+    id: Optional[str] = None
+    operation: Optional[str] = None
+    workstation_type: Optional[str] = None
+    workstation: Optional[str] = None
+    operation_time: Optional[float] = None
+    fixed_time: Optional[bool] = None
+    hour_rate: Optional[float] = None
+    operating_cost: Optional[float] = None
+    batch_size: Optional[float] = None
+    description: Optional[str] = None
+    row_order: Optional[int] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_op_update_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+
+class BOMOperationResponse(BOMOperationBase):
+    id: str
+    bom_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── Scrap Items ──
+
+class BOMScrapItemBase(BaseModel):
+    item_code: Optional[str] = ""
+    quantity: Optional[float] = 1.0
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    item_name: Optional[str] = None
+    uom: Optional[str] = None
+    row_order: Optional[int] = 1
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_scrap_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+    @field_validator("item_code")
+    def validate_item_code(cls, v):
+        return str(v).strip() if v else ""
+
+    @field_validator("quantity")
+    def validate_qty(cls, v):
+        if v is None or v <= 0:
+            return 1.0
+        return v
+
+    @field_validator("rate", "amount")
+    def validate_non_negative(cls, v):
+        if v is not None and v < 0:
+            raise ValueError("Scrap item rate and amount cannot be negative")
+        return v or 0.0
+
+
+class BOMScrapItemCreate(BOMScrapItemBase):
+    pass
+
+
+class BOMScrapItemUpdate(BaseModel):
+    id: Optional[str] = None
+    item_code: Optional[str] = None
+    item_name: Optional[str] = None
+    quantity: Optional[float] = None
+    uom: Optional[str] = None
+    rate: Optional[float] = None
+    amount: Optional[float] = None
+    row_order: Optional[int] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_scrap_update_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "row_order" not in data:
+                if "row_index" in data:
+                    data["row_order"] = data["row_index"]
+                elif "row_number" in data:
+                    data["row_order"] = data["row_number"]
+        return data
+
+
+class BOMScrapItemResponse(BOMScrapItemBase):
+    id: str
+    bom_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ── BOM Parent ──
+
+class BOMBase(BaseModel):
+    item: Optional[str] = ""
+    quantity: Optional[float] = 1.000
+    company: Optional[str] = None
+    item_name: Optional[str] = None
+    description: Optional[str] = None
+    uom: Optional[str] = None
+    is_active: Optional[bool] = True
+    is_default: Optional[bool] = False
+    allow_alternative_item: Optional[bool] = False
+    set_rate_of_sub_assembly_item_based_on_bom: Optional[bool] = False
+    project: Optional[str] = None
+    rate_of_materials_based_on: Optional[str] = "Valuation Rate"
+    currency: Optional[str] = None
+    with_operations: Optional[bool] = False
+    transfer_material_against: Optional[str] = "Work Order"
+    routing: Optional[str] = None
+    fg_based_operating_cost: Optional[bool] = False
+    operating_cost_per_bom_quantity: Optional[float] = 0.0
+    process_loss_percentage: Optional[float] = 0.0
+    quality_inspection_required: Optional[bool] = True
+    quality_inspection_template: Optional[str] = None
+    show_in_website: Optional[bool] = False
+    route: Optional[str] = None
+    website_image: Optional[str] = None
+    show_items: Optional[bool] = False
+    website_description: Optional[str] = None
+    naming_series: Optional[str] = "BOM-.#####"
+    amended_from: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_bom_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "item" not in data or not data["item"]:
+                if data.get("production_item"):
+                    data["item"] = data["production_item"]
+                elif data.get("item_code"):
+                    data["item"] = data["item_code"]
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "items" not in data and "raw_materials" in data:
+                data["items"] = data["raw_materials"]
+        return data
+
+    @field_validator("item")
+    def validate_item(cls, v):
+        return str(v).strip() if v else ""
+
+    @field_validator("quantity")
+    def validate_quantity(cls, v):
+        if v is None or v <= 0:
+            return 1.0
+        return v
+
+    @field_validator("currency")
+    def validate_currency(cls, v):
+        if not v or not str(v).strip():
+            return None
+        return str(v).strip()
+
+    @field_validator("process_loss_percentage")
+    def validate_process_loss(cls, v):
+        if v is not None and v < 0:
+            return 0.0
+        return v or 0.0
+
+
+class BOMCreate(BOMBase):
+    items: List[BOMItemCreate] = []
+    operations: Optional[List[BOMOperationCreate]] = []
+    scrap_items: Optional[List[BOMScrapItemCreate]] = []
+
+    @field_validator("items")
+    def validate_items(cls, v):
+        if v is None:
+            return []
+        return v
+
+
+class BOMUpdate(BaseModel):
+    item: Optional[str] = None
+    quantity: Optional[float] = None
+    company: Optional[str] = None
+    item_name: Optional[str] = None
+    description: Optional[str] = None
+    uom: Optional[str] = None
+    is_active: Optional[bool] = None
+    is_default: Optional[bool] = None
+    allow_alternative_item: Optional[bool] = None
+    set_rate_of_sub_assembly_item_based_on_bom: Optional[bool] = None
+    project: Optional[str] = None
+    rate_of_materials_based_on: Optional[str] = None
+    currency: Optional[str] = None
+    with_operations: Optional[bool] = None
+    transfer_material_against: Optional[str] = None
+    routing: Optional[str] = None
+    fg_based_operating_cost: Optional[bool] = None
+    operating_cost_per_bom_quantity: Optional[float] = None
+    process_loss_percentage: Optional[float] = None
+    quality_inspection_required: Optional[bool] = None
+    quality_inspection_template: Optional[str] = None
+    show_in_website: Optional[bool] = None
+    route: Optional[str] = None
+    website_image: Optional[str] = None
+    show_items: Optional[bool] = None
+    website_description: Optional[str] = None
+    naming_series: Optional[str] = None
+    amended_from: Optional[str] = None
+    items: Optional[List[BOMItemCreate]] = None
+    operations: Optional[List[BOMOperationCreate]] = None
+    scrap_items: Optional[List[BOMScrapItemCreate]] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_update_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "item" not in data or not data["item"]:
+                if data.get("production_item"):
+                    data["item"] = data["production_item"]
+                elif data.get("item_code"):
+                    data["item"] = data["item_code"]
+            if "quantity" not in data and "qty" in data:
+                data["quantity"] = data["qty"]
+            if "items" not in data and "raw_materials" in data:
+                data["items"] = data["raw_materials"]
+        return data
+
+
+class BOMResponse(BOMBase):
+    id: str
+    status: str
+    docstatus: int
+    raw_material_cost: float = 0.0
+    operating_cost: float = 0.0
+    scrap_material_cost: float = 0.0
+    total_cost: float = 0.0
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    items: List[BOMItemResponse] = []
+    operations: List[BOMOperationResponse] = []
+    scrap_items: List[BOMScrapItemResponse] = []
+
+    class Config:
+        from_attributes = True

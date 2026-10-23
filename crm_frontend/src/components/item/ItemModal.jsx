@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { usePermissions } from "../../hooks/usePermissions";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 // Import all the modals
 import ItemGroupCreate from "../item/ItemGroupCreate";
@@ -1465,7 +1466,7 @@ const TABS = [
     { id: "accounting", label: "Accounting", icon: "" },
 ];
 
-const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_CURRENCIES = ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
 
 const INITIAL_FORM = {
     // Basic Information
@@ -1578,7 +1579,7 @@ const INITIAL_FORM = {
     wholesale_price: 0,
     retail_price: 0,
     distributor_price: 0,
-    currency: "USD",
+    currency: localStorage.getItem("company_currency") || "INR",
 
     // Price Lists (child table)
     price_list_items: [],
@@ -2218,6 +2219,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const activeAdvSearch = searchParams.get('adv_search');
     const initializedRef = useRef(false);
     const isPage = isOpen === undefined;
+    const companyCurrency = useCompanyCurrency();
 
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem('itemModalFormData');
@@ -2300,8 +2302,15 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [showWarehouseModal, setShowWarehouseModal] = useState(false);
 
     const [masterCurrencies, setMasterCurrencies] = useState([]);
-    const [currencySearchQuery, setCurrencySearchQuery] = useState('');
+    const [currencySearchQuery, setCurrencySearchQuery] = useState(() => formData.currency || localStorage.getItem("company_currency") || "INR");
     const currencyDropdownRef = useRef(null);
+
+    useEffect(() => {
+        if (companyCurrency && (!formData.currency || formData.currency === "USD")) {
+            setFormData(prev => ({ ...prev, currency: companyCurrency }));
+            setCurrencySearchQuery(companyCurrency);
+        }
+    }, [companyCurrency]);
 
     const [itemAttributes, setItemAttributes] = useState([]);
     const [itemAttributesData, setItemAttributesData] = useState([]);
@@ -2592,7 +2601,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const addPriceListItemRow = () => {
         setFormData(prev => ({
             ...prev,
-            price_list_items: [...(prev.price_list_items || []), { price_list: "", currency: "USD", rate: 0, valid_from: "", valid_to: "" }]
+            price_list_items: [...(prev.price_list_items || []), { price_list: "", currency: formData.currency || companyCurrency || "INR", rate: 0, valid_from: "", valid_to: "" }]
         }));
     };
 
@@ -3107,13 +3116,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 apiCurrencies = apiCurrencies.map(c => c.currency_name || c.name);
             }
 
-            const finalCurrencies = [...new Set([...TOP_CURRENCIES, ...apiCurrencies])];
+            const finalCurrencies = [...new Set([companyCurrency, ...TOP_CURRENCIES, ...apiCurrencies].filter(Boolean))];
             setMasterCurrencies(finalCurrencies);
 
-            if (formData.currency) {
-                const matched = finalCurrencies.find(c => c === formData.currency);
-                if (matched) setCurrencySearchQuery(matched);
-            }
+            const activeCurr = formData.currency || companyCurrency || (finalCurrencies[0] || "INR");
+            const matched = finalCurrencies.find(c => c === activeCurr) || activeCurr;
+            setCurrencySearchQuery(matched);
         } catch (e) {
             console.error("Error refreshing currencies:", e);
             setMasterCurrencies(TOP_CURRENCIES);
@@ -3454,7 +3462,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             if (parsedData.price_list_items[pendingIndex]) {
                                 parsedData.price_list_items[pendingIndex].price_list = lastPriceList;
                             } else {
-                                parsedData.price_list_items.push({ price_list: lastPriceList, currency: "USD", rate: 0, valid_from: "", valid_to: "" });
+                                parsedData.price_list_items.push({ price_list: lastPriceList, currency: parsedData.currency || companyCurrency || "INR", rate: 0, valid_from: "", valid_to: "" });
                             }
                         } else if (pendingField === 'company_defaults_price_list' && pendingIndex !== null) {
                             if (!parsedData.company_defaults) parsedData.company_defaults = [];
@@ -3913,14 +3921,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 wholesale_price: safeFloat(formData.wholesale_price),
                 retail_price: safeFloat(formData.retail_price),
                 distributor_price: safeFloat(formData.distributor_price),
-                currency: formData.currency || "USD",
+                currency: formData.currency || companyCurrency || "INR",
 
                 // Price Lists
                 price_list_items: (formData.price_list_items || [])
                     .filter(p => p.price_list)
                     .map(p => ({
                         price_list: p.price_list,
-                        currency: p.currency || "USD",
+                        currency: p.currency || formData.currency || companyCurrency || "INR",
                         rate: safeFloat(p.rate),
                         valid_from: emptyToNull(p.valid_from),
                         valid_to: emptyToNull(p.valid_to)

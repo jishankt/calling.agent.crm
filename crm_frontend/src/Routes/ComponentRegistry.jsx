@@ -126,6 +126,10 @@ import StockSettings from '../components/Settings/StockSettings';
 import SystemSettings from '../components/Settings/SystemSettings';
 import RolePermissionsManager from '../components/rolePermissions/RolePermissionsManager';
 
+import BOMList from '../components/BOM/BOMList';
+import CreateBOM from '../components/BOM/CreateBOM';
+import BOMDetail from '../components/BOM/BOMDetail';
+
 const LandedCostVoucherFormWrapper = (props) => {
     const docId = props.docId;
     if (!docId || docId === 'new') {
@@ -301,6 +305,13 @@ export const ComponentRegistry = {
     "RolePermissionsManager": RolePermissionsManager,
     "RolePermissionForm": RolePermissionsManager,
     "RolePermissionsManagerForm": RolePermissionsManager,
+
+    "BOM": BOMList,
+    "BOMForm": CreateBOM,
+    "BOMDetail": BOMDetail,
+    "BillOfMaterials": BOMList,
+    "BillOfMaterialsForm": CreateBOM,
+    "BillOfMaterialsDetail": BOMDetail,
 };
 
 // Fallback component if a DocType is clicked but not yet registered in this file

@@ -2677,7 +2677,7 @@ const DetailsSalesInvoice = () => {
                                             <span>Financial &amp; Totals</span>
                                         </div>
                                         <span className="clp-summary-count-badge has-filled">
-                                            {formData.currency || companyCurrency || 'USD'}
+                                            {formData.currency || companyCurrency || 'INR'}
                                         </span>
                                     </div>
                                     {openSummarySections.financial && (

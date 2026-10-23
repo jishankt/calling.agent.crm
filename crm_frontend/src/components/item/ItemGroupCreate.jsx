@@ -1,5 +1,6 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -780,7 +781,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -792,7 +793,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1000;
+          z-index: 100005;
           backdrop-filter: blur(5px);
         }
 
@@ -1276,7 +1277,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1100;
+          z-index: 100010;
           backdrop-filter: blur(4px);
         }
 
@@ -1326,7 +1327,9 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                 <span className="itemgroup-subtitle">— {isEditing ? "Modify existing group" : "Create new item category"}</span>
               </h2>
             </div>
-            <button className="itemgroup-close" onClick={onClose}>—</button>
+            <button className="itemgroup-close" onClick={onClose} title="Close">
+              <X size={18} />
+            </button>
           </div>
 
           <div className="itemgroup-body">
@@ -1860,7 +1863,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           }}
         />
       )}
-    </>
+    </>,
+    document.body
   );
 }
 

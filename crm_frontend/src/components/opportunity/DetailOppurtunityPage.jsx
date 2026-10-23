@@ -2,6 +2,7 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import CustomizeFormModal from "../CustomizeFormModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
@@ -2075,7 +2076,7 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   );
 }
 
-const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 
 /* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
 function SearchableCurrencyDropdown({ options = [], value, onChange, compact = false }) {
@@ -2111,7 +2112,7 @@ function SearchableCurrencyDropdown({ options = [], value, onChange, compact = f
           borderRadius: '5px'
         } : {}}
       >
-        <span>{value || 'USD'}</span>
+        <span>{value || localStorage.getItem('company_currency') || 'INR'}</span>
         <ChevronDown size={compact ? 12 : 14} style={{ opacity: 0.7 }} />
       </div>
       {isOpen && (
@@ -2179,7 +2180,7 @@ const defaultFormState = {
   whatsapp: '',
   opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
-  currency: 'USD',
+  currency: localStorage.getItem('company_currency') || 'INR',
   stage: 'Qualification',
   probability: 50,
   closingDate: '',
@@ -2207,6 +2208,7 @@ const defaultFormState = {
 };
 
 export default function DetailOpportunityPage() {
+  const companyCurrency = useCompanyCurrency();
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -2538,7 +2540,7 @@ export default function DetailOpportunityPage() {
             whatsapp: whatsappObj.number,
             opportunityDate: formattedOppDate,
             dealValue: initialData.deal_value || '',
-            currency: initialData.currency || 'USD',
+            currency: initialData.currency || companyCurrency || localStorage.getItem('company_currency') || 'INR',
             stage: initialData.stage || 'Qualification',
             probability: initialData.probability || 50,
             closingDate: formattedDate,
@@ -2908,7 +2910,7 @@ export default function DetailOpportunityPage() {
       company: formData.company,
       email: formData.contactEmail,
       phone: formData.contactPhone,
-      currency: formData.currency || 'USD',
+      currency: formData.currency || companyCurrency || localStorage.getItem('company_currency') || 'INR',
       territory: formData.territory || '',
       sales_person: formData.assignedTo || '',
       addresses: addresses || []
@@ -2923,7 +2925,7 @@ export default function DetailOpportunityPage() {
   const initials = companyDisplayName.substring(0, 2).toUpperCase();
 
   const formattedDealValue = formData.dealValue
-    ? `${formData.currency || 'USD'} ${Number(formData.dealValue).toLocaleString()}`
+    ? `${formData.currency || companyCurrency || 'INR'} ${Number(formData.dealValue).toLocaleString()}`
     : '—';
 
   // Live Summary state
@@ -3490,8 +3492,26 @@ export default function DetailOpportunityPage() {
               <div className="clp-metric-label">
                 ASSIGNED TO
               </div>
-              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {formData.assignedTo ? formData.assignedTo.split('@')[0] : 'Unassigned'}
+              <div
+                className="clp-metric-value"
+                title={(() => {
+                  if (!formData.assignedTo) return 'Unassigned';
+                  const u = (ownerOptions || []).find(o => 
+                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                    String(o.id) === String(formData.assignedTo)
+                  );
+                  return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
+                })()}
+                style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              >
+                {(() => {
+                  if (!formData.assignedTo) return 'Unassigned';
+                  const u = (ownerOptions || []).find(o => 
+                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                    String(o.id) === String(formData.assignedTo)
+                  );
+                  return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
+                })()}
               </div>
             </div>
           </div>
@@ -4428,7 +4448,7 @@ export default function DetailOpportunityPage() {
                         <ItemTable
                           items={items}
                           setItems={setItems}
-                          currency={formData.currency || "USD"}
+                          currency={formData.currency || companyCurrency || "INR"}
                         />
                       </div>
                     )}
@@ -4738,11 +4758,25 @@ export default function DetailOpportunityPage() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span
-                        style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}
+                        style={{ fontSize: '11px', color: 'var(--lp-text-secondary, #64748b)', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }}
                         onClick={() => setIsAssignUserOpen(true)}
-                        title={formData.assignedTo || "Unassigned"}
+                        title={(() => {
+                          if (!formData.assignedTo) return "Unassigned";
+                          const u = (ownerOptions || []).find(o => 
+                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                            String(o.id) === String(formData.assignedTo)
+                          );
+                          return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
+                        })()}
                       >
-                        {formData.assignedTo ? formData.assignedTo.split('@')[0] : '--'}
+                        {(() => {
+                          if (!formData.assignedTo) return '--';
+                          const u = (ownerOptions || []).find(o => 
+                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                            String(o.id) === String(formData.assignedTo)
+                          );
+                          return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
+                        })()}
                       </span>
                       <button
                         type="button"

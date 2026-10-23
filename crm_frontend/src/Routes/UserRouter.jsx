@@ -314,6 +314,10 @@ import LandedCostVoucherList from '../components/LandedCostVoucher/LandedCostVou
 import CreateLandedCostVoucher from '../components/LandedCostVoucher/CreateLandedCostVoucher'
 import DetailsLandedCostVoucher from '../components/LandedCostVoucher/DetailsLandedCostVoucher'
 
+import BOMList from '../components/BOM/BOMList'
+import CreateBOM from '../components/BOM/CreateBOM'
+import BOMDetail from '../components/BOM/BOMDetail'
+
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
   const location = useLocation();
@@ -1017,6 +1021,16 @@ function UserRouter() {
         <Route path="/landed-cost-vouchers" element={<LandedCostVoucherList />} />
         <Route path="/landed-cost-vouchers/new" element={<CreateLandedCostVoucher />} />
         <Route path="/landed-cost-vouchers/:id" element={<DetailsLandedCostVoucher />} />
+
+        {/* Bill of Materials (BOM) Routes */}
+        <Route path="/bom" element={<BOMList />} />
+        <Route path="/bom/new" element={<CreateBOM />} />
+        <Route path="/bom/edit/:id" element={<CreateBOM />} />
+        <Route path="/bom/:id" element={<BOMDetail />} />
+        <Route path="/boms" element={<BOMList />} />
+        <Route path="/boms/new" element={<CreateBOM />} />
+        <Route path="/boms/edit/:id" element={<CreateBOM />} />
+        <Route path="/boms/:id" element={<BOMDetail />} />
 
       </Route>
     </Routes>

@@ -90,16 +90,17 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
         .then(data => {
           if (!active) return;
           const companies = Array.isArray(data) ? data : (data.data || []);
+          const fallbackCurr = localStorage.getItem("company_currency") || "INR";
           if (companies.length > 0 && companies[0].default_currency) {
             setDisplayCurrency(companies[0].default_currency);
           } else {
-            setDisplayCurrency("AED");
+            setDisplayCurrency(fallbackCurr);
           }
         })
         .catch(err => {
           if (!active) return;
           console.error("Error fetching company currency:", err);
-          setDisplayCurrency("AED");
+          setDisplayCurrency(localStorage.getItem("company_currency") || "INR");
         });
     }
 

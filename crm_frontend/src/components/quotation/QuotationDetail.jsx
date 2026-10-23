@@ -95,7 +95,7 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   );
 }
 
-const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 
 /* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES OPPORTUNITY DESIGN) ── */
 function SearchableCurrencyDropdown({ options = [], value, onChange, disabled = false }) {
@@ -1334,11 +1334,11 @@ const QuotationDetail = () => {
     delete duplicateHeader.created_at;
     delete duplicateHeader.updated_at;
     delete duplicateHeader.name;
-    
+
     // Set date to today for the duplicate
     const today = new Date().toISOString().split('T')[0];
     duplicateHeader.date = today;
-    
+
     const cleanItems = items.map(item => {
       const { id, quotation_id, created_at, updated_at, ...rest } = item;
       return rest;
@@ -1457,7 +1457,7 @@ const QuotationDetail = () => {
   // Quick navigation to Create Sales Order
   const handleCreateSalesOrderQuick = async () => {
     let finalCustomerName = "";
-    
+
     if (header.quotation_to === 'Lead') {
       let existingCustomer = null;
       try {
@@ -4317,7 +4317,7 @@ const QuotationDetail = () => {
     color: #059669;
   }
 
-  /* ── MODERN ON/OFF TOGGLE SWITCH ── */
+  /* ── MODERN ON/OFF TOGGLE SWITCH (STOCK SETTINGS DESIGN) ── */
   .clp-toggle-switch {
     display: inline-flex;
     align-items: center;
@@ -4329,34 +4329,84 @@ const QuotationDetail = () => {
   .clp-switch-track {
     position: relative;
     display: inline-block;
-    width: 36px;
+    width: 38px;
     height: 20px;
-    background: #CBD5E1;
-    border-radius: 20px;
-    transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    background: #e2e8f0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     flex-shrink: 0;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+  .clp-switch-track.is-on {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28) !important;
+  }
+  .clp-switch-icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .clp-switch-icon-check {
+    left: 4.5px;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .clp-switch-icon-cross {
+    right: 4.5px;
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .clp-switch-track.is-on .clp-switch-icon-check {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .clp-switch-track.is-on .clp-switch-icon-cross {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
   }
   .clp-switch-thumb {
     position: absolute;
-    top: 2px;
-    left: 2px;
+    top: 1px;
+    left: 1.5px;
     width: 16px;
     height: 16px;
-    background: #FFFFFF;
-    border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
-  }
-  .clp-switch-track.is-on {
-    background: #2563EB;
-    box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+    background: #ffffff;
+    border-radius: 4.5px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
   }
   .clp-switch-track.is-on .clp-switch-thumb {
-    transform: translateX(16px);
+    transform: translateX(17.5px);
+  }
+  .clp-switch-grip {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    pointer-events: none;
+  }
+  .clp-switch-grip span {
+    display: block;
+    width: 1.2px;
+    height: 7.5px;
+    background: #cbd5e1;
+    border-radius: 1px;
+    transition: background 0.2s ease;
   }
   .clp-toggle-switch:hover .clp-switch-track.is-off {
-    background: #94A3B8;
+    background: #cbd5e1;
   }
   .clp-toggle-switch:hover .clp-switch-track.is-on {
     opacity: 0.95;
@@ -4365,15 +4415,15 @@ const QuotationDetail = () => {
   /* Dark theme toggle track & thumb */
   [data-theme="dark"] .clp-switch-track,
   html[data-theme="dark"] .clp-switch-track {
-    background: #263445;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1E293B;
+    border: 1.2px solid #334155;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
   }
   [data-theme="dark"] .clp-switch-track.is-on,
   html[data-theme="dark"] .clp-switch-track.is-on {
-    background: #00A878;
-    box-shadow: 0 0 12px rgba(0, 168, 120, 0.45);
-    border-color: #00A878;
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4) !important;
   }
   [data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off,
   html[data-theme="dark"] .clp-toggle-switch:hover .clp-switch-track.is-off {
@@ -4381,39 +4431,49 @@ const QuotationDetail = () => {
   }
   [data-theme="dark"] .clp-switch-thumb,
   html[data-theme="dark"] .clp-switch-thumb {
-    background: #FFFFFF;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    background: #F8FAFC;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  [data-theme="dark"] .clp-switch-grip span,
+  html[data-theme="dark"] .clp-switch-grip span {
+    background: #94A3B8;
+  }
+  [data-theme="dark"] .clp-switch-icon-cross svg,
+  html[data-theme="dark"] .clp-switch-icon-cross svg {
+    stroke: #94A3B8;
   }
 
   /* ON / OFF Badge status tag */
   .clp-switch-badge {
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
+    padding: 1px 5px;
+    border-radius: 4px;
     letter-spacing: 0.03em;
     transition: all 0.2s ease;
     text-transform: uppercase;
   }
   .clp-switch-badge.is-off {
-    background: #E2E8F0;
+    background: #F1F5F9;
     color: #64748B;
+    border: 1px solid #E2E8F0;
   }
   .clp-switch-badge.is-on {
-    background: #DBEAFE;
-    color: #1D4ED8;
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
   }
   [data-theme="dark"] .clp-switch-badge.is-off,
   html[data-theme="dark"] .clp-switch-badge.is-off {
-    background: #1E293B;
+    background: rgba(100, 116, 139, 0.15);
     color: #94A3B8;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(148, 163, 184, 0.2);
   }
   [data-theme="dark"] .clp-switch-badge.is-on,
   html[data-theme="dark"] .clp-switch-badge.is-on {
-    background: rgba(0, 168, 120, 0.18);
-    color: #34D399;
-    border: 1px solid rgba(0, 168, 120, 0.3);
+    background: rgba(22, 163, 74, 0.2);
+    color: #4ADE80;
+    border: 1px solid rgba(74, 222, 128, 0.3);
   }
 
   /* ── MODERN SAAS MODAL SYSTEM (Dark & Light Theme) ── */
@@ -5595,7 +5655,24 @@ const QuotationDetail = () => {
                                         style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
                                       />
                                       <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
-                                        <span className="clp-switch-thumb" />
+                                        <span className="clp-switch-icon clp-switch-icon-check" aria-hidden="true">
+                                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="20 6 9 17 4 12" />
+                                          </svg>
+                                        </span>
+                                        <span className="clp-switch-icon clp-switch-icon-cross" aria-hidden="true">
+                                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                            <line x1="18" y1="6" x2="6" y2="18" />
+                                            <line x1="6" y1="6" x2="18" y2="18" />
+                                          </svg>
+                                        </span>
+                                        <span className="clp-switch-thumb">
+                                          <span className="clp-switch-grip">
+                                            <span />
+                                            <span />
+                                            <span />
+                                          </span>
+                                        </span>
                                       </span>
                                       <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
                                         <span className="clp-label-full-text">Disable Rounded Total</span>

@@ -609,10 +609,38 @@ async def get_leads(
     
     query = db.query(models.Lead)
     
-    # If user is not admin, only show leads assigned to them
+    # If user is not admin, only show leads assigned to them (supporting multi-user assignment)
     if user_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
         print(f" Filtering leads for assignee: {user_email}")
-        query = query.filter(models.Lead.assigned_to == user_email)
+        user_idents = [user_email.strip().lower()] if user_email else []
+        try:
+            db_user = db.query(models.User).filter(func.lower(models.User.email) == user_email.lower()).first() if user_email else None
+            if db_user:
+                if db_user.first_name:
+                    user_idents.append(db_user.first_name.strip().lower())
+                full_n = f"{db_user.first_name or ''} {db_user.last_name or ''}".strip().lower()
+                if full_n:
+                    user_idents.append(full_n)
+                user_idents.append(str(db_user.id))
+        except Exception as ex:
+            print("Error resolving user idents:", ex)
+
+        filters = []
+        for ident in user_idents:
+            if not ident:
+                continue
+            filters.append(func.lower(models.Lead.assigned_to) == ident)
+            filters.append(func.lower(models.Lead.assigned_to).like(f"{ident},%"))
+            filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident},%"))
+            filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident},%"))
+            filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident}"))
+            filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident}"))
+            filters.append(func.lower(models.Lead.assigned_to).ilike(f"%{ident}%"))
+            filters.append(func.lower(models.Lead.lead_owner) == ident)
+            filters.append(func.lower(models.Lead.lead_owner).ilike(f"%{ident}%"))
+
+        if filters:
+            query = query.filter(or_(*filters))
     
     try:
         leads = query.order_by(models.Lead.created_at.desc()).all()

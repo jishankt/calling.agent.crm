@@ -1,10 +1,289 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Plus, ChevronDown, X, Trash2 } from "lucide-react";
 
+// In-place creation modal for Company
+import CompanyCreateModal from "../company/CompanyCreateModal";
+
+// --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
+function DepartmentSearchableSelect({
+  label,
+  required = false,
+  value,
+  options = [], // [{ id, label, sublabel }] or string[]
+  placeholder = "Select...",
+  onChange,
+  onCreateNew,
+  createNewText = "Create New",
+  allowCustom = false,
+  disabled = false,
+  hint = null
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef(null);
+
+  const normalizedOptions = useMemo(() => {
+    return (options || []).map(opt => {
+      if (typeof opt === 'object' && opt !== null) {
+        return {
+          id: opt.id ?? opt.value ?? opt.name ?? opt.company_name ?? opt.department_name ?? opt.cost_center_name ?? opt.costCenterName ?? opt.leave_block_list_name,
+          label: opt.label ?? opt.company_name ?? opt.department_name ?? opt.cost_center_name ?? opt.costCenterName ?? opt.leave_block_list_name ?? opt.name ?? opt.email ?? String(opt.id),
+          sublabel: opt.sublabel ?? (opt.full_name || opt.username || (opt.cost_center_number ? `#${opt.cost_center_number}` : '') || (opt.company ? `(${opt.company})` : '')) ?? ""
+        };
+      }
+      return { id: opt, label: String(opt), sublabel: "" };
+    });
+  }, [options]);
+
+  const selectedItem = useMemo(() => {
+    if (value === undefined || value === null || value === "") return null;
+    return normalizedOptions.find(o => String(o.id) === String(value) || String(o.label) === String(value));
+  }, [normalizedOptions, value]);
+
+  const filteredOptions = useMemo(() => {
+    if (!searchTerm.trim()) return normalizedOptions;
+    const term = searchTerm.toLowerCase();
+    return normalizedOptions.filter(o =>
+      o.label.toLowerCase().includes(term) ||
+      (o.sublabel && o.sublabel.toLowerCase().includes(term))
+    );
+  }, [normalizedOptions, searchTerm]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        if (allowCustom && searchTerm.trim() && (!selectedItem || selectedItem.label !== searchTerm)) {
+          onChange(searchTerm.trim(), { id: searchTerm.trim(), label: searchTerm.trim() });
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [allowCustom, searchTerm, selectedItem, onChange]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (selectedItem) {
+        setSearchTerm(selectedItem.label);
+      } else if (allowCustom && value) {
+        setSearchTerm(String(value));
+      } else {
+        setSearchTerm("");
+      }
+    }
+  }, [isOpen, selectedItem, value, allowCustom]);
+
+  const handleSelect = (item) => {
+    onChange(item.id, item);
+    setSearchTerm(item.label);
+    setIsOpen(false);
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange("", null);
+    setSearchTerm("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="cd-fg" ref={containerRef} style={{ position: 'relative' }}>
+      {label && (
+        <label className="cd-label">
+          {label} {required && <span className="cd-star">*</span>}
+        </label>
+      )}
+
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+          <input
+            type="text"
+            className="cd-input"
+            disabled={disabled}
+            placeholder={placeholder}
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              if (allowCustom) {
+                onChange(e.target.value, { id: e.target.value, label: e.target.value });
+              }
+            }}
+            onFocus={() => setIsOpen(true)}
+            style={{
+              paddingRight: '60px',
+              cursor: disabled ? 'not-allowed' : 'text'
+            }}
+          />
+
+          <div
+            style={{
+              position: 'absolute',
+              right: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear selection"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px',
+                  cursor: 'pointer',
+                  color: '#94a3b8',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsOpen(prev => !prev)}
+              tabIndex={-1}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px',
+                cursor: 'pointer',
+                color: '#94a3b8',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <ChevronDown
+                size={15}
+                style={{
+                  transform: isOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.15s ease'
+                }}
+              />
+            </button>
+          </div>
+        </div>
+
+        {isOpen && !disabled && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              width: '100%',
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+              zIndex: 1050,
+              maxHeight: '220px',
+              overflowY: 'auto',
+              padding: '4px 0'
+            }}
+          >
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
+                return (
+                  <div
+                    key={String(opt.id)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(opt);
+                    }}
+                    style={{
+                      padding: '8px 12px',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
+                      color: isSelected ? '#099268' : '#1e293b',
+                      fontWeight: isSelected ? '600' : '400',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      transition: 'background-color 0.12s'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {opt.sublabel && (
+                      <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: '8px' }}>
+                        {opt.sublabel}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  fontSize: '12.5px',
+                  color: '#94a3b8',
+                  fontStyle: 'italic'
+                }}
+              >
+                {allowCustom && searchTerm.trim()
+                  ? `Press enter or click outside to use "${searchTerm}"`
+                  : 'No matches found.'}
+              </div>
+            )}
+
+            {/* Create New option placed at the END of dropdown */}
+            {onCreateNew && (
+              <div
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '10px 12px',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  color: '#099268',
+                  backgroundColor: '#ffffff',
+                  borderTop: '1px solid #e2e8f0',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.12s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
+              >
+                <Plus size={14} />
+                <span>{createNewText.replace(/^\+\s*/, '')}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {hint && <span className="cd-hint">{hint}</span>}
+    </div>
+  );
+}
+
+// --- MAIN CREATE DEPARTMENT COMPONENT ---
 const CreateDepartment = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [formData, setFormData] = useState({
     department_name: '',
     company: '',
@@ -17,6 +296,7 @@ const CreateDepartment = () => {
     leave_approvers: [],
     expense_approvers: []
   });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeSection, setActiveSection] = useState("details");
@@ -27,6 +307,98 @@ const CreateDepartment = () => {
     share: false 
   });
 
+  // Dependencies lists for dropdowns
+  const [companies, setCompanies] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [costCenters, setCostCenters] = useState([]);
+  const [leaveBlockLists, setLeaveBlockLists] = useState([]);
+  const [users, setUsers] = useState([]);
+
+  // Modal states
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
+
+  // Fetch dropdown dependencies
+  const fetchDependencies = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+      const [compRes, deptRes, ccRes, lblRes, userRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/departments/`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/api/cost-centers`, { headers })
+          .catch(() => fetch(`${API_BASE_URL}/cost-centers`, { headers }))
+          .catch(() => null),
+        fetch(`${API_BASE_URL}/api/leave-block-lists/`, { headers })
+          .catch(() => fetch(`${API_BASE_URL}/leave-block-lists/`, { headers }))
+          .catch(() => null),
+        fetch(`${API_BASE_URL}/users`, { headers }).catch(() => null)
+      ]);
+
+      if (compRes && compRes.ok) {
+        const compData = await compRes.json();
+        const list = compData.data || compData || [];
+        setCompanies(Array.isArray(list) ? list : []);
+      }
+
+      if (deptRes && deptRes.ok) {
+        const deptData = await deptRes.json();
+        const list = deptData.data || deptData || [];
+        setDepartments(Array.isArray(list) ? list : []);
+      }
+
+      if (ccRes && ccRes.ok) {
+        const ccData = await ccRes.json();
+        const list = ccData.data || ccData || [];
+        setCostCenters(Array.isArray(list) ? list : []);
+      }
+
+      if (lblRes && lblRes.ok) {
+        const lblData = await lblRes.json();
+        const list = lblData.data || lblData || [];
+        setLeaveBlockLists(Array.isArray(list) ? list : []);
+      }
+
+      if (userRes && userRes.ok) {
+        const userData = await userRes.json();
+        const list = userData.data || userData || [];
+        setUsers(Array.isArray(list) ? list : []);
+      }
+
+      // Auto-restore draft text if returning from Cost Center or Leave Block List creation
+      const cachedDraft = sessionStorage.getItem('department_form_draft');
+      if (cachedDraft) {
+        try {
+          const parsed = JSON.parse(cachedDraft);
+          sessionStorage.removeItem('department_form_draft');
+
+          // Check if returning with newly created cost center
+          const newlyCostCenter = location.state?.newCostCenterValue || location.state?.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+          if (newlyCostCenter) {
+            parsed.payroll_cost_center = newlyCostCenter;
+            sessionStorage.removeItem('newlyCreatedCostCenter');
+          }
+
+          // Check if returning with newly created leave block list
+          const newlyLBL = location.state?.newLeaveBlockList || sessionStorage.getItem('newlyCreatedLeaveBlockList');
+          if (newlyLBL) {
+            parsed.leave_block_list = newlyLBL;
+            sessionStorage.removeItem('newlyCreatedLeaveBlockList');
+          }
+
+          setFormData(parsed);
+        } catch (e) {
+          console.error("Failed to restore department draft:", e);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load department dependencies:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchDependencies();
+  }, [location.state]);
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
@@ -55,9 +427,32 @@ const CreateDepartment = () => {
     }
   };
 
+  // Creation callbacks
+  const handleCompanyCreated = (newComp) => {
+    if (!newComp) return;
+    const compName = newComp.company_name || newComp.name || '';
+    setCompanies(prev => [newComp, ...prev.filter(c => (c.company_name || c.name) !== compName)]);
+    setFormData(prev => ({ ...prev, company: compName }));
+    setShowCompanyModal(false);
+  };
+
+  const handleNavigateToCreateCostCenter = () => {
+    sessionStorage.setItem('department_form_draft', JSON.stringify(formData));
+    navigate('/cost-centers/new', { state: { returnTo: location.pathname } });
+  };
+
+  const handleNavigateToCreateLeaveBlockList = () => {
+    sessionStorage.setItem('department_form_draft', JSON.stringify(formData));
+    navigate('/leave-block-lists/new', { state: { returnTo: location.pathname } });
+  };
+
   const saveDepartment = async () => {
     if (!formData.department_name.trim()) {
       setError("Department Name is required.");
+      return;
+    }
+    if (!formData.company.trim()) {
+      setError("Company is required.");
       return;
     }
 
@@ -65,9 +460,15 @@ const CreateDepartment = () => {
     setError(null);
 
     try {
+      const token = localStorage.getItem('access_token');
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+      };
+
       const response = await fetch(`${API_BASE_URL}/departments/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(formData)
       });
       if (!response.ok) {
@@ -149,13 +550,17 @@ const CreateDepartment = () => {
                 <tr key={idx}>
                   <td><input type="checkbox" /></td>
                   <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-                  <td>
-                    <input
-                      type="text"
-                      className="cd-ti"
+                  <td style={{ minWidth: 240 }}>
+                    <DepartmentSearchableSelect
                       value={row.approver}
-                      onChange={(e) => handleApproverChange(type, idx, e.target.value)}
-                      placeholder="Enter approver name"
+                      placeholder="Select or enter approver..."
+                      options={users.map(u => ({
+                        id: u.email || u.username || u.name,
+                        label: u.name || u.full_name || u.username || u.email,
+                        sublabel: u.email && (u.name || u.full_name) ? u.email : ''
+                      }))}
+                      onChange={(val) => handleApproverChange(type, idx, val)}
+                      allowCustom={true}
                     />
                   </td>
                   <td style={{ textAlign: "center" }}>
@@ -165,7 +570,7 @@ const CreateDepartment = () => {
                       onClick={() => removeApproverRow(type, idx)}
                       disabled={formData[type].length <= 1}
                     >
-                      ?
+                      ✕
                     </button>
                   </td>
                 </tr>
@@ -231,7 +636,7 @@ const CreateDepartment = () => {
     .cd-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .cd-main::-webkit-scrollbar { width: 6px; }
     .cd-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .cd-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
+    .cd-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; overflow: visible; }
     .cd-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
     .cd-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .cd-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
@@ -245,7 +650,7 @@ const CreateDepartment = () => {
     .cd-checkbox-group { display: flex; align-items: center; gap: 20px; padding-top: 8px; flex-wrap: wrap; }
     .cd-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; cursor: pointer; }
     .cd-checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #099268; cursor: pointer; }
-    .cd-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
+    .cd-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: visible; }
     .cd-table { min-width: 400px; width: 100%; border-collapse: collapse; }
     .cd-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
     .cd-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
@@ -317,12 +722,11 @@ const CreateDepartment = () => {
                 </>
               )}
             </button>
-            <button type="button" className="cd-btn-icon">✕</button>
             <button type="button" className="cd-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
-        {/* body */}
+        {/* BODY */}
         <div className="cd-body">
 
           {/* SIDEBAR */}
@@ -387,28 +791,38 @@ const CreateDepartment = () => {
                       required
                     />
                   </div>
-                  <div className="cd-fg">
-                    <label className="cd-label">Company <span className="cd-star">*</span></label>
-                    <input
-                      type="text"
-                      name="company"
-                      value={formData.company}
-                      onChange={handleInputChange}
-                      className="cd-input"
-                      placeholder="Company name..."
-                    />
-                  </div>
-                  <div className="cd-fg">
-                    <label className="cd-label">Parent Department</label>
-                    <input
-                      type="text"
-                      name="parent_department"
-                      value={formData.parent_department}
-                      onChange={handleInputChange}
-                      className="cd-input"
-                      placeholder="Parent department..."
-                    />
-                  </div>
+
+                  {/* Company Dropdown */}
+                  <DepartmentSearchableSelect
+                    label="Company"
+                    required={true}
+                    value={formData.company}
+                    placeholder="Select or enter company..."
+                    options={companies.map(c => ({
+                      id: c.company_name || c.name,
+                      label: c.company_name || c.name,
+                      sublabel: c.country ? `${c.country}` : ''
+                    }))}
+                    onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                    onCreateNew={() => setShowCompanyModal(true)}
+                    createNewText="Create New Company"
+                    allowCustom={true}
+                  />
+
+                  {/* Parent Department Dropdown */}
+                  <DepartmentSearchableSelect
+                    label="Parent Department"
+                    value={formData.parent_department}
+                    placeholder="Select parent department..."
+                    options={departments.map(d => ({
+                      id: d.department_name || d.name,
+                      label: d.department_name || d.name,
+                      sublabel: d.company ? `(${d.company})` : ''
+                    }))}
+                    onChange={(val) => setFormData(prev => ({ ...prev, parent_department: val }))}
+                    allowCustom={true}
+                  />
+
                   <div className="cd-fg">
                     <label className="cd-label">Settings</label>
                     <div className="cd-checkbox-group">
@@ -432,29 +846,39 @@ const CreateDepartment = () => {
                       </label>
                     </div>
                   </div>
-                  <div className="cd-fg">
-                    <label className="cd-label">Payroll Cost Center</label>
-                    <input
-                      type="text"
-                      name="payroll_cost_center"
-                      value={formData.payroll_cost_center}
-                      onChange={handleInputChange}
-                      className="cd-input"
-                      placeholder="Cost center..."
-                    />
-                  </div>
-                  <div className="cd-fg">
-                    <label className="cd-label">Leave Block List</label>
-                    <input
-                      type="text"
-                      name="leave_block_list"
-                      value={formData.leave_block_list}
-                      onChange={handleInputChange}
-                      className="cd-input"
-                      placeholder="Days for which holidays are blocked..."
-                    />
-                    <span className="cd-hint">Days for which Holidays are blocked for this department.</span>
-                  </div>
+
+                  {/* Payroll Cost Center Dropdown */}
+                  <DepartmentSearchableSelect
+                    label="Payroll Cost Center"
+                    value={formData.payroll_cost_center}
+                    placeholder="Select or enter cost center..."
+                    options={costCenters.map(cc => ({
+                      id: cc.cost_center_name || cc.costCenterName || cc.name,
+                      label: cc.cost_center_name || cc.costCenterName || cc.name,
+                      sublabel: cc.cost_center_number ? `#${cc.cost_center_number}` : ''
+                    }))}
+                    onChange={(val) => setFormData(prev => ({ ...prev, payroll_cost_center: val }))}
+                    onCreateNew={handleNavigateToCreateCostCenter}
+                    createNewText="Create New Cost Center"
+                    allowCustom={true}
+                  />
+
+                  {/* Leave Block List Dropdown */}
+                  <DepartmentSearchableSelect
+                    label="Leave Block List"
+                    value={formData.leave_block_list}
+                    placeholder="Select leave block list..."
+                    options={leaveBlockLists.map(lbl => ({
+                      id: lbl.leave_block_list_name || lbl.name,
+                      label: lbl.leave_block_list_name || lbl.name,
+                      sublabel: lbl.company ? `(${lbl.company})` : ''
+                    }))}
+                    onChange={(val) => setFormData(prev => ({ ...prev, leave_block_list: val }))}
+                    onCreateNew={handleNavigateToCreateLeaveBlockList}
+                    createNewText="Create New Leave Block List"
+                    allowCustom={true}
+                    hint="Days for which Holidays are blocked for this department."
+                  />
                 </div>
               </div>
 
@@ -511,12 +935,16 @@ const CreateDepartment = () => {
         </div>
 
       </div>
+
+      {/* In-place Company Create Modal */}
+      <CompanyCreateModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        onSubmit={handleCompanyCreated}
+        isEditing={false}
+      />
     </>
   );
 };
 
 export default CreateDepartment;
-
-
-
-

@@ -244,7 +244,7 @@
   z-index: 10000;
 }
 
-.dropdown-list {
+.address-fixed-dropdown {
   position: fixed !important;
   z-index: 99999 !important;
   background: #ffffff;

@@ -4,28 +4,32 @@ import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { User, Plus, Paperclip, Tag, Share2, MoreHorizontal } from "lucide-react";
-import ShareModal from "../lead/ShareModal";
-import AddToDoModal from "../lead/AddToDoModal";
+import { Settings, Plus } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SUPPLIER_DEFAULT_SECTIONS } from "./SupplierDefaults";
 import "./SupplierPage.css";
+
+const SUPPLIER_TABS = [
+  { id: 'identity', badge: '01', label: 'Identity & Contact' },
+  { id: 'financial', badge: '02', label: 'Tax & Banking' },
+  { id: 'procurement', badge: '03', label: 'Procurement' },
+  { id: 'address_compliance', badge: '04', label: 'Addresses & Docs' },
+  { id: 'accounting', badge: '05', label: 'Accounting' },
+  { id: 'settings', badge: '06', label: 'Settings' },
+];
 
 export default function SupplierPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
+  const targetId = id || location.state?.id || location.state?.supplierData?.id;
+  const isEditMode = Boolean(targetId);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [customFields, setCustomFields] = useState([]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const moreOptionsRef = useRef(null);
-
-  const [sidebarAttachments, setSidebarAttachments] = useState([]);
-  const [sidebarAttachmentsExpanded, setSidebarAttachmentsExpanded] = useState(false);
 
   // Tab state navigation manager
   const [activeTab, setActiveTab] = useState('identity');
@@ -36,13 +40,13 @@ export default function SupplierPage() {
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
   const dropdownRef = useRef(null);
 
-  // ?? Mapped Territory dropdown lookup parameters
+  // Mapped Territory dropdown lookup parameters
   const [masterTerritories, setMasterTerritories] = useState([]);
   const [territorySearchQuery, setTerritorySearchQuery] = useState('');
   const [showTerritoryDropdown, setShowTerritoryDropdown] = useState(false);
   const territoryDropdownRef = useRef(null);
 
-  // ?? Mapped Supplier Group dropdown lookup parameters
+  // Mapped Supplier Group dropdown lookup parameters
   const [masterSupplierGroups, setMasterSupplierGroups] = useState([]);
   const [supplierGroupSearchQuery, setSupplierGroupSearchQuery] = useState('');
   const [showSupplierGroupDropdown, setShowSupplierGroupDropdown] = useState(false);
@@ -50,19 +54,17 @@ export default function SupplierPage() {
 
   const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
 
-  // === START: OPERATING BASE CURRENCY LINK EDIT ===
-  // ?? Mapped Currency dropdown lookup parameters
+  // Mapped Currency dropdown lookup parameters
   const [masterCurrencies, setMasterCurrencies] = useState([]);
   const [currencySearchQuery, setCurrencySearchQuery] = useState('');
   const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
   const currencyDropdownRef = useRef(null);
-  // === END: OPERATING BASE CURRENCY LINK EDIT ===
 
-  // Core State Matrix mapping your updated SQLAlchemy database fields
+  // Core State Matrix mapping updated database fields
   const [formData, setFormData] = useState({
     supplier_code: '', naming_series: 'SUP-.YYYY.-.#####', supplier_name: '', legal_name: '', supplier_type: 'Company',
     supplier_group: '',
-    territory_id: '', // ?? FIXED: Tracks relational integer database ID instead of string text block
+    territory_id: '',
     status: 'Draft', supplier_since: '', assigned_buyer: '',
     primary_contact: '', designation: '', mobile_number: '', alt_number: '', email: '',
     whatsapp: '', website: '', pref_communication: 'Email',
@@ -121,7 +123,6 @@ export default function SupplierPage() {
         const dataArray = result.data || result || [];
         setMasterTerritories(dataArray);
 
-        // Auto-hydrate lookup input box query if form metadata already contains a linked territory id
         if (formData.territory_id) {
           const matched = dataArray.find(t => String(t.id) === String(formData.territory_id));
           if (matched) setTerritorySearchQuery(matched.territory_name);
@@ -167,7 +168,6 @@ export default function SupplierPage() {
             seriesArray.unshift('SUP-.YYYY.-.#####');
           }
           setNamingSeriesOptions(seriesArray);
-          // Set default if not in edit mode
           if (!id && formData.naming_series === 'SUP-.YYYY.-.#####') {
             setFormData(prev => ({ ...prev, naming_series: seriesArray[0] }));
           }
@@ -178,7 +178,6 @@ export default function SupplierPage() {
     }
   };
 
-  // === START: OPERATING BASE CURRENCY LINK EDIT ===
   const fetchCurrenciesPool = async () => {
     try {
       const token = localStorage.getItem('access_token');
@@ -199,7 +198,6 @@ export default function SupplierPage() {
       console.error("Failed to sync currencies mapping:", err);
     }
   };
-  // === END: OPERATING BASE CURRENCY LINK EDIT ===
 
   const fetchCustomFields = async () => {
     try {
@@ -296,9 +294,7 @@ export default function SupplierPage() {
     fetchSupplierGroupsPool();
     fetchNamingSeriesPool();
     fetchPaymentTermsTemplates();
-    // === START: OPERATING BASE CURRENCY LINK EDIT ===
     fetchCurrenciesPool();
-    // === END: OPERATING BASE CURRENCY LINK EDIT ===
     fetchCustomFields();
 
     const handleClickOutside = (e) => {
@@ -314,11 +310,9 @@ export default function SupplierPage() {
       if (paymentTermsDropdownRef.current && !paymentTermsDropdownRef.current.contains(e.target)) {
         setShowPaymentTermsDropdown(false);
       }
-      // === START: OPERATING BASE CURRENCY LINK EDIT ===
       if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(e.target)) {
         setShowCurrencyDropdown(false);
       }
-      // === END: OPERATING BASE CURRENCY LINK EDIT ===
       if (moreOptionsRef.current && !moreOptionsRef.current.contains(e.target)) {
         setShowMoreOptions(false);
       }
@@ -328,11 +322,37 @@ export default function SupplierPage() {
   }, [formData.territory_id, formData.currency]);
 
   useEffect(() => {
-    if (id) {
+    const targetId = id || location.state?.id || location.state?.supplierData?.id;
+    const initialData = location.state?.supplierData;
+
+    // Immediately pre-populate from navigation state if available
+    if (initialData) {
+      setFormData(prev => {
+        const updated = { ...prev };
+        Object.keys(updated).forEach(key => {
+          if (initialData[key] !== undefined && initialData[key] !== null) {
+            updated[key] = initialData[key];
+          }
+        });
+        if (initialData.supplier_since) updated.supplier_since = String(initialData.supplier_since).split('T')[0];
+        if (initialData.trade_license_expiry) updated.trade_license_expiry = String(initialData.trade_license_expiry).split('T')[0];
+        if (initialData.approval_date) updated.approval_date = String(initialData.approval_date).slice(0, 16);
+        return updated;
+      });
+      if (initialData.supplier_group) setSupplierGroupSearchQuery(initialData.supplier_group);
+      if (initialData.currency) setCurrencySearchQuery(initialData.currency);
+      if (initialData.territory || initialData.territory_name) setTerritorySearchQuery(initialData.territory || initialData.territory_name);
+      if (initialData.payment_terms) setPaymentTermsSearchQuery(initialData.payment_terms);
+      if (initialData.addresses) setAddresses(initialData.addresses);
+      if (initialData.documents) setDocuments(initialData.documents);
+      if (initialData.accounts) setAccounts(initialData.accounts);
+    }
+
+    if (targetId) {
       const fetchSupplier = async () => {
         try {
           const token = localStorage.getItem('access_token');
-          const response = await fetch(`${API_BASE_URL}/suppliers/${id}`, {
+          const response = await fetch(`${API_BASE_URL}/suppliers/${targetId}`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
           if (response.ok) {
@@ -344,15 +364,17 @@ export default function SupplierPage() {
                   updated[key] = data[key];
                 }
               });
-              if (data.supplier_since) updated.supplier_since = data.supplier_since.split('T')[0];
-              if (data.trade_license_expiry) updated.trade_license_expiry = data.trade_license_expiry.split('T')[0];
-              if (data.approval_date) updated.approval_date = data.approval_date.slice(0, 16);
-              if (data.supplier_group) setSupplierGroupSearchQuery(data.supplier_group);
-              // === START: OPERATING BASE CURRENCY LINK EDIT ===
-              if (data.currency) setCurrencySearchQuery(data.currency);
-              // === END: OPERATING BASE CURRENCY LINK EDIT ===
+              if (data.supplier_since) updated.supplier_since = String(data.supplier_since).split('T')[0];
+              if (data.trade_license_expiry) updated.trade_license_expiry = String(data.trade_license_expiry).split('T')[0];
+              if (data.approval_date) updated.approval_date = String(data.approval_date).slice(0, 16);
               return updated;
             });
+            if (data.supplier_group) setSupplierGroupSearchQuery(data.supplier_group);
+            if (data.currency) setCurrencySearchQuery(data.currency);
+            if (data.territory || data.territory_name || data.territory_record?.territory_name) {
+              setTerritorySearchQuery(data.territory || data.territory_name || data.territory_record?.territory_name);
+            }
+            if (data.payment_terms) setPaymentTermsSearchQuery(data.payment_terms);
             if (data.addresses) setAddresses(data.addresses);
             if (data.documents) setDocuments(data.documents);
             if (data.accounts) setAccounts(data.accounts);
@@ -363,7 +385,7 @@ export default function SupplierPage() {
       };
       fetchSupplier();
     }
-  }, [id]);
+  }, [id, location.state]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -404,12 +426,10 @@ export default function SupplierPage() {
     navigate('/payment-terms-templates');
   };
 
-  // === START: OPERATING BASE CURRENCY LINK EDIT ===
   const launchDirectCurrencyCreationForm = () => {
     saveSupplierFormSessionState();
     navigate('/currencies/new');
   };
-  // === END: OPERATING BASE CURRENCY LINK EDIT ===
 
   const updateAddressField = (index, field, value) => {
     setAddresses(prev => prev.map((addr, i) => i === index ? { ...addr, [field]: value } : addr));
@@ -426,15 +446,6 @@ export default function SupplierPage() {
     setDocuments(prev => prev.map((doc, i) => i === index ? { ...doc, [field]: value } : doc));
   };
 
-  const handleGlobalUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSidebarAttachments(prev => [...prev, { file_name: file.name, file_path: URL.createObjectURL(file), file }]);
-      setSidebarAttachmentsExpanded(true);
-    }
-    e.target.value = '';
-  };
-
   const handleSubmitPipeline = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -445,11 +456,18 @@ export default function SupplierPage() {
       return;
     }
 
+    if (formData.is_frozen && (!formData.freeze_reason || formData.freeze_reason.trim() === '')) {
+      setErrorMessage("Validation Error: Suspension Justification Reason Narrative is strictly mandatory when supplier is frozen.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const token = localStorage.getItem('access_token');
-      const url = id ? `${API_BASE_URL}/suppliers/${id}` : `${API_BASE_URL}/suppliers`;
-      const method = id ? 'PUT' : 'POST';
+      const targetId = id || location.state?.id || location.state?.supplierData?.id;
+      const url = targetId ? `${API_BASE_URL}/suppliers/${targetId}` : `${API_BASE_URL}/suppliers`;
+      const method = targetId ? 'PUT' : 'POST';
       const response = await fetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -472,23 +490,28 @@ export default function SupplierPage() {
       if (response.ok) {
         const result = await response.json();
         
-        const supName = result.supplier_name || result.name || formData.supplier_name;
-        sessionStorage.setItem('newlyCreatedSupplier', supName);
-        sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
-
-        const targetReturn = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem('itemReturnUrl') || sessionStorage.getItem('itemModalReturnPath') || (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null);
-        if (targetReturn && !id) {
-          navigate(targetReturn, {
+        if (location.state && location.state.returnTo && !targetId) {
+          navigate(location.state.returnTo, {
             state: {
               ...location.state,
-              newSupplierValue: supName
+              newSupplierValue: result.supplier_name || result.name || formData.supplier_name
             },
             replace: true
           });
           return;
+        }
+
+        const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
+
+        if (itemReturnUrl && !targetId) {
+          sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
+          navigate(itemReturnUrl, { replace: true });
         } else {
-          alert(id ? "Success: Supplier profile updated." : "Success: Supplier master profile generated cleanly.");
-          navigate('/supplier-list');
+          if (targetId) {
+            navigate(`/supplier-details/${targetId}`);
+          } else {
+            navigate('/supplier-list');
+          }
         }
       } else {
         const data = await response.json();
@@ -536,23 +559,6 @@ export default function SupplierPage() {
     }
   };
 
-  const handleGoBack = () => {
-    const returnUrl = location.state?.returnTo || location.state?.returnUrl || location.state?.itemReturnUrl || sessionStorage.getItem('itemModalReturnPath') || sessionStorage.getItem('itemReturnUrl') || (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null);
-    if (returnUrl) {
-      navigate(returnUrl, { replace: true, state: location.state });
-    } else if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      navigate('/supplier-list');
-    }
-  };
-
-  const filteredSearchOptions = masterGlobalAddresses.filter(addr => {
-    const titleMatch = addr.address_title ? addr.address_title.toLowerCase().includes(addressSearchQuery.toLowerCase()) : false;
-    const cityMatch = addr.city ? addr.city.toLowerCase().includes(addressSearchQuery.toLowerCase()) : false;
-    return titleMatch || cityMatch;
-  });
-
   const filteredTerritoryOptions = masterTerritories.filter(t =>
     t.territory_name?.toLowerCase().includes(territorySearchQuery.toLowerCase())
   );
@@ -565,29 +571,40 @@ export default function SupplierPage() {
     t.template_name?.toLowerCase().includes(paymentTermsSearchQuery.toLowerCase())
   );
 
-  // === START: OPERATING BASE CURRENCY LINK EDIT ===
   const filteredCurrencyOptions = masterCurrencies.filter(c =>
     c.currency_name?.toLowerCase().includes(currencySearchQuery.toLowerCase())
   );
-  // === END: OPERATING BASE CURRENCY LINK EDIT ===
+
+  const getStatusDotColor = () => {
+    if (formData.is_frozen) return '#ef4444';
+    if (formData.is_disabled) return '#94a3b8';
+    if (formData.status === 'Active') return '#10b981';
+    if (formData.status === 'Pending Verification' || formData.status === 'Pending Approval') return '#3b82f6';
+    return '#f59e0b';
+  };
+
+  const tabsList = [
+    ...SUPPLIER_TABS,
+    ...(customFields.length > 0 ? [{ id: 'custom_fields', badge: '07', label: 'Custom Fields' }] : [])
+  ];
 
   const renderCustomFieldsForSection = (sectionName) => {
     const fields = customFields.filter(f => f.section === sectionName);
     if (fields.length === 0) return null;
 
     return (
-      <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #e5e7eb' }}>
-        <h3 className="card-group-title" style={{ marginBottom: '16px' }}>Custom Fields</h3>
-        <div className="grid-layout-2-cols-fixed">
+      <div style={{ marginTop: '20px', paddingTop: '18px', borderTop: '1px solid var(--pl-card-border)' }}>
+        <h3 className="pl-section-title">Custom Fields</h3>
+        <div className="pl-grid-2">
           {fields.map(cf => {
             const value = formData.custom_fields?.[cf.fieldname] || '';
             const setValue = (val) => setFormData(prev => ({ ...prev, custom_fields: { ...prev.custom_fields, [cf.fieldname]: val } }));
 
             if (cf.fieldtype === 'Select') {
               return (
-                <div className="input-field-element" key={cf.fieldname}>
-                  <label>{cf.label}</label>
-                  <select value={value} onChange={e => setValue(e.target.value)}>
+                <div className="pl-field-group" key={cf.fieldname}>
+                  <label className="pl-field-label">{cf.label}</label>
+                  <select className="pl-select" value={value} onChange={e => setValue(e.target.value)}>
                     <option value="">Select...</option>
                     {(cf.options || '').split('\n').filter(Boolean).map(opt => (
                       <option key={opt.trim()}>{opt.trim()}</option>
@@ -598,26 +615,26 @@ export default function SupplierPage() {
             }
             if (cf.fieldtype === 'Check') {
               return (
-                <div className="input-field-element" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: '16px', height: '16px' }} />
-                    <span style={{ fontWeight: 600, color: '#4b5563' }}>{cf.label}</span>
+                <div className="pl-field-group" key={cf.fieldname} style={{ display: 'flex', justifyContent: 'flex-start', paddingTop: '18px' }}>
+                  <label className="pl-checkbox-label">
+                    <input type="checkbox" className="pl-checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} />
+                    <span>{cf.label}</span>
                   </label>
                 </div>
               );
             }
             if (cf.fieldtype === 'Date') {
               return (
-                <div className="input-field-element" key={cf.fieldname}>
-                  <label>{cf.label}</label>
-                  <input type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                <div className="pl-field-group" key={cf.fieldname}>
+                  <label className="pl-field-label">{cf.label}</label>
+                  <input className="pl-input" type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
                 </div>
               );
             }
             return (
-              <div className="input-field-element" key={cf.fieldname}>
-                <label>{cf.label}</label>
-                <input type="text" value={value} onChange={e => setValue(e.target.value)} />
+              <div className="pl-field-group" key={cf.fieldname}>
+                <label className="pl-field-label">{cf.label}</label>
+                <input className="pl-input" type="text" value={value} onChange={e => setValue(e.target.value)} />
               </div>
             );
           })}
@@ -626,559 +643,1065 @@ export default function SupplierPage() {
     );
   };
 
-
   return (
-    <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
+    <div className="supplier-page-shell">
 
-      {/* HEADER TOP TRACK LINE */}
-      <div className="workspace-action-header-row">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button
-            type="button"
-            className="uiverse-back-btn"
-            onClick={handleGoBack}
-            title="Go Back"
-          >
-            <div className="green-box">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
-                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
-                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
-              </svg>
-            </div>
-            <span className="btn-label">Go Back</span>
-          </button>
-          <h1 className="workspace-main-title-text">{id ? 'Update Supplier Master Profile' : 'Onboard Supplier Master Profile'}</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button type="submit" form="supplier-comprehensive-form" className="theme-btn-primary" disabled={submitting}>Save</button>
-          <div style={{ position: 'relative' }} ref={moreOptionsRef}>
+      {/* HEADER: COMPACT 48PX PICK LIST & BOM STYLE */}
+      <div className="clp-header">
+        <div className="clp-header-left">
+          <div className="clp-title-row">
             <button
               type="button"
-              className="theme-btn-secondary"
-              style={{ padding: '0 12px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #cbd5e1', borderRadius: '8px', color: '#64748b' }}
-              onClick={() => setShowMoreOptions(!showMoreOptions)}
+              className="uiverse-back-btn"
+              onClick={() => targetId ? navigate(`/supplier-details/${targetId}`) : navigate('/supplier-list')}
+              title={`Return to ${getDoctypeAlias('Supplier')} List`}
             >
-              <MoreHorizontal size={20} />
-            </button>
-            {showMoreOptions && (
-              <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '180px', zIndex: 100 }}>
-                <div
-                  style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  onClick={() => { setShowCustomizeModal(true); setShowMoreOptions(false); }}
-                  onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
-                  onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                >
-                  Customize Form
-                </div>
-                {id && (
-                  <div
-                    style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
-                    onClick={() => { setShowMoreOptions(false); handleDeleteSupplier(); }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                  >
-                    Delete
-                  </div>
-                )}
+              <div className="green-box back-arrow-box">
+                <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
               </div>
-            )}
+              <span className="btn-label">Go Back</span>
+            </button>
+
+            <h1 className="clp-title">
+              {targetId ? (formData.supplier_name ? `Edit ${getDoctypeAlias('Supplier')} - ${formData.supplier_name}` : `Edit ${getDoctypeAlias('Supplier')}`) : `Create ${getDoctypeAlias('Supplier')}`}
+            </h1>
+
+            <div className={`clp-status-pill ${formData.is_frozen ? 'status-frozen' : formData.is_disabled ? 'status-disabled' : ((formData.status || '').toLowerCase().includes('active') ? 'status-active' : ((formData.status || '').toLowerCase().includes('pending') ? 'status-pending' : 'status-draft'))}`}>
+              <div className="clp-status-dot" style={{ backgroundColor: getStatusDotColor() }} />
+              <span>
+                {formData.is_frozen
+                  ? 'Frozen'
+                  : formData.is_disabled
+                  ? 'Disabled'
+                  : (formData.status || (targetId ? 'Active' : 'Draft'))}
+              </span>
+            </div>
           </div>
+        </div>
+
+        <div className="clp-header-actions">
+          {/* Customize Form Button */}
+          <button
+            type="button"
+            className="pl-btn-secondary"
+            onClick={() => setShowCustomizeModal(true)}
+            title="Customize Form"
+          >
+            <Settings size={13} />
+            <span className="customize-btn-text-full">Customize Form</span>
+            <span className="customize-btn-text-short">Customize</span>
+          </button>
+
+          <button
+            type="submit"
+            form="supplier-comprehensive-form"
+            className="primary-btn-3d clp-save-btn-compact"
+            disabled={submitting}
+          >
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {submitting ? "Saving..." : "Save"}
+                </span>
+              </div>
+            </div>
+          </button>
         </div>
       </div>
 
-      {errorMessage && <div className="workspace-alert-notification error">{errorMessage}</div>}
+      {/* FORM BODY (MATCHING CREATE BOM FULL-WIDTH LAYOUT) */}
+      <div className="pl-body supplier-content-area">
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {/* LEFT SIDEBAR (MIRRORED FROM LEAD DOCTYPE) */}
-        <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
-          <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
-            <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
-              {formData.supplier_name ? formData.supplier_name.substring(0, 2).toUpperCase() : 'SU'}
-            </div>
+        {errorMessage && (
+          <div className="workspace-alert-notification error">
+            {errorMessage}
           </div>
+        )}
 
-          <div className="sidebar-tab-list" style={{ padding: '16px', borderBottom: '1px solid #e2e8f0', flex: 1 }}>
-            {[
-              { id: 'identity', label: 'Identity & Contact' },
-              { id: 'financial', label: 'Tax & Banking' },
-              { id: 'procurement', label: 'Procurement' },
-              { id: 'address_compliance', label: 'Addresses & Docs' },
-              { id: 'accounting', label: 'Accounting' },
-              { id: 'settings', label: 'Settings' },
-              ...(customFields.length > 0 ? [{ id: 'custom_fields', label: 'Custom Fields' }] : [])
-            ].map(tab => (
-              <div
-                key={tab.id}
-                className={`sidebar-tab-item ${activeTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </div>
-            ))}
-          </div>
-
-          <div className="meta-items" style={{ padding: '16px 0', marginTop: 'auto' }}>
-            <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
-              <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <User size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '500' }}>Assigned To</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
-                  {formData.assigned_buyer ? formData.assigned_buyer.split('@')[0] : 'Unassigned'}
-                </span>
-                <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); setShowAddToDoModal(true); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                  <Plus size={16} />
-                </button>
+        {/* HORIZONTAL TABS / STEPPER BAR (EXACT BOM CREATE PAGE STYLE) */}
+        <div className="clp-stepper-bar">
+          {tabsList.map((tab) => (
+            <div
+              key={tab.id}
+              className={`clp-step-item ${activeTab === tab.id ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+            >
+              <div className="clp-step-badge">{tab.badge}</div>
+              <div className="clp-step-info">
+                <span className="clp-step-title">{tab.label}</span>
               </div>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setSidebarAttachmentsExpanded(!sidebarAttachmentsExpanded)}>
-                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Paperclip size={18} />
-                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
-                  {sidebarAttachments.length > 0 && (
-                    <span style={{ background: '#e2e8f0', color: '#475569', fontSize: '12px', padding: '2px 8px', borderRadius: '12px', fontWeight: '600' }}>{sidebarAttachments.length}</span>
-                  )}
-                </div>
-                <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-supplier-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                  <Plus size={16} />
-                </button>
-              </div>
-              {sidebarAttachmentsExpanded && sidebarAttachments.length > 0 && (
-                <div style={{ padding: '4px 24px 16px 24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {sidebarAttachments.map((att, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <span style={{ fontSize: '13px', color: '#334155', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }} title={att.file_name}>{att.file_name}</span>
-                      <button type="button" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px', fontSize: '18px' }} onClick={() => setSidebarAttachments(prev => prev.filter((_, i) => i !== idx))}>&times;</button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
-              <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Tag size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '500' }}>Tags</span>
-              </div>
-              <button type="button" className="meta-add" style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                <Plus size={16} />
-              </button>
-            </div>
-
-            <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowShareModal(true)}>
-              <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Share2 size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '500' }}>Share</span>
-              </div>
-              <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); setShowShareModal(true); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                <Plus size={16} />
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
 
-        <div className="right-area" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', paddingLeft: '32px', paddingRight: '8px' }}>
+        <form id="supplier-comprehensive-form" onSubmit={handleSubmitPipeline}>
 
-          <form id="supplier-comprehensive-form" onSubmit={handleSubmitPipeline} className="workspace-scrollable-form-container">
-
-            {/* ==================== TAB VIEW CONTAINER 1: IDENTITY ==================== */}
-            {activeTab === 'identity' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Primary Corporate Registry Parameters</h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    <div className="input-field-element">
-                      <label>Supplier Naming Series *</label>
-                      {id ? (
-                        <input type="text" value={formData.supplier_code} readOnly className="read-only-locked-field" title="Automatically generated code" />
-                      ) : (
-                        <select name="naming_series" value={formData.naming_series} onChange={handleInputChange}>
-                          {namingSeriesOptions.length > 0 ? (
-                            namingSeriesOptions.map(option => (
-                              <option key={option} value={option}>{option}</option>
-                            ))
-                          ) : (
-                            <option value="SUP-.YYYY.-.#####">SUP-.YYYY.-.#####</option>
-                          )}
-                        </select>
-                      )}
-                    </div>
-                    <div className="input-field-element"><label>Supplier Name *</label><input type="text" name="supplier_name" required value={formData.supplier_name} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Legal Registered Name *</label><input type="text" name="legal_name" required value={formData.legal_name} onChange={handleInputChange} /></div>
-
-                    <div className="input-field-element">
-                      <label>Business Profile Type *</label>
-                      <select name="supplier_type" value={formData.supplier_type} onChange={handleInputChange}>
-                        <option value="Company">Company / Enterprise</option><option value="Individual">Individual Contractor</option>
-                      </select>
-                    </div>
-                    <div className="input-field-element search-field-control-container" ref={supplierGroupDropdownRef}>
-                      <label>Procurement Core Group *</label>
+          {/* TAB 1: IDENTITY & CONTACT */}
+          {activeTab === 'identity' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Primary Corporate Registry Parameters</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Supplier Naming Series <span className="req">*</span>
+                    </label>
+                    {targetId ? (
                       <input
                         type="text"
-                        className="search-as-you-type-input-box"
-                        placeholder=" Search supplier groups pool..."
-                        value={supplierGroupSearchQuery}
-                        onFocus={() => setShowSupplierGroupDropdown(true)}
-                        onChange={(e) => {
-                          setSupplierGroupSearchQuery(e.target.value);
-                          setShowSupplierGroupDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, supplier_group: "" }));
-                        }}
-                        required
+                        value={formData.supplier_code}
+                        readOnly
+                        className="pl-input pl-readonly monospace-font"
+                        title="Automatically generated code"
                       />
+                    ) : (
+                      <select
+                        name="naming_series"
+                        value={formData.naming_series}
+                        onChange={handleInputChange}
+                        className="pl-select"
+                      >
+                        {namingSeriesOptions.length > 0 ? (
+                          namingSeriesOptions.map(option => (
+                            <option key={option} value={option}>{option}</option>
+                          ))
+                        ) : (
+                          <option value="SUP-.YYYY.-.#####">SUP-.YYYY.-.#####</option>
+                        )}
+                      </select>
+                    )}
+                  </div>
 
-                      {showSupplierGroupDropdown && (
-                        <div className="dropdown-options-floating-matrix-box">
-                          {filteredSupplierGroupOptions.length > 0 ? (
-                            filteredSupplierGroupOptions.map(g => (
-                              <div key={g.id} className="dropdown-option-row-item" onClick={() => {
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Supplier Name <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="supplier_name"
+                      required
+                      value={formData.supplier_name}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Legal Registered Name <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="legal_name"
+                      required
+                      value={formData.legal_name}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Business Profile Type <span className="req">*</span>
+                    </label>
+                    <select
+                      name="supplier_type"
+                      value={formData.supplier_type}
+                      onChange={handleInputChange}
+                      className="pl-select"
+                    >
+                      <option value="Company">Company / Enterprise</option>
+                      <option value="Individual">Individual Contractor</option>
+                    </select>
+                  </div>
+
+                  <div className="pl-field-group pl-search-dropdown-wrapper" ref={supplierGroupDropdownRef}>
+                    <label className="pl-field-label">
+                      Procurement Core Group <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      placeholder="Search supplier groups pool..."
+                      value={supplierGroupSearchQuery}
+                      onFocus={() => setShowSupplierGroupDropdown(true)}
+                      onChange={(e) => {
+                        setSupplierGroupSearchQuery(e.target.value);
+                        setShowSupplierGroupDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, supplier_group: "" }));
+                      }}
+                      required
+                    />
+
+                    {showSupplierGroupDropdown && (
+                      <div className="pl-dropdown-floating-box">
+                        {filteredSupplierGroupOptions.length > 0 ? (
+                          filteredSupplierGroupOptions.map(g => (
+                            <div
+                              key={g.id}
+                              className="pl-dropdown-option-row"
+                              onClick={() => {
                                 setFormData(prev => ({ ...prev, supplier_group: g.supplier_group_name }));
                                 setSupplierGroupSearchQuery(g.supplier_group_name);
                                 setShowSupplierGroupDropdown(false);
-                              }}>
-                                <div className="title-bold">{g.supplier_group_name}</div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="no-records-matched-row">No matching supplier groups registered in database.</div>
-                          )}
-
-                          {(!supplierGroupSearchQuery || !Array.isArray(masterSupplierGroups) || !masterSupplierGroups.some(g => g.supplier_group_name?.toLowerCase() === supplierGroupSearchQuery.toLowerCase())) && (
-                            <div className="dropdown-action-option-footer-row" onClick={launchDirectSupplierGroupCreationForm}>
-                              + Create a new Supplier Group
+                              }}
+                            >
+                              <div className="pl-dropdown-option-title">{g.supplier_group_name}</div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                          ))
+                        ) : (
+                          <div className="pl-dropdown-no-records">No matching supplier groups registered.</div>
+                        )}
 
-                    {/* ?? FIXED OPERATIONAL SEGMENT: Dynamic SEARCH WITH POP-UP OPTIONS & INLINE SEED CREATION CONTROL */}
-                    <div className="input-field-element search-field-control-container" ref={territoryDropdownRef}>
-                      <label>Operating Territory Matrix *</label>
-                      <input
-                        type="text"
-                        className="search-as-you-type-input-box"
-                        placeholder="Search operating territories pool..."
-                        value={territorySearchQuery}
-                        onFocus={() => setShowTerritoryDropdown(true)}
-                        onChange={(e) => {
-                          setTerritorySearchQuery(e.target.value);
-                          setShowTerritoryDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, territory_id: "" }));
-                        }}
-                      />
+                        {(!supplierGroupSearchQuery || !Array.isArray(masterSupplierGroups) || !masterSupplierGroups.some(g => g.supplier_group_name?.toLowerCase() === supplierGroupSearchQuery.toLowerCase())) && (
+                          <div className="pl-dropdown-action-footer" onClick={launchDirectSupplierGroupCreationForm}>
+                            + Create a new Supplier Group
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
-                      {showTerritoryDropdown && (
-                        <div className="dropdown-options-floating-matrix-box">
-                          {filteredTerritoryOptions.length > 0 ? (
-                            filteredTerritoryOptions.map(t => (
-                              <div key={t.id} className="dropdown-option-row-item" onClick={() => {
+                  <div className="pl-field-group pl-search-dropdown-wrapper" ref={territoryDropdownRef}>
+                    <label className="pl-field-label">
+                      Operating Territory Matrix <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      placeholder="Search operating territories pool..."
+                      value={territorySearchQuery}
+                      onFocus={() => setShowTerritoryDropdown(true)}
+                      onChange={(e) => {
+                        setTerritorySearchQuery(e.target.value);
+                        setShowTerritoryDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, territory_id: "" }));
+                      }}
+                    />
+
+                    {showTerritoryDropdown && (
+                      <div className="pl-dropdown-floating-box">
+                        {filteredTerritoryOptions.length > 0 ? (
+                          filteredTerritoryOptions.map(t => (
+                            <div
+                              key={t.id}
+                              className="pl-dropdown-option-row"
+                              onClick={() => {
                                 setFormData(prev => ({ ...prev, territory_id: t.id }));
                                 setTerritorySearchQuery(t.territory_name);
                                 setShowTerritoryDropdown(false);
-                              }}>
-                                <div className="title-bold">{t.territory_name}</div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="no-records-matched-row">No matching territories registered in database options.</div>
-                          )}
-
-                          {(!territorySearchQuery || !Array.isArray(masterTerritories) || !masterTerritories.some(t => t.territory_name?.toLowerCase() === territorySearchQuery.toLowerCase())) && (
-                            <div className="dropdown-action-option-footer-row" onClick={launchDirectTerritoryCreationForm}>
-                              + Create a new Territory
+                              }}
+                            >
+                              <div className="pl-dropdown-option-title">{t.territory_name}</div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                          ))
+                        ) : (
+                          <div className="pl-dropdown-no-records">No matching territories registered.</div>
+                        )}
 
-                    <div className="input-field-element"><label>Supplier Since</label><input type="date" name="supplier_since" value={formData.supplier_since} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                  </div>
-                </div>
-
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title"> {getDoctypeAlias('Stakeholder Communications')} Details </h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    <div className="input-field-element"><label>Primary Contact Person Full Name *</label><input type="text" name="primary_contact" required value={formData.primary_contact} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Agent Job Title / Designation</label><input type="text" name="designation" value={formData.designation} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Mobile Number (E.164 Standard) *</label><input type="text" name="mobile_number" required value={formData.mobile_number} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Alternative Desk Phone</label><input type="text" name="alt_number" value={formData.alt_number} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Corporate Email Anchor *</label><input type="email" name="email" required value={formData.email} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>WhatsApp Business String</label><input type="text" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Official Website URL</label><input type="url" name="website" value={formData.website} onChange={handleInputChange} /></div>
-                    <div className="input-field-element">
-                      <label>Preferred Communication Channel</label>
-                      <select name="pref_communication" value={formData.pref_communication} onChange={handleInputChange}>
-                        <option value="Email">Email</option><option value="Mobile">Mobile Line</option><option value="WhatsApp">WhatsApp</option>
-                      </select>
-                    </div>
+                        {(!territorySearchQuery || !Array.isArray(masterTerritories) || !masterTerritories.some(t => t.territory_name?.toLowerCase() === territorySearchQuery.toLowerCase())) && (
+                          <div className="pl-dropdown-action-footer" onClick={launchDirectTerritoryCreationForm}>
+                            + Create a new Territory
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {renderCustomFieldsForSection("Core Identity & Contact")}
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Since</label>
+                    <input
+                      type="date"
+                      name="supplier_since"
+                      value={formData.supplier_since}
+                      onChange={handleInputChange}
+                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                      className="pl-input"
+                    />
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* ==================== TAB VIEW CONTAINER 2: FINANCIALS ==================== */}
-            {activeTab === 'financial' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Tax Categorization &amp; Corporate Identity</h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    <div className="input-field-element"><label>TRN / VAT Identification Number {formData.supplier_type === 'Company' ? '*' : ''}</label><input type="text" name="trn_vat_number" value={formData.trn_vat_number} onChange={handleInputChange} className="monospace-text-font" /></div>
-                    <div className="input-field-element"><label>Trade License ID Code</label><input type="text" name="trade_license_no" value={formData.trade_license_no} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Trade License Expiry Date</label><input type="date" name="trade_license_expiry" value={formData.trade_license_expiry} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                    <div className="input-field-element"><label>Company Registration Index Number</label><input type="text" name="company_reg_no" value={formData.company_reg_no} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Tax Category Model</label><input type="text" name="tax_category" value={formData.tax_category} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Global Customs Handling Code</label><input type="text" name="customs_code" value={formData.customs_code} onChange={handleInputChange} /></div>
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">{getDoctypeAlias('Stakeholder Communications')} Details</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Primary Contact Person Full Name <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="primary_contact"
+                      required
+                      value={formData.primary_contact}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Agent Job Title / Designation</label>
+                    <input
+                      type="text"
+                      name="designation"
+                      value={formData.designation}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Mobile Number (E.164 Standard) <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="mobile_number"
+                      required
+                      value={formData.mobile_number}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Alternative Desk Phone</label>
+                    <input
+                      type="text"
+                      name="alt_number"
+                      value={formData.alt_number}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Corporate Email Anchor <span className="req">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">WhatsApp Business String</label>
+                    <input
+                      type="text"
+                      name="whatsapp"
+                      value={formData.whatsapp}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Official Website URL</label>
+                    <input
+                      type="url"
+                      name="website"
+                      value={formData.website}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Preferred Communication Channel</label>
+                    <select
+                      name="pref_communication"
+                      value={formData.pref_communication}
+                      onChange={handleInputChange}
+                      className="pl-select"
+                    >
+                      <option value="Email">Email</option>
+                      <option value="Mobile">Mobile Line</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                    </select>
                   </div>
                 </div>
 
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Financial Ledger &amp; Settlement Account Matrix</h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    {/* === START: OPERATING BASE CURRENCY LINK EDIT === */}
-                    <div className="input-field-element search-field-control-container" ref={currencyDropdownRef}>
-                      <label>Operating Base Currency *</label>
-                      <input
-                        type="text"
-                        className="search-as-you-type-input-box"
-                        placeholder="Search currencies pool..."
-                        value={currencySearchQuery}
-                        onFocus={() => setShowCurrencyDropdown(true)}
-                        onChange={(e) => {
-                          setCurrencySearchQuery(e.target.value);
-                          setShowCurrencyDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, currency: "" }));
-                        }}
-                        required
-                      />
+                {renderCustomFieldsForSection("Core Identity & Contact")}
+              </div>
+            </div>
+          )}
 
-                      {showCurrencyDropdown && (
-                        <div className="dropdown-options-floating-matrix-box">
-                          {filteredCurrencyOptions.length > 0 ? (
+          {/* TAB 2: FINANCIALS */}
+          {activeTab === 'financial' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Tax Categorization &amp; Corporate Identity</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      TRN / VAT Identification Number {formData.supplier_type === 'Company' ? <span className="req">*</span> : ''}
+                    </label>
+                    <input
+                      type="text"
+                      name="trn_vat_number"
+                      value={formData.trn_vat_number}
+                      onChange={handleInputChange}
+                      className="pl-input monospace-font"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Trade License ID Code</label>
+                    <input
+                      type="text"
+                      name="trade_license_no"
+                      value={formData.trade_license_no}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Trade License Expiry Date</label>
+                    <input
+                      type="date"
+                      name="trade_license_expiry"
+                      value={formData.trade_license_expiry}
+                      onChange={handleInputChange}
+                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Company Registration Index Number</label>
+                    <input
+                      type="text"
+                      name="company_reg_no"
+                      value={formData.company_reg_no}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Tax Category Model</label>
+                    <input
+                      type="text"
+                      name="tax_category"
+                      value={formData.tax_category}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Global Customs Handling Code</label>
+                    <input
+                      type="text"
+                      name="customs_code"
+                      value={formData.customs_code}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Financial Ledger &amp; Settlement Account Matrix</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group pl-search-dropdown-wrapper" ref={currencyDropdownRef}>
+                    <label className="pl-field-label">
+                      Operating Base Currency <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      placeholder="Search currencies pool..."
+                      value={currencySearchQuery}
+                      onFocus={() => setShowCurrencyDropdown(true)}
+                      onChange={(e) => {
+                        setCurrencySearchQuery(e.target.value);
+                        setShowCurrencyDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, currency: "" }));
+                      }}
+                      required
+                    />
+
+                    {showCurrencyDropdown && (
+                      <div className="pl-dropdown-floating-box">
+                        {filteredCurrencyOptions.length > 0 ? (
                             filteredCurrencyOptions.map(c => (
-                              <div key={c.id} className="dropdown-option-row-item" onClick={() => {
+                            <div
+                              key={c.id}
+                              className="pl-dropdown-option-row"
+                              onClick={() => {
                                 setFormData(prev => ({ ...prev, currency: c.currency_name }));
                                 setCurrencySearchQuery(c.currency_name);
                                 setShowCurrencyDropdown(false);
-                              }}>
-                                <div className="title-bold">{c.currency_name} {c.symbol ? `(${c.symbol})` : ''}</div>
+                              }}
+                            >
+                              <div className="pl-dropdown-option-title">
+                                {c.currency_name} {c.symbol ? `(${c.symbol})` : ''}
                               </div>
-                            ))
-                          ) : (
-                            <div className="no-records-matched-row">No matching currencies registered in database.</div>
-                          )}
-
-                          {(!currencySearchQuery || !Array.isArray(masterCurrencies) || !masterCurrencies.some(c => c.currency_name?.toLowerCase() === currencySearchQuery.toLowerCase())) && (
-                            <div className="dropdown-action-option-footer-row" onClick={launchDirectCurrencyCreationForm}>
-                              + Create a new Currency
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {/* === END: OPERATING BASE CURRENCY LINK EDIT === */}
-                    <div className="input-field-element"><label>Payment Terms Template Mapping</label><input type="text" name="payment_terms" value={formData.payment_terms} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Allowed Credit Days Limit</label><input type="number" name="credit_days" value={formData.credit_days} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Assigned Credit Value Cap Amount</label><input type="number" name="credit_limit" step="0.01" value={formData.credit_limit} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>System Auto Payable Account Route</label><input type="text" name="default_payable_account" value={formData.default_payable_account} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Tax Accounting Template Map</label><input type="text" name="tax_template" value={formData.tax_template} onChange={handleInputChange} /></div>
-                    <div className="input-field-element">
-                      <label>Initial Workflow State *</label>
-                      <select name="status" value={formData.status} onChange={handleInputChange}>
-                        <option value="Draft">Draft</option><option value="Pending Verification">Pending Verification</option><option value="Pending Approval">Pending Approval</option><option value="Active">Active</option>
-                      </select>
-                    </div>
-                    <div className="input-field-element"><label>IBAN String String</label><input type="text" name="iban" value={formData.iban} onChange={handleInputChange} className="monospace-text-font" /></div>
-                    <div className="input-field-element"><label>SWIFT / BIC Code Routing</label><input type="text" name="swift_code" value={formData.swift_code} onChange={handleInputChange} className="monospace-text-font" /></div>
+                          ))
+                        ) : (
+                          <div className="pl-dropdown-no-records">No matching currencies registered.</div>
+                        )}
+
+                        {(!currencySearchQuery || !Array.isArray(masterCurrencies) || !masterCurrencies.some(c => c.currency_name?.toLowerCase() === currencySearchQuery.toLowerCase())) && (
+                          <div className="pl-dropdown-action-footer" onClick={launchDirectCurrencyCreationForm}>
+                            + Create a new Currency
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <div className="input-field-element mt-3"><label>Comprehensive Bank Settlement Account Specifications</label><textarea name="bank_details" value={formData.bank_details} onChange={handleInputChange} rows={2} /></div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Payment Terms Template Mapping</label>
+                    <input
+                      type="text"
+                      name="payment_terms"
+                      value={formData.payment_terms}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Allowed Credit Days Limit</label>
+                    <input
+                      type="number"
+                      name="credit_days"
+                      value={formData.credit_days}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Assigned Credit Value Cap Amount</label>
+                    <input
+                      type="number"
+                      name="credit_limit"
+                      step="0.01"
+                      value={formData.credit_limit}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">System Auto Payable Account Route</label>
+                    <input
+                      type="text"
+                      name="default_payable_account"
+                      value={formData.default_payable_account}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Tax Accounting Template Map</label>
+                    <input
+                      type="text"
+                      name="tax_template"
+                      value={formData.tax_template}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Initial Workflow State <span className="req">*</span>
+                    </label>
+                    <select
+                      name="status"
+                      value={formData.status}
+                      onChange={handleInputChange}
+                      className="pl-select"
+                    >
+                      <option value="Draft">Draft</option>
+                      <option value="Pending Verification">Pending Verification</option>
+                      <option value="Pending Approval">Pending Approval</option>
+                      <option value="Active">Active</option>
+                    </select>
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">IBAN String</label>
+                    <input
+                      type="text"
+                      name="iban"
+                      value={formData.iban}
+                      onChange={handleInputChange}
+                      className="pl-input monospace-font"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">SWIFT / BIC Code Routing</label>
+                    <input
+                      type="text"
+                      name="swift_code"
+                      value={formData.swift_code}
+                      onChange={handleInputChange}
+                      className="pl-input monospace-font"
+                    />
+                  </div>
+                </div>
+
+                <div className="pl-field-group" style={{ marginTop: '14px' }}>
+                  <label className="pl-field-label">Comprehensive Bank Settlement Account Specifications</label>
+                  <textarea
+                    name="bank_details"
+                    value={formData.bank_details}
+                    onChange={handleInputChange}
+                    rows={2}
+                    className="pl-textarea"
+                  />
                 </div>
 
                 {renderCustomFieldsForSection("Tax, Ledgers & Banking")}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* ==================== TAB VIEW CONTAINER 3: PROCUREMENT ==================== */}
-            {activeTab === 'procurement' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Procurement Routing Rules and Trade Limits</h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    <div className="input-field-element"><label>Material Purchase Category</label><input type="text" name="purchase_category" value={formData.purchase_category} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Fulfillment Lead Time (Days)</label><input type="number" name="lead_time_days" value={formData.lead_time_days} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Preferred Logistics Delivery Method</label><input type="text" name="pref_delivery_method" value={formData.pref_delivery_method} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Initial Supplier Assessment Rating (0-5)</label><input type="number" name="supplier_rating" step="0.01" value={formData.supplier_rating} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Minimum Order Quantity Threshold (MOQ)</label><input type="number" name="moq" step="0.01" value={formData.moq} onChange={handleInputChange} min={0} /></div>
-                    <div className="input-field-element"><label>Global Commerce Incoterms Selection</label><input type="text" name="incoterms" value={formData.incoterms} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Assigned Strategic Buyer Email</label><input type="email" name="assigned_buyer" value={formData.assigned_buyer} onChange={handleInputChange} /></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', gridColumn: 'span 2', marginTop: '12px' }}>
-                      <input type="checkbox" name="is_preferred" id="is_preferred" checked={formData.is_preferred} onChange={handleInputChange} className="field-checkbox" />
-                      <label htmlFor="is_preferred" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: '600' }}>Flag as Preferred Anchor Vendor</label>
-                    </div>
+          {/* TAB 3: PROCUREMENT */}
+          {activeTab === 'procurement' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Procurement Routing Rules and Trade Limits</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Material Purchase Category</label>
+                    <input
+                      type="text"
+                      name="purchase_category"
+                      value={formData.purchase_category}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Fulfillment Lead Time (Days)</label>
+                    <input
+                      type="number"
+                      name="lead_time_days"
+                      value={formData.lead_time_days}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Preferred Logistics Delivery Method</label>
+                    <input
+                      type="text"
+                      name="pref_delivery_method"
+                      value={formData.pref_delivery_method}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Initial Supplier Assessment Rating (0-5)</label>
+                    <input
+                      type="number"
+                      name="supplier_rating"
+                      step="0.01"
+                      value={formData.supplier_rating}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Minimum Order Quantity Threshold (MOQ)</label>
+                    <input
+                      type="number"
+                      name="moq"
+                      step="0.01"
+                      value={formData.moq}
+                      onChange={handleInputChange}
+                      min={0}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Global Commerce Incoterms Selection</label>
+                    <input
+                      type="text"
+                      name="incoterms"
+                      value={formData.incoterms}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Assigned Strategic Buyer Email</label>
+                    <input
+                      type="email"
+                      name="assigned_buyer"
+                      value={formData.assigned_buyer}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group" style={{ gridColumn: 'span 2', marginTop: '4px' }}>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="is_preferred"
+                        id="is_preferred"
+                        checked={formData.is_preferred}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Flag as Preferred Anchor Vendor</span>
+                    </label>
                   </div>
                 </div>
-
-                <div className="workspace-data-card" style={{ borderLeft: formData.is_frozen ? '4px solid #dc2626' : '1px solid #e4e7ec' }}>
-                  <h3 className="card-group-title" style={{ color: formData.is_frozen ? '#dc2626' : 'inherit' }}>Risk Restrictions and Approvals Overrides</h3>
-                  <div className="grid-layout-2-cols-fixed">
-                    <div className="input-field-element"><label>Onboarding Approving Executive</label><input type="text" name="approved_by" value={formData.approved_by} onChange={handleInputChange} /></div>
-                    <div className="input-field-element"><label>Formal Approval Timestamp Date</label><input type="datetime-local" name="approval_date" value={formData.approval_date} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', gridColumn: 'span 2', marginTop: '12px' }}>
-                      <input type="checkbox" name="is_frozen" id="is_frozen" checked={formData.is_frozen} onChange={handleInputChange} className="field-checkbox" />
-                      <label htmlFor="is_frozen" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: '700', color: formData.is_frozen ? '#dc2626' : '#344054' }}>Enforce Immediate Administrative Suspension</label>
-                    </div>
-                  </div>
-                  {formData.is_frozen && (
-                    <div className="input-field-element mt-3"><label style={{ color: '#b91c1c' }}>Suspension Justification Reason Narrative *</label><textarea name="freeze_reason" value={formData.freeze_reason} onChange={handleInputChange} rows={2} className="border-red" /></div>
-                  )}
-                  <div className="input-field-element mt-3"><label>Internal Procurement Notes Memo</label><textarea name="internal_notes" value={formData.internal_notes} onChange={handleInputChange} rows={2} /></div>
-                </div>
-
-                {renderCustomFieldsForSection("Procurement Configurations")}
               </div>
-            )}
 
-            {/* ==================== TAB VIEW CONTAINER 4: ADDRESSES & COMPLIANCE ==================== */}
-            {activeTab === 'address_compliance' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
+              <div
+                className="pl-form-container"
+                style={{
+                  borderLeft: formData.is_frozen ? '3px solid #ef4444' : '1px solid var(--pl-card-border)'
+                }}
+              >
+                <h3 className="pl-section-title" style={{ color: formData.is_frozen ? '#ef4444' : 'inherit' }}>
+                  Risk Restrictions and Approvals Overrides
+                </h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Onboarding Approving Executive</label>
+                    <input
+                      type="text"
+                      name="approved_by"
+                      value={formData.approved_by}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                    />
+                  </div>
 
-                  <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Formal Approval Timestamp Date</label>
+                    <input
+                      type="datetime-local"
+                      name="approval_date"
+                      value={formData.approval_date}
+                      onChange={handleInputChange}
+                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pl-field-group" style={{ gridColumn: 'span 2', marginTop: '4px' }}>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="is_frozen"
+                        id="is_frozen"
+                        checked={formData.is_frozen}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span style={{ color: formData.is_frozen ? '#ef4444' : 'inherit', fontWeight: '600' }}>
+                        Enforce Immediate Administrative Suspension
+                      </span>
+                    </label>
+                  </div>
                 </div>
 
-                <div className="workspace-data-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
-                    <h3 className="card-group-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
-                    <button type="button" onClick={addDocumentRow} className="btn-table-action-add" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Plus size={14} /> Add Verification Line</button>
+                {formData.is_frozen && (
+                  <div className="pl-field-group" style={{ marginTop: '14px' }}>
+                    <label className="pl-field-label" style={{ color: '#ef4444' }}>
+                      Suspension Justification Reason Narrative <span className="req">*</span>
+                    </label>
+                    <textarea
+                      name="freeze_reason"
+                      value={formData.freeze_reason}
+                      onChange={handleInputChange}
+                      rows={2}
+                      className="pl-textarea"
+                      style={{ borderColor: '#ef4444' }}
+                      required
+                    />
                   </div>
-                  {documents.length === 0 ? (
-                    <div className="workspace-empty-grid-notice">No verification or KYC license file tracks attached inside Dynamic arrays.</div>
-                  ) : (
-                    <table className="form-nested-input-rows-table">
+                )}
+
+                <div className="pl-field-group" style={{ marginTop: '14px' }}>
+                  <label className="pl-field-label">Internal Procurement Notes Memo</label>
+                  <textarea
+                    name="internal_notes"
+                    value={formData.internal_notes}
+                    onChange={handleInputChange}
+                    rows={2}
+                    className="pl-textarea"
+                  />
+                </div>
+              </div>
+
+              {renderCustomFieldsForSection("Procurement Configurations")}
+            </div>
+          )}
+
+          {/* TAB 4: ADDRESSES & COMPLIANCE */}
+          {activeTab === 'address_compliance' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Dynamic Mapped Office Locations</h3>
+                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+              </div>
+
+              <div className="pl-form-container">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                  <h3 className="pl-section-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
+                  <button
+                    type="button"
+                    onClick={addDocumentRow}
+                    className="pl-btn-add-line"
+                  >
+                    <Plus size={13} /> Add Verification Line
+                  </button>
+                </div>
+
+                {documents.length === 0 ? (
+                  <div className="pl-empty-grid-notice">
+                    No verification or KYC license file tracks attached.
+                  </div>
+                ) : (
+                  <div className="pl-table-wrapper">
+                    <table className="pl-table">
                       <thead>
                         <tr>
-                          <th>Compliance Document Type *</th><th>Identifier Ref Code *</th><th>Validity Expiry Date</th><th>Cloud File Secure URL *</th><th>Audit Status *</th><th>Verified Executive</th><th>Verification Date</th><th style={{ width: '40px', textAlign: 'center' }}>Drop</th>
+                          <th>Compliance Document Type <span className="req">*</span></th>
+                          <th>Identifier Ref Code <span className="req">*</span></th>
+                          <th>Validity Expiry Date</th>
+                          <th>Cloud File Secure URL <span className="req">*</span></th>
+                          <th>Audit Status <span className="req">*</span></th>
+                          <th>Verified Executive</th>
+                          <th>Verification Date</th>
+                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
                         </tr>
                       </thead>
                       <tbody>
                         {documents.map((doc, idx) => (
                           <tr key={idx}>
                             <td>
-                              <select value={doc.document_type} onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)} className="field-select">
-                                <option value="Trade License">Trade License</option><option value="VAT Certificate">VAT Certificate</option><option value="KYC Passport">KYC Passport</option><option value="Customs Clearing Code Document">Customs Document</option>
+                              <select
+                                value={doc.document_type}
+                                onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)}
+                                className="pl-table-select"
+                              >
+                                <option value="Trade License">Trade License</option>
+                                <option value="VAT Certificate">VAT Certificate</option>
+                                <option value="KYC Passport">KYC Passport</option>
+                                <option value="Customs Clearing Code Document">Customs Document</option>
                               </select>
                             </td>
-                            <td><input type="text" required value={doc.document_number} onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)} /></td>
-                            <td><input type="date" value={doc.expiry_date} onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></td>
+                            <td>
+                              <input
+                                type="text"
+                                required
+                                value={doc.document_number}
+                                onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)}
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="date"
+                                value={doc.expiry_date}
+                                onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)}
+                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                className="pl-table-input"
+                              />
+                            </td>
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <input type="text" required value={doc.attachment_url} onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)} className="monospace-text-font" style={{ flex: 1 }} placeholder="URL or Upload..." />
-                                <label style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+                                <input
+                                  type="text"
+                                  required
+                                  value={doc.attachment_url}
+                                  onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)}
+                                  className="pl-table-input monospace-font"
+                                  placeholder="URL or Upload..."
+                                  style={{ flex: 1 }}
+                                />
+                                <label style={{
+                                  background: 'var(--pl-btn-secondary-bg)',
+                                  border: '1px solid var(--pl-btn-secondary-border)',
+                                  padding: '3px 8px',
+                                  borderRadius: '5px',
+                                  cursor: 'pointer',
+                                  fontSize: '11px',
+                                  fontWeight: 600,
+                                  color: 'var(--pl-btn-secondary-text)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  whiteSpace: 'nowrap'
+                                }}>
                                   Upload
-                                  <input type="file" style={{ display: 'none' }} accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => {
-                                    const file = e.target.files[0];
-                                    if (file) {
-                                      updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
-                                    }
-                                    e.target.value = '';
-                                  }} />
+                                  <input
+                                    type="file"
+                                    style={{ display: 'none' }}
+                                    accept=".pdf,.png,.jpg,.jpeg"
+                                    onChange={(e) => {
+                                      const file = e.target.files[0];
+                                      if (file) {
+                                        updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
+                                      }
+                                      e.target.value = '';
+                                    }}
+                                  />
                                 </label>
                               </div>
                             </td>
                             <td>
-                              <select value={doc.verification_status} onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}>
-                                <option value="Pending">Pending</option><option value="Verified">Verified</option><option value="Rejected">Rejected</option>
+                              <select
+                                value={doc.verification_status}
+                                onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}
+                                className="pl-table-select"
+                              >
+                                <option value="Pending">Pending</option>
+                                <option value="Verified">Verified</option>
+                                <option value="Rejected">Rejected</option>
                               </select>
                             </td>
-                            <td><input type="text" value={doc.verified_by} onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)} /></td>
-                            <td><input type="datetime-local" value={doc.verification_date} onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></td>
-                            <td style={{ textAlign: 'center' }}><button type="button" onClick={() => setDocuments(prev => prev.filter((_, i) => i !== idx))} className="btn-nested-row-deletion">&times;</button></td>
+                            <td>
+                              <input
+                                type="text"
+                                value={doc.verified_by}
+                                onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)}
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="datetime-local"
+                                value={doc.verification_date}
+                                onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)}
+                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => setDocuments(prev => prev.filter((_, i) => i !== idx))}
+                                className="pl-btn-row-del"
+                                title="Delete row"
+                              >
+                                &times;
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* ==================== TAB VIEW CONTAINER 5: ACCOUNTING ==================== */}
-            {activeTab === 'accounting' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <h2 className="tab-section-header-title">Financial Accounting Mapping</h2>
+          {/* TAB 5: ACCOUNTING */}
+          {activeTab === 'accounting' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Default Payment Terms Template</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group pl-search-dropdown-wrapper" ref={paymentTermsDropdownRef}>
+                    <label className="pl-field-label">Template Reference</label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      placeholder="Search payment terms templates..."
+                      value={paymentTermsSearchQuery}
+                      onFocus={() => setShowPaymentTermsDropdown(true)}
+                      onChange={(e) => {
+                        setPaymentTermsSearchQuery(e.target.value);
+                        setShowPaymentTermsDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, payment_terms_template_id: null }));
+                      }}
+                    />
 
-                <div className="workspace-data-card">
-                  <h3 className="card-group-title">Default Payment Terms Template</h3>
-                  <div className="form-grid-layout">
-                    <div className="input-field-element">
-                      <label>Template Reference</label>
-                      <div className="search-field-control-container" ref={paymentTermsDropdownRef}>
-                        <input
-                          type="text"
-                          className="search-as-you-type-input-box"
-                          placeholder="?? Search payment terms templates..."
-                          value={paymentTermsSearchQuery}
-                          onFocus={() => setShowPaymentTermsDropdown(true)}
-                          onChange={(e) => {
-                            setPaymentTermsSearchQuery(e.target.value);
-                            setShowPaymentTermsDropdown(true);
-                            if (e.target.value === "") setFormData(prev => ({ ...prev, payment_terms_template_id: null }));
-                          }}
-                        />
+                    {showPaymentTermsDropdown && (
+                      <div className="pl-dropdown-floating-box">
+                        {filteredPaymentTermsOptions.length > 0 ? (
+                          filteredPaymentTermsOptions.map(t => (
+                            <div
+                              key={t.id}
+                              className="pl-dropdown-option-row"
+                              onClick={() => {
+                                setFormData(prev => ({ ...prev, payment_terms_template_id: t.id }));
+                                setPaymentTermsSearchQuery(t.template_name);
+                                setShowPaymentTermsDropdown(false);
+                              }}
+                            >
+                              <div className="pl-dropdown-option-title">{t.template_name}</div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="pl-dropdown-no-records">No matching templates registered.</div>
+                        )}
 
-                        {showPaymentTermsDropdown && (
-                          <div className="dropdown-options-floating-matrix-box">
-                            {filteredPaymentTermsOptions.length > 0 ? (
-                              filteredPaymentTermsOptions.map(t => (
-                                <div key={t.id} className="dropdown-option-row-item" onClick={() => {
-                                  setFormData(prev => ({ ...prev, payment_terms_template_id: t.id }));
-                                  setPaymentTermsSearchQuery(t.template_name);
-                                  setShowPaymentTermsDropdown(false);
-                                }}>
-                                  <div className="title-bold">{t.template_name}</div>
-                                </div>
-                              ))
-                            ) : (
-                              <div className="no-records-matched-row">No matching templates registered.</div>
-                            )}
-
-                            {(!paymentTermsSearchQuery || !Array.isArray(paymentTermsTemplates) || !paymentTermsTemplates.some(t => t.template_name?.toLowerCase() === paymentTermsSearchQuery.toLowerCase())) && (
-                              <div className="dropdown-action-option-footer-row" onClick={launchDirectPaymentTermsCreationForm}>
-                                + Create a new Payment Terms Template
-                              </div>
-                            )}
+                        {(!paymentTermsSearchQuery || !Array.isArray(paymentTermsTemplates) || !paymentTermsTemplates.some(t => t.template_name?.toLowerCase() === paymentTermsSearchQuery.toLowerCase())) && (
+                          <div className="pl-dropdown-action-footer" onClick={launchDirectPaymentTermsCreationForm}>
+                            + Create a new Payment Terms Template
                           </div>
                         )}
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
+              </div>
 
-                <div className="workspace-data-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f2f4f7', paddingBottom: '12px', marginBottom: '16px' }}>
-                    <h3 className="card-group-title" style={{ margin: 0 }}>Default Accounts</h3>
-                    <button type="button" onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])} className="btn-table-action-add" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Plus size={14} /> Add Row</button>
-                  </div>
-                  <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 16px 0' }}>Mention if non-standard payable account</p>
+              <div className="pl-form-container">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <h3 className="pl-section-title" style={{ margin: 0 }}>Default Accounts</h3>
+                  <button
+                    type="button"
+                    onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])}
+                    className="pl-btn-add-line"
+                  >
+                    <Plus size={13} /> Add Row
+                  </button>
+                </div>
+                <p style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', margin: '0 0 12px 0' }}>
+                  Mention if non-standard payable account
+                </p>
 
-                  {accounts.length === 0 ? (
-                    <div className="workspace-empty-grid-notice">No default accounts mapped.</div>
-                  ) : (
-                    <table className="form-nested-input-rows-table">
+                {accounts.length === 0 ? (
+                  <div className="pl-empty-grid-notice">No default accounts mapped.</div>
+                ) : (
+                  <div className="pl-table-wrapper">
+                    <table className="pl-table">
                       <thead>
                         <tr>
-                          <th>Company *</th>
+                          <th>Company <span className="req">*</span></th>
                           <th>Default Account</th>
                           <th>Advance Account</th>
-                          <th style={{ width: '40px', textAlign: 'center' }}>Drop</th>
+                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1195,6 +1718,7 @@ export default function SupplierPage() {
                                   setAccounts(newAccs);
                                 }}
                                 placeholder="Company Name"
+                                className="pl-table-input"
                               />
                             </td>
                             <td>
@@ -1207,6 +1731,7 @@ export default function SupplierPage() {
                                   setAccounts(newAccs);
                                 }}
                                 placeholder="Default Account"
+                                className="pl-table-input"
                               />
                             </td>
                             <td>
@@ -1219,116 +1744,153 @@ export default function SupplierPage() {
                                   setAccounts(newAccs);
                                 }}
                                 placeholder="Advance Account"
+                                className="pl-table-input"
                               />
                             </td>
                             <td style={{ textAlign: 'center' }}>
-                              <button type="button" onClick={() => setAccounts(prev => prev.filter((_, i) => i !== idx))} className="btn-nested-row-deletion">&times;</button>
+                              <button
+                                type="button"
+                                onClick={() => setAccounts(prev => prev.filter((_, i) => i !== idx))}
+                                className="pl-btn-row-del"
+                                title="Delete row"
+                              >
+                                &times;
+                              </button>
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* ==================== TAB VIEW CONTAINER 6: SETTINGS ==================== */}
-            {activeTab === 'settings' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <h2 className="tab-section-header-title" style={{ display: 'none' }}>Settings</h2>
-
-                <div className="workspace-data-card" style={{ padding: '24px', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', borderBottom: '1px solid #e5e7eb', paddingBottom: '24px', marginBottom: '24px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
-                        <input type="checkbox" name="allow_purchase_invoice_without_po" checked={formData.allow_purchase_invoice_without_po} onChange={handleInputChange} style={{ width: '16px', height: '16px', marginTop: '2px', borderRadius: '4px', border: '1px solid #d1d5db', cursor: 'pointer' }} />
-                        <span style={{ fontWeight: '600', color: '#4b5563', lineHeight: '1.4' }}>Allow Purchase Invoice Creation Without Purchase<br />Order</span>
-                      </label>
-                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
-                        <input type="checkbox" name="allow_purchase_invoice_without_pr" checked={formData.allow_purchase_invoice_without_pr} onChange={handleInputChange} style={{ width: '16px', height: '16px', marginTop: '2px', borderRadius: '4px', border: '1px solid #d1d5db', cursor: 'pointer' }} />
-                        <span style={{ fontWeight: '600', color: '#4b5563', lineHeight: '1.4' }}>Allow Purchase Invoice Creation Without Purchase<br />Receipt</span>
-                      </label>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', paddingLeft: '24px' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
-                        <input type="checkbox" name="is_frozen" checked={formData.is_frozen} onChange={handleInputChange} style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1px solid #d1d5db', cursor: 'pointer' }} />
-                        <span style={{ fontWeight: '600', color: '#4b5563' }}>Is Frozen</span>
-                      </label>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
-                        <input type="checkbox" name="is_disabled" checked={formData.is_disabled} onChange={handleInputChange} style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1px solid #d1d5db', cursor: 'pointer' }} />
-                        <span style={{ fontWeight: '600', color: '#4b5563' }}>Disabled</span>
-                      </label>
-                    </div>
+          {/* TAB 6: SETTINGS */}
+          {activeTab === 'settings' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Operational Settings</h3>
+                <div className="pl-grid-2" style={{ borderBottom: '1px solid var(--pl-card-border)', paddingBottom: '16px', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="allow_purchase_invoice_without_po"
+                        checked={formData.allow_purchase_invoice_without_po}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Allow Purchase Invoice Creation Without Purchase Order</span>
+                    </label>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="allow_purchase_invoice_without_pr"
+                        checked={formData.allow_purchase_invoice_without_pr}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Allow Purchase Invoice Creation Without Purchase Receipt</span>
+                    </label>
                   </div>
 
-                  <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#374151', margin: '0 0 16px 0' }}>Block Supplier</h3>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: '#374151', cursor: 'pointer' }}>
-                    <input type="checkbox" name="block_supplier" checked={formData.block_supplier} onChange={handleInputChange} style={{ width: '16px', height: '16px', borderRadius: '4px', border: '1px solid #d1d5db', cursor: 'pointer' }} />
-                    <span style={{ fontWeight: '600', color: '#4b5563' }}>Block Supplier</span>
-                  </label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="is_frozen"
+                        checked={formData.is_frozen}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Is Frozen</span>
+                    </label>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="is_disabled"
+                        checked={formData.is_disabled}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Disabled</span>
+                    </label>
+                  </div>
                 </div>
+
+                <h3 className="pl-section-title" style={{ margin: '0 0 10px 0' }}>Block Supplier</h3>
+                <label className="pl-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="block_supplier"
+                    checked={formData.block_supplier}
+                    onChange={handleInputChange}
+                    className="pl-checkbox"
+                  />
+                  <span>Block Supplier</span>
+                </label>
 
                 {renderCustomFieldsForSection("Settings")}
               </div>
-            )}
+            </div>
+          )}
 
+          {/* TAB 7: CUSTOM FIELDS */}
+          {activeTab === 'custom_fields' && (
+            <div className="anim-fade-in">
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Custom Fields</h3>
+                <div className="pl-grid-2">
+                  {customFields.map(cf => {
+                    const value = formData.custom_fields?.[cf.fieldname] || '';
+                    const setValue = (val) => setFormData(prev => ({ ...prev, custom_fields: { ...prev.custom_fields, [cf.fieldname]: val } }));
 
-            {/* ==================== TAB VIEW CONTAINER 7: CUSTOM FIELDS ==================== */}
-            {activeTab === 'custom_fields' && (
-              <div className="tab-pane-view-deck anim-fade-in">
-                <h2 className="tab-section-header-title">Custom Fields</h2>
-                <div className="workspace-data-card" style={{ padding: '24px', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
-                  <div className="grid-layout-2-cols-fixed">
-                    {customFields.map(cf => {
-                      const value = formData.custom_fields?.[cf.fieldname] || '';
-                      const setValue = (val) => setFormData(prev => ({ ...prev, custom_fields: { ...prev.custom_fields, [cf.fieldname]: val } }));
-
-                      if (cf.fieldtype === 'Select') {
-                        return (
-                          <div className="input-field-element" key={cf.fieldname}>
-                            <label>{cf.label}</label>
-                            <select value={value} onChange={e => setValue(e.target.value)}>
-                              <option value="">Select...</option>
-                              {(cf.options || '').split('\n').filter(Boolean).map(opt => (
-                                <option key={opt.trim()}>{opt.trim()}</option>
-                              ))}
-                            </select>
-                          </div>
-                        );
-                      }
-                      if (cf.fieldtype === 'Check') {
-                        return (
-                          <div className="input-field-element" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                              <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: '16px', height: '16px' }} />
-                              <span style={{ fontWeight: 600, color: '#4b5563' }}>{cf.label}</span>
-                            </label>
-                          </div>
-                        );
-                      }
-                      if (cf.fieldtype === 'Date') {
-                        return (
-                          <div className="input-field-element" key={cf.fieldname}>
-                            <label>{cf.label}</label>
-                            <input type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
-                          </div>
-                        );
-                      }
+                    if (cf.fieldtype === 'Select') {
                       return (
-                        <div className="input-field-element" key={cf.fieldname}>
-                          <label>{cf.label}</label>
-                          <input type="text" value={value} onChange={e => setValue(e.target.value)} />
+                        <div className="pl-field-group" key={cf.fieldname}>
+                          <label className="pl-field-label">{cf.label}</label>
+                          <select className="pl-select" value={value} onChange={e => setValue(e.target.value)}>
+                            <option value="">Select...</option>
+                            {(cf.options || '').split('\n').filter(Boolean).map(opt => (
+                              <option key={opt.trim()}>{opt.trim()}</option>
+                            ))}
+                          </select>
                         </div>
                       );
-                    })}
-                  </div>
+                    }
+                    if (cf.fieldtype === 'Check') {
+                      return (
+                        <div className="pl-field-group" key={cf.fieldname} style={{ display: 'flex', justifyContent: 'flex-start', paddingTop: '18px' }}>
+                          <label className="pl-checkbox-label">
+                            <input type="checkbox" className="pl-checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} />
+                            <span>{cf.label}</span>
+                          </label>
+                        </div>
+                      );
+                    }
+                    if (cf.fieldtype === 'Date') {
+                      return (
+                        <div className="pl-field-group" key={cf.fieldname}>
+                          <label className="pl-field-label">{cf.label}</label>
+                          <input className="pl-input" type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="pl-field-group" key={cf.fieldname}>
+                        <label className="pl-field-label">{cf.label}</label>
+                        <input className="pl-input" type="text" value={value} onChange={e => setValue(e.target.value)} />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-          </form>
-        </div>
+        </form>
       </div>
 
       <CustomizeFormModal
@@ -1338,34 +1900,6 @@ export default function SupplierPage() {
         defaultSections={SUPPLIER_DEFAULT_SECTIONS}
         onSave={() => fetchCustomFields()}
       />
-
-      {showShareModal && (
-        <ShareModal
-          onClose={() => setShowShareModal(false)}
-          entityId={id || formData.supplier_code}
-          entityType="Supplier"
-        />
-      )}
-
-      {showAddToDoModal && (
-        <AddToDoModal
-          onClose={() => setShowAddToDoModal(false)}
-          entityId={id || formData.supplier_code}
-          entityType="Supplier"
-          currentAssignee={formData.assigned_buyer}
-          onAssign={(newAssignee) => setFormData(prev => ({ ...prev, assigned_buyer: newAssignee }))}
-        />
-      )}
-
-      <input
-        type="file"
-        id="global-supplier-upload"
-        style={{ display: 'none' }}
-        onChange={handleGlobalUpload}
-      />
     </div>
   );
 }
-
-
-

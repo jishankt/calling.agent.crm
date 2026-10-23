@@ -112,13 +112,13 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
     const shouldReopen = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
     const fromQuotation = sessionStorage.getItem('openCreateCustomerModal') === 'true';
     if (shouldReopen || fromQuotation) {
-      setIsEditing(false);
-      setShowCreateModal(true);
       if (fromQuotation) {
         sessionStorage.removeItem('openCreateCustomerModal');
       }
+      sessionStorage.removeItem('navigatingFromCustomerModal');
+      navigate('/customers/new');
     }
-  }, []);
+  }, [navigate]);
 
   const filteredCustomers = customers.filter(customer => {
     const matchesSearch =
@@ -315,7 +315,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
         <div className="empty-state-card">
           <Building2 size={48} style={{ opacity: 0.3, marginBottom: 16 }} />
           <p>No customers found</p>
-          <button className="btn-premium btn-primary" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+          <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
             <Plus size={18} /> Add New Customer
           </button>
         </div>
@@ -976,7 +976,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
                 <button className="btn-premium btn-outline" onClick={fetchCustomers}>
                   <RefreshCw size={18} /> Refresh
                 </button>
-                <button className="btn-premium btn-primary" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+                <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
                   <Plus size={18} /> Add New Customer
                 </button>
               </div>
@@ -1058,7 +1058,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
       </div>
 
       {showCreateModal && (
-        <CustomerModal isOpen={showCreateModal} onClose={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); }} isEditing={isEditing} editingCustomer={editData} onSuccess={(resData) => { 
+        <CustomerModal isOpen={showCreateModal} isPage={true} onClose={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); }} isEditing={isEditing} editingCustomer={editData} onSuccess={(resData) => { 
           setShowCreateModal(false); 
           sessionStorage.removeItem('customerModalIsOpen'); 
           sessionStorage.removeItem('customerModalFormData'); 

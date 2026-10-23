@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
 
 const CreateEmailDomain = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     domain_name: '',
     incoming_server: '',
@@ -36,7 +37,13 @@ const CreateEmailDomain = () => {
         return;
       }
       await axios.post(`${API_BASE_URL}/email-domains/`, formData);
-      navigate('/email-domain');
+      sessionStorage.setItem('newlyCreatedEmailDomain', formData.domain_name);
+      const returnUrl = location.state?.returnTo || location.state?.returnUrl;
+      if (returnUrl) {
+        navigate(returnUrl, { state: { newDomain: formData.domain_name } });
+      } else {
+        navigate('/email-domain');
+      }
     } catch (error) {
       console.error("Error saving domain:", error);
       alert(error.response?.data?.detail || "Error saving domain");

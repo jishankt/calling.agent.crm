@@ -1,8 +1,297 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate } from "react-router-dom";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus, ChevronDown, X } from "lucide-react";
+import CompanyCreateModal from "../company/CompanyCreateModal";
+
+const standardLeaveTypes = [
+  "Casual Leave",
+  "Sick Leave",
+  "Privilege Leave",
+  "Annual Leave",
+  "Compensatory Off",
+  "Maternity Leave",
+  "Paternity Leave",
+  "Leave Without Pay (LWP)",
+  "Bereavement Leave",
+  "Marriage Leave",
+  "Study Leave"
+];
+
+// --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
+function LeaveBlockSearchableSelect({
+  label,
+  required = false,
+  value,
+  options = [],
+  placeholder = "Select...",
+  onChange,
+  onCreateNew,
+  createNewText = "Create New",
+  allowCustom = false,
+  disabled = false,
+  hint = null
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef(null);
+
+  const normalizedOptions = useMemo(() => {
+    return (options || []).map(opt => {
+      if (typeof opt === 'object' && opt !== null) {
+        return {
+          id: opt.id ?? opt.value ?? opt.company_name ?? opt.name ?? opt.username ?? opt.email,
+          label: opt.label ?? opt.company_name ?? opt.name ?? opt.full_name ?? opt.username ?? opt.email ?? String(opt.id),
+          sublabel: opt.sublabel ?? (opt.country || (opt.email && (opt.name || opt.full_name) ? opt.email : (opt.username ? `@${opt.username}` : ''))) ?? ""
+        };
+      }
+      return { id: opt, label: String(opt), sublabel: "" };
+    });
+  }, [options]);
+
+  const selectedItem = useMemo(() => {
+    if (value === undefined || value === null || value === "") return null;
+    return normalizedOptions.find(o => String(o.id) === String(value) || String(o.label) === String(value));
+  }, [normalizedOptions, value]);
+
+  const filteredOptions = useMemo(() => {
+    if (!searchTerm.trim()) return normalizedOptions;
+    const term = searchTerm.toLowerCase();
+    return normalizedOptions.filter(o =>
+      o.label.toLowerCase().includes(term) ||
+      (o.sublabel && o.sublabel.toLowerCase().includes(term))
+    );
+  }, [normalizedOptions, searchTerm]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        if (allowCustom && searchTerm.trim() && (!selectedItem || selectedItem.label !== searchTerm)) {
+          onChange(searchTerm.trim(), { id: searchTerm.trim(), label: searchTerm.trim() });
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [allowCustom, searchTerm, selectedItem, onChange]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (selectedItem) {
+        setSearchTerm(selectedItem.label);
+      } else if (allowCustom && value) {
+        setSearchTerm(String(value));
+      } else {
+        setSearchTerm("");
+      }
+    }
+  }, [isOpen, selectedItem, value, allowCustom]);
+
+  const handleSelect = (item) => {
+    onChange(item.id, item);
+    setSearchTerm(item.label);
+    setIsOpen(false);
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange("", null);
+    setSearchTerm("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className={label ? "dl-fg" : ""} ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+      {label && (
+        <label className="dl-label">
+          {label} {required && <span className="dl-star">*</span>}
+        </label>
+      )}
+
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+          <input
+            type="text"
+            className={label ? "dl-input" : "dl-ti"}
+            disabled={disabled}
+            placeholder={placeholder}
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              if (allowCustom) {
+                onChange(e.target.value, { id: e.target.value, label: e.target.value });
+              }
+            }}
+            onFocus={() => setIsOpen(true)}
+            style={{
+              paddingRight: '60px',
+              cursor: disabled ? 'not-allowed' : 'text',
+              backgroundColor: label ? '#ffffff' : (isOpen ? '#ffffff' : 'transparent')
+            }}
+          />
+
+          <div
+            style={{
+              position: 'absolute',
+              right: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear selection"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px',
+                  cursor: 'pointer',
+                  color: '#94a3b8',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsOpen(prev => !prev)}
+              tabIndex={-1}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px',
+                cursor: 'pointer',
+                color: '#94a3b8',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <ChevronDown
+                size={15}
+                style={{
+                  transform: isOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.15s ease'
+                }}
+              />
+            </button>
+          </div>
+        </div>
+
+        {isOpen && !disabled && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              width: '100%',
+              minWidth: '220px',
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+              zIndex: 1050,
+              maxHeight: '220px',
+              overflowY: 'auto',
+              padding: '4px 0'
+            }}
+          >
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
+                return (
+                  <div
+                    key={String(opt.id)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(opt);
+                    }}
+                    style={{
+                      padding: '8px 12px',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
+                      color: isSelected ? '#099268' : '#1e293b',
+                      fontWeight: isSelected ? '600' : '400',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      transition: 'background-color 0.12s'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {opt.sublabel && (
+                      <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: '8px' }}>
+                        {opt.sublabel}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  fontSize: '12.5px',
+                  color: '#94a3b8',
+                  fontStyle: 'italic'
+                }}
+              >
+                {allowCustom && searchTerm.trim()
+                  ? `Press enter or click outside to use "${searchTerm}"`
+                  : 'No matches found.'}
+              </div>
+            )}
+
+            {/* Create New option placed at the END of dropdown */}
+            {onCreateNew && (
+              <div
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '10px 12px',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  color: '#099268',
+                  backgroundColor: '#ffffff',
+                  borderTop: '1px solid #e2e8f0',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.12s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
+              >
+                <Plus size={14} />
+                <span>{createNewText.replace(/^\+\s*/, '')}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {hint && <span className="dl-hint" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>{hint}</span>}
+    </div>
+  );
+}
 
 const DetailLeaveBlockList = () => {
   const { id } = useParams();
@@ -28,8 +317,50 @@ const DetailLeaveBlockList = () => {
     share: false 
   });
 
+  // Dependencies lists for dropdowns
+  const [companies, setCompanies] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
+
+  useEffect(() => {
+    const fetchDependencies = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+        const [compRes, userRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null),
+          fetch(`${API_BASE_URL}/users`, { headers }).catch(() => null)
+        ]);
+
+        if (compRes && compRes.ok) {
+          const compData = await compRes.json();
+          const list = compData.data || compData || [];
+          setCompanies(Array.isArray(list) ? list : []);
+        }
+
+        if (userRes && userRes.ok) {
+          const userData = await userRes.json();
+          const list = userData.data || userData || [];
+          setUsers(Array.isArray(list) ? list : []);
+        }
+      } catch (err) {
+        console.error("Failed to load leave block list dependencies:", err);
+      }
+    };
+
+    fetchDependencies();
+  }, []);
+
+  const handleCompanyCreated = (newComp) => {
+    if (!newComp) return;
+    const compName = newComp.company_name || newComp.name || '';
+    setCompanies(prev => [newComp, ...prev.filter(c => (c.company_name || c.name) !== compName)]);
+    setFormData(prev => ({ ...prev, company: compName }));
+    setShowCompanyModal(false);
+  };
 
   useEffect(() => {
     if (id) {
@@ -315,14 +646,18 @@ const DetailLeaveBlockList = () => {
                 <tr key={row.id || idx}>
                   {isEditing && <td><input type="checkbox" /></td>}
                   <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-                  <td>
+                  <td style={{ minWidth: 240 }}>
                     {isEditing ? (
-                      <input
-                        type="text"
-                        className="dl-ti"
+                      <LeaveBlockSearchableSelect
                         value={row.allow_user}
-                        onChange={(e) => handleChildChange('leave_block_list_allowed', idx, 'allow_user', e.target.value)}
-                        placeholder="Enter username..."
+                        placeholder="Select or enter user..."
+                        options={users.map(u => ({
+                          id: u.username || u.name || u.email,
+                          label: u.name || u.full_name || u.username || u.email,
+                          sublabel: u.email && (u.name || u.full_name) ? u.email : (u.username ? `@${u.username}` : '')
+                        }))}
+                        onChange={(val) => handleChildChange('leave_block_list_allowed', idx, 'allow_user', val)}
+                        allowCustom={true}
                       />
                     ) : (
                       <span style={{ color: "#1e293b" }}>{row.allow_user}</span>
@@ -654,36 +989,45 @@ const DetailLeaveBlockList = () => {
                       <div className="dl-view-value">{record.leave_block_list_name}</div>
                     )}
                   </div>
-                  <div className="dl-fg">
-                    <label className="dl-label">Leave Type</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        name="leave_type"
-                        value={formData.leave_type}
-                        onChange={handleInputChange}
-                        className="dl-input"
-                        placeholder="e.g., Annual, Sick, Casual..."
-                      />
-                    ) : (
+                  {isEditing ? (
+                    <LeaveBlockSearchableSelect
+                      label="Leave Type"
+                      value={formData.leave_type}
+                      placeholder="Select or enter leave type..."
+                      options={standardLeaveTypes}
+                      onChange={(val) => setFormData(prev => ({ ...prev, leave_type: val }))}
+                      allowCustom={true}
+                      hint="Optionally specify which leave type this block list applies to."
+                    />
+                  ) : (
+                    <div className="dl-fg">
+                      <label className="dl-label">Leave Type</label>
                       <div className="dl-view-value">{record.leave_type || <span className="dl-view-value-empty">—</span>}</div>
-                    )}
-                  </div>
-                  <div className="dl-fg">
-                    <label className="dl-label">Company <span className="dl-star">*</span></label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        name="company"
-                        value={formData.company}
-                        onChange={handleInputChange}
-                        className="dl-input"
-                        placeholder="Company name..."
-                      />
-                    ) : (
+                    </div>
+                  )}
+
+                  {isEditing ? (
+                    <LeaveBlockSearchableSelect
+                      label="Company"
+                      required={true}
+                      value={formData.company}
+                      placeholder="Select or enter company..."
+                      options={companies.map(c => ({
+                        id: c.company_name || c.name,
+                        label: c.company_name || c.name,
+                        sublabel: c.country ? `${c.country}` : ''
+                      }))}
+                      onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                      onCreateNew={() => setShowCompanyModal(true)}
+                      createNewText="Create New Company"
+                      allowCustom={true}
+                    />
+                  ) : (
+                    <div className="dl-fg">
+                      <label className="dl-label">Company <span className="dl-star">*</span></label>
                       <div className="dl-view-value">{record.company}</div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   <div className="dl-fg">
                     <label className="dl-label">Applies To Company</label>
                     <div className="dl-checkbox-group">
@@ -783,6 +1127,14 @@ const DetailLeaveBlockList = () => {
         </div>
 
       </div>
+
+      {/* Company Modal */}
+      <CompanyCreateModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        onSubmit={handleCompanyCreated}
+        isEditing={false}
+      />
     </>
   );
 };

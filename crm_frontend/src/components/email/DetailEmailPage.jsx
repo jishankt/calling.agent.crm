@@ -1,11 +1,377 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import JoditEditor from 'jodit-react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Settings, Eye, EyeOff } from 'lucide-react';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { ChevronDown, ChevronRight, Settings, Eye, EyeOff, Plus, X } from 'lucide-react';
+import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import CompanyCreateModal from '../company/CompanyCreateModal';
+
+const emailServices = [
+  {
+    id: "GMail",
+    label: "GMail",
+    incoming_server: "imap.gmail.com",
+    incoming_port: "993",
+    use_imap: true,
+    incoming_use_ssl: true,
+    outgoing_server: "smtp.gmail.com",
+    outgoing_port: "587",
+    use_tls: true,
+    enable_incoming: true,
+    enable_outgoing: true
+  },
+  {
+    id: "Outlook.com",
+    label: "Outlook.com / Office 365",
+    incoming_server: "outlook.office365.com",
+    incoming_port: "993",
+    use_imap: true,
+    incoming_use_ssl: true,
+    outgoing_server: "smtp.office365.com",
+    outgoing_port: "587",
+    use_tls: true,
+    enable_incoming: true,
+    enable_outgoing: true
+  },
+  {
+    id: "Yahoo Mail",
+    label: "Yahoo Mail",
+    incoming_server: "imap.mail.yahoo.com",
+    incoming_port: "993",
+    use_imap: true,
+    incoming_use_ssl: true,
+    outgoing_server: "smtp.mail.yahoo.com",
+    outgoing_port: "465",
+    use_ssl: true,
+    enable_incoming: true,
+    enable_outgoing: true
+  },
+  {
+    id: "Sendgrid",
+    label: "Sendgrid",
+    outgoing_server: "smtp.sendgrid.net",
+    outgoing_port: "587",
+    use_tls: true,
+    enable_outgoing: true
+  },
+  {
+    id: "SparkPost",
+    label: "SparkPost",
+    outgoing_server: "smtp.sparkpostmail.com",
+    outgoing_port: "587",
+    use_tls: true,
+    enable_outgoing: true
+  },
+  {
+    id: "Yandex.Mail",
+    label: "Yandex.Mail",
+    incoming_server: "imap.yandex.com",
+    incoming_port: "993",
+    use_imap: true,
+    incoming_use_ssl: true,
+    outgoing_server: "smtp.yandex.com",
+    outgoing_port: "465",
+    use_ssl: true,
+    enable_incoming: true,
+    enable_outgoing: true
+  }
+];
+
+const appendToDocTypes = [
+  "Communication",
+  "Lead",
+  "Opportunity",
+  "Issue",
+  "Customer",
+  "Supplier",
+  "Job Applicant",
+  "Task",
+  "Project"
+];
+
+// --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
+function EmailSearchableSelect({
+  label,
+  required = false,
+  value,
+  options = [],
+  placeholder = "Select...",
+  onChange,
+  onCreateNew,
+  createNewText = "Create New",
+  allowCustom = false,
+  disabled = false,
+  hint = null
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef(null);
+
+  const normalizedOptions = useMemo(() => {
+    return (options || []).map(opt => {
+      if (typeof opt === 'object' && opt !== null) {
+        return {
+          id: opt.id ?? opt.value ?? opt.company_name ?? opt.domain_name ?? opt.name,
+          label: opt.label ?? opt.domain_name ?? opt.company_name ?? opt.name ?? String(opt.id ?? opt.value),
+          sublabel: opt.sublabel ?? (opt.country ? `${opt.country}` : (opt.incoming_server ? `${opt.incoming_server}` : '')) ?? ""
+        };
+      }
+      return { id: opt, label: String(opt), sublabel: "" };
+    });
+  }, [options]);
+
+  const selectedItem = useMemo(() => {
+    if (value === undefined || value === null || value === "") return null;
+    return normalizedOptions.find(o => String(o.id) === String(value) || String(o.label) === String(value));
+  }, [normalizedOptions, value]);
+
+  const filteredOptions = useMemo(() => {
+    if (!searchTerm.trim()) return normalizedOptions;
+    const term = searchTerm.toLowerCase();
+    return normalizedOptions.filter(o =>
+      o.label.toLowerCase().includes(term) ||
+      (o.sublabel && o.sublabel.toLowerCase().includes(term))
+    );
+  }, [normalizedOptions, searchTerm]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        if (allowCustom && searchTerm.trim() && (!selectedItem || selectedItem.label !== searchTerm)) {
+          onChange(searchTerm.trim(), { id: searchTerm.trim(), label: searchTerm.trim() });
+        }
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [allowCustom, searchTerm, selectedItem, onChange]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (selectedItem) {
+        setSearchTerm(selectedItem.label);
+      } else if (allowCustom && value) {
+        setSearchTerm(String(value));
+      } else {
+        setSearchTerm("");
+      }
+    }
+  }, [isOpen, selectedItem, value, allowCustom]);
+
+  const handleSelect = (item) => {
+    onChange(item.id, item);
+    setSearchTerm(item.label);
+    setIsOpen(false);
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange("", null);
+    setSearchTerm("");
+    setIsOpen(false);
+  };
+
+  return (
+    <div className={label ? "form-group" : ""} ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+      {label && (
+        <label>
+          {label} {required && <span className="required">*</span>}
+        </label>
+      )}
+
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+          <input
+            type="text"
+            disabled={disabled}
+            placeholder={placeholder}
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              if (allowCustom) {
+                onChange(e.target.value, { id: e.target.value, label: e.target.value });
+              }
+            }}
+            onFocus={() => setIsOpen(true)}
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              paddingRight: '60px',
+              border: '1px solid #d1d5db',
+              borderRadius: '6px',
+              fontSize: '14px',
+              color: '#111827',
+              backgroundColor: '#ffffff',
+              cursor: disabled ? 'not-allowed' : 'text',
+              outline: 'none'
+            }}
+          />
+
+          <div
+            style={{
+              position: 'absolute',
+              right: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                title="Clear selection"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '2px',
+                  cursor: 'pointer',
+                  color: '#9ca3af',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsOpen(prev => !prev)}
+              tabIndex={-1}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px',
+                cursor: 'pointer',
+                color: '#9ca3af',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <ChevronDown
+                size={15}
+                style={{
+                  transform: isOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.15s ease'
+                }}
+              />
+            </button>
+          </div>
+        </div>
+
+        {isOpen && !disabled && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              left: 0,
+              width: '100%',
+              minWidth: '220px',
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              borderRadius: '6px',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+              zIndex: 1050,
+              maxHeight: '220px',
+              overflowY: 'auto',
+              padding: '4px 0'
+            }}
+          >
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
+                return (
+                  <div
+                    key={String(opt.id)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(opt);
+                    }}
+                    style={{
+                      padding: '8px 12px',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
+                      color: isSelected ? '#099268' : '#111827',
+                      fontWeight: isSelected ? '600' : '400',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      transition: 'background-color 0.12s'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {opt.sublabel && (
+                      <span style={{ fontSize: '11px', color: '#9ca3af', marginLeft: '8px' }}>
+                        {opt.sublabel}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  fontSize: '12.5px',
+                  color: '#9ca3af',
+                  fontStyle: 'italic'
+                }}
+              >
+                {allowCustom && searchTerm.trim()
+                  ? `Press enter or click outside to use "${searchTerm}"`
+                  : 'No matches found.'}
+              </div>
+            )}
+
+            {/* Create New option placed at the END of dropdown */}
+            {onCreateNew && (
+              <div
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '10px 12px',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  color: '#099268',
+                  backgroundColor: '#ffffff',
+                  borderTop: '1px solid #e2e8f0',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.12s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
+              >
+                <Plus size={14} />
+                <span>{createNewText.replace(/^\+\s*/, '')}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {hint && <span className="help-text" style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>{hint}</span>}
+    </div>
+  );
+}
 
 const DetailEmailPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const [formData, setFormData] = useState({
     email_address: '',
@@ -61,7 +427,107 @@ const DetailEmailPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showIncomingWarning, setShowIncomingWarning] = useState(false);
+  const [domains, setDomains] = useState([]);
+  const [domainsData, setDomainsData] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
   const editor = useRef(null);
+
+  useEffect(() => {
+    const fetchDependencies = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+        const [domainRes, compRes] = await Promise.all([
+          axios.get(`${API_BASE_URL}/email-domains/`).catch(() => null),
+          fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null)
+        ]);
+
+        if (domainRes && domainRes.data) {
+          const domainList = domainRes.data || [];
+          setDomainsData(domainList);
+          setDomains(domainList.map(d => ({
+            value: d.id || d.domain_name,
+            label: d.domain_name,
+            sublabel: d.incoming_server ? `${d.incoming_server}` : ''
+          })));
+        }
+
+        if (compRes && compRes.ok) {
+          const compData = await compRes.json();
+          const list = compData.data || compData || [];
+          setCompanies(Array.isArray(list) ? list : []);
+        }
+      } catch (error) {
+        console.error("Error fetching email dependencies in detail:", error);
+      }
+    };
+    fetchDependencies();
+  }, []);
+
+  const handleCompanyCreated = (newComp) => {
+    if (!newComp) return;
+    const compName = newComp.company_name || newComp.name || '';
+    setCompanies(prev => [newComp, ...prev.filter(c => (c.company_name || c.name) !== compName)]);
+    setFormData(prev => ({ ...prev, company: compName }));
+    setShowCompanyModal(false);
+  };
+
+  const handleNavigateToCreateDomain = () => {
+    navigate('/email-domain/new', { state: { returnTo: location.pathname } });
+  };
+
+  const handleDomainSelect = (domainName) => {
+    const domainObj = domainsData.find(d => (d.domain_name === domainName || d.id === domainName));
+    setFormData(prev => {
+      const updated = { ...prev, domain: domainName };
+      if (domainObj) {
+        if (domainObj.incoming_server) {
+          updated.incoming_server = domainObj.incoming_server;
+          updated.enable_incoming = true;
+        }
+        if (domainObj.incoming_port) updated.incoming_port = domainObj.incoming_port;
+        if (domainObj.use_imap !== undefined && domainObj.use_imap !== null) updated.use_imap = domainObj.use_imap;
+        if (domainObj.incoming_use_ssl !== undefined && domainObj.incoming_use_ssl !== null) updated.incoming_use_ssl = domainObj.incoming_use_ssl;
+        if (domainObj.use_starttls !== undefined && domainObj.use_starttls !== null) updated.use_starttls = domainObj.use_starttls;
+        if (domainObj.attachment_limit) updated.attachment_limit = domainObj.attachment_limit;
+        if (domainObj.outgoing_server) {
+          updated.outgoing_server = domainObj.outgoing_server;
+          updated.enable_outgoing = true;
+        }
+        if (domainObj.outgoing_port) updated.outgoing_port = domainObj.outgoing_port;
+        if (domainObj.use_tls !== undefined && domainObj.use_tls !== null) updated.use_tls = domainObj.use_tls;
+        if (domainObj.outgoing_use_ssl !== undefined && domainObj.outgoing_use_ssl !== null) updated.use_ssl = domainObj.outgoing_use_ssl;
+      }
+      return updated;
+    });
+  };
+
+  const handleServiceSelect = (serviceId) => {
+    const preset = emailServices.find(s => s.id === serviceId);
+    setFormData(prev => {
+      const updated = { ...prev, service: serviceId };
+      if (preset) {
+        if (preset.incoming_server) {
+          updated.incoming_server = preset.incoming_server;
+          updated.enable_incoming = true;
+        }
+        if (preset.incoming_port) updated.incoming_port = preset.incoming_port;
+        if (preset.use_imap !== undefined) updated.use_imap = preset.use_imap;
+        if (preset.incoming_use_ssl !== undefined) updated.incoming_use_ssl = preset.incoming_use_ssl;
+        if (preset.outgoing_server) {
+          updated.outgoing_server = preset.outgoing_server;
+          updated.enable_outgoing = true;
+        }
+        if (preset.outgoing_port) updated.outgoing_port = preset.outgoing_port;
+        if (preset.use_tls !== undefined) updated.use_tls = preset.use_tls;
+        if (preset.use_ssl !== undefined) updated.use_ssl = preset.use_ssl;
+      }
+      return updated;
+    });
+  };
+
   const joditConfig = {
     readonly: false,
     placeholder: 'Enter footer HTML or text...',
@@ -465,39 +931,49 @@ const DetailEmailPage = () => {
                 autoComplete="off"
               />
             </div>
-            <div className="form-group">
-              <label>Domain</label>
-              <input
-                type="text"
-                name="domain"
+            <div className="form-group" style={{ marginTop: '-4px' }}>
+              <EmailSearchableSelect
+                label="Domain"
                 value={formData.domain}
-                onChange={handleChange}
+                options={domains}
+                onChange={handleDomainSelect}
+                onCreateNew={handleNavigateToCreateDomain}
+                createNewText="Create New Email Domain"
+                placeholder="Select Domain..."
+                allowCustom={true}
               />
             </div>
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label>Company</label>
-              <input
-                type="text"
-                name="company"
+              <EmailSearchableSelect
+                label="Company"
                 value={formData.company}
-                onChange={handleChange}
-                placeholder="e.g. Acme Corp"
-                autoComplete="off"
+                placeholder="Select or enter company..."
+                options={companies.map(c => ({
+                  id: c.company_name || c.name,
+                  label: c.company_name || c.name,
+                  sublabel: c.country ? `${c.country}` : ''
+                }))}
+                onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                onCreateNew={() => setShowCompanyModal(true)}
+                createNewText="Create New Company"
+                allowCustom={true}
               />
             </div>
             <div className="form-group">
-              <label>Service</label>
-              <select name="service" value={formData.service} onChange={handleChange}>
-                <option value=""></option>
-                <option value="GMail">GMail</option>
-                <option value="Sendgrid">Sendgrid</option>
-                <option value="SparkPost">SparkPost</option>
-                <option value="Yahoo Mail">Yahoo Mail</option>
-                <option value="Outlook.com">Outlook.com</option>
-                <option value="Yandex.Mail">Yandex.Mail</option>
-              </select>
+              <EmailSearchableSelect
+                label="Service"
+                value={formData.service}
+                placeholder="Select Email Service (Optional)..."
+                options={emailServices.map(s => ({
+                  id: s.id,
+                  label: s.label,
+                  sublabel: s.incoming_server ? `${s.incoming_server}` : ''
+                }))}
+                onChange={handleServiceSelect}
+                allowCustom={true}
+              />
             </div>
           </div>
           <div className="form-row">
@@ -729,12 +1205,13 @@ const DetailEmailPage = () => {
                             style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, color: '#111827' }} 
                           />
                         </td>
-                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb' }}>
-                          <input 
-                            type="text" 
-                            value={folder.append_to} 
-                            onChange={(e) => handleIMAPFolderChange(idx, 'append_to', e.target.value)}
-                            style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none' }} 
+                        <td style={{ padding: '4px 8px', borderRight: '1px solid #e5e7eb', minWidth: '180px' }}>
+                          <EmailSearchableSelect
+                            value={folder.append_to}
+                            placeholder="Append to DocType..."
+                            options={appendToDocTypes}
+                            onChange={(val) => handleIMAPFolderChange(idx, 'append_to', val)}
+                            allowCustom={true}
                           />
                         </td>
                         <td style={{ padding: '8px 12px', textAlign: 'center' }}>
@@ -1044,6 +1521,14 @@ const DetailEmailPage = () => {
           </div>
         </div>
       )}
+
+      {/* Company Modal */}
+      <CompanyCreateModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        onSubmit={handleCompanyCreated}
+        isEditing={false}
+      />
     </div>
   );
 };

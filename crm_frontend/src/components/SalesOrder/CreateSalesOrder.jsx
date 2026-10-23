@@ -52,7 +52,7 @@ const CreateSalesOrder = () => {
     } catch (e) { }
     return {
       customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
-      series: "", cost_center: "", project: "", currency: "USD", price_list: "", tax_category: "",
+      series: "", cost_center: "", project: "", currency: localStorage.getItem('company_currency') || "INR", price_list: "", tax_category: "",
       sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
       grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
       coupon_code: "", coupon_discount_amount: 0, coupon_discount_percentage: 0,
@@ -487,7 +487,13 @@ const CreateSalesOrder = () => {
     return () => window.removeEventListener('beforeunload', clearData);
   }, []);
 
-  // Pre-fill from Quotation "Create Ã¢â€ â€™ Sales Order"
+  useEffect(() => {
+    if (companyCurrency && (!formData.currency || formData.currency === 'USD')) {
+      setFormData(prev => ({ ...prev, currency: companyCurrency }));
+    }
+  }, [companyCurrency]);
+
+  // Pre-fill from Quotation "Create ➔ Sales Order"
   useEffect(() => {
     let prefill = null;
     if (location.state && location.state.soPrefillData) {
@@ -837,8 +843,9 @@ const CreateSalesOrder = () => {
           if (foundCustomer.price_list) {
             newData.price_list = foundCustomer.price_list;
           }
-          if (foundCustomer.currency) {
-            newData.currency = foundCustomer.currency;
+          const custCurrency = foundCustomer.currency || foundCustomer.default_currency;
+          if (custCurrency) {
+            newData.currency = custCurrency;
           }
         }
       }
@@ -874,8 +881,9 @@ const CreateSalesOrder = () => {
 
     if (name === "customer" && value) {
       const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
-      if (foundCustomer && foundCustomer.currency) {
-        fetchExchangeRate(foundCustomer.currency);
+      const custCurrency = foundCustomer?.currency || foundCustomer?.default_currency;
+      if (custCurrency) {
+        fetchExchangeRate(custCurrency);
       }
     }
   };
@@ -2159,7 +2167,7 @@ const CreateSalesOrder = () => {
                           </div>
 
                           <div>
-                            <ItemTable items={items} setItems={setItems} currency={formData.currency || "USD"} isReadOnly={isReadOnly} sectionNumber={3} />
+                            <ItemTable items={items} setItems={setItems} currency={formData.currency || companyCurrency || "INR"} isReadOnly={isReadOnly} sectionNumber={3} />
                           </div>
 
                           {/* 4. Tax Settings */}
@@ -2235,8 +2243,8 @@ const CreateSalesOrder = () => {
                                 isReadOnly={isReadOnly}
                                 subtotal={formData.subtotal || 0}
                                 totalQuantity={formData.total_quantity || 0}
-                                currency={formData.currency || "USD"}
-                                companyCurrency={formData.currency || "USD"}
+                                currency={formData.currency || companyCurrency || "INR"}
+                                companyCurrency={companyCurrency || formData.currency || "INR"}
                               />
                               <hr className="so-divider" />
                               <div className="so-totals-grid-split">
@@ -2244,28 +2252,28 @@ const CreateSalesOrder = () => {
                                 <div className="so-totals-split-pair">
                                   <div className="so-totals-split-label">Total Taxes and Charges</div>
                                   <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || 'INR')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
                                   </div>
                                 </div>
 
                                 <div className="so-totals-split-pair">
                                   <div className="so-totals-split-label">Net Total</div>
                                   <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || 'INR')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                                   </div>
                                 </div>
 
                                 <div className="so-totals-split-pair">
                                   <div className="so-totals-split-label">Grand Total</div>
                                   <div className="so-totals-split-value">
-                                    <input className="so-totals-field-input bold" value={`${(formData?.currency || 'USD')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                    <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || 'INR')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                                   </div>
                                 </div>
 
                                 <div className="so-totals-split-pair">
                                   <div className="so-totals-split-label">Advance Paid</div>
                                   <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
-                                    <div className="so-totals-currency" style={{ position: "absolute", left: 12, right: "auto" }}>{(formData?.currency || 'USD')}</div>
+                                    <div className="so-totals-currency" style={{ position: "absolute", left: 12, right: "auto" }}>{(formData?.currency || companyCurrency || 'INR')}</div>
                                     <input type="number" name="advance_paid" className="so-totals-field-input" style={{ paddingLeft: 52, paddingRight: 12, textAlign: 'right' }} value={formData.advance_paid} onFocus={(e) => e.target.select()} onChange={handleChange} disabled={isReadOnly} />
                                   </div>
                                 </div>
@@ -2318,7 +2326,7 @@ const CreateSalesOrder = () => {
                                     />
                                   </div>
                                   <div className="clp-form-group">
-                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || 'USD')})</label>
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || companyCurrency || 'INR')})</label>
                                     <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={!!formData.coupon_code} />
                                   </div>
                                   {formData.coupon_code && (

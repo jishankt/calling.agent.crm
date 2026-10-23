@@ -21,6 +21,7 @@ import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
 import GlobalAddressSection from '../common/GlobalAddressSection';
 import SearchableSelect from '../common/SearchableSelect';
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
@@ -113,22 +114,24 @@ const modalCss = `
 
   .customer-modal-overlay {
     position: fixed;
-    top: 64px;
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100vw;
+    height: 100vh;
     background: var(--clp-bg);
     display: flex;
-    align-items: stretch;
-    justify-content: stretch;
+    flex-direction: column;
     z-index: 1000;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .customer-modal-overlay.is-page {
-    top: 0;
     position: relative;
-    height: 100vh;
+    width: 100%;
+    min-height: 100vh;
     z-index: 1;
   }
 
@@ -896,53 +899,135 @@ const modalCss = `
     box-sizing: border-box;
   }
 
-  /* ── MODERN ON/OFF SWITCH ── */
-  .clp-switch {
+  /* ── DEDICATED TOGGLE SWITCHES (MATCHING STOCK SETTINGS) ── */
+  .cm-switch-wrapper {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
-    cursor: pointer;
+    margin-top: 6px;
     user-select: none;
-    margin-top: 4px;
   }
-  .clp-switch input {
+  .cm-switch-control-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .cm-switch-state-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.2s ease, font-weight 0.2s ease;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+  }
+  .cm-switch-state-label.is-active {
+    color: #1e293b;
+    font-weight: 600;
+  }
+  .cm-switch-btn {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    line-height: 0;
+  }
+  .cm-switch-input {
+    position: absolute;
     opacity: 0;
     width: 0;
     height: 0;
-    position: absolute;
+    pointer-events: none;
   }
-  .clp-switch-slider {
-    position: relative;
+  .cm-switch-track {
+    display: block;
     width: 38px;
     height: 20px;
-    background-color: var(--clp-input-border);
-    border-radius: 20px;
-    transition: all 0.25s ease;
-    flex-shrink: 0;
+    background: #e2e8f0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    box-sizing: border-box;
   }
-  .clp-switch-slider::before {
-    content: "";
+  .cm-switch-input:checked + .cm-switch-track {
+    background: #16a34a;
+    border-color: #15803d;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .cm-switch-icon {
     position: absolute;
-    height: 14px;
-    width: 14px;
-    left: 3px;
-    bottom: 3px;
-    background-color: #ffffff;
-    border-radius: 50%;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
   }
-  .clp-switch input:checked + .clp-switch-slider {
-    background-color: var(--clp-primary);
+  .cm-switch-icon-check {
+    left: 4.5px;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
   }
-  .clp-switch input:checked + .clp-switch-slider::before {
-    transform: translateX(18px);
+  .cm-switch-icon-cross {
+    right: 4.5px;
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
   }
-  .clp-switch-label {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--clp-text-primary);
+  .cm-switch-input:checked + .cm-switch-track .cm-switch-icon-check {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
   }
+  .cm-switch-input:checked + .cm-switch-track .cm-switch-icon-cross {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .cm-switch-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1.5px;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border-radius: 4.5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .cm-switch-input:checked + .cm-switch-track .cm-switch-thumb {
+    transform: translateX(17.5px);
+  }
+  .cm-switch-grip {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    pointer-events: none;
+  }
+  .cm-switch-grip span {
+    display: block;
+    width: 1.2px;
+    height: 7.5px;
+    background: #cbd5e1;
+    border-radius: 1px;
+    transition: background 0.2s ease;
+  }
+  /* Dark mode overrides for dedicated switches */
+  html[data-theme="dark"] .cm-switch-state-label, [data-theme="dark"] .cm-switch-state-label { color: #64748B; }
+  html[data-theme="dark"] .cm-switch-state-label.is-active, [data-theme="dark"] .cm-switch-state-label.is-active { color: #F1F5F9; }
+  html[data-theme="dark"] .cm-switch-track, [data-theme="dark"] .cm-switch-track { background: #1E293B; border-color: #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .cm-switch-input:checked + .cm-switch-track, [data-theme="dark"] .cm-switch-input:checked + .cm-switch-track { background: #16a34a; border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+  html[data-theme="dark"] .cm-switch-thumb, [data-theme="dark"] .cm-switch-thumb { background: #F8FAFC; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  html[data-theme="dark"] .cm-switch-grip span, [data-theme="dark"] .cm-switch-grip span { background: #94A3B8; }
+  html[data-theme="dark"] .cm-switch-icon-cross svg, [data-theme="dark"] .cm-switch-icon-cross svg { stroke: #94A3B8; }
 
   /* ── CHILD TABLES ── */
   .child-table-container {
@@ -1459,6 +1544,63 @@ function CollapsibleSection({ id, number, title, subtitle, badge, children, defa
   );
 }
 
+function CustomerSwitch({
+  checked = false,
+  onChange,
+  activeText = "Active",
+  inactiveText = "Inactive",
+  disabled = false,
+  name
+}) {
+  const isChecked = Boolean(checked);
+  return (
+    <div className="cm-switch-control-wrap" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto', marginTop: '6px' }}>
+      <span
+        className={`cm-switch-state-label ${isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && !isChecked && onChange?.(true)}
+      >
+        {activeText}
+      </span>
+      <label className="cm-switch-btn" title={isChecked ? activeText : inactiveText}>
+        <input
+          type="checkbox"
+          className="cm-switch-input"
+          name={name}
+          checked={isChecked}
+          onChange={e => onChange?.(e.target.checked)}
+          disabled={disabled}
+        />
+        <span className="cm-switch-track">
+          <span className="cm-switch-icon cm-switch-icon-check" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span className="cm-switch-icon cm-switch-icon-cross" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+          <span className="cm-switch-thumb">
+            <span className="cm-switch-grip">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        </span>
+      </label>
+      <span
+        className={`cm-switch-state-label ${!isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && isChecked && onChange?.(false)}
+      >
+        {inactiveText}
+      </span>
+    </div>
+  );
+}
+
 export default function CustomerModal({ isOpen = true, onClose, onSuccess, initialData, editingCustomer, isPage = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1610,6 +1752,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [paymentTermsTemplatesData, setPaymentTermsTemplatesData] = useState([]);
   const [salesPersonsData, setSalesPersonsData] = useState([]);
 
+  const companyCurrency = useCompanyCurrency();
+
   // Main Form Data
   const [formData, setFormData] = useState({
     customer_name: initState.customer_name || "",
@@ -1630,7 +1774,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     tax_category: "",
     trade_license_no: "",
     trade_license_expiry: "",
-    currency: initState.default_currency || initState.currency || "",
+    currency: initState.default_currency || initState.currency || localStorage.getItem("company_currency") || "INR",
     credit_limit: "",
     payment_terms_template: "",
     price_list: "",
@@ -1661,6 +1805,31 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     status: "",
     lead_id: initState.lead_id || null
   });
+
+  const [currencyLocked, setCurrencyLocked] = useState(false);
+
+  useEffect(() => {
+    const custId = editingCustomer?.id || initialData?.id;
+    if (custId) {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      fetch(`${API_BASE_URL}/customers/${custId}/has-transactions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data && data.has_transactions === true) {
+          setCurrencyLocked(true);
+        }
+      })
+      .catch(e => console.error("Error checking customer transactions:", e));
+    }
+  }, [editingCustomer?.id, initialData?.id]);
+
+  useEffect(() => {
+    if (companyCurrency && (!formData.currency || formData.currency === "")) {
+      setFormData(prev => ({ ...prev, currency: companyCurrency }));
+    }
+  }, [companyCurrency]);
 
   // Dropdown Options
   const [meta, setMeta] = useState({
@@ -2819,7 +2988,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
 
   const pageModalContent = (
-    <div className={`clp-page ${isPage ? '' : 'customer-modal-page-dialog'}`}>
+    <div className="clp-page">
       {/* ── 1. COMPACT 48px TOP HEADER ── */}
       <header className="clp-header">
         <div className="clp-header-left">
@@ -3355,15 +3524,10 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">Tax Registered</label>
-                  <label className="clp-switch">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_tax_payer}
-                      onChange={e => handleChange("is_tax_payer", e.target.checked)}
-                    />
-                    <span className="clp-switch-slider"></span>
-                    <span className="clp-switch-label">{formData.is_tax_payer ? 'Yes, registered for tax' : 'Not registered for tax'}</span>
-                  </label>
+                  <CustomerSwitch
+                    checked={formData.is_tax_payer}
+                    onChange={val => handleChange("is_tax_payer", val)}
+                  />
                 </div>
               </div>
             </CollapsibleSection>
@@ -3392,13 +3556,19 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">
                     Currency <span className="clp-required">*</span>
+                    {currencyLocked && (
+                      <span style={{ marginLeft: '8px', color: '#dc2626', fontSize: '11px', fontWeight: 600 }}>
+                        (Fixed: Customer has transactions)
+                      </span>
+                    )}
                   </label>
                   <SearchableSelect
                     options={meta.currencies}
                     value={formData.currency}
-                    onChange={(val) => handleChange("currency", val)}
+                    onChange={(val) => !currencyLocked && handleChange("currency", val)}
                     placeholder="Select currency..."
                     entityName="Currency"
+                    isReadOnly={currencyLocked}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (formData.currency && currenciesData.length > 0) {
@@ -3415,19 +3585,13 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">Pricing Type</label>
-                  <label className="clp-switch">
-                    <input
-                      type="checkbox"
-                      checked={formData.auto_create_price_list}
-                      onChange={e => {
-                        const isAuto = e.target.checked;
-                        handleChange("auto_create_price_list", isAuto);
-                        if (isAuto) handleChange("price_list", "");
-                      }}
-                    />
-                    <span className="clp-switch-slider"></span>
-                    <span className="clp-switch-label">{formData.auto_create_price_list ? 'Auto-create dedicated price list' : 'Use existing price list'}</span>
-                  </label>
+                  <CustomerSwitch
+                    checked={formData.auto_create_price_list}
+                    onChange={val => {
+                      handleChange("auto_create_price_list", val);
+                      if (val) handleChange("price_list", "");
+                    }}
+                  />
                 </div>
 
                 {!formData.auto_create_price_list && (
@@ -4191,41 +4355,26 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               <div className="clp-form-grid-2 customer-grid">
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">Account Status</label>
-                  <label className="clp-switch">
-                    <input
-                      type="checkbox"
-                      checked={formData.disabled}
-                      onChange={e => handleChange("disabled", e.target.checked)}
-                    />
-                    <span className="clp-switch-slider"></span>
-                    <span className="clp-switch-label">{formData.disabled ? 'Account Disabled' : 'Account Active'}</span>
-                  </label>
+                  <CustomerSwitch
+                    checked={formData.disabled}
+                    onChange={val => handleChange("disabled", val)}
+                  />
                 </div>
 
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">Freeze Control</label>
-                  <label className="clp-switch">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_frozen}
-                      onChange={e => handleChange("is_frozen", e.target.checked)}
-                    />
-                    <span className="clp-switch-slider"></span>
-                    <span className="clp-switch-label">{formData.is_frozen ? 'Account Frozen' : 'Transactions Allowed'}</span>
-                  </label>
+                  <CustomerSwitch
+                    checked={formData.is_frozen}
+                    onChange={val => handleChange("is_frozen", val)}
+                  />
                 </div>
 
                 <div className="clp-form-group customer-group">
                   <label className="clp-label customer-label">Customer Classification</label>
-                  <label className="clp-switch">
-                    <input
-                      type="checkbox"
-                      checked={formData.is_internal_customer}
-                      onChange={e => handleChange("is_internal_customer", e.target.checked)}
-                    />
-                    <span className="clp-switch-slider"></span>
-                    <span className="clp-switch-label">{formData.is_internal_customer ? 'Internal Customer (Inter-company)' : 'External Customer'}</span>
-                  </label>
+                  <CustomerSwitch
+                    checked={formData.is_internal_customer}
+                    onChange={val => handleChange("is_internal_customer", val)}
+                  />
                 </div>
 
                 {formData.is_frozen && (
@@ -4268,8 +4417,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       {isPage ? (
         pageModalContent
       ) : (
-        <div className="sub-modal-overlay customer-modal-overlay" onClick={handleMainClose}>
-          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: '1440px', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+        <div className="customer-modal-overlay" onClick={handleMainClose}>
+          <div onClick={e => e.stopPropagation()} style={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             {pageModalContent}
           </div>
         </div>

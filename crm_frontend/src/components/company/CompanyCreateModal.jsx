@@ -538,6 +538,11 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       if (response.ok) {
         const savedData = await response.json();
+        const savedCurrency = savedData?.default_currency || payload.default_currency;
+        if (savedCurrency) {
+          localStorage.setItem("company_currency", savedCurrency);
+          window.dispatchEvent(new CustomEvent('companyCurrencyChanged', { detail: { currency: savedCurrency } }));
+        }
         // Show info banner if a generic CoA template was applied
         if (savedData.coa_note) {
           setCoaNote(savedData.coa_note);

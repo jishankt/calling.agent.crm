@@ -86,7 +86,21 @@ def has_permission(
             for p in all_perms
         )
 
-        is_owner = (current_user_email in [e.strip() for e in owner_email.split(',')]) if owner_email else False
+        owner_parts = [e.strip().lower() for e in str(owner_email).split(',') if e.strip()]
+        user_idents = [current_user_email.strip().lower()]
+        try:
+            user_obj = db.query(User).filter(func.lower(User.email) == current_user_email.lower()).first()
+            if user_obj:
+                if user_obj.first_name:
+                    user_idents.append(user_obj.first_name.strip().lower())
+                full_n = f"{user_obj.first_name or ''} {user_obj.last_name or ''}".strip().lower()
+                if full_n:
+                    user_idents.append(full_n)
+                user_idents.append(str(user_obj.id))
+        except Exception:
+            pass
+
+        is_owner = any(ident in owner_parts for ident in user_idents)
 
         if not has_unrestricted_grant and not is_owner:
             return False

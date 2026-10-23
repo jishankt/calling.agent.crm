@@ -78,6 +78,22 @@
 
 <body>
   <div id="root"></div>
+  <script>
+    (function () {
+      function handleWheel(e) {
+        var el = e.target;
+        var active = document.activeElement;
+        if (el && el.tagName === 'INPUT' && el.type === 'number') {
+          e.preventDefault();
+          el.blur();
+        } else if (active && active.tagName === 'INPUT' && active.type === 'number') {
+          active.blur();
+        }
+      }
+      window.addEventListener('wheel', handleWheel, { capture: true, passive: false });
+      document.addEventListener('wheel', handleWheel, { capture: true, passive: false });
+    })();
+  </script>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 

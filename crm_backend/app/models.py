@@ -1145,7 +1145,7 @@ class ContactModel(Base):
     last_name = Column(String(100), nullable=False)
     email_address = Column(String(255), unique=True, index=True, nullable=False)
     designation = Column(String(150), nullable=True)
-    gender = Column(SAEnum(ContactGenderEnum), default=ContactGenderEnum.PREFER_NOT_TO_SAY, nullable=False)
+    gender = Column(String(50), default="Prefer not to say", nullable=True)
     status = Column(SAEnum(ContactStatusEnum), default=ContactStatusEnum.OPEN, nullable=False)
     company_name = Column(String(200), nullable=True)
     
@@ -5109,3 +5109,257 @@ class LandedCostItem(Base):
     applicable_charges = Column(Numeric(15, 2), nullable=False)
     valuation_rate = Column(Numeric(15, 4), nullable=False)
     landed_cost_voucher = relationship("LandedCostVoucher", back_populates="items")
+
+
+
+
+
+
+
+# ==============================================================
+# BILL OF MATERIALS (BOM) MODULE
+# ==============================================================
+
+class BOM(Base):
+    __tablename__ = "boms"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    naming_series = Column(String, default="BOM-.#####", nullable=False)
+
+    # Production Item
+    item = Column(String, ForeignKey("item_master.item_code", ondelete="RESTRICT"), nullable=False, index=True)
+    item_name = Column(String, nullable=True)
+    description = Column(Text, nullable=True)
+    uom = Column(String, nullable=True)
+    company = Column(String, nullable=True, index=True)
+
+    # Quantity
+    quantity = Column(Numeric(15, 4), default=1.000, nullable=False)
+
+    # Configuration Checkboxes
+    is_active = Column(Boolean, default=True, nullable=False)
+    is_default = Column(Boolean, default=False, nullable=False)
+    allow_alternative_item = Column(Boolean, default=False, nullable=False)
+    set_rate_of_sub_assembly_item_based_on_bom = Column(Boolean, default=False, nullable=False)
+
+    # Project reference
+    project = Column(String, nullable=True, index=True)
+
+    # Cost Configuration
+    rate_of_materials_based_on = Column(String, default="Valuation Rate", nullable=False)
+    currency = Column(String, default="INR", nullable=False)
+
+    # Operations Configuration
+    with_operations = Column(Boolean, default=False, nullable=False)
+    transfer_material_against = Column(String, default="Work Order", nullable=False)
+    routing = Column(String, nullable=True)
+    fg_based_operating_cost = Column(Boolean, default=False, nullable=False)
+    operating_cost_per_bom_quantity = Column(Numeric(15, 4), default=0.0, nullable=False)
+
+    # Scrap & Process Loss
+    process_loss_percentage = Column(Numeric(10, 4), default=0.0, nullable=False)
+
+    # Costing totals
+    raw_material_cost = Column(Numeric(15, 4), default=0.0, nullable=False)
+    operating_cost = Column(Numeric(15, 4), default=0.0, nullable=False)
+    scrap_material_cost = Column(Numeric(15, 4), default=0.0, nullable=False)
+    total_cost = Column(Numeric(15, 4), default=0.0, nullable=False)
+
+    # More Info — Quality Inspection
+    quality_inspection_required = Column(Boolean, default=True, nullable=False)
+    quality_inspection_template = Column(String, nullable=True)
+
+    # Website
+    show_in_website = Column(Boolean, default=False, nullable=False)
+    route = Column(Text, nullable=True)
+    website_image = Column(String, nullable=True)
+    show_items = Column(Boolean, default=False, nullable=True)
+    website_description = Column(Text, nullable=True)
+
+    # Document Lifecycle
+    status = Column(String, default="Draft", nullable=False, index=True)  # Draft, Submitted, Cancelled
+    docstatus = Column(Integer, default=0, nullable=False)  # 0=Draft, 1=Submitted, 2=Cancelled
+    amended_from = Column(String, nullable=True)
+
+    # Audit fields
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    # Parent-child relationships
+    items = relationship(
+        "BOMItem",
+        back_populates="bom",
+        cascade="all, delete-orphan",
+        order_by="BOMItem.row_order"
+    )
+    operations = relationship(
+        "BOMOperation",
+        back_populates="bom",
+        cascade="all, delete-orphan",
+        order_by="BOMOperation.row_order"
+    )
+    scrap_items = relationship(
+        "BOMScrapItem",
+        back_populates="bom",
+        cascade="all, delete-orphan",
+        order_by="BOMScrapItem.row_order"
+    )
+
+    # Properties for flexibility
+    @property
+    def series(self):
+        return self.naming_series
+
+    @series.setter
+    def series(self, value):
+        self.naming_series = value
+
+    @property
+    def item_code(self):
+        return self.item
+
+    @item_code.setter
+    def item_code(self, value):
+        self.item = value
+
+    @property
+    def production_item(self):
+        return self.item
+
+    @production_item.setter
+    def production_item(self, value):
+        self.item = value
+
+    @property
+    def raw_materials(self):
+        return self.items
+
+    @property
+    def doc_status(self):
+        return self.status
+
+    @doc_status.setter
+    def doc_status(self, value):
+        self.status = value
+
+
+class BOMItem(Base):
+    __tablename__ = "bom_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    bom_id = Column(
+        String,
+        ForeignKey("boms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    row_order = Column(Integer, default=1, nullable=False)
+    item_code = Column(String, nullable=False, index=True)
+    item_name = Column(String, nullable=True)
+    description = Column(Text, nullable=True)
+    quantity = Column(Numeric(15, 4), nullable=False)
+    uom = Column(String, nullable=False)
+    rate = Column(Numeric(15, 4), default=0.0, nullable=False)
+    amount = Column(Numeric(15, 4), default=0.0, nullable=False)
+    stock_uom = Column(String, nullable=True)
+    conversion_factor = Column(Numeric(15, 4), default=1.0, nullable=False)
+    stock_qty = Column(Numeric(15, 4), nullable=True)
+    allow_alternative_item = Column(Boolean, default=False, nullable=False)
+    bom_no = Column(String, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    bom = relationship("BOM", back_populates="items")
+
+    @property
+    def row_index(self):
+        return self.row_order
+
+    @row_index.setter
+    def row_index(self, value):
+        self.row_order = value
+
+    @property
+    def qty(self):
+        return self.quantity
+
+    @qty.setter
+    def qty(self, value):
+        self.quantity = value
+
+
+class BOMOperation(Base):
+    __tablename__ = "bom_operations"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    bom_id = Column(
+        String,
+        ForeignKey("boms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    row_order = Column(Integer, default=1, nullable=False)
+    operation = Column(String, nullable=False)
+    workstation_type = Column(String, nullable=True)
+    workstation = Column(String, nullable=True)
+    operation_time = Column(Numeric(15, 4), nullable=False)  # in minutes
+    fixed_time = Column(Boolean, default=False, nullable=False)
+    hour_rate = Column(Numeric(15, 4), default=0.0, nullable=False)
+    operating_cost = Column(Numeric(15, 4), default=0.0, nullable=False)
+    batch_size = Column(Numeric(15, 4), default=1.0, nullable=False)
+    description = Column(Text, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    bom = relationship("BOM", back_populates="operations")
+
+    @property
+    def row_index(self):
+        return self.row_order
+
+    @row_index.setter
+    def row_index(self, value):
+        self.row_order = value
+
+
+class BOMScrapItem(Base):
+    __tablename__ = "bom_scrap_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    bom_id = Column(
+        String,
+        ForeignKey("boms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    row_order = Column(Integer, default=1, nullable=False)
+    item_code = Column(String, nullable=False, index=True)
+    item_name = Column(String, nullable=True)
+    quantity = Column(Numeric(15, 4), nullable=False)
+    uom = Column(String, nullable=True)
+    rate = Column(Numeric(15, 4), default=0.0, nullable=False)
+    amount = Column(Numeric(15, 4), default=0.0, nullable=False)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    bom = relationship("BOM", back_populates="scrap_items")
+
+    @property
+    def row_index(self):
+        return self.row_order
+
+    @row_index.setter
+    def row_index(self, value):
+        self.row_order = value
+
+    @property
+    def qty(self):
+        return self.quantity
+
+    @qty.setter
+    def qty(self, value):
+        self.quantity = value

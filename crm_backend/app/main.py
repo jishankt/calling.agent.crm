@@ -122,6 +122,8 @@ from app.api import coupon
 from app.api import pick_list
 from app.api import stock_settings
 from app.api import landed_cost_voucher
+from app.api import bom
+
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -645,6 +647,7 @@ app.include_router(roles.router)
 app.include_router(role_permissions.router)
 app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
 app.include_router(integration.router)
+app.include_router(bom.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text, create_engine
+from sqlalchemy import func, text, create_engine, or_
 from typing import Optional, List, Annotated
 from uuid import UUID
 from datetime import datetime, timezone, timedelta
@@ -52,7 +52,37 @@ async def dashboard(
     else:
         # Regular users (sales_user, support_agent, user) see only their own records
         print(f"User access - showing only records assigned to {user_email}")
-        leads_query = leads_query.filter(models.Lead.assigned_to == user_email)
+        user_idents = [user_email.strip().lower()] if user_email else []
+        try:
+            db_user = db.query(models.User).filter(func.lower(models.User.email) == user_email.lower()).first() if user_email else None
+            if db_user:
+                if db_user.first_name:
+                    user_idents.append(db_user.first_name.strip().lower())
+                full_n = f"{db_user.first_name or ''} {db_user.last_name or ''}".strip().lower()
+                if full_n:
+                    user_idents.append(full_n)
+                user_idents.append(str(db_user.id))
+        except Exception:
+            pass
+
+        lead_filters = []
+        for ident in user_idents:
+            if not ident:
+                continue
+            lead_filters.append(func.lower(models.Lead.assigned_to) == ident)
+            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"{ident},%"))
+            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident},%"))
+            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident},%"))
+            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident}"))
+            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident}"))
+            lead_filters.append(func.lower(models.Lead.assigned_to).ilike(f"%{ident}%"))
+            lead_filters.append(func.lower(models.Lead.lead_owner) == ident)
+            lead_filters.append(func.lower(models.Lead.lead_owner).ilike(f"%{ident}%"))
+
+        if lead_filters:
+            leads_query = leads_query.filter(or_(*lead_filters))
+        else:
+            leads_query = leads_query.filter(models.Lead.assigned_to == user_email)
         opportunities_query = opportunities_query.filter(
             models.Opportunity.opportunity_owner == user_email
         )

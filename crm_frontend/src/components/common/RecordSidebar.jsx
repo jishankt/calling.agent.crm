@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { User, Paperclip, Tag, Share2, Plus, X, ImageIcon, FileText, FileSpreadsheet } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -59,7 +59,7 @@ const recordSidebarCss = `
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 90px;
+    max-width: 140px;
     cursor: pointer;
   }
   .record-sidebar-add-btn {
@@ -434,8 +434,25 @@ export default function RecordSidebar({
               <span
                 className="record-sidebar-assigned-val"
                 onClick={() => setIsOwnerOpen((v) => !v)}
+                title={(() => {
+                  if (!assignedTo) return "Unassigned";
+                  const match = (ownerOptions || []).find(o => 
+                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) || 
+                    String(o.id) === String(assignedTo) ||
+                    (o.value && o.value.toLowerCase() === String(assignedTo).toLowerCase())
+                  );
+                  return (match && (match.name || match.label)) || assignedTo;
+                })()}
               >
-                {assignedTo ? assignedTo.split("@")[0] : "Unassigned"}
+                {(() => {
+                  if (!assignedTo) return "Unassigned";
+                  const match = (ownerOptions || []).find(o => 
+                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) || 
+                    String(o.id) === String(assignedTo) ||
+                    (o.value && o.value.toLowerCase() === String(assignedTo).toLowerCase())
+                  );
+                  return (match && (match.name || match.label)) || assignedTo;
+                })()}
               </span>
               <button
                 type="button"

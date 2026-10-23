@@ -417,14 +417,151 @@ const StockSettings = () => {
     .ss-action-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
     .ss-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-bottom: 16px; }
     .ss-three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px 20px; margin-bottom: 16px; }
-    .ss-switch-container { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 10px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9; }
-    .ss-switch-label { font-size: 13.5px; font-weight: 500; color: #334155; display: flex; flex-direction: column; }
-    .ss-switch-help { font-size: 11px; color: #94a3b8; font-weight: 400; margin-top: 4px; line-height: 1.4; }
-    .ss-switch-input { display: none; }
-    .ss-switch-track { display: inline-block; width: 44px; height: 24px; background: #cbd5e1; border-radius: 24px; position: relative; cursor: pointer; transition: background 0.3s; }
-    .ss-switch-input:checked + .ss-switch-track { background: #2563eb; }
-    .ss-switch-thumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.3s; }
-    .ss-switch-input:checked + .ss-switch-track .ss-switch-thumb { transform: translateX(20px); }
+    .ss-switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 7px 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #eef2f6;
+      transition: all 0.2s ease;
+    }
+    .ss-switch-container:hover {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+    .ss-switch-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding-right: 14px;
+    }
+    .ss-switch-help {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 400;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Petite & Elegant Squircle Toggle Switch (Green Theme) */
+    .ss-switch-control-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .ss-switch-state-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: color 0.2s ease, font-weight 0.2s ease;
+      cursor: pointer;
+      letter-spacing: -0.2px;
+    }
+    .ss-switch-state-label.is-active {
+      color: #1e293b;
+      font-weight: 600;
+    }
+    .ss-switch-btn {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+      margin: 0;
+      padding: 0;
+      line-height: 0;
+    }
+    .ss-switch-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .ss-switch-track {
+      display: block;
+      width: 38px;
+      height: 20px;
+      background: #e2e8f0;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 6px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+      box-sizing: border-box;
+    }
+    .ss-switch-input:checked + .ss-switch-track {
+      background: #16a34a;
+      border-color: #15803d;
+      box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+    }
+    .ss-switch-icon {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .ss-switch-icon-check {
+      left: 4.5px;
+      opacity: 0;
+      transform: translateY(-50%) scale(0.65);
+    }
+    .ss-switch-icon-cross {
+      right: 4.5px;
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .ss-switch-input:checked + .ss-switch-track .ss-switch-icon-check {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .ss-switch-input:checked + .ss-switch-track .ss-switch-icon-cross {
+      opacity: 0;
+      transform: translateY(-50%) scale(0.65);
+    }
+    .ss-switch-thumb {
+      position: absolute;
+      top: 1px;
+      left: 1.5px;
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-radius: 4.5px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+    .ss-switch-input:checked + .ss-switch-track .ss-switch-thumb {
+      transform: translateX(17.5px);
+    }
+    .ss-switch-grip {
+      display: flex;
+      align-items: center;
+      gap: 1.5px;
+      pointer-events: none;
+    }
+    .ss-switch-grip span {
+      display: block;
+      width: 1.2px;
+      height: 7.5px;
+      background: #cbd5e1;
+      border-radius: 1px;
+      transition: background 0.2s ease;
+    }
     
     .ss-error { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; margin-bottom: 20px; }
     .ss-success { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; margin-bottom: 20px; }
@@ -517,10 +654,16 @@ const StockSettings = () => {
 
     /* Switch rows */
     html[data-theme="dark"] .ss-switch-container, [data-theme="dark"] .ss-switch-container { background: #0D141D; border-color: #1E293B; }
+    html[data-theme="dark"] .ss-switch-container:hover, [data-theme="dark"] .ss-switch-container:hover { background: #111A24; border-color: #263445; }
     html[data-theme="dark"] .ss-switch-label, [data-theme="dark"] .ss-switch-label { color: #E2E8F0; }
     html[data-theme="dark"] .ss-switch-help, [data-theme="dark"] .ss-switch-help { color: #64748B; }
-    html[data-theme="dark"] .ss-switch-track, [data-theme="dark"] .ss-switch-track { background: #263445; }
-    html[data-theme="dark"] .ss-switch-input:checked + .ss-switch-track, [data-theme="dark"] .ss-switch-input:checked + .ss-switch-track { background: #00A878; }
+    html[data-theme="dark"] .ss-switch-state-label, [data-theme="dark"] .ss-switch-state-label { color: #64748B; }
+    html[data-theme="dark"] .ss-switch-state-label.is-active, [data-theme="dark"] .ss-switch-state-label.is-active { color: #F1F5F9; }
+    html[data-theme="dark"] .ss-switch-track, [data-theme="dark"] .ss-switch-track { background: #1E293B; border-color: #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+    html[data-theme="dark"] .ss-switch-input:checked + .ss-switch-track, [data-theme="dark"] .ss-switch-input:checked + .ss-switch-track { background: #16a34a; border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+    html[data-theme="dark"] .ss-switch-thumb, [data-theme="dark"] .ss-switch-thumb { background: #F8FAFC; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+    html[data-theme="dark"] .ss-switch-grip span, [data-theme="dark"] .ss-switch-grip span { background: #94A3B8; }
+    html[data-theme="dark"] .ss-switch-icon-cross svg, [data-theme="dark"] .ss-switch-icon-cross svg { stroke: #94A3B8; }
 
     /* Error / success banners */
     html[data-theme="dark"] .ss-error, [data-theme="dark"] .ss-error { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.25); color: #f87171; }
@@ -533,25 +676,61 @@ const StockSettings = () => {
     html[data-theme="dark"] .ss-modal-text, [data-theme="dark"] .ss-modal-text { color: #94A3B8; }
   `;
 
-  const Switch = ({ label, name, help, disabled }) => (
-    <div className="ss-switch-container" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
-      <div className="ss-switch-label">
-        {label}
-        {help && <span className="ss-switch-help">{help}</span>}
+  const Switch = ({ label, name, help, disabled }) => {
+    const isChecked = Boolean(formData[name]);
+    return (
+      <div className="ss-switch-container" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+        <div className="ss-switch-label">
+          {label}
+          {help && <span className="ss-switch-help">{help}</span>}
+        </div>
+        <div className="ss-switch-control-wrap">
+          <span
+            className={`ss-switch-state-label ${isChecked ? 'is-active' : ''}`}
+            onClick={() => !disabled && !isChecked && setFormData(prev => ({ ...prev, [name]: true }))}
+          >
+            Active
+          </span>
+          <label className="ss-switch-btn" title={isChecked ? 'Active' : 'Inactive'}>
+            <input
+              type="checkbox"
+              className="ss-switch-input"
+              name={name}
+              checked={isChecked}
+              onChange={handleChange}
+              disabled={disabled}
+            />
+            <span className="ss-switch-track">
+              <span className="ss-switch-icon ss-switch-icon-check" aria-hidden="true">
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              <span className="ss-switch-icon ss-switch-icon-cross" aria-hidden="true">
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </span>
+              <span className="ss-switch-thumb">
+                <span className="ss-switch-grip">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </span>
+            </span>
+          </label>
+          <span
+            className={`ss-switch-state-label ${!isChecked ? 'is-active' : ''}`}
+            onClick={() => !disabled && isChecked && setFormData(prev => ({ ...prev, [name]: false }))}
+          >
+            Inactive
+          </span>
+        </div>
       </div>
-      <label>
-        <input
-          type="checkbox"
-          className="ss-switch-input"
-          name={name}
-          checked={Boolean(formData[name])}
-          onChange={handleChange}
-          disabled={disabled}
-        />
-        <span className="ss-switch-track"><span className="ss-switch-thumb"></span></span>
-      </label>
-    </div>
-  );
+    );
+  };
 
   const warehouseOptions = warehouses.map(w => {
     const val = w.warehouse_name || w.name || w.id;

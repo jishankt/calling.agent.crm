@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -357,6 +357,10 @@ export default function CompanyCreationDetails() {
           onClose={() => setIsEditModalOpen(false)}
           onSubmit={(updatedData) => {
             setCompany(updatedData);
+            if (updatedData?.default_currency) {
+              localStorage.setItem("company_currency", updatedData.default_currency);
+              window.dispatchEvent(new CustomEvent('companyCurrencyChanged', { detail: { currency: updatedData.default_currency } }));
+            }
             setIsEditModalOpen(false);
           }}
           initialData={company}

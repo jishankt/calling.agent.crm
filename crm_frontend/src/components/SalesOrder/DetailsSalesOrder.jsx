@@ -2076,7 +2076,7 @@ const DetailsSalesOrder = () => {
             <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
               <div className="clp-metric-label">GRAND TOTAL</div>
               <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {(formData.currency || 'USD')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}
+                {(formData.currency || companyCurrency || 'INR')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}
               </div>
             </div>
           </div>
@@ -2357,7 +2357,7 @@ const DetailsSalesOrder = () => {
                                     onTableChange={handleTaxChange}
                                     subtotal={formData.subtotal || 0}
                                     totalQuantity={formData.total_quantity || 0}
-                                    companyCurrency={formData.currency || 'USD'}
+                                    companyCurrency={companyCurrency || formData.currency || 'INR'}
                                   />
                                 </div>
 
@@ -2365,29 +2365,29 @@ const DetailsSalesOrder = () => {
                                   <div className="so-totals-split-pair">
                                     <div className="so-totals-split-label">Total Taxes and Charges</div>
                                     <div className="so-totals-split-value">
-                                      <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.total_taxes) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                      <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || 'INR')} ${(parseFloat(formData.total_taxes) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
                                     </div>
                                   </div>
                                   <div className="so-totals-split-pair">
                                     <div className="so-totals-split-label">Net Total</div>
                                     <div className="so-totals-split-value">
-                                      <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.net_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                      <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || 'INR')} ${(parseFloat(formData.net_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
                                     </div>
                                   </div>
                                   <div className="so-totals-split-pair">
                                     <div className="so-totals-split-label">Grand Total</div>
                                     <div className="so-totals-split-value">
-                                      <input className="so-totals-field-input bold" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.grand_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
+                                      <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || 'INR')} ${(parseFloat(formData.grand_total) || 0).toFixed(2)}`} readOnly disabled={isReadOnly} />
                                     </div>
                                   </div>
                                   <div className="so-totals-split-pair">
                                     <div className="so-totals-split-label">Advance Paid</div>
                                     <div className={`so-totals-split-value ${isReadOnly ? '' : 'editable'}`}>
                                       {isReadOnly ? (
-                                        <input className="so-totals-field-input" value={`${(formData?.currency || 'USD')} ${(parseFloat(formData.advance_paid) || 0).toFixed(2)}`} readOnly disabled />
+                                        <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || 'INR')} ${(parseFloat(formData.advance_paid) || 0).toFixed(2)}`} readOnly disabled />
                                       ) : (
                                         <>
-                                          <div className="so-totals-currency" style={{ position: "absolute", left: 12, right: "auto" }}>{(formData?.currency || 'USD')}</div>
+                                          <div className="so-totals-currency" style={{ position: "absolute", left: 12, right: "auto" }}>{(formData?.currency || companyCurrency || 'INR')}</div>
                                           <input
                                             type="number"
                                             name="advance_paid"
@@ -2458,7 +2458,7 @@ const DetailsSalesOrder = () => {
                                     />
                                   </div>
                                   <div className="clp-form-group">
-                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || 'USD')})</label>
+                                    <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || companyCurrency || 'INR')})</label>
                                     <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={isReadOnly || !!formData.coupon_code} />
                                   </div>
                                 </div>
@@ -2714,26 +2714,26 @@ const DetailsSalesOrder = () => {
                           <span>Financial &amp; Totals</span>
                         </div>
                         <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
-                          {formData.currency || 'USD'}
+                          {formData.currency || companyCurrency || 'INR'}
                         </span>
                       </div>
                       {openSection === 'financials' && (
                         <div className="clp-summary-section-body">
                           <div className="clp-summary-field-row">
                             <span className="clp-summary-field-label">Net Total</span>
-                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.net_total) || 0).toFixed(2)}</span>
+                            <span className="clp-summary-field-val">{(formData.currency || companyCurrency || 'INR')} {(parseFloat(formData.net_total) || 0).toFixed(2)}</span>
                           </div>
                           <div className="clp-summary-field-row">
                             <span className="clp-summary-field-label">Total Taxes</span>
-                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.total_taxes) || 0).toFixed(2)}</span>
+                            <span className="clp-summary-field-val">{(formData.currency || companyCurrency || 'INR')} {(parseFloat(formData.total_taxes) || 0).toFixed(2)}</span>
                           </div>
                           <div className="clp-summary-field-row">
                             <span className="clp-summary-field-label">Advance Paid</span>
-                            <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(parseFloat(formData.advance_paid) || 0).toFixed(2)}</span>
+                            <span className="clp-summary-field-val">{(formData.currency || companyCurrency || 'INR')} {(parseFloat(formData.advance_paid) || 0).toFixed(2)}</span>
                           </div>
                           <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '6px', marginTop: '2px' }}>
                             <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--clp-text-primary)' }}>Grand Total</span>
-                            <span className="clp-summary-field-val" style={{ color: 'var(--clp-primary)', fontWeight: 800, fontSize: '13px' }}>{(formData.currency || 'USD')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}</span>
+                            <span className="clp-summary-field-val" style={{ color: 'var(--clp-primary)', fontWeight: 800, fontSize: '13px' }}>{(formData.currency || companyCurrency || 'INR')} {(parseFloat(formData.grand_total) || 0).toFixed(2)}</span>
                           </div>
                         </div>
                       )}
@@ -2805,7 +2805,7 @@ const DetailsSalesOrder = () => {
                                 </div>
                                 <div className="clp-summary-field-row">
                                   <span className="clp-summary-field-label">Subtotal</span>
-                                  <span className="clp-summary-field-val">{(formData.currency || 'USD')} {(formData.subtotal || 0).toFixed(2)}</span>
+                                  <span className="clp-summary-field-val">{(formData.currency || companyCurrency || 'INR')} {(formData.subtotal || 0).toFixed(2)}</span>
                                 </div>
                                 {formData.additional_discount_percent > 0 && (
                                   <div className="clp-summary-field-row">
@@ -2872,14 +2872,14 @@ const DetailsSalesOrder = () => {
                           <span>More Information</span>
                         </div>
                         <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
-                          {formData.currency || 'USD'}
+                          {formData.currency || companyCurrency || 'INR'}
                         </span>
                       </div>
                       {openSection === 'more' && (
                         <div className="clp-summary-section-body">
                           <div className="clp-summary-field-row">
                             <span className="clp-summary-field-label">Currency</span>
-                            <span className="clp-summary-field-val">{formData.currency || 'USD'}</span>
+                            <span className="clp-summary-field-val">{formData.currency || companyCurrency || 'INR'}</span>
                           </div>
                           <div className="clp-summary-field-row">
                             <span className="clp-summary-field-label">Project</span>

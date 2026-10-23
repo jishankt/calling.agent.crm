@@ -15,6 +15,7 @@ import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from '../lead/ShareModal';
 import NewSourcePage from '../subModals/NewSourcePage';
 import RecordSidebar from '../common/RecordSidebar';
+import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import {
   Calendar as CalendarIcon,
   Check,
@@ -1538,7 +1539,7 @@ const pageCss = `
   }
 `;
 
-const DEFAULT_CURRENCY_CODES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY", "SAR", "QAR", "OMR", "KWD", "BHD"];
+const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 
 /* ── SUB-COMPONENT: SEARCHABLE COUNTRY CODE SELECTOR ── */
 function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
@@ -1627,7 +1628,7 @@ function SearchableCurrencyDropdown({ options = [], value, onChange }) {
         className="currency-dropdown-trigger"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span>{value || 'USD'}</span>
+        <span>{value || localStorage.getItem('company_currency') || 'INR'}</span>
         <ChevronDown size={14} style={{ opacity: 0.7 }} />
       </div>
       {isOpen && (
@@ -1824,7 +1825,7 @@ const defaultFormState = {
   contactEmail: '',
   opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
-  currency: '',
+  currency: localStorage.getItem('company_currency') || 'INR',
   stage: '',
   probability: 50,
   closingDate: '',
@@ -1864,6 +1865,7 @@ const defaultFormState = {
    MAIN COMPONENT: CreateOpportunityPage
 ───────────────────────────────────────────────────────────── */
 export default function CreateOpportunityPage({ initialData, onSubmit, onClose }) {
+  const companyCurrency = useCompanyCurrency();
   const navigate = useNavigate();
   const location = useLocation();
   const pageInitialData = initialData || location.state?.initialData;
@@ -1915,7 +1917,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityType: pageInitialData.opportunityType || 'Sales',
         opportunityDate: pageInitialData.id ? (pageInitialData.opportunityDate || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
         closingDate: pageInitialData.closingDate || pageInitialData.closing_date || '',
-        currency: pageInitialData.currency || '',
+        currency: pageInitialData.currency || pageInitialData.default_currency || localStorage.getItem('company_currency') || 'INR',
         dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || '',
         status: pageInitialData.status || 'Open',
         probability: pageInitialData.probability !== undefined ? pageInitialData.probability : 50,
@@ -1925,9 +1927,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     }
     return {
       ...defaultFormState,
+      currency: localStorage.getItem('company_currency') || 'INR',
       company: localStorage.getItem('setup_company_name') || ''
     };
   });
+
+  useEffect(() => {
+    if (companyCurrency && (!formData.currency || formData.currency === 'USD') && !pageInitialData?.currency) {
+      setFormData(prev => ({ ...prev, currency: companyCurrency }));
+    }
+  }, [companyCurrency, pageInitialData]);
 
   // Items State
   const [items, setItems] = useState(() => {
@@ -2249,7 +2258,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           stateProvince: custObj.state_province || custObj.state || formData.stateProvince,
           leadSource: custObj.source || custObj.lead_source || formData.leadSource,
           website: custObj.website || '',
-          city: custObj.city || ''
+          city: custObj.city || '',
+          ...(custObj.currency || custObj.default_currency ? { currency: custObj.currency || custObj.default_currency } : {})
         };
         // Construct Address array from Customer
         if (custObj.address_line1 || custObj.addressLine1 || custObj.city || custObj.state_province || custObj.stateProvince || custObj.country || custObj.address_line2 || custObj.addressLine2) {
@@ -2289,7 +2299,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           noOfEmployees: leadObj.no_of_employees || leadObj.employee_count || formData.noOfEmployees,
           annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
           website: leadObj.website || '',
-          city: leadObj.city || ''
+          city: leadObj.city || '',
+          ...(leadObj.currency ? { currency: leadObj.currency } : {})
         };
         // Construct Address array from Lead
         if (leadObj.address_line1 || leadObj.addressLine1 || leadObj.city || leadObj.state_province || leadObj.stateProvince || leadObj.country || leadObj.address_line2 || leadObj.addressLine2) {

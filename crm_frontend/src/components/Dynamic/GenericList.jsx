@@ -121,28 +121,28 @@ const GenericList = ({ moduleName, doctype }) => {
         // Fetch fields and records in parallel
         Promise.all([
             fetch(`${API_BASE_URL}/docfields/by_doctype_name/${doctype}`).then(res => {
-                if(!res.ok) throw new Error("Failed to fetch fields");
+                if (!res.ok) throw new Error("Failed to fetch fields");
                 return res.json();
             }),
             fetch(`${API_BASE_URL}/generic_docs/${doctype}`).then(res => {
-                if(!res.ok) return []; // If endpoint doesn't exist yet, return empty
+                if (!res.ok) return []; // If endpoint doesn't exist yet, return empty
                 return res.json();
             })
         ])
-        .then(([fieldData, recordData]) => {
-            if(Array.isArray(fieldData)) {
-                // Filter out hidden fields and limit to 6 columns for list view
-                setFields(fieldData.filter(f => !f.hidden).slice(0, 6));
-            }
-            if(Array.isArray(recordData)) {
-                setRecords(recordData);
-            }
-            setLoading(false);
-        })
-        .catch(err => {
-            setError(err.message || "Failed to load data");
-            setLoading(false);
-        });
+            .then(([fieldData, recordData]) => {
+                if (Array.isArray(fieldData)) {
+                    // Filter out hidden fields and limit to 6 columns for list view
+                    setFields(fieldData.filter(f => !f.hidden).slice(0, 6));
+                }
+                if (Array.isArray(recordData)) {
+                    setRecords(recordData);
+                }
+                setLoading(false);
+            })
+            .catch(err => {
+                setError(err.message || "Failed to load data");
+                setLoading(false);
+            });
     }, [doctype]);
 
     if (loading) return <div style={{ padding: '2rem', color: '#6b7280' }}>Loading list view for {getDoctypeAlias(doctype)}...</div>;
@@ -164,7 +164,7 @@ const GenericList = ({ moduleName, doctype }) => {
                                 </p>
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
-                                <button 
+                                <button
                                     className="btn-primary"
                                     onClick={() => navigate(`/app/${moduleName.toLowerCase()}/${doctype.toLowerCase()}/new`)}
                                 >

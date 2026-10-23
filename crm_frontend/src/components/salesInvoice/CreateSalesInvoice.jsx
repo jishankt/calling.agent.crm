@@ -103,9 +103,9 @@ const CreateSalesInvoice = () => {
             cost_center: location.state?.newCostCenter || "",
             project: location.state?.newProject || "",
             company: localStorage.getItem("setup_company_name") || "",
-            currency: "",
+            currency: localStorage.getItem("company_currency") || "",
             exchange_rate: 1,
-            base_currency: "",
+            base_currency: localStorage.getItem("company_currency") || "",
             base_amount: 0.00,
             rate_date: "",
             rate_source: "",
@@ -247,7 +247,7 @@ const CreateSalesInvoice = () => {
     const [customers, setCustomers] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [priceLists, setPriceLists] = useState([]);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [costCenters, setCostCenters] = useState([]);
     const [projects, setProjects] = useState([]);
@@ -394,10 +394,10 @@ const CreateSalesInvoice = () => {
                     company_trn: "",
                     company_address_display: "",
                     price_list: prev.price_list || selectedCustomerObj.price_list || "",
-                    currency: selectedCustomerObj.currency || prev.currency || ""
+                    currency: selectedCustomerObj.currency || selectedCustomerObj.default_currency || prev.currency || companyCurrency || "INR"
                 }));
 
-                const autoCurrency = selectedCustomerObj.currency;
+                const autoCurrency = selectedCustomerObj.currency || selectedCustomerObj.default_currency;
                 if (autoCurrency) {
                     fetchExchangeRate(autoCurrency);
                 }
@@ -586,8 +586,9 @@ const CreateSalesInvoice = () => {
                 if (foundCustomer && foundCustomer.price_list) {
                     newData.price_list = foundCustomer.price_list;
                 }
-                if (foundCustomer && foundCustomer.currency) {
-                    newData.currency = foundCustomer.currency;
+                const custCurr = foundCustomer?.currency || foundCustomer?.default_currency;
+                if (custCurr) {
+                    newData.currency = custCurr;
                 }
             }
             return newData;
@@ -599,8 +600,9 @@ const CreateSalesInvoice = () => {
 
         if (name === "customer" && value) {
             const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
-            if (foundCustomer && foundCustomer.currency) {
-                fetchExchangeRate(foundCustomer.currency);
+            const custCurr = foundCustomer?.currency || foundCustomer?.default_currency;
+            if (custCurr) {
+                fetchExchangeRate(custCurr);
             }
         }
 
