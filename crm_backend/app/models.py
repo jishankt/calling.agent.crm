@@ -284,6 +284,7 @@ class Opportunity(Base):
     # --- DB Timestamps ---
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    custom_fields = Column(JSON, nullable=True, default={})
 
     addresses = relationship(
         "Address",
@@ -524,6 +525,7 @@ class Contact(Base):
     designation = Column(String(100), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    custom_fields = Column(JSON, nullable=True, default={})
         
 class RolePermission(Base):
     __tablename__ = "role_permissions"   
@@ -683,6 +685,7 @@ class Customer(Base):
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    custom_fields = Column(JSON, nullable=True, default={})
     created_by = Column(String(100), nullable=True)
     updated_by = Column(String(100), nullable=True)
     customer_group_id = Column(Integer, ForeignKey("customer_groups.id"), nullable=True)  
@@ -1752,6 +1755,7 @@ class Quotation(Base):
     opportunity = Column(String, nullable=True)
     territory = Column(String, nullable=True)
     supplier_quotation = Column(String, nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     # Relationships (Child Tables)
     items = relationship("QuotationItem", back_populates="quotation", cascade="all, delete-orphan")
@@ -2321,6 +2325,7 @@ class SalesOrder(Base):
     company_contact_person = Column(String, nullable=True)
     company_trn = Column(String, nullable=True)
     company_address_display = Column(Text, nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     items = relationship(
         "SalesOrderItem",
@@ -3157,6 +3162,7 @@ class DeliveryNote(Base):
     group_same_items               = Column(Boolean, default=False)
 
     doc_status = Column(String, default="Draft")
+    custom_fields = Column(JSON, nullable=True, default={})
 
     # Relationships
     items      = relationship("DeliveryNoteItem", back_populates="delivery_note", cascade="all, delete-orphan")

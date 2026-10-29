@@ -4,7 +4,8 @@ export const QUOTATION_DEFAULT_SECTIONS = [
     label: "Main Information",
     fields: [
       { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", is_default: true },
+      { fieldname: "quotation_to", label: "Quotation To", fieldtype: "Select", is_default: true, required: true },
+      { fieldname: "customer", label: "Customer / Lead Name", fieldtype: "Link", is_default: true, required: true },
       { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true, required: true },
       { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", is_default: true },
       { fieldname: "order_type", label: "Order Type", fieldtype: "Select", is_default: true },

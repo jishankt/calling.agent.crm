@@ -307,7 +307,8 @@ class OpportunityBase(BaseModel):
     stage: Optional[str] = None
     print_language: Optional[str] = None
     opportunity_date: Optional[date] = None
-    tags: Optional[str] = None                  
+    tags: Optional[str] = None
+    custom_fields: Optional[dict] = {}                  
 
 class OpportunityCreate(OpportunityBase):
     addresses: List[dict] = []  
@@ -354,13 +355,23 @@ class GenderResponse(GenderBase):
     class Config:
         from_attributes = True
 
-class SalutationCreate(BaseModel):
+class SalutationBase(BaseModel):
     name: str
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
 
-class SalutationResponse(BaseModel):
+class SalutationCreate(SalutationBase):
+    pass
+
+class SalutationUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class SalutationResponse(SalutationBase):
     id: int
-    name: str
-    created_at: Optional[datetime] = None 
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
@@ -1007,6 +1018,7 @@ class CustomerBase(BaseModel):
     is_blacklisted: Optional[bool] = None
     is_internal_customer: Optional[bool] = None
     disabled: Optional[bool] = None
+    custom_fields: Optional[dict] = {}
     
 class CustomerCreate(CustomerBase):
     currency: str = Field(..., min_length=1)
@@ -2710,10 +2722,12 @@ class QuotationCreate(BaseModel):
     items: List[ItemSchema]
     taxes: List[TaxSchema]
     paymentSchedules: List[PaymentScheduleSchema]
+    custom_fields: Optional[dict] = {}
 
 
 class QuotationResponse(BaseModel):
     id: int
+    custom_fields: Optional[dict] = {}
     quotation_owner: Optional[str] = None
     assigned_to: Optional[str] = None
     tags: Optional[str] = None

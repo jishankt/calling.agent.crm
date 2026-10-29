@@ -614,6 +614,7 @@ export default function SalutationDetailPage() {
 
       const updated = await res.json();
       setSalutationData(updated);
+      setIsActive(updated.is_active !== false && !updated.disabled);
       setSuccess("Salutation updated successfully");
       setTimeout(() => setSuccess(""), 4000);
     } catch (err) {

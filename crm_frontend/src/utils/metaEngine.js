@@ -62,6 +62,17 @@ export const mergeMetadata = (coreLayout, customFields, propertySetters) => {
                 isCustom: true
             };
 
+            // Check if field already exists anywhere in the layout (in camelCase, snake_case, or exact)
+            const exists = findField(cf.fieldname) || findField(cf.fieldname.replace(/_([a-z0-9])/gi, (_, l) => l.toUpperCase())) || findField(cf.fieldname.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase());
+            if (exists) {
+                // If it already exists in the layout, just update properties, do NOT duplicate
+                exists.field.label = cf.label || exists.field.label;
+                exists.field.fieldtype = cf.fieldtype || exists.field.fieldtype;
+                exists.field.options = cf.options || exists.field.options;
+                exists.field.is_custom = true;
+                return;
+            }
+
             if (cf.insert_after) {
                 const targetMatch = findField(cf.insert_after);
                 if (targetMatch) {
@@ -71,7 +82,12 @@ export const mergeMetadata = (coreLayout, customFields, propertySetters) => {
             }
 
             // Fallback: If insert_after is not found or not specified, put it in the specified section
-            const section = layout.find(s => s.label === cf.section || s.key === cf.section);
+            const secNorm = (cf.section || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+            const section = layout.find(s => {
+                const sLabelNorm = (s.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                const sKeyNorm = (s.key || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                return s.label === cf.section || s.key === cf.section || sLabelNorm === secNorm || sKeyNorm === secNorm;
+            });
             if (section) {
                 if (!section.fields) section.fields = [];
                 section.fields.push(newField);

@@ -177,14 +177,23 @@ async def hard_delete_gender(
 
 
 @router.get("/api/salutations", response_model=list[SalutationResponse])
-def get_salutations(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+@router.get("/api/salutations/", response_model=list[SalutationResponse], include_in_schema=False)
+def get_salutations(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     if not has_permission(db, current_user["role"], "Salutation", "read"):
         raise HTTPException(403, "No permission to view salutations")
-    return db.query(SalutationMaster).all()
+    query = db.query(SalutationMaster)
+    if is_active is not None:
+        query = query.filter(SalutationMaster.is_active == is_active)
+    return query.order_by(SalutationMaster.sort_order, SalutationMaster.id).all()
 
 
 
 @router.get("/api/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
+@router.get("/api/salutations/{salutation_id}/", response_model=schemas.SalutationResponse, include_in_schema=False)
 def get_salutation(
     salutation_id: int, 
     db: Session = Depends(get_db),
@@ -200,24 +209,31 @@ def get_salutation(
 
 
 @router.post("/api/salutations", response_model=SalutationResponse)
+@router.post("/api/salutations/", response_model=SalutationResponse, include_in_schema=False)
 def create_salutation(salutation: SalutationCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     if not has_permission(db, current_user["role"], "Salutation", "create"):
         raise HTTPException(403, "No permission to create salutations")
     existing = db.query(SalutationMaster).filter(SalutationMaster.name == salutation.name).first()
     if existing:
         raise HTTPException(400, "Salutation already exists")
-    new_sol = SalutationMaster(name=salutation.name)
+    new_sol = SalutationMaster(
+        name=salutation.name,
+        is_active=salutation.is_active if salutation.is_active is not None else True,
+        sort_order=salutation.sort_order if salutation.sort_order is not None else 0
+    )
     db.add(new_sol)
     db.commit()
+    db.refresh(new_sol)
 
     return new_sol
 
 
 
 @router.put("/api/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
+@router.put("/api/salutations/{salutation_id}/", response_model=schemas.SalutationResponse, include_in_schema=False)
 def update_salutation(
     salutation_id: int,
-    salutation: schemas.SalutationCreate,
+    salutation: schemas.SalutationUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 
@@ -229,24 +245,32 @@ def update_salutation(
     if not db_salutation:
         raise HTTPException(status_code=404, detail="Salutation not found")
     
-    # Check if name already exists (excluding current record)
-    existing = db.query(SalutationMaster).filter(
-        SalutationMaster.name == salutation.name,
-        SalutationMaster.id != salutation_id
-    ).first()
+    if salutation.name and salutation.name != db_salutation.name:
+        # Check if name already exists (excluding current record)
+        existing = db.query(SalutationMaster).filter(
+            SalutationMaster.name == salutation.name,
+            SalutationMaster.id != salutation_id
+        ).first()
+        
+        if existing:
+            raise HTTPException(status_code=400, detail="Salutation already exists")
+        db_salutation.name = salutation.name
+
+    if salutation.is_active is not None:
+        db_salutation.is_active = salutation.is_active
+
+    if salutation.sort_order is not None:
+        db_salutation.sort_order = salutation.sort_order
     
-    if existing:
-        raise HTTPException(status_code=400, detail="Salutation already exists")
-    
-    db_salutation.name = salutation.name
     db.commit()
     db.refresh(db_salutation)
     
-    return {"id": db_salutation.id, "name": db_salutation.name}
+    return db_salutation
 
 
 
 @router.delete("/api/salutations/{salutation_id}")
+@router.delete("/api/salutations/{salutation_id}/", include_in_schema=False)
 def delete_salutation(
     salutation_id: int, 
     db: Session = Depends(get_db),

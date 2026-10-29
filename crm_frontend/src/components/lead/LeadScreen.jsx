@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata } from "../../utils/metaEngine";
+import { matchesFieldname, toSnake, toCamel } from "../../utils/doctypeLayouts";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import DatePicker from "react-datepicker";
@@ -5109,20 +5110,16 @@ const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", 
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
-const TOP_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
-const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
-const DEFAULT_STATES = [
-  "Kerala", "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Uttar Pradesh", "Telangana",
-  "Andhra Pradesh", "West Bengal", "Rajasthan", "Punjab", "Haryana", "Bihar", "Madhya Pradesh", "Goa",
-  "Dubai", "Abu Dhabi", "Sharjah", "California", "Texas", "New York", "Florida", "Ontario", "London"
-];
-const DEFAULT_GENDERS = ["Female", "Male", "Other", "Prefer not to say"];
-const DEFAULT_SALUTATIONS = ["Mr.", "Ms.", "Mrs.", "Miss", "Dr.", "Prof."];
-const DEFAULT_SOURCES = ["Organic Search", "Direct", "Referral", "Social Media", "Cold Call", "Email Campaign", "Advertisement", "Website"];
-const DEFAULT_INDUSTRIES = ["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Consulting", "Real Estate", "Services"];
-const DEFAULT_TERRITORIES = ["All Territories", "North America", "Europe", "Asia", "South America", "Africa", "India", "Middle East", "Oceania"];
-const DEFAULT_CAMPAIGNS = ["Summer Sale", "Newsletter Signup", "Webinar Series"];
-const DEFAULT_MARKET_SEGMENTS = ["Enterprise", "Mid-Market", "Small Business", "Startup", "Commercial", "Retail"];
+const TOP_CURRENCIES = [];
+const TOP_COUNTRIES = [];
+const DEFAULT_STATES = [];
+const DEFAULT_GENDERS = [];
+const DEFAULT_SALUTATIONS = [];
+const DEFAULT_SOURCES = [];
+const DEFAULT_INDUSTRIES = [];
+const DEFAULT_TERRITORIES = [];
+const DEFAULT_CAMPAIGNS = [];
+const DEFAULT_MARKET_SEGMENTS = [];
 
 function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -6869,6 +6866,7 @@ const INITIAL_LAYOUT = [
     key: "main_info",
     label: "Main Information",
     fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
       { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true },
       { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
@@ -8897,7 +8895,7 @@ export default function LeadScreen() {
     const parts = String(assignedToValue).split(',').map(item => item.trim()).filter(Boolean);
     if (parts.length === 0) return [];
     return parts.map(val => {
-      const u = (users || []).find(user => 
+      const u = (users || []).find(user =>
         (user.email && user.email.toLowerCase() === val.toLowerCase()) ||
         String(user.id) === val ||
         (user.username && user.username.toLowerCase() === val.toLowerCase()) ||
@@ -8944,7 +8942,7 @@ export default function LeadScreen() {
     const parts = String(assignedToValue).split(',').map(item => item.trim()).filter(Boolean);
     if (parts.length === 0) return '--';
     return parts.map(val => {
-      const u = (users || []).find(user => 
+      const u = (users || []).find(user =>
         (user.email && user.email.toLowerCase() === val.toLowerCase()) ||
         String(user.id) === val ||
         (user.username && user.username.toLowerCase() === val.toLowerCase())
@@ -10789,6 +10787,36 @@ export default function LeadScreen() {
 
 
   const handleSave = async () => {
+    // Dynamic validation for all fields configured as required in active layout
+    const activeLayout = getActiveLayout();
+    for (const sec of activeLayout) {
+      if (sec.hidden) continue;
+      for (const field of (sec.fields || [])) {
+        if (field.hidden) continue;
+        if (field.required) {
+          const fn = field.fieldname;
+          const snk = toSnake(fn);
+          const cml = toCamel(fn);
+
+          let val = form[cml] !== undefined ? form[cml] : form[fn];
+          if (val === undefined && form[snk] !== undefined) val = form[snk];
+
+          // Check custom_fields dict
+          if ((val === undefined || val === null || val === "") && form.custom_fields) {
+            if (form.custom_fields[fn] !== undefined) val = form.custom_fields[fn];
+            else if (form.custom_fields[snk] !== undefined) val = form.custom_fields[snk];
+          }
+
+          const isEmpty = val === undefined || val === null || String(val).trim() === "";
+          if (isEmpty) {
+            alert(`"${field.label || fn}" is required and cannot be empty.`);
+            setSaving(false);
+            return;
+          }
+        }
+      }
+    }
+
     setSaving(true);
     let changedFields = [];
     if (lead) {
@@ -10939,7 +10967,7 @@ export default function LeadScreen() {
     noOfEmployees: { options: EMPLOYEE_COUNT_OPTIONS },
     industry: { options: industryOptions },
     marketSegment: { options: ["Lower Income", "Middle Income", "Upper Income"] },
-    currency: { options: TOP_CURRENCIES },
+    currency: { options: currencyOptions },
     qualificationStatus: { options: QUALIFICATION_OPTIONS },
     qualifiedOn: { type: "date" },
     requestType: { options: REQUEST_TYPE_OPTIONS.filter(Boolean) },
@@ -11143,17 +11171,20 @@ export default function LeadScreen() {
               // Ensure Date, Next Follow-Up, and Estimated Value are present in custom layouts
               const mainInfoSection = parsed.find(s => s.key === 'main_info');
               if (mainInfoSection) {
-                const requestTypeIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'requestType');
-                let currIndex = requestTypeIndex !== -1 ? requestTypeIndex + 1 : mainInfoSection.fields.length;
+                const hasField = (fname) => mainInfoSection.fields.some(
+                  f => f.fieldname === fname ||
+                       f.fieldname === fname.replace(/_([a-z0-9])/gi, (_, l) => l.toUpperCase()) ||
+                       f.fieldname === fname.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
+                );
 
-                if (!mainInfoSection.fields.some(f => f.fieldname === 'date')) {
-                  mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'date', label: 'Date', fieldtype: 'Date' });
+                if (!hasField('date')) {
+                  mainInfoSection.fields.push({ fieldname: 'date', label: 'Date', fieldtype: 'Date' });
                 }
-                if (!mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
-                  mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up', fieldtype: 'Date' });
+                if (!hasField('nextFollowUp')) {
+                  mainInfoSection.fields.push({ fieldname: 'nextFollowUp', label: 'Next Follow-Up', fieldtype: 'Date' });
                 }
-                if (!mainInfoSection.fields.some(f => f.fieldname === 'estimatedValue')) {
-                  mainInfoSection.fields.splice(currIndex++, 0, { fieldname: 'estimatedValue', label: 'Estimated Value', fieldtype: 'Currency' });
+                if (!hasField('estimatedValue')) {
+                  mainInfoSection.fields.push({ fieldname: 'estimatedValue', label: 'Estimated Value', fieldtype: 'Currency' });
                 }
               }
               setCustomLayout(parsed);
@@ -11223,7 +11254,31 @@ export default function LeadScreen() {
   };
 
   const getActiveLayout = () => {
-    return mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
+    const isDocSubmitted = Boolean(
+      form?.docstatus === 1 ||
+      form?.docstatus > 0 ||
+      String(form?.docstatus).toLowerCase() === 'submitted' ||
+      String(form?.status).toLowerCase() === 'submitted' ||
+      String(form?.status).toLowerCase() === 'converted'
+    );
+    const base = (!isDocSubmitted && customLayout && Array.isArray(customLayout) && customLayout.length > 0)
+      ? customLayout
+      : INITIAL_LAYOUT;
+    const merged = mergeMetadata(base, customFields, propertySetters);
+
+    // Guaranteed deduplication across each section and strip company from organization section:
+    return merged.map(sec => {
+      const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
+      const seen = new Set();
+      const uniqueFields = (sec.fields || []).filter(f => {
+        const key = String(f.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!key || seen.has(key)) return false;
+        if (isOrg && key === 'company') return false;
+        seen.add(key);
+        return true;
+      });
+      return { ...sec, fields: uniqueFields };
+    });
   };
 
 
@@ -11315,12 +11370,22 @@ export default function LeadScreen() {
   const renderCustomField = (cf) => {
     const value = form.custom_fields?.[cf.fieldname] || "";
     const setValue = (v) => handleCustomChange(cf.fieldname, v);
+    const isReadOnly = !!cf.read_only;
+    const isRequired = !!cf.required;
 
     if (cf.fieldtype === "Select") {
       return (
         <div className="form-group" key={cf.fieldname}>
-          <div className="field-label">{cf.label}</div>
-          <select className="field-select" value={value} onChange={e => setValue(e.target.value)}>
+          <div className="field-label">
+            <span>{cf.label}{isRequired && <span className="clp-required-star" style={{ color: "#e03131", marginLeft: "4px" }}>*</span>}</span>
+          </div>
+          <select
+            className="field-select"
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            disabled={isReadOnly}
+            style={isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
+          >
             <option value="">Select...</option>
             {(cf.options || "").split("\n").filter(Boolean).map(opt => (
               <option key={opt.trim()}>{opt.trim()}</option>
@@ -11332,9 +11397,15 @@ export default function LeadScreen() {
     if (cf.fieldtype === "Check") {
       return (
         <div className="form-group" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
-          <label className="field-checkbox-row" style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-            <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#099268" }} />
-            {cf.label}
+          <label className="field-checkbox-row" style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: isReadOnly ? "not-allowed" : "pointer" }}>
+            <input
+              type="checkbox"
+              checked={!!value}
+              onChange={e => setValue(e.target.checked)}
+              disabled={isReadOnly}
+              style={{ width: 16, height: 16, accentColor: "#099268" }}
+            />
+            <span>{cf.label}{isRequired && <span className="clp-required-star" style={{ color: "#e03131", marginLeft: "4px" }}>*</span>}</span>
           </label>
         </div>
       );
@@ -11342,36 +11413,78 @@ export default function LeadScreen() {
     if (cf.fieldtype === "Date") {
       return (
         <div className="clp-form-group" key={cf.fieldname}>
-          <label className="clp-label">{cf.label}</label>
-          <input type="date" className="clp-input" value={value} onChange={e => setValue(e.target.value)} />
+          <label className="clp-label">
+            <span>{cf.label}{isRequired && <span className="clp-required-star" style={{ color: "#e03131", marginLeft: "4px" }}>*</span>}</span>
+          </label>
+          <input
+            type="date"
+            className="clp-input"
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            disabled={isReadOnly}
+            readOnly={isReadOnly}
+            style={isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
+          />
         </div>
       );
     }
     if (cf.fieldtype === "Text") {
       return (
         <div className="clp-form-group" key={cf.fieldname}>
-          <label className="clp-label">{cf.label}</label>
-          <textarea className="clp-input" value={value} onChange={e => setValue(e.target.value)} rows={3}
-            style={{ resize: "vertical" }} />
+          <label className="clp-label">
+            <span>{cf.label}{isRequired && <span className="clp-required-star" style={{ color: "#e03131", marginLeft: "4px" }}>*</span>}</span>
+          </label>
+          <textarea
+            className="clp-input"
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            rows={3}
+            disabled={isReadOnly}
+            readOnly={isReadOnly}
+            style={{ resize: "vertical", ...(isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}) }}
+          />
         </div>
       );
     }
     return (
       <div className="clp-form-group" key={cf.fieldname}>
-        <label className="clp-label">{cf.label}</label>
+        <label className="clp-label">
+          <span>{cf.label}{isRequired && <span className="clp-required-star" style={{ color: "#e03131", marginLeft: "4px" }}>*</span>}</span>
+        </label>
         <input
           className="clp-input"
           type={cf.fieldtype === "Int" || cf.fieldtype === "Float" ? "number" : "text"}
           value={value}
           onChange={e => setValue(e.target.value)}
           placeholder={cf.label}
+          disabled={isReadOnly}
+          readOnly={isReadOnly}
+          style={isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
         />
       </div>
     );
   };
 
   const renderDefaultField = (fieldname, label, required = false) => {
-    switch (fieldname) {
+    const key = toCamel(toSnake(fieldname));
+    switch (key) {
+      case 'series':
+        return (
+          <div className="clp-form-group clp-field-compact" key="series">
+            <label className="clp-label">
+              <span>{label}{required && <span className="clp-required-star">*</span>}</span>
+            </label>
+            <input
+              type="text"
+              className="clp-input"
+              value={form.series || ""}
+              onChange={e => handleChange('series', e.target.value)}
+              placeholder="Series"
+              disabled
+              style={{ backgroundColor: "#f1f5f9", cursor: "not-allowed" }}
+            />
+          </div>
+        );
       case 'salutation':
         return (
           <div className="clp-form-group clp-field-compact" key="salutation">
@@ -12211,8 +12324,21 @@ export default function LeadScreen() {
             />
           </div>
         );
-      default:
+      default: {
+        const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
+        const foundField = foundCustom || (getActiveLayout() || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
+        if (foundField) {
+          return renderCustomField({
+            fieldname: foundField.fieldname,
+            label: label || foundField.label || fieldname,
+            fieldtype: foundField.fieldtype || "Data",
+            options: foundField.options,
+            required: required !== undefined ? required : foundField.required,
+            read_only: foundField.read_only
+          });
+        }
         return null;
+      }
     }
   };
 
@@ -17692,7 +17818,10 @@ export default function LeadScreen() {
         onClose={() => setShowCustomizeModal(false)}
         doctype="Lead"
         defaultSections={INITIAL_LAYOUT}
-        onSave={() => fetchCustomFields()}
+        onSave={() => {
+          fetchCustomFields();
+          fetchCustomLayout();
+        }}
       />
 
       {/* New Task Modal */}

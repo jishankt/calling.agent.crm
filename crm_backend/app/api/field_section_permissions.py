@@ -64,6 +64,29 @@ async def update_user_section_permissions(
     db.commit()
     return result
 
+# --- Current User Permissions ---
+
+@router.get("/users/me/field-permissions", response_model=dict)
+async def get_my_field_permissions(
+    doctype: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    user_id = current_user.get("user_id")
+    
+    # Get permissions for the user
+    perms = db.query(models.UserFieldPermission).filter(
+        models.UserFieldPermission.user_id == user_id,
+        models.UserFieldPermission.doctype == doctype
+    ).all()
+    
+    # Format response as a dict: { "first_name": { "can_view": True, "can_edit": True } }
+    formatted = {}
+    for p in perms:
+        formatted[p.field_name] = {"can_view": not p.is_hidden, "can_edit": not p.is_hidden}
+        
+    return formatted
+
 # --- User Field Permissions ---
 
 @router.get("/users/{user_id}/field-permissions", response_model=List[schemas.UserFieldPermissionResponse])
@@ -106,29 +129,6 @@ async def update_user_field_permissions(
     
     db.commit()
     return result
-
-# --- Current User Permissions ---
-
-@router.get("/users/me/field-permissions", response_model=dict)
-async def get_my_field_permissions(
-    doctype: str,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    user_id = current_user.get("user_id")
-    
-    # Get permissions for the user
-    perms = db.query(models.UserFieldPermission).filter(
-        models.UserFieldPermission.user_id == user_id,
-        models.UserFieldPermission.doctype == doctype
-    ).all()
-    
-    # Format response as a dict: { "first_name": { "can_view": True, "can_edit": True } }
-    formatted = {}
-    for p in perms:
-        formatted[p.field_name] = {"can_view": not p.is_hidden, "can_edit": not p.is_hidden}
-        
-    return formatted
 
 # --- Role Field Permissions ---
 

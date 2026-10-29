@@ -148,8 +148,209 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
             "options": options,
             "required": not column.nullable and not column.primary_key
         })
-        
+
+    # 4. Fetch any saved form layout directly from database
+    layout_name = f"{doctype.lower()}_form_layout"
+    layout_record = db.query(models.CustomField).filter(
+        models.CustomField.doctype == f"{doctype}_form_layout",
+        models.CustomField.fieldname == layout_name
+    ).first()
+
+    saved_sections = None
+    if layout_record and layout_record.options:
+        import json
+        try:
+            saved_sections = json.loads(layout_record.options)
+            if isinstance(saved_sections, list):
+                # Build lookup of saved field properties (hidden, required, etc.)
+                saved_props = {}
+                for s in saved_sections:
+                    for sf in s.get("fields", []):
+                        fn = (sf.get("fieldname") or "").lower()
+                        # store both snake_case and raw
+                        clean_fn = fn.replace("_", "")
+                        saved_props[fn] = sf
+                        saved_props[clean_fn] = sf
+
+                for f in fields:
+                    fn_key = f["fieldname"].lower()
+                    clean_key = fn_key.replace("_", "")
+                    matched_sf = saved_props.get(fn_key) or saved_props.get(clean_key)
+                    if matched_sf:
+                        if "hidden" in matched_sf:
+                            f["hidden"] = bool(matched_sf["hidden"])
+                        if "required" in matched_sf:
+                            f["required"] = bool(matched_sf["required"])
+                        if "read_only" in matched_sf:
+                            f["read_only"] = bool(matched_sf["read_only"])
+        except Exception:
+            pass
+
+    # 5. Fetch custom fields for this DocType
+    custom_field_records = db.query(models.CustomField).filter(
+        models.CustomField.doctype == doctype
+    ).order_by(models.CustomField.idx).all()
+
+    custom_fields = [
+        {
+            "id": cf.id,
+            "fieldname": cf.fieldname,
+            "label": cf.label,
+            "fieldtype": cf.fieldtype,
+            "options": cf.options,
+            "section": cf.section,
+            "is_custom": True,
+            "required": False
+        }
+        for cf in custom_field_records
+    ]
+
+    # 6. If no custom layout is saved yet, intelligently group fields into sections on the backend
+    sections = saved_sections
+    if not sections:
+        # 6a. DocType specific default layouts when not yet customized
+        clean_name = model_class.__name__.lower()
+        if clean_name in ["quotation", "quotationdb"]:
+            main_q = []
+            pricing_q = []
+            terms_q = []
+            more_q = []
+
+            for f in fields:
+                fn = f["fieldname"].lower()
+                if any(k in fn for k in ["price_list", "currency", "exchange_rate", "base_currency", "base_amount", "ignore_pricing", "total_qty", "net_total", "total_taxes", "grand_total", "in_words", "discount", "coupon", "tax_template", "tax_category", "disable_rounded", "shipping_rule", "incoterm"]):
+                    pricing_q.append(f)
+                elif any(k in fn for k in ["payment_terms", "terms", "term_details"]):
+                    terms_q.append(f)
+                elif any(k in fn for k in ["status", "docstatus", "opportunity", "territory", "supplier_quotation", "campaign", "source", "medium", "content", "competitor", "lost_reason", "letter_head", "print_heading", "print_language", "group_same_items", "auto_repeat", "amended_from"]):
+                    more_q.append(f)
+                else:
+                    main_q.append(f)
+
+            sections = [
+                {
+                    "key": "main",
+                    "label": "Main Information",
+                    "columns": 2,
+                    "fields": main_q
+                },
+                {
+                    "key": "shipping",
+                    "label": "Shipping & Pricing",
+                    "columns": 2,
+                    "fields": pricing_q
+                },
+                {
+                    "key": "terms",
+                    "label": "Terms & Conditions",
+                    "columns": 2,
+                    "fields": terms_q
+                },
+                {
+                    "key": "more_info",
+                    "label": "More Information",
+                    "columns": 2,
+                    "fields": more_q
+                }
+            ]
+        elif clean_name in ["opportunity", "opportunitydb"]:
+            p1_fields = []
+            p2_fields = []
+            p3_fields = []
+            p4_fields = []
+
+            for f in fields:
+                fn = f["fieldname"].lower()
+                if any(k in fn for k in ["stage", "probability", "deal_value", "amount", "closing_date", "expected_closing"]):
+                    p2_fields.append(f)
+                elif any(k in fn for k in ["source", "opportunity_type", "opportunity_owner", "assigned_to", "no_of_employees", "industry", "annual_revenue", "market_segment", "tags"]):
+                    p3_fields.append(f)
+                elif any(k in fn for k in ["city", "state", "country", "postal", "address", "territory"]):
+                    p4_fields.append(f)
+                else:
+                    p1_fields.append(f)
+
+            sections = [
+                {
+                    "key": "opp_party",
+                    "label": "Opportunity & Party",
+                    "columns": 2,
+                    "fields": p1_fields
+                },
+                {
+                    "key": "deal_financials",
+                    "label": "Deal & Financials",
+                    "columns": 2,
+                    "fields": p2_fields
+                },
+                {
+                    "key": "org_source",
+                    "label": "Organization & Source",
+                    "columns": 2,
+                    "fields": p3_fields
+                },
+                {
+                    "key": "locations_items",
+                    "label": "Locations & Details",
+                    "columns": 2,
+                    "fields": p4_fields
+                }
+            ]
+        else:
+            # Universal fallback section groupings based on semantic field analysis
+            main_fields = []
+            org_fields = []
+            contact_address_fields = []
+            other_fields = []
+
+            for f in fields:
+                fn = f["fieldname"].lower()
+                if any(k in fn for k in ["address", "landmark", "city", "state", "postal", "country", "country_code"]):
+                    contact_address_fields.append(f)
+                elif any(k in fn for k in ["email", "phone", "mobile", "whatsapp", "website", "primary_contact", "fax"]):
+                    contact_address_fields.append(f)
+                elif any(k in fn for k in ["org", "company", "annual_revenue", "industry", "territory", "no_of_employees", "market_segment", "currency"]):
+                    org_fields.append(f)
+                elif any(k in fn for k in ["campaign", "qualified", "disabled", "unsubscribed", "blog_subscriber", "custom_fields", "print_language"]):
+                    other_fields.append(f)
+                else:
+                    main_fields.append(f)
+
+            sections = []
+            if main_fields:
+                sections.append({
+                    "key": "main_info",
+                    "label": "Main Information",
+                    "columns": 2,
+                    "fields": main_fields
+                })
+            if org_fields:
+                sections.append({
+                    "key": "organization",
+                    "label": "Organization",
+                    "columns": 2,
+                    "fields": org_fields
+                })
+            if contact_address_fields:
+                sections.append({
+                    "key": "address_contacts",
+                    "label": "Address & Contacts",
+                    "columns": 2,
+                    "fields": contact_address_fields
+                })
+            if other_fields or not sections:
+                sections.append({
+                    "key": "additional_info",
+                    "label": "Additional Information",
+                    "columns": 2,
+                    "fields": other_fields
+                })
+
     return {
         "doctype": model_class.__name__, 
-        "fields": fields
+        "fields": fields,
+        "custom_fields": custom_fields,
+        "sections": sections,
+        "has_saved_layout": bool(saved_sections)
     }
+

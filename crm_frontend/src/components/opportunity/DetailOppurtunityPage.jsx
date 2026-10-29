@@ -20,6 +20,8 @@ import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import NewSourcePage from "../subModals/NewSourcePage";
+import { useCustomFormLayout } from "../../hooks/useCustomFormLayout";
+import DynamicCustomField from "../common/DynamicCustomField";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS & STYLES (Strictly matching LeadScreen.jsx)
@@ -2217,9 +2219,21 @@ export default function DetailOpportunityPage() {
 
   // Main Opportunity form state
   const [formData, setFormData] = useState(defaultFormState);
+  const [customValues, setCustomValues] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+
+  // Universal Custom Form Layout Hook
+  const {
+    savedLayout,
+    customFields,
+    refresh: refreshCustomLayout,
+    getFieldProperty,
+    getSectionCustomFields,
+    getFieldOrder,
+    validateForm
+  } = useCustomFormLayout('Opportunity', { docstatus: formData?.docstatus || formData?.status });
   const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
 
   useEffect(() => {
@@ -2279,6 +2293,7 @@ export default function DetailOpportunityPage() {
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const [leadSourceOptions, setLeadSourceOptions] = useState([]);
   const [oppTypeOptions, setOppTypeOptions] = useState([]);
+  const [seriesOptions, setSeriesOptions] = useState([]);
   const [ownerOptions, setOwnerOptions] = useState([]);
   const [companyOptions, setCompanyOptions] = useState([]);
   const [stageOptions, setStageOptions] = useState([
@@ -2401,6 +2416,7 @@ export default function DetailOpportunityPage() {
         products: updatedForm.products,
         tags: updatedForm.tags,
         notes: updatedForm.notes,
+        custom_fields: customValues,
         items: items.map(item => ({
           item_code: item.item_code || item.itemCode,
           description: item.description || item.item_name || '',
@@ -2566,6 +2582,8 @@ export default function DetailOpportunityPage() {
             notes: initialData.notes || '',
           });
 
+          setCustomValues(initialData.custom_fields || {});
+
           const rawItems = initialData.items || [];
           if (rawItems.length > 0) {
             setItems(rawItems.map((item) => ({
@@ -2714,6 +2732,18 @@ export default function DetailOpportunityPage() {
           setStageOptions(parsed);
         }
       }).catch(() => { });
+
+    fetch(`${API_BASE_URL}/naming-series-setup/Opportunity?t=${Date.now()}`, { headers })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data && data.series_list) {
+          const list = data.series_list.split('\n').map(s => s.trim()).filter(Boolean);
+          if (list.length > 0) {
+            setSeriesOptions(list);
+          }
+        }
+      })
+      .catch((e) => console.error('Failed to fetch series for Opportunity:', e));
   }, []);
 
   // Fetch States when Country changes
@@ -2850,6 +2880,7 @@ export default function DetailOpportunityPage() {
         products: formData.products,
         tags: formData.tags,
         notes: formData.notes,
+        custom_fields: customValues,
         items: items.map(item => ({
           item_code: item.item_code || item.itemCode,
           description: item.description || item.item_name || '',
@@ -3581,186 +3612,269 @@ export default function DetailOpportunityPage() {
                     </div>
                     <div className="clp-section-body">
                       <div className="details-grid">
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Series<span className="clp-required-star">*</span></span></label>
-                          <select className="clp-select" name="series" value={formData.series} onChange={handleChange}>
-                            <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
-                            <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
-                            <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
-                            <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
-                          </select>
-                        </div>
+                        {!getFieldProperty('series', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('series', 1) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('series', { label: 'Series' }).label}{getFieldProperty('series', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <select className="clp-select" name="series" value={formData.series} onChange={handleChange} disabled={getFieldProperty('series', {}).read_only}>
+                              {(seriesOptions.length > 0 ? seriesOptions : [
+                                formData.series,
+                                "CRM-OPP-.YYYY.-",
+                                "CRM-OPP-.YYYY.-.#####",
+                                "CRM-OPP-.YYYYMM.-",
+                                "CRM-OPP-.YYYYMM.-.#####"
+                              ].filter(Boolean)).map((opt, i) => (
+                                <option key={i} value={opt}>{opt}</option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
 
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Opportunity Title<span className="clp-required-star">*</span></span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="title"
-                            value={formData.title}
-                            onChange={handleChange}
-                            placeholder="e.g. Enterprise License"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Opportunity From<span className="clp-required-star">*</span></span></label>
-                          <select className="clp-select" name="opportunityFrom" value={formData.opportunityFrom} onChange={handleChange}>
-                            <option value="Lead">Lead</option>
-                            <option value="Customer">Customer</option>
-                          </select>
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>{formData.opportunityFrom === 'Customer' ? 'Customer Name' : 'Lead Name'}</span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="leadName"
-                            value={formData.leadName}
-                            onChange={handleChange}
-                            placeholder="Contact or Company Name"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Company</span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="company"
-                            value={formData.company}
-                            onChange={handleChange}
-                            placeholder="Company name"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Opportunity Date</span></label>
-                          <input
-                            type="date"
-                            className="clp-input"
-                            name="opportunityDate"
-                            value={formData.opportunityDate}
-                            onChange={handleChange}
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Contact Person</span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="contactPerson"
-                            value={formData.contactPerson}
-                            onChange={handleChange}
-                            placeholder="Key person name"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Job Title</span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="jobTitle"
-                            value={formData.jobTitle}
-                            onChange={handleChange}
-                            placeholder="e.g. VP Operations"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Email</span></label>
-                          <input
-                            type="email"
-                            className="clp-input"
-                            name="contactEmail"
-                            value={formData.contactEmail}
-                            onChange={handleChange}
-                            placeholder="email@example.com"
-                          />
-                        </div>
-
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Contact Phone</span></label>
-                          <div style={{ display: "flex", width: "100%" }}>
-                            <SearchableCountryCodeDropdown
-                              options={countryCodes}
-                              value={formData.contactPhoneCode}
-                              onChange={(code) => setFormData(prev => ({ ...prev, contactPhoneCode: code }))}
-                            />
+                        {!getFieldProperty('title', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('title', 2) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('title', { label: 'Opportunity Title' }).label} <span className="clp-required-star">*</span></span>
+                            </label>
                             <input
-                              type="tel"
+                              type="text"
                               className="clp-input"
-                              style={{ borderRadius: "0 8px 8px 0" }}
-                              name="contactPhone"
-                              value={formData.contactPhone}
+                              name="title"
+                              value={formData.title}
                               onChange={handleChange}
-                              placeholder="Phone number"
+                              placeholder="e.g. Enterprise License"
+                              disabled={getFieldProperty('title', {}).read_only}
                             />
                           </div>
-                        </div>
+                        )}
 
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Primary Contact Number</span></label>
-                          <div style={{ display: "flex", width: "100%" }}>
-                            <SearchableCountryCodeDropdown
-                              options={countryCodes}
-                              value={formData.primaryContactCode}
-                              onChange={(code) => setFormData(prev => ({ ...prev, primaryContactCode: code }))}
-                            />
+                        {!getFieldProperty('opportunity_from', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('opportunity_from', 3) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('opportunity_from', { label: 'Opportunity From' }).label} <span className="clp-required-star">*</span></span>
+                            </label>
+                            <select className="clp-select" name="opportunityFrom" value={formData.opportunityFrom} onChange={handleChange} disabled={getFieldProperty('opportunity_from', {}).read_only}>
+                              <option value="Lead">Lead</option>
+                              <option value="Customer">Customer</option>
+                            </select>
+                          </div>
+                        )}
+
+                        {!getFieldProperty('lead_name', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('lead_name', 4) }}>
+                            <label className="clp-label">
+                              <span>{formData.opportunityFrom === 'Customer' ? 'Customer Name' : (getFieldProperty('lead_name', { label: 'Lead Name' }).label)} <span className="clp-required-star">*</span></span>
+                            </label>
                             <input
-                              type="tel"
+                              type="text"
                               className="clp-input"
-                              style={{ borderRadius: "0 8px 8px 0" }}
-                              name="primaryContactNumber"
-                              value={formData.primaryContactNumber}
+                              name="leadName"
+                              value={formData.leadName}
                               onChange={handleChange}
-                              placeholder="Primary number"
+                              placeholder="Contact or Company Name"
+                              disabled={getFieldProperty('lead_name', {}).read_only}
                             />
                           </div>
-                        </div>
+                        )}
 
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Alternative Number</span></label>
-                          <div style={{ display: "flex", width: "100%" }}>
-                            <SearchableCountryCodeDropdown
-                              options={countryCodes}
-                              value={formData.alternativeNumberCode}
-                              onChange={(code) => setFormData(prev => ({ ...prev, alternativeNumberCode: code }))}
-                            />
+                        {!getFieldProperty('company', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('company', 5) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('company', { label: 'Company' }).label} <span className="clp-required-star">*</span></span>
+                            </label>
                             <input
-                              type="tel"
+                              type="text"
                               className="clp-input"
-                              style={{ borderRadius: "0 8px 8px 0" }}
-                              name="alternativeNumber"
-                              value={formData.alternativeNumber}
+                              name="company"
+                              value={formData.company}
                               onChange={handleChange}
-                              placeholder="Alternative number"
+                              placeholder="Company name"
+                              disabled={getFieldProperty('company', {}).read_only}
                             />
                           </div>
-                        </div>
+                        )}
 
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>WhatsApp</span></label>
-                          <div style={{ display: "flex", width: "100%" }}>
-                            <SearchableCountryCodeDropdown
-                              options={countryCodes}
-                              value={formData.whatsappCode || formData.contactPhoneCode}
-                              onChange={(code) => setFormData(prev => ({ ...prev, whatsappCode: code }))}
-                            />
+                        {!getFieldProperty('opportunity_date', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('opportunity_date', 6) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('opportunity_date', { label: 'Opportunity Date' }).label}{getFieldProperty('opportunity_date', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
                             <input
-                              type="tel"
+                              type="date"
                               className="clp-input"
-                              style={{ borderRadius: "0 8px 8px 0" }}
-                              name="whatsapp"
-                              value={formData.whatsapp}
+                              name="opportunityDate"
+                              value={formData.opportunityDate}
                               onChange={handleChange}
-                              placeholder="WhatsApp number"
+                              disabled={getFieldProperty('opportunity_date', {}).read_only}
                             />
                           </div>
-                        </div>
+                        )}
+
+                        {!getFieldProperty('contact_person', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('contact_person', 7) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('contact_person', { label: 'Contact Person' }).label}{getFieldProperty('contact_person', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              name="contactPerson"
+                              value={formData.contactPerson}
+                              onChange={handleChange}
+                              placeholder="Key person name"
+                              disabled={getFieldProperty('contact_person', {}).read_only}
+                            />
+                          </div>
+                        )}
+
+                        {!getFieldProperty('job_title', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-compact" style={{ order: getFieldOrder('job_title', 8) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('job_title', { label: 'Job Title' }).label}{getFieldProperty('job_title', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              name="jobTitle"
+                              value={formData.jobTitle}
+                              onChange={handleChange}
+                              placeholder="e.g. VP Operations"
+                              disabled={getFieldProperty('job_title', {}).read_only}
+                            />
+                          </div>
+                        )}
+
+                        {!getFieldProperty('contact_email', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('contact_email', 9) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('contact_email', { label: 'Email' }).label}{getFieldProperty('contact_email', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <input
+                              type="email"
+                              className="clp-input"
+                              name="contactEmail"
+                              value={formData.contactEmail}
+                              onChange={handleChange}
+                              placeholder="email@example.com"
+                              disabled={getFieldProperty('contact_email', {}).read_only}
+                            />
+                          </div>
+                        )}
+
+                        {!getFieldProperty('contact_phone', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('contact_phone', 10) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('contact_phone', { label: 'Contact Phone' }).label}{getFieldProperty('contact_phone', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <div style={{ display: "flex", width: "100%" }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.contactPhoneCode}
+                                onChange={(code) => setFormData(prev => ({ ...prev, contactPhoneCode: code }))}
+                              />
+                              <input
+                                type="tel"
+                                className="clp-input"
+                                style={{ borderRadius: "0 8px 8px 0" }}
+                                name="contactPhone"
+                                value={formData.contactPhone}
+                                onChange={handleChange}
+                                placeholder="Phone number"
+                                disabled={getFieldProperty('contact_phone', {}).read_only}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {!getFieldProperty('primary_contact_number', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('primary_contact_number', 11) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('primary_contact_number', { label: 'Primary Contact Number' }).label}{getFieldProperty('primary_contact_number', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <div style={{ display: "flex", width: "100%" }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.primaryContactCode}
+                                onChange={(code) => setFormData(prev => ({ ...prev, primaryContactCode: code }))}
+                              />
+                              <input
+                                type="tel"
+                                className="clp-input"
+                                style={{ borderRadius: "0 8px 8px 0" }}
+                                name="primaryContactNumber"
+                                value={formData.primaryContactNumber}
+                                onChange={handleChange}
+                                placeholder="Primary number"
+                                disabled={getFieldProperty('primary_contact_number', {}).read_only}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {!getFieldProperty('alternative_number', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('alternative_number', 12) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('alternative_number', { label: 'Alternative Number' }).label}{getFieldProperty('alternative_number', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <div style={{ display: "flex", width: "100%" }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.alternativeNumberCode}
+                                onChange={(code) => setFormData(prev => ({ ...prev, alternativeNumberCode: code }))}
+                              />
+                              <input
+                                type="tel"
+                                className="clp-input"
+                                style={{ borderRadius: "0 8px 8px 0" }}
+                                name="alternativeNumber"
+                                value={formData.alternativeNumber}
+                                onChange={handleChange}
+                                placeholder="Alternative number"
+                                disabled={getFieldProperty('alternative_number', {}).read_only}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {!getFieldProperty('whatsapp', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('whatsapp', 13) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('whatsapp', { label: 'WhatsApp' }).label}{getFieldProperty('whatsapp', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <div style={{ display: "flex", width: "100%" }}>
+                              <SearchableCountryCodeDropdown
+                                options={countryCodes}
+                                value={formData.whatsappCode || formData.contactPhoneCode}
+                                onChange={(code) => setFormData(prev => ({ ...prev, whatsappCode: code }))}
+                              />
+                              <input
+                                type="tel"
+                                className="clp-input"
+                                style={{ borderRadius: "0 8px 8px 0" }}
+                                name="whatsapp"
+                                value={formData.whatsapp}
+                                onChange={handleChange}
+                                placeholder="WhatsApp number"
+                                disabled={getFieldProperty('whatsapp', {}).read_only}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Dynamic Custom Fields in Section 1 (e.g. test11) */}
+                        {getSectionCustomFields('main_info').filter(cf => !cf.hidden).map(cf => (
+                          <div key={cf.fieldname} className="clp-form-group clp-field-compact" style={{ order: getFieldOrder(cf.fieldname, 14) }}>
+                            <DynamicCustomField
+                              field={cf}
+                              value={customValues[cf.fieldname]}
+                              onChange={(val) => {
+                                setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }));
+                                setIsDirty(true);
+                              }}
+                              disabled={cf.read_only}
+                            />
+                          </div>
+                        ))}
 
                         <div className="clp-form-group clp-field-full">
                           <label className="clp-label"><span>Website</span></label>
@@ -4103,6 +4217,21 @@ export default function DetailOpportunityPage() {
                             />
                           </div>
                         )}
+
+                        {/* Dynamic Custom Fields in Section 2 (deal_info) */}
+                        {getSectionCustomFields('deal_info').filter(cf => !cf.hidden).map(cf => (
+                          <div key={cf.fieldname} className="clp-form-group clp-field-compact">
+                            <DynamicCustomField
+                              field={cf}
+                              value={customValues[cf.fieldname]}
+                              onChange={(val) => {
+                                setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }));
+                                setIsDirty(true);
+                              }}
+                              disabled={cf.read_only}
+                            />
+                          </div>
+                        ))}
                       </div>
                     </div>
                     <div className="clp-section-footer">
@@ -4332,6 +4461,21 @@ export default function DetailOpportunityPage() {
                             placeholder="City"
                           />
                         </div>
+
+                        {/* Dynamic Custom Fields in Section 3 (org_info) */}
+                        {getSectionCustomFields('org_info').filter(cf => !cf.hidden).map(cf => (
+                          <div key={cf.fieldname} className="clp-form-group clp-field-compact">
+                            <DynamicCustomField
+                              field={cf}
+                              value={customValues[cf.fieldname]}
+                              onChange={(val) => {
+                                setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }));
+                                setIsDirty(true);
+                              }}
+                              disabled={cf.read_only}
+                            />
+                          </div>
+                        ))}
                       </div>
                     </div>
                     <div className="clp-section-footer">
@@ -4392,6 +4536,18 @@ export default function DetailOpportunityPage() {
                             rows={3}
                           />
                         </div>
+
+                        {/* Dynamic Custom Fields placed in Additional Info */}
+                        {getSectionCustomFields('additional_info').filter(cf => !cf.hidden).map(cf => (
+                          <div className="clp-form-group clp-field-full" key={cf.fieldname}>
+                            <DynamicCustomField
+                              field={cf}
+                              value={customValues[cf.fieldname]}
+                              onChange={(val) => handleCustomValueChange(cf.fieldname, val)}
+                              disabled={cf.read_only}
+                            />
+                          </div>
+                        ))}
                       </div>
                     </div>
                     <div className="clp-section-footer">
@@ -5052,7 +5208,10 @@ export default function DetailOpportunityPage() {
         isOpen={isCustomizeMode}
         onClose={() => setIsCustomizeMode(false)}
         doctype="Opportunity"
-        onSave={() => setIsCustomizeMode(false)}
+        onSave={() => {
+          refreshCustomLayout();
+          setIsCustomizeMode(false);
+        }}
       />
 
       {/* Sales Stage Modal */}

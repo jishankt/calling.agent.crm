@@ -1,5 +1,12 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../config";
+import {
+  DOCTYPE_DEFAULT_LAYOUTS,
+  toCamel,
+  toSnake,
+  matchesFieldname,
+  generateFallbackSections
+} from "../utils/doctypeLayouts";
 import {
   Layers,
   Layout,
@@ -44,121 +51,6 @@ import {
 // ─── Default Blueprints ────────────────────────────────────────────────────────
 
 const FIELD_TYPES = ["Data", "Select", "Date", "Check", "Int", "Float", "Text", "Link"];
-
-const LEAD_DEFAULT_SECTIONS = [
-  {
-    key: "details",
-    label: "Details",
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
-      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
-      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
-      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true },
-      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
-      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
-      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
-      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
-      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
-      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
-      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
-      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Float", is_default: true },
-      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
-      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
-      { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
-      { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
-      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
-      { fieldname: "qualificationStatus", label: "Qualification Status", fieldtype: "Select", is_default: true },
-      { fieldname: "qualifiedBy", label: "Qualified By", fieldtype: "Data", is_default: true },
-      { fieldname: "qualifiedOn", label: "Qualified On", fieldtype: "Date", is_default: true },
-      { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
-      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
-      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
-      { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true },
-    ],
-  },
-  {
-    key: "address",
-    label: "Address",
-    fields: [
-      { fieldname: "addressLine1", label: "Address Line 1", fieldtype: "Data", is_default: true },
-      { fieldname: "addressLine2", label: "Address Line 2", fieldtype: "Data", is_default: true },
-      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", is_default: true },
-      { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
-      { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
-      { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
-      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
-      { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true },
-    ],
-  },
-  {
-    key: "contact",
-    label: "Contact",
-    fields: [
-      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
-      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
-      { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
-      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
-      { fieldname: "phoneExt", label: "Phone Ext.", fieldtype: "Data", is_default: true },
-      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
-      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
-      { fieldname: "primaryContact", label: "Primary Contact", fieldtype: "Data", is_default: true },
-    ],
-  },
-];
-
-const OPPORTUNITY_DEFAULT_SECTIONS = [
-  {
-    key: "details",
-    label: "Opportunity Details",
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
-      { fieldname: "title", label: "Opportunity Title", fieldtype: "Data", is_default: true, required: true },
-      { fieldname: "opportunityFrom", label: "Opportunity From", fieldtype: "Select", is_default: true },
-      { fieldname: "party", label: "Party", fieldtype: "Link", is_default: true },
-      { fieldname: "opportunityType", label: "Opportunity Type", fieldtype: "Select", is_default: true },
-      { fieldname: "stage", label: "Stage", fieldtype: "Select", is_default: true, required: true },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
-      { fieldname: "opportunityOwner", label: "Opportunity Owner", fieldtype: "Link", is_default: true },
-      { fieldname: "opportunityAmount", label: "Opportunity Amount", fieldtype: "Float", is_default: true },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
-      { fieldname: "probability", label: "Probability (%)", fieldtype: "Float", is_default: true },
-      { fieldname: "expectedClosing", label: "Expected Closing Date", fieldtype: "Date", is_default: true },
-      { fieldname: "salesStage", label: "Sales Stage", fieldtype: "Select", is_default: true },
-      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
-      { fieldname: "campaign", label: "Campaign", fieldtype: "Select", is_default: true },
-    ],
-  },
-  {
-    key: "contact",
-    label: "Contact Information",
-    fields: [
-      { fieldname: "contactPerson", label: "Contact Person", fieldtype: "Data", is_default: true },
-      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
-      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
-      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
-      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
-    ],
-  },
-  {
-    key: "organization",
-    label: "Organization Details",
-    fields: [
-      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
-      { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
-      { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
-    ],
-  },
-];
-
-const DEFAULT_SECTIONS = LEAD_DEFAULT_SECTIONS;
 
 const getSectionIcon = (key, label) => {
   const k = (key || label || "").toLowerCase();
@@ -1665,41 +1557,6 @@ const css = `
   }
 `;
 
-const SNAKE_TO_CAMEL = {
-  job_title: "jobTitle",
-  lead_owner: "leadOwner",
-  first_name: "firstName",
-  middle_name: "middleName",
-  last_name: "lastName",
-  lead_type: "leadType",
-  request_type: "requestType",
-  organization_name: "organizationName",
-  annual_revenue: "annualRevenue",
-  no_of_employees: "noOfEmployees",
-  market_segment: "marketSegment",
-  state_province: "stateProvince",
-  qualification_status: "qualificationStatus",
-  qualified_by: "qualifiedBy",
-  qualified_on: "qualifiedOn",
-  campaign_name: "campaignName",
-  print_language: "printLanguage",
-  blog_subscriber: "blogSubscriber",
-  phone_ext: "phoneExt",
-  mobile_no: "mobileNo",
-  opportunity_owner: "opportunityOwner",
-  opportunity_amount: "opportunityAmount",
-  opportunity_from: "opportunityFrom",
-  opportunity_type: "opportunityType",
-  expected_closing: "expectedClosing",
-  sales_stage: "salesStage",
-  contact_person: "contactPerson"
-};
-
-const CAMEL_TO_SNAKE = {};
-Object.entries(SNAKE_TO_CAMEL).forEach(([s, c]) => {
-  CAMEL_TO_SNAKE[c] = s;
-});
-
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function CustomizeFormModal({
@@ -1735,8 +1592,8 @@ export default function CustomizeFormModal({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Determine fallback sections depending on doctype
-  const activeDefaultSections = defaultSections || (doctype === "Opportunity" ? OPPORTUNITY_DEFAULT_SECTIONS : LEAD_DEFAULT_SECTIONS);
+  // Determine fallback sections depending on doctype (dynamic registry lookup)
+  const activeDefaultSections = defaultSections || DOCTYPE_DEFAULT_LAYOUTS[doctype] || null;
 
   // Load custom fields from backend, merge with defaults
   useEffect(() => {
@@ -1759,78 +1616,92 @@ export default function CustomizeFormModal({
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-      // 0. Fetch Schema from backend
-      const schemaRes = await fetch(`${API_BASE_URL}/system/schema/${doctype}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      let baseFields = [];
-      if (schemaRes.ok) {
-        const schemaData = await schemaRes.json();
-        baseFields = schemaData.fields || [];
-      } else {
-        baseFields = activeDefaultSections.flatMap(s => s.fields);
+      // 1. Fetch user-created custom fields from backend
+      let customFields = [];
+      try {
+        const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          customFields = await res.json();
+        }
+      } catch (err) {
+        console.warn("Could not fetch custom fields:", err);
       }
 
-      // 1. Fetch custom fields definitions
-      const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const customFields = res.ok ? await res.json() : [];
-
-      const allAvailableFields = [
-        ...baseFields,
-        ...customFields.map(cf => ({ ...cf, is_custom: true }))
-      ];
-
-      // 2. Fetch custom layout
-      const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      // 2. Fetch custom layout saved in database by user
       let savedLayout = null;
-      if (layoutRes.ok) {
-        const data = await layoutRes.json();
-        const layoutRecord = data.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
-        if (layoutRecord && layoutRecord.options) {
-          try {
-            savedLayout = JSON.parse(layoutRecord.options);
-          } catch (e) {
-            console.error("Failed to parse saved layout options JSON", e);
+      try {
+        const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (layoutRes.ok) {
+          const data = await layoutRes.json();
+          const layoutRecord = data.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
+          if (layoutRecord && layoutRecord.options) {
+            try {
+              savedLayout = JSON.parse(layoutRecord.options);
+            } catch (e) {
+              console.error("Failed to parse saved layout options JSON", e);
+            }
           }
         }
+      } catch (err) {
+        console.warn("Could not fetch saved form layout:", err);
       }
 
+      // Frontend default sections blueprint is the primary source of truth
+      const frontendBlueprint = activeDefaultSections || generateFallbackSections(doctype, []);
+
+      // If user has a customized saved layout, load it and merge with any newly created custom fields
       if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
+        // Collect all allowed standard fieldnames from the frontend blueprint
+        const blueprintFieldMap = new Map();
+        frontendBlueprint.forEach(s => {
+          (s.fields || []).forEach(f => {
+            blueprintFieldMap.set(toSnake(f.fieldname), f);
+            blueprintFieldMap.set(f.fieldname, f);
+          });
+        });
+
+        // Set of custom field names from backend custom-fields
+        const customFieldNames = new Set((customFields || []).map(cf => toSnake(cf.fieldname)));
+
         const represented = new Set();
         const loadedSections = savedLayout.map((sec) => {
+          // Filter fields: keep ONLY if it is in frontend blueprint OR is a user-created custom field
+          const validFields = (sec.fields || []).filter(f => {
+            const snk = toSnake(f.fieldname);
+            const isCustom = f.is_custom === true || f.is_default === false || customFieldNames.has(snk) || customFieldNames.has(f.fieldname);
+            const isBlueprint = blueprintFieldMap.has(snk) || blueprintFieldMap.has(f.fieldname);
+            return isBlueprint || isCustom;
+          });
+
           return {
             key: sec.key,
             label: sec.label,
-            columns: sec.columns,
+            columns: sec.columns || 2,
             emptyCols: sec.emptyCols,
-            hidden: sec.hidden,
-            read_only: sec.read_only,
-            mandatory: sec.mandatory,
-            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details"].includes(sec.key),
-            fields: (sec.fields || []).map((f) => {
-              const snakeFieldname = CAMEL_TO_SNAKE[f.fieldname] || f.fieldname;
+            hidden: sec.hidden || false,
+            read_only: sec.read_only || false,
+            mandatory: sec.mandatory || false,
+            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "customer_details", "shipping", "terms", "more_info"].includes(sec.key),
+            fields: validFields.map((f) => {
+              const snakeFieldname = toSnake(f.fieldname);
               represented.add(snakeFieldname);
+              represented.add(f.fieldname);
 
-              const isDefault = !f.is_custom;
-              const foundSchema = allAvailableFields.find(db => db.fieldname === snakeFieldname || db.fieldname === f.fieldname);
-
-              let options = f.options || (foundSchema ? foundSchema.options : "");
-              let required = f.required !== undefined ? f.required : (foundSchema ? foundSchema.required : false);
-              let fieldtype = f.fieldtype || (foundSchema ? foundSchema.fieldtype : "Data");
-              let label = f.label || (foundSchema ? foundSchema.label : f.fieldname);
+              const bp = blueprintFieldMap.get(snakeFieldname) || blueprintFieldMap.get(f.fieldname);
+              const isCustom = f.is_custom === true || f.is_default === false || customFieldNames.has(snakeFieldname);
 
               return {
                 fieldname: snakeFieldname,
-                label,
-                fieldtype,
-                is_default: isDefault,
-                is_custom: f.is_custom || false,
-                options,
-                required,
+                label: f.label || bp?.label || f.fieldname,
+                fieldtype: f.fieldtype || bp?.fieldtype || "Data",
+                is_default: !isCustom,
+                is_custom: isCustom,
+                options: f.options || bp?.options || "",
+                required: f.required !== undefined ? f.required : (bp?.required || false),
                 hidden: f.hidden || false,
                 read_only: f.read_only || false,
                 custom_column: f.custom_column
@@ -1839,13 +1710,48 @@ export default function CustomizeFormModal({
           };
         });
 
-        // Gap fields
-        const gapFields = allAvailableFields.filter(f => !represented.has(f.fieldname));
-        if (gapFields.length > 0 && loadedSections.length > 0) {
-          loadedSections[0].fields = [...loadedSections[0].fields, ...gapFields.map(g => ({
-            ...g,
-            is_default: !g.is_custom
-          }))];
+        // Insert any standard blueprint fields that were missing from saved layout (e.g. series, salutation) at their correct blueprint position
+        frontendBlueprint.forEach(bpSec => {
+          const targetSec = loadedSections.find(s => s.key === bpSec.key || s.label?.toLowerCase() === bpSec.label?.toLowerCase());
+          if (targetSec) {
+            (bpSec.fields || []).forEach((f, bpIdx) => {
+              const snk = toSnake(f.fieldname);
+              if (!represented.has(snk) && !represented.has(f.fieldname)) {
+                const newField = {
+                  fieldname: snk,
+                  label: f.label || f.fieldname,
+                  fieldtype: f.fieldtype || "Data",
+                  is_default: true,
+                  is_custom: false,
+                  options: f.options || "",
+                  required: f.required || false,
+                  hidden: false,
+                  read_only: false
+                };
+                // Insert at the intended blueprint index (e.g., top for series)
+                const insertIdx = Math.min(bpIdx, targetSec.fields.length);
+                targetSec.fields.splice(insertIdx, 0, newField);
+                represented.add(snk);
+                represented.add(f.fieldname);
+              }
+            });
+          }
+        });
+
+        // Only append actual user-defined custom fields that are missing from saved layout (never backend DB columns)
+        const missingCustomFields = (customFields || []).filter(
+          cf => cf.is_custom && !represented.has(cf.fieldname) && !represented.has(toSnake(cf.fieldname))
+        );
+        if (missingCustomFields.length > 0 && loadedSections.length > 0) {
+          loadedSections[0].fields = [
+            ...loadedSections[0].fields,
+            ...missingCustomFields.map(g => ({
+              ...g,
+              fieldname: toSnake(g.fieldname),
+              is_default: false,
+              is_custom: true
+            }))
+          ];
         }
 
         setSections(loadedSections);
@@ -1853,46 +1759,51 @@ export default function CustomizeFormModal({
         return;
       }
 
-      // Default layout
-      const merged = activeDefaultSections.map(sec => ({
+      // Standard / Default layout resolution strictly from Frontend blueprints
+      const merged = frontendBlueprint.map(sec => ({
         ...sec,
-        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details"].includes(sec.key),
-        fields: []
+        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "customer_details", "shipping", "terms", "more_info"].includes(sec.key),
+        fields: (sec.fields || []).map(f => {
+          const snakeFieldname = toSnake(f.fieldname);
+          return {
+            ...f,
+            fieldname: snakeFieldname,
+            label: f.label || f.fieldname,
+            fieldtype: f.fieldtype || "Data",
+            is_default: !f.is_custom,
+            is_custom: f.is_custom || false,
+            options: f.options || "",
+            required: f.required !== undefined ? f.required : false,
+            hidden: f.hidden || false,
+            read_only: f.read_only || false,
+          };
+        })
       }));
 
-      baseFields.forEach(dbField => {
-        let placed = false;
-        for (let i = 0; i < activeDefaultSections.length; i++) {
-          const existsInBlueprint = activeDefaultSections[i].fields.find(
-            f => (CAMEL_TO_SNAKE[f.fieldname] || f.fieldname) === dbField.fieldname
-          );
-          if (existsInBlueprint) {
-            merged[i].fields.push({
-              ...dbField,
-              is_default: true,
-              label: existsInBlueprint.label || dbField.label,
-              is_custom: false
-            });
-            placed = true;
-            break;
-          }
-        }
-        if (!placed && merged.length > 0) {
-          merged[0].fields.push({ ...dbField, is_default: true, is_custom: false });
-        }
-      });
-
+      // Append custom fields into their respective sections
       const customBySection = {};
-      customFields.forEach((cf) => {
+      (customFields || []).forEach((cf) => {
         const key = cf.section || "additional";
         if (!customBySection[key]) customBySection[key] = [];
-        customBySection[key].push({ ...cf, is_custom: true, is_default: false });
+        customBySection[key].push({
+          ...cf,
+          fieldname: toSnake(cf.fieldname),
+          is_custom: true,
+          is_default: false
+        });
       });
 
       Object.entries(customBySection).forEach(([sectionLabel, cFields]) => {
-        const secIdx = merged.findIndex(s => s.label === sectionLabel || s.key === sectionLabel);
+        const secLabelNorm = (sectionLabel || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const secIdx = merged.findIndex(s => {
+          const sLabelNorm = (s.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const sKeyNorm = (s.key || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          return s.label === sectionLabel || s.key === sectionLabel || sLabelNorm === secLabelNorm || sKeyNorm === secLabelNorm;
+        });
         if (secIdx >= 0) {
-          merged[secIdx].fields.push(...cFields);
+          const existingFields = new Set(merged[secIdx].fields.map(f => f.fieldname));
+          const toAdd = cFields.filter(f => !existingFields.has(f.fieldname));
+          merged[secIdx].fields.push(...toAdd);
         } else {
           merged.push({
             key: sectionLabel.toLowerCase().replace(/\s+/g, "_"),
@@ -1907,7 +1818,8 @@ export default function CustomizeFormModal({
       setActiveSection(0);
     } catch (e) {
       console.error("Failed to load fields", e);
-      setSections(activeDefaultSections.map((s) => ({ ...s, fields: [...s.fields] })));
+      const fallback = activeDefaultSections || generateFallbackSections(doctype, []);
+      setSections(fallback.map((s) => ({ ...s, fields: [...s.fields] })));
     }
   };
 
@@ -1925,7 +1837,7 @@ export default function CustomizeFormModal({
       const allCustomFields = [];
       sections.forEach((sec) => {
         sec.fields.forEach((f, idx) => {
-          if (!f.is_default) {
+          if (f.is_custom || !f.is_default) {
             allCustomFields.push({
               doctype,
               section: sec.label,
@@ -1985,10 +1897,9 @@ export default function CustomizeFormModal({
           read_only: sec.read_only,
           mandatory: sec.mandatory,
           fields: (sec.fields || []).map((f) => {
-            const camelFieldname = SNAKE_TO_CAMEL[f.fieldname] || f.fieldname;
-            const isCustom = !f.is_default;
+            const isCustom = !f.is_default || f.is_custom;
             return {
-              fieldname: camelFieldname,
+              fieldname: toSnake(f.fieldname),
               label: f.label,
               is_custom: isCustom,
               fieldtype: f.fieldtype,
@@ -2095,6 +2006,7 @@ export default function CustomizeFormModal({
       options: newField.options || null,
       required: newField.required,
       is_custom: true,
+      is_default: false,
     };
 
     if (showAddField?.targetCustomCol) {
@@ -2249,46 +2161,100 @@ export default function CustomizeFormModal({
     showToast(`Section "${sec.label}" deleted`);
   };
 
-  // ── Drag & Drop ───────────────────────────────────────────────────────────
+  // ── Drag & Drop (Fields & Sections) ──────────────────────────────────────
   const handleDragStart = (secIdx, fieldIdx, e) => {
-    setDragState({ dragging: { secIdx, fieldIdx }, over: null });
+    setDragState({ type: "field", dragging: { secIdx, fieldIdx }, over: null });
     if (e && e.dataTransfer) {
       e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", "");
+      e.dataTransfer.setData("text/plain", `${secIdx}:${fieldIdx}`);
+    }
+  };
+
+  const handleSectionDragStart = (secIdx, e) => {
+    setDragState({ type: "section", dragging: { secIdx }, over: null });
+    if (e && e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", `section:${secIdx}`);
     }
   };
 
   const handleDragOver = (e, secIdx, fieldIdx) => {
     e.preventDefault();
-    setDragState((prev) => ({ ...prev, over: { secIdx, fieldIdx } }));
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (dragState.type === "field") {
+      setDragState((prev) => ({ ...prev, over: { secIdx, fieldIdx } }));
+    }
+  };
+
+  const handleSectionDragOver = (e, secIdx) => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (dragState.type === "section") {
+      setDragState((prev) => ({ ...prev, over: { secIdx } }));
+    }
   };
 
   const handleDrop = (e, targetSecIdx, targetFieldIdx) => {
     e.preventDefault();
-    const { dragging } = dragState;
-    if (!dragging) return;
+    if (!dragState.dragging) return;
 
-    const { secIdx: fromSec, fieldIdx: fromField } = dragging;
+    if (dragState.type === "section") {
+      const fromSec = dragState.dragging.secIdx;
+      if (fromSec === targetSecIdx) {
+        setDragState({ type: null, dragging: null, over: null });
+        return;
+      }
+      setSections((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(fromSec, 1);
+        next.splice(targetSecIdx, 0, moved);
+        return next;
+      });
+      setActiveSection(targetSecIdx);
+      setDragState({ type: null, dragging: null, over: null });
+      return;
+    }
+
+    const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
 
     setSections((prev) => {
       const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
       const field = next[fromSec].fields[fromField];
+      if (!field) return prev;
 
       next[fromSec].fields.splice(fromField, 1);
 
-      const adjustedTarget =
-        fromSec === targetSecIdx && fromField < targetFieldIdx
-          ? targetFieldIdx - 1
-          : targetFieldIdx;
-      next[targetSecIdx].fields.splice(adjustedTarget, 0, field);
+      let insertIdx = targetFieldIdx !== undefined ? targetFieldIdx : next[targetSecIdx].fields.length;
+      if (fromSec === targetSecIdx && fromField < insertIdx) {
+        insertIdx = Math.max(0, insertIdx - 1);
+      }
+      next[targetSecIdx].fields.splice(insertIdx, 0, field);
 
       return next;
     });
 
-    setDragState({ dragging: null, over: null });
+    setDragState({ type: null, dragging: null, over: null });
   };
 
-  const handleDragEnd = () => setDragState({ dragging: null, over: null });
+  const handleDropToEndOfSection = (e, targetSecIdx) => {
+    e.preventDefault();
+    if (!dragState.dragging || dragState.type !== "field") return;
+    const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
+
+    setSections((prev) => {
+      const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
+      const field = next[fromSec].fields[fromField];
+      if (!field) return prev;
+
+      next[fromSec].fields.splice(fromField, 1);
+      next[targetSecIdx].fields.push(field);
+      return next;
+    });
+
+    setDragState({ type: null, dragging: null, over: null });
+  };
+
+  const handleDragEnd = () => setDragState({ type: null, dragging: null, over: null });
 
   if (!isOpen) return null;
 
@@ -2429,11 +2395,33 @@ export default function CustomizeFormModal({
                 <div className="cfm-sections-nav-list">
                   {sections.map((sec, i) => {
                     const isMenuOpen = showSectionMenu?.index === i && showSectionMenu?.source === "sidebar";
+                    const isSecDragging = dragState.type === "section" && dragState.dragging?.secIdx === i;
+                    const isSecOver = dragState.type === "section" && dragState.over?.secIdx === i;
 
                     return (
                       <div
                         key={sec.key || i}
-                        className={`cfm-section-nav-card ${i === activeSection ? "active" : ""}`}
+                        className={`cfm-section-nav-card ${i === activeSection ? "active" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""}`}
+                        draggable={true}
+                        onDragStart={(e) => handleSectionDragStart(i, e)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                          if (dragState.type === "section") {
+                            handleSectionDragOver(e, i);
+                          } else if (dragState.type === "field") {
+                            setDragState((prev) => ({ ...prev, over: { secIdx: i } }));
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (dragState.type === "section") {
+                            handleDrop(e, i);
+                          } else if (dragState.type === "field" && dragState.dragging) {
+                            handleDropToEndOfSection(e, i);
+                          }
+                        }}
+                        onDragEnd={handleDragEnd}
                         onClick={() => {
                           setActiveSection(i);
                           setSelectedField(null);
@@ -2443,21 +2431,6 @@ export default function CustomizeFormModal({
                           }
                           const el = document.getElementById(`section-${i}`);
                           if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                        }}
-                        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          const { dragging } = dragState;
-                          if (!dragging || dragging.secIdx === i) return;
-
-                          setSections((prev) => {
-                            const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
-                            const field = next[dragging.secIdx].fields[dragging.fieldIdx];
-                            next[dragging.secIdx].fields.splice(dragging.fieldIdx, 1);
-                            next[i].fields.push(field);
-                            return next;
-                          });
-                          setDragState({ dragging: null, over: null });
                         }}
                       >
                         <span style={{ color: i === activeSection ? "var(--cfm-primary)" : "var(--cfm-text-muted)", display: "flex", alignItems: "center" }}>
@@ -2607,21 +2580,43 @@ export default function CustomizeFormModal({
 
                 const isSecActive = activeSection === secIdx;
                 const isCanvasMenuOpen = showSectionMenu?.index === secIdx && showSectionMenu?.source === "canvas";
+                const isSecDragging = dragState.type === "section" && dragState.dragging?.secIdx === secIdx;
+                const isSecOver = dragState.type === "section" && dragState.over?.secIdx === secIdx;
 
                 return (
                   <div
                     key={sec.key || secIdx}
                     id={`section-${secIdx}`}
-                    className={`cfm-section-wrapper ${isSecActive ? "active-section-box" : ""}`}
+                    className={`cfm-section-wrapper ${isSecActive ? "active-section-box" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""}`}
                     onClick={() => {
                       setActiveSection(secIdx);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                      if (dragState.type === "section") {
+                        handleSectionDragOver(e, secIdx);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      if (dragState.type === "section") {
+                        e.preventDefault();
+                        handleDrop(e, secIdx);
+                      }
                     }}
                     style={{ opacity: sec.hidden ? 0.5 : 1 }}
                   >
                     {/* Section Header */}
                     <div className="cfm-section-header-bar">
                       <div className="cfm-section-header-left">
-                        <div style={{ color: "var(--cfm-primary)", display: "flex", alignItems: "center" }}>
+                        <div
+                          draggable={true}
+                          onDragStart={(e) => handleSectionDragStart(secIdx, e)}
+                          onDragEnd={handleDragEnd}
+                          style={{ color: "var(--cfm-primary)", display: "flex", alignItems: "center", cursor: "grab" }}
+                          title="Drag section to reorder"
+                        >
+                          <GripVertical size={14} style={{ marginRight: 3, color: "var(--cfm-text-muted)" }} />
                           {getSectionIcon(sec.key, sec.label)}
                         </div>
                         <input
@@ -2648,8 +2643,15 @@ export default function CustomizeFormModal({
 
                       <div className="cfm-section-header-right">
                         {!isCanvasMenuOpen && (
-                          <span className="cfm-drag-hint-badge">
-                            <GripVertical size={13} /> Drag to reorder fields
+                          <span
+                            className="cfm-drag-hint-badge"
+                            draggable={true}
+                            onDragStart={(e) => handleSectionDragStart(secIdx, e)}
+                            onDragEnd={handleDragEnd}
+                            style={{ cursor: "grab" }}
+                            title="Drag to reorder section"
+                          >
+                            <GripVertical size={13} /> Drag to reorder
                           </span>
                         )}
 
@@ -2747,10 +2749,23 @@ export default function CustomizeFormModal({
                     </div>
 
                     {/* Compact 3-Column Grid without horizontal overflow */}
-                    <div className="cfm-builder-grid">
+                    <div
+                      className="cfm-builder-grid"
+                      onDragOver={(e) => {
+                        if (dragState.type === "field") {
+                          e.preventDefault();
+                          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                        }
+                      }}
+                      onDrop={(e) => {
+                        if (dragState.type === "field" && e.target === e.currentTarget) {
+                          handleDropToEndOfSection(e, secIdx);
+                        }
+                      }}
+                    >
                       {normalFields.map(({ field, flatIdx: fi }) => {
-                        const isDragging = dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
-                        const isDragOver = dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
+                        const isDragging = dragState.type === "field" && dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
+                        const isDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
                         const isSelected = selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fi;
                         const isMenuOpen = showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi;
 
@@ -2815,17 +2830,19 @@ export default function CustomizeFormModal({
                                     >
                                       <Edit3 size={12} /> Edit Properties
                                     </button>
-                                    <button
-                                      type="button"
-                                      className="cfm-menu-action-item"
-                                      style={{ color: "#ef4444" }}
-                                      onClick={() => {
-                                        setShowFieldMenu(null);
-                                        handleDeleteField(secIdx, fi);
-                                      }}
-                                    >
-                                      <Trash2 size={12} /> Remove
-                                    </button>
+                                    {field.is_custom && (
+                                      <button
+                                        type="button"
+                                        className="cfm-menu-action-item"
+                                        style={{ color: "#ef4444" }}
+                                        onClick={() => {
+                                          setShowFieldMenu(null);
+                                          handleDeleteField(secIdx, fi);
+                                        }}
+                                      >
+                                        <Trash2 size={12} /> Remove
+                                      </button>
+                                    )}
                                     <div style={{ height: 1, background: "var(--cfm-border)", margin: "2px 0" }} />
                                     <button
                                       type="button"
@@ -2947,17 +2964,19 @@ export default function CustomizeFormModal({
                                       >
                                         <Edit3 size={12} /> Edit Properties
                                       </button>
-                                      <button
-                                        type="button"
-                                        className="cfm-menu-action-item"
-                                        style={{ color: "#ef4444" }}
-                                        onClick={() => {
-                                          setShowFieldMenu(null);
-                                          handleDeleteField(secIdx, fi);
-                                        }}
-                                      >
-                                        <Trash2 size={12} /> Remove
-                                      </button>
+                                      {field.is_custom && (
+                                        <button
+                                          type="button"
+                                          className="cfm-menu-action-item"
+                                          style={{ color: "#ef4444" }}
+                                          onClick={() => {
+                                            setShowFieldMenu(null);
+                                            handleDeleteField(secIdx, fi);
+                                          }}
+                                        >
+                                          <Trash2 size={12} /> Remove
+                                        </button>
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -2976,7 +2995,15 @@ export default function CustomizeFormModal({
                       {(!showAddField || showAddField.secIdx !== secIdx) && (
                         <button
                           type="button"
-                          className="cfm-add-field-dropzone"
+                          className={`cfm-add-field-dropzone ${dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === undefined ? "is-drag-over" : ""}`}
+                          onDragOver={(e) => {
+                            if (dragState.type === "field") {
+                              e.preventDefault();
+                              if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                              setDragState((prev) => ({ ...prev, over: { secIdx, fieldIdx: undefined } }));
+                            }
+                          }}
+                          onDrop={(e) => handleDropToEndOfSection(e, secIdx)}
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveSection(secIdx);

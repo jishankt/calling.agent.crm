@@ -3047,7 +3047,7 @@ export default function Navbar() {
           fontSize: '13px',
           fontWeight: '600',
           position: 'relative',
-          zIndex: 999,
+          zIndex: 50,
           animation: 'slideDown 0.3s ease-out'
         }}>
           <span style={{ fontSize: '16px' }}>⚠️</span>
