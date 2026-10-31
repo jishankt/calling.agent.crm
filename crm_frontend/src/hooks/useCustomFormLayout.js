@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
-import { matchesFieldname, toSnake } from '../utils/doctypeLayouts';
+import { matchesFieldname, toSnake, DOCTYPE_DEFAULT_LAYOUTS } from '../utils/doctypeLayouts';
 
 /**
  * Universal Customization Hook for any DocType.
@@ -13,15 +13,23 @@ import { matchesFieldname, toSnake } from '../utils/doctypeLayouts';
  * - Providing renderCustomFieldInput(cf, values, onChange)
  */
 export function useCustomFormLayout(doctype, options = {}) {
+  // If the document has its own saved creation layout snapshot, use that exact snapshot!
+  const docLayoutSnapshot = options?.layout || options?.custom_fields?._form_layout || options?.customFields?._form_layout;
+  const hasSnapshot = Array.isArray(docLayoutSnapshot) && docLayoutSnapshot.length > 0;
+
+  // Documents are locked only when submitted/converted/ordered (docstatus 1 or terminal status)
   const isSubmitted = Boolean(
     options?.isSubmitted ||
     options?.docstatus === 1 ||
     options?.docstatus > 0 ||
     String(options?.docstatus).toLowerCase() === 'submitted' ||
     String(options?.doc_status).toLowerCase() === 'submitted' ||
-    String(options?.status).toLowerCase() === 'submitted'
+    String(options?.status).toLowerCase() === 'submitted' ||
+    String(options?.status).toLowerCase() === 'converted' ||
+    String(options?.status).toLowerCase() === 'ordered'
   );
-  const [savedLayout, setSavedLayout] = useState(null);
+  const isExistingOrSaved = isSubmitted;
+  const [savedLayout, setSavedLayout] = useState(hasSnapshot ? docLayoutSnapshot : null);
   const [customFields, setCustomFields] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,37 +38,83 @@ export function useCustomFormLayout(doctype, options = {}) {
     : null;
 
   const fetchLayout = useCallback(async () => {
-    if (!doctype || isSubmitted) {
+    if (hasSnapshot) {
+      setSavedLayout(docLayoutSnapshot);
+      return;
+    }
+    if (!doctype || isExistingOrSaved) {
       setSavedLayout(null);
       return;
     }
     try {
       let record = null;
-      try {
-        const res = await axios.get(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        record = data.find(f => matchesFieldname(f.fieldname, `${doctype}_form_layout`) || f.fieldname === `${doctype.toLowerCase()}_form_layout`);
-      } catch (e) {
-        // Fallback to lowercase
-      }
+      const targetFieldname = `${doctype.toLowerCase().replace(/\s+/g, '_')}_form_layout`;
+      const docTypeVariants = [
+        encodeURIComponent(doctype),
+        doctype.replace(/\s+/g, '_'),
+        doctype.toLowerCase().replace(/\s+/g, '_'),
+        doctype
+      ];
 
-      if (!record) {
+      for (const variant of docTypeVariants) {
+        if (record) break;
         try {
-          const res2 = await axios.get(`${API_BASE_URL}/custom-fields/${doctype.toLowerCase()}_form_layout`, {
+          const res = await axios.get(`${API_BASE_URL}/custom-fields/${variant}_form_layout`, {
             headers: { Authorization: `Bearer ${token}` }
           });
-          const data2 = Array.isArray(res2.data) ? res2.data : (res2.data?.data || []);
-          record = data2.find(f => matchesFieldname(f.fieldname, `${doctype}_form_layout`) || f.fieldname === `${doctype.toLowerCase()}_form_layout`);
-        } catch (e2) {}
+          const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+          record = data.find(f =>
+            f.fieldname === targetFieldname ||
+            matchesFieldname(f.fieldname, `${doctype}_form_layout`) ||
+            f.fieldname === `${doctype.toLowerCase()}_form_layout` ||
+            f.doctype === `${doctype}_form_layout`
+          );
+        } catch (e) {
+          // Continue to next variant
+        }
       }
 
       if (record && record.options) {
         try {
           const parsed = JSON.parse(record.options);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setSavedLayout(parsed);
+            // Find default blueprint for this doctype to ensure all standard sections are represented
+            const blueprint = DOCTYPE_DEFAULT_LAYOUTS[doctype] || [];
+            if (blueprint.length > 0) {
+              const fullLayout = [...parsed];
+              blueprint.forEach(bpSec => {
+                const exists = fullLayout.some(s =>
+                  matchesFieldname(s.key, bpSec.key) ||
+                  (s.label && s.label.toLowerCase() === bpSec.label?.toLowerCase())
+                );
+                if (!exists) {
+                  // Find relative insertion position based on blueprint order
+                  const bpIdx = blueprint.findIndex(b => b.key === bpSec.key);
+                  let insertAt = fullLayout.length;
+                  for (let i = bpIdx + 1; i < blueprint.length; i++) {
+                    const nextBp = blueprint[i];
+                    const nextFoundIdx = fullLayout.findIndex(s => matchesFieldname(s.key, nextBp.key));
+                    if (nextFoundIdx !== -1) {
+                      insertAt = nextFoundIdx;
+                      break;
+                    }
+                  }
+                  fullLayout.splice(insertAt, 0, {
+                    key: bpSec.key,
+                    label: bpSec.label,
+                    columns: bpSec.columns || 2,
+                    hidden: false,
+                    read_only: false,
+                    mandatory: false,
+                    is_custom: false,
+                    fields: bpSec.fields || []
+                  });
+                }
+              });
+              setSavedLayout(fullLayout);
+            } else {
+              setSavedLayout(parsed);
+            }
           } else {
             setSavedLayout(null);
           }
@@ -73,7 +127,7 @@ export function useCustomFormLayout(doctype, options = {}) {
     } catch (err) {
       console.warn(`Could not fetch layout for ${doctype}:`, err);
     }
-  }, [doctype, token, isSubmitted]);
+  }, [doctype, token, isSubmitted, hasSnapshot, docLayoutSnapshot]);
 
   const fetchFields = useCallback(async () => {
     if (!doctype) return;
@@ -96,7 +150,33 @@ export function useCustomFormLayout(doctype, options = {}) {
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
+
+    const handleLayoutUpdate = (e) => {
+      if (!e.detail?.doctype || e.detail.doctype.toLowerCase() === String(doctype || '').toLowerCase()) {
+        refresh();
+      }
+    };
+    window.addEventListener("crm:layout_updated", handleLayoutUpdate);
+    return () => window.removeEventListener("crm:layout_updated", handleLayoutUpdate);
+  }, [refresh, doctype]);
+
+  // Keep savedLayout synced when an existing record's snapshot loads asynchronously
+  useEffect(() => {
+    if (docLayoutSnapshot) {
+      if (Array.isArray(docLayoutSnapshot) && docLayoutSnapshot.length > 0) {
+        setSavedLayout(docLayoutSnapshot);
+      } else if (typeof docLayoutSnapshot === 'string') {
+        try {
+          const parsed = JSON.parse(docLayoutSnapshot);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setSavedLayout(parsed);
+          }
+        } catch (e) {
+          // ignore invalid json
+        }
+      }
+    }
+  }, [docLayoutSnapshot]);
 
   /**
    * Check field properties (hidden, required, read_only, label)
@@ -108,16 +188,81 @@ export function useCustomFormLayout(doctype, options = {}) {
       if (Array.isArray(sec.fields)) {
         const found = sec.fields.find(f => matchesFieldname(f.fieldname, fieldname));
         if (found) {
+          const isTermsMismatch = (fieldname === 'terms' && found.label === 'Payment Terms Template');
+          const resolvedLabel = isTermsMismatch ? (defaultVal.label || 'Terms') : (found.label || defaultVal.label);
           return {
             hidden: found.hidden !== undefined ? found.hidden : defaultVal.hidden,
             required: found.required !== undefined ? found.required : defaultVal.required,
             read_only: found.read_only !== undefined ? found.read_only : defaultVal.read_only,
-            label: found.label || defaultVal.label
+            label: resolvedLabel,
+            custom_column: found.custom_column
           };
         }
       }
     }
     return defaultVal;
+  }, [savedLayout, isSubmitted]);
+
+  /**
+   * Check if an entire section is hidden in savedLayout
+   */
+  const isSectionHidden = useCallback((sectionKeyOrLabel) => {
+    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return false;
+    const rawTarget = String(sectionKeyOrLabel || '');
+    const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const sec = savedLayout.find(s => {
+      const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
+    });
+    return sec ? Boolean(sec.hidden) : false;
+  }, [savedLayout, isSubmitted]);
+
+  /**
+   * Get section properties: { hidden, read_only, mandatory, label, columns, emptyCols }
+   */
+  const getSectionProperty = useCallback((sectionKeyOrLabel, defaultVal = {}) => {
+    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return defaultVal;
+    const rawTarget = String(sectionKeyOrLabel || '');
+    const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const sec = savedLayout.find(s => {
+      const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
+    });
+    if (!sec) return defaultVal;
+    return {
+      hidden: sec.hidden !== undefined ? sec.hidden : defaultVal.hidden,
+      read_only: sec.read_only !== undefined ? sec.read_only : defaultVal.read_only,
+      mandatory: sec.mandatory !== undefined ? sec.mandatory : defaultVal.mandatory,
+      columns: sec.columns !== undefined ? sec.columns : defaultVal.columns,
+      emptyCols: sec.emptyCols !== undefined ? sec.emptyCols : defaultVal.emptyCols,
+      label: sec.label || defaultVal.label
+    };
+  }, [savedLayout, isSubmitted]);
+
+  /**
+   * Get dynamic sequential section number badge (e.g. '01', '02', '03')
+   * based on the visible (non-hidden) sections in savedLayout.
+   */
+  const getSectionNumber = useCallback((sectionKeyOrLabel, defaultNumber = null) => {
+    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) {
+      return defaultNumber !== null ? String(defaultNumber).padStart(2, '0') : null;
+    }
+    const rawTarget = String(sectionKeyOrLabel || '');
+    const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const visibleSections = savedLayout.filter(s => s && !s.hidden);
+    const visibleIdx = visibleSections.findIndex(s => {
+      const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
+    });
+
+    if (visibleIdx !== -1) {
+      return String(visibleIdx + 1).padStart(2, '0');
+    }
+    return defaultNumber !== null ? String(defaultNumber).padStart(2, '0') : null;
   }, [savedLayout, isSubmitted]);
 
   /**
@@ -250,15 +395,250 @@ export function useCustomFormLayout(doctype, options = {}) {
     return { valid: true };
   }, [savedLayout]);
 
+  /**
+   * Return any custom sections created by the user (is_custom === true or key not standard)
+   * that are not marked as hidden.
+   */
+  const getCustomSections = useCallback(() => {
+    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return [];
+    const KNOWN_SYSTEM_SECTIONS = [
+      "main", "contact", "organization", "address", "qualification", "additional",
+      "address_contacts", "contact_info", "additional_info", "details", "main_info",
+      "opp_details", "deal_info", "org_info", "items_locations", "items_section",
+      "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"
+    ];
+    return savedLayout.filter(s => {
+      if (!s || s.hidden) return false;
+      if (s.is_custom === true) return true;
+      const sKey = String(s.key || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      return !KNOWN_SYSTEM_SECTIONS.includes(sKey);
+    });
+  }, [savedLayout, isSubmitted]);
+
+  /**
+   * Return any custom sections that immediately follow a given section key in savedLayout.
+   * If secKey is '__start__', returns custom sections positioned before the first standard section.
+   */
+  const getCustomSectionsAfter = useCallback((secKey) => {
+    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return [];
+    const KNOWN_SYSTEM_SECTIONS = [
+      "main", "contact", "organization", "address", "qualification", "additional",
+      "address_contacts", "contact_info", "additional_info", "details", "main_info",
+      "opp_details", "deal_info", "org_info", "items_locations", "items_section",
+      "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"
+    ];
+
+    const isCustomSec = (s) => {
+      if (!s || s.hidden) return false;
+      if (s.is_custom === true) return true;
+      const sKey = String(s.key || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      return !KNOWN_SYSTEM_SECTIONS.includes(sKey);
+    };
+
+    if (secKey === '__start__') {
+      const startCustoms = [];
+      for (let i = 0; i < savedLayout.length; i++) {
+        const s = savedLayout[i];
+        if (isCustomSec(s)) {
+          startCustoms.push({ ...s, layoutIndex: i, layoutOrder: i + 1 });
+        } else {
+          break;
+        }
+      }
+      return startCustoms;
+    }
+
+    const rawTarget = String(secKey || '');
+    const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const secIdx = savedLayout.findIndex(s => {
+      const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
+    });
+
+    if (secIdx === -1) return [];
+
+    const followingCustoms = [];
+    for (let i = secIdx + 1; i < savedLayout.length; i++) {
+      const s = savedLayout[i];
+      if (isCustomSec(s)) {
+        followingCustoms.push({ ...s, layoutIndex: i, layoutOrder: i + 1 });
+      } else {
+        break;
+      }
+    }
+    return followingCustoms;
+  }, [savedLayout, isSubmitted]);
+
+  /**
+   * Universal Multi-Column & Custom Column Grid Helper
+   * Distributes standard and custom fields into dynamic column buckets (1, 2, 3 or more columns)
+   * exactly matching the Customize Form column layout (col_0, col_1, col_2).
+   */
+  const getSectionGridProps = useCallback((sectionKeyOrLabel, standardFields = []) => {
+    const secProps = getSectionProperty(sectionKeyOrLabel, { columns: 2 });
+    const numCols = secProps.columns || 2;
+    const customFieldsForSec = getSectionCustomFields(sectionKeyOrLabel).filter(f => !f.hidden);
+
+    // Combine standard fields and custom fields
+    // Each item is { key, fieldname, label, is_custom, custom_column, render }
+    const allItems = [];
+    const addedKeys = new Set();
+
+    // 1. Process standard fields configured by caller
+    standardFields.forEach((std) => {
+      const fn = std.fieldname || std.key;
+      const fProp = getFieldProperty(fn, { hidden: false });
+      if (fProp.hidden) return;
+      const order = getFieldOrder(fn, std.order || 99);
+      // Check if savedLayout defines a custom_column for this field
+      let customCol = null;
+      if (savedLayout && Array.isArray(savedLayout)) {
+        for (const s of savedLayout) {
+          const match = (s.fields || []).find(f => matchesFieldname(f.fieldname, fn));
+          if (match && match.custom_column) {
+            customCol = match.custom_column;
+            break;
+          }
+        }
+      }
+      allItems.push({
+        ...std,
+        fieldname: fn,
+        order,
+        custom_column: customCol,
+        is_custom: false
+      });
+      addedKeys.add(fn);
+    });
+
+    // 2. Add custom fields that belong to this section
+    customFieldsForSec.forEach((cf) => {
+      if (!addedKeys.has(cf.fieldname)) {
+        const order = getFieldOrder(cf.fieldname, 100);
+        allItems.push({
+          key: cf.fieldname,
+          fieldname: cf.fieldname,
+          label: cf.label,
+          order,
+          custom_column: cf.custom_column,
+          is_custom: true,
+          field: cf
+        });
+        addedKeys.add(cf.fieldname);
+      }
+    });
+
+    // Sort by order
+    allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    // Distribute into column buckets
+    const columnBuckets = Array.from({ length: numCols }, () => []);
+    allItems.forEach((item, flatIdx) => {
+      let cIdx = -1;
+      if (item.custom_column && item.custom_column.startsWith("col_")) {
+        cIdx = parseInt(item.custom_column.replace("col_", ""), 10);
+      }
+      if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+        cIdx = flatIdx % Math.min(2, numCols);
+      }
+      columnBuckets[cIdx].push(item);
+    });
+
+    return {
+      numCols,
+      columnBuckets,
+      allItems,
+      secProps
+    };
+  }, [savedLayout, isSubmitted, getSectionProperty, getFieldProperty, getFieldOrder, getSectionCustomFields]);
+
+  /**
+   * Universal Dynamic Stepper Builder:
+   * Merges default system steps with user-created custom sections in the exact order
+   * saved in Customize Form, assigning sequential numbers '01', '02', etc.
+   */
+  const getDynamicStepConfig = useCallback((defaultSteps = [], options = {}) => {
+    const { includeReview = true, reviewId = "review_save", reviewTitle = "Review & Save" } = options;
+    const customSecs = getCustomSections();
+
+    if (!customSecs || customSecs.length === 0) {
+      return defaultSteps;
+    }
+
+    // Separate review step if present
+    const mainSteps = defaultSteps.filter(s => s.id !== reviewId);
+    const reviewStep = defaultSteps.find(s => s.id === reviewId);
+
+    // Build unified step list
+    const combined = [];
+    const addedKeys = new Set();
+
+    // If savedLayout is present, walk savedLayout order
+    if (savedLayout && Array.isArray(savedLayout)) {
+      savedLayout.forEach((sec) => {
+        if (!sec || sec.hidden) return;
+        const matchingDef = mainSteps.find(s => matchesFieldname(s.id, sec.key) || matchesFieldname(s.id, sec.label));
+        if (matchingDef) {
+          combined.push(matchingDef);
+          addedKeys.add(matchingDef.id);
+        } else if (sec.is_custom || !mainSteps.some(s => matchesFieldname(s.id, sec.key))) {
+          combined.push({
+            id: sec.key,
+            title: sec.label || 'Custom Section',
+            desc: sec.desc || 'Custom fields',
+            is_custom: true,
+            section: sec
+          });
+          addedKeys.add(sec.key);
+        }
+      });
+    }
+
+    // Append any default steps that weren't in savedLayout
+    mainSteps.forEach(s => {
+      if (!addedKeys.has(s.id)) {
+        combined.push(s);
+        addedKeys.add(s.id);
+      }
+    });
+
+    // Re-index sequential numbers ('01', '02', '03')
+    const finalSteps = combined.map((s, idx) => ({
+      ...s,
+      num: String(idx + 1).padStart(2, "0")
+    }));
+
+    // Re-attach review step at the end if desired
+    if (includeReview) {
+      finalSteps.push({
+        ...(reviewStep || {}),
+        id: reviewId,
+        num: String(finalSteps.length + 1).padStart(2, "0"),
+        title: reviewStep?.title || reviewTitle,
+        desc: reviewStep?.desc || "Verify summary"
+      });
+    }
+
+    return finalSteps;
+  }, [savedLayout, getCustomSections]);
+
   return {
     savedLayout,
     customFields,
     loading,
     refresh,
     getFieldProperty,
+    isSectionHidden,
+    getSectionProperty,
     getSectionCustomFields,
     getSectionFields,
     getFieldOrder,
-    validateForm
+    validateForm,
+    getCustomSections,
+    getCustomSectionsAfter,
+    getSectionNumber,
+    getSectionGridProps,
+    getDynamicStepConfig
   };
 }

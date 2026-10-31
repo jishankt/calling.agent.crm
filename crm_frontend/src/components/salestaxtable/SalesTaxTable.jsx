@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AccountModal from '../accounts/AccountModal';
 import { Bold } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
+import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
 
 export const fetchAndApplyTaxTemplate = async (templateName, templateList, setTaxesCallback) => {
     if (!templateName || templateName === "CREATE_NEW") return;
@@ -255,10 +256,17 @@ const SalesTaxTable = ({
     subtotal = 0,
     totalQuantity = 0,
     companyCurrency = "",
-    currency = ""
+    currency = "",
+    isHidden = false
 }) => {
+    if (isHidden) {
+        return null;
+    }
+
     const taxes = taxesProp || sales_taxes || [];
     const setTaxes = setTaxesProp || setSalesTaxes;
+
+    const { getFieldProperty } = useCustomFormLayout("Sales Taxes and Charges");
 
     const [showAccountModal, setShowAccountModal] = useState(false);
     const [editingRowId, setEditingRowId] = useState(null);
@@ -421,11 +429,36 @@ const SalesTaxTable = ({
                                 <input type="checkbox" disabled={isReadOnly} />
                             </th>
                             <th style={{ width: 50 }}>No.</th>
-                            <th>Type <span className="so-star">*</span></th>
-                            <th>Account Head <span className="so-star">*</span></th>
-                            <th style={{ textAlign: 'right' }}>Tax Rate</th>
-                            <th style={{ textAlign: 'right' }}>Amount ({currency || companyCurrency || ''})</th>
-                            <th style={{ textAlign: 'right' }}>Total ({currency || companyCurrency || ''})</th>
+                            {!getFieldProperty("type").hidden && (
+                                <th>
+                                    {getFieldProperty("type").label || "Type"}{" "}
+                                    {getFieldProperty("type", { required: true }).required && <span className="so-star">*</span>}
+                                </th>
+                            )}
+                            {!getFieldProperty("account_head").hidden && (
+                                <th>
+                                    {getFieldProperty("account_head").label || "Account Head"}{" "}
+                                    {getFieldProperty("account_head", { required: true }).required && <span className="so-star">*</span>}
+                                </th>
+                            )}
+                            {!getFieldProperty("tax_rate").hidden && (
+                                <th style={{ textAlign: 'right' }}>
+                                    {getFieldProperty("tax_rate").label || "Tax Rate"}{" "}
+                                    {getFieldProperty("tax_rate").required && <span className="so-star">*</span>}
+                                </th>
+                            )}
+                            {!getFieldProperty("amount").hidden && (
+                                <th style={{ textAlign: 'right' }}>
+                                    {getFieldProperty("amount").label || "Amount"} ({currency || companyCurrency || ''}){" "}
+                                    {getFieldProperty("amount").required && <span className="so-star">*</span>}
+                                </th>
+                            )}
+                            {!getFieldProperty("total").hidden && (
+                                <th style={{ textAlign: 'right' }}>
+                                    {getFieldProperty("total").label || "Total"} ({currency || companyCurrency || ''}){" "}
+                                    {getFieldProperty("total").required && <span className="so-star">*</span>}
+                                </th>
+                            )}
                             <th style={{ width: 40 }}>
                                 <span className="so-gear">⚙️</span>
                             </th>
@@ -438,94 +471,108 @@ const SalesTaxTable = ({
                                     <input type="checkbox" disabled={isReadOnly} />
                                 </td>
                                 <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
-                                <td>
-                                    <select
-                                        className="so-ti"
-                                        value={row.type || ""}
-                                        onChange={(e) => _onTableChange(row.id, 'type', e.target.value)}
-                                        disabled={isReadOnly}
-                                        style={{ appearance: "auto" }}
-                                    >
-                                        <option value="" disabled>Select Type</option>
-                                        <option value="Actual">Actual</option>
-                                        <option value="On Net Total">On Net Total</option>
-                                        <option value="On Previous Row Amount">On Previous Row Amount</option>
-                                        <option value="On Previous Row Total">On Previous Row Total</option>
-                                        <option value="On Item Quantity">On Item Quantity</option>
-                                    </select>
-                                </td>
-                                <td>
-                                    <select
-                                        className="so-ti"
-                                        value={row.account_head || ""}
-                                        onChange={(e) => {
-                                            if (e.target.value === "CREATE_NEW") {
-                                                setEditingRowId(row.id);
-                                                setShowAccountModal(true);
-                                            } else {
-                                                const selectedName = e.target.value;
-                                                _onTableChange(row.id, 'account_head', selectedName);
-                                                const allAccounts = [...accounts, ...localAccounts];
-                                                const selectedAcc = allAccounts.find(a => (a.account_name || a.accountName || a.name || a.id) === selectedName);
-                                                if (selectedAcc && selectedAcc.tax_rate != null) {
-                                                    _onTableChange(row.id, 'tax_rate', selectedAcc.tax_rate);
+                                {!getFieldProperty("type").hidden && (
+                                    <td>
+                                        <select
+                                            className="so-ti"
+                                            value={row.type || ""}
+                                            onChange={(e) => _onTableChange(row.id, 'type', e.target.value)}
+                                            disabled={isReadOnly || getFieldProperty("type").read_only}
+                                            style={{ appearance: "auto", opacity: (isReadOnly || getFieldProperty("type").read_only) ? 0.75 : 1 }}
+                                        >
+                                            <option value="" disabled>Select Type</option>
+                                            <option value="Actual">Actual</option>
+                                            <option value="On Net Total">On Net Total</option>
+                                            <option value="On Previous Row Amount">On Previous Row Amount</option>
+                                            <option value="On Previous Row Total">On Previous Row Total</option>
+                                            <option value="On Item Quantity">On Item Quantity</option>
+                                        </select>
+                                    </td>
+                                )}
+                                {!getFieldProperty("account_head").hidden && (
+                                    <td>
+                                        <select
+                                            className="so-ti"
+                                            value={row.account_head || ""}
+                                            onChange={(e) => {
+                                                if (e.target.value === "CREATE_NEW") {
+                                                    setEditingRowId(row.id);
+                                                    setShowAccountModal(true);
+                                                } else {
+                                                    const selectedName = e.target.value;
+                                                    _onTableChange(row.id, 'account_head', selectedName);
+                                                    const allAccounts = [...accounts, ...localAccounts];
+                                                    const selectedAcc = allAccounts.find(a => (a.account_name || a.accountName || a.name || a.id) === selectedName);
+                                                    if (selectedAcc && selectedAcc.tax_rate != null) {
+                                                        _onTableChange(row.id, 'tax_rate', selectedAcc.tax_rate);
+                                                    }
                                                 }
-                                            }
-                                        }}
-                                        disabled={isReadOnly}
-                                    >
-                                        <option value="" disabled>Select Account</option>
-                                        {(() => {
-                                            const allAccounts = [...accounts, ...localAccounts];
-                                            const seen = new Set();
-                                            return allAccounts.filter(acc => {
-                                                const name = acc.account_name || acc.accountName || acc.name || acc.id;
-                                                if (seen.has(name)) return false;
-                                                seen.add(name);
-                                                return true;
-                                            }).map((acc, aIdx) => (
-                                                <option key={`${acc.id}-${aIdx}`} value={acc.account_name || acc.accountName || acc.name || acc.id}>
-                                                    {acc.account_name || acc.accountName || acc.name || acc.id}
+                                            }}
+                                            disabled={isReadOnly || getFieldProperty("account_head").read_only}
+                                            style={{ opacity: (isReadOnly || getFieldProperty("account_head").read_only) ? 0.75 : 1 }}
+                                        >
+                                            <option value="" disabled>Select Account</option>
+                                            {(() => {
+                                                const allAccounts = [...accounts, ...localAccounts];
+                                                const seen = new Set();
+                                                return allAccounts.filter(acc => {
+                                                    const name = acc.account_name || acc.accountName || acc.name || acc.id;
+                                                    if (seen.has(name)) return false;
+                                                    seen.add(name);
+                                                    return true;
+                                                }).map((acc, aIdx) => (
+                                                    <option key={`${acc.id}-${aIdx}`} value={acc.account_name || acc.accountName || acc.name || acc.id}>
+                                                        {acc.account_name || acc.accountName || acc.name || acc.id}
+                                                    </option>
+                                                ));
+                                            })()}
+                                            {!isReadOnly && !getFieldProperty("account_head").read_only && (
+                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
+                                                    + Create a new Account
                                                 </option>
-                                            ));
-                                        })()}
-                                        {!isReadOnly && (
-                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-                                                + Create a new Account
-                                            </option>
-                                        )}
-                                    </select>
-                                </td>
-                                <td>
-                                    <input
-                                        className="so-ti num"
-                                        type="number"
-                                        value={row.tax_rate}
-                                        onFocus={(e) => e.target.select()}
-                                        onChange={(e) => _onTableChange(row.id, 'tax_rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
-                                        disabled={isReadOnly}
-                                    />
-                                </td>
-                                <td>
-                                    <input
-                                        className="so-ti num"
-                                        type="number"
-                                        value={row.amount}
-                                        onFocus={(e) => e.target.select()}
-                                        onChange={(e) => _onTableChange(row.id, 'amount', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
-                                        disabled={isReadOnly}
-                                    />
-                                </td>
-                                <td>
-                                    <input
-                                        className="so-ti num"
-                                        type="number"
-                                        value={row.total}
-                                        onFocus={(e) => e.target.select()}
-                                        onChange={(e) => _onTableChange(row.id, 'total', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
-                                        disabled={isReadOnly}
-                                    />
-                                </td>
+                                            )}
+                                        </select>
+                                    </td>
+                                )}
+                                {!getFieldProperty("tax_rate").hidden && (
+                                    <td>
+                                        <input
+                                            className="so-ti num"
+                                            type="number"
+                                            value={row.tax_rate}
+                                            onFocus={(e) => e.target.select()}
+                                            onChange={(e) => _onTableChange(row.id, 'tax_rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                                            disabled={isReadOnly || getFieldProperty("tax_rate").read_only}
+                                            style={{ opacity: (isReadOnly || getFieldProperty("tax_rate").read_only) ? 0.75 : 1 }}
+                                        />
+                                    </td>
+                                )}
+                                {!getFieldProperty("amount").hidden && (
+                                    <td>
+                                        <input
+                                            className="so-ti num"
+                                            type="number"
+                                            value={row.amount}
+                                            onFocus={(e) => e.target.select()}
+                                            onChange={(e) => _onTableChange(row.id, 'amount', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                                            disabled={isReadOnly || getFieldProperty("amount").read_only}
+                                            style={{ opacity: (isReadOnly || getFieldProperty("amount").read_only) ? 0.75 : 1 }}
+                                        />
+                                    </td>
+                                )}
+                                {!getFieldProperty("total").hidden && (
+                                    <td>
+                                        <input
+                                            className="so-ti num"
+                                            type="number"
+                                            value={row.total}
+                                            onFocus={(e) => e.target.select()}
+                                            onChange={(e) => _onTableChange(row.id, 'total', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                                            disabled={isReadOnly || getFieldProperty("total").read_only}
+                                            style={{ opacity: (isReadOnly || getFieldProperty("total").read_only) ? 0.75 : 1 }}
+                                        />
+                                    </td>
+                                )}
                                 <td>
                                     {!isReadOnly && (
                                         <button type="button" className="del-btn" onClick={() => _onRemoveRow(row.id)}>✕</button>

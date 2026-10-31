@@ -1075,11 +1075,30 @@
       padding: 0 0 6px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      justify-content: flex-start;
+      gap: 10px;
       position: relative;
       box-sizing: border-box;
-      overflow-x: visible;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar {
+      height: 6px;
+      display: block;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 6px;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 6px;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
@@ -1094,15 +1113,8 @@
 
   @media (max-width: 1279px) {
       .clp-stepper-bar {
-          overflow-x: auto;
-          -webkit-overflow-scrolling: touch;
-          scrollbar-width: none;
           gap: 8px;
           padding-bottom: 8px;
-      }
-
-      .clp-stepper-bar::-webkit-scrollbar {
-          display: none;
       }
 
       .clp-step-item {
@@ -3871,4 +3883,20 @@
   .clp-stepper-bar {
       margin-top: 0 !important;
       margin-bottom: 14px !important;
+  }
+
+  /* ── UNIVERSAL MULTI-COLUMN FORM GRID ── */
+  .clp-multi-column-grid {
+      display: grid !important;
+      gap: 16px !important;
+      align-items: start !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+  }
+
+  @media (max-width: 768px) {
+      .clp-multi-column-grid {
+          grid-template-columns: 1fr !important;
+          gap: 12px !important;
+      }
   }

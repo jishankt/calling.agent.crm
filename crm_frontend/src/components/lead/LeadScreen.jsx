@@ -3017,7 +3017,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 20px 24px 40px;
+    padding: 16px 20px 32px;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -3025,7 +3025,7 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   @media (min-width: 1600px) {
     .clp-workspace {
-      padding: 20px 28px 40px;
+      padding: 18px 24px 36px;
     }
   }
 
@@ -3145,19 +3145,19 @@ input:checked + .slider:before { transform: translateX(14px); }
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     box-sizing: border-box;
   }
 
   @media (max-width: 767px) and (min-width: 600px) {
     .clp-form-column {
-      gap: 14px;
+      gap: 12px;
     }
   }
 
   @media (max-width: 599px) and (min-width: 430px) {
     .clp-form-column {
-      gap: 12px;
+      gap: 10px;
     }
   }
 
@@ -3169,28 +3169,55 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   /* ── RESPONSIVE HORIZONTAL STEPPER ── */
   .clp-stepper-bar {
-    width: 100%;
-    max-width: 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     background: transparent;
-    padding: 0 0 6px;
-    display: flex;
+    padding: 0 0 8px !important;
+    margin-bottom: 2px;
+    display: flex !important;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: flex-start !important;
+    gap: 10px !important;
     position: relative;
     box-sizing: border-box;
-    overflow-x: visible;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #94a3b8 #f1f5f9 !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar {
+    height: 6px !important;
+    display: block !important;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar-track {
+    background: #f1f5f9 !important;
+    border-radius: 6px !important;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;
+    border-radius: 6px !important;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar-thumb:hover {
+    background: #64748b !important;
   }
 
   .clp-step-item {
-    flex: 1 1 auto;
-    min-width: fit-content;
+    flex: 0 0 auto !important;
+    min-width: 145px !important;
+    max-width: max-content;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 8px 14px;
-    border-radius: 9px;
+    padding: 8px 16px;
+    border-radius: 10px;
     background: #FFFFFF;
     border: 1px solid var(--clp-border);
     cursor: pointer;
@@ -3201,41 +3228,29 @@ input:checked + .slider:before { transform: translateX(14px); }
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     box-sizing: border-box;
     white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  @media (min-width: 1280px) {
-    .clp-stepper-bar {
-      justify-content: space-between;
-      overflow-x: visible;
-    }
+    flex-shrink: 0 !important;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-stepper-bar {
-      gap: 6px;
+      gap: 8px !important;
     }
     .clp-step-item {
-      padding: 6px 10px;
+      min-width: 135px !important;
+      padding: 7px 12px;
     }
   }
 
   @media (max-width: 1279px) {
     .clp-stepper-bar {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 8px;
-      padding-bottom: 6px;
-      width: 100%;
-    }
-    .clp-stepper-bar::-webkit-scrollbar {
-      display: none;
+      gap: 8px !important;
+      padding-bottom: 8px !important;
+      width: 100% !important;
     }
     .clp-step-item {
       flex: 0 0 auto !important;
-      min-width: max-content !important;
-      padding: 7px 12px !important;
+      min-width: 135px !important;
+      padding: 7px 12px;
     }
   }
 
@@ -3384,7 +3399,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-section-header {
-    padding: 12px 20px;
+    padding: 14px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3401,13 +3416,13 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-section-header {
-      padding: 10px 16px;
+      padding: 12px 18px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-section-header {
-      padding: 10px 16px;
+      padding: 11px 16px;
     }
   }
 
@@ -3458,12 +3473,12 @@ input:checked + .slider:before { transform: translateX(14px); }
   .clp-section-title-wrap {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
     min-width: 0;
   }
 
   .clp-section-title {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--clp-text-primary);
     letter-spacing: -0.01em;
@@ -3475,14 +3490,14 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-section-desc {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--clp-text-secondary);
     margin: 0;
     word-break: break-word;
   }
 
   .clp-section-body {
-    padding: 20px 22px;
+    padding: 22px 24px;
     box-sizing: border-box;
     width: 100%;
   }
@@ -8822,14 +8837,189 @@ export default function LeadScreen() {
     }
   };
 
-  const STEP_CONFIG = [
-    { id: "main_info", num: "01", title: "Main Information", desc: "Basic identity" },
-    { id: "organization", num: "02", title: "Organization", desc: "Company & industry" },
-    { id: "address_contacts", num: "03", title: "Address", desc: "Location details" },
-    { id: "contact_info", num: "04", title: "Contact", desc: "Phone & email" },
-    { id: "additional_info", num: "05", title: "Additional", desc: "Marketing & flags" },
-    { id: "review_save", num: "06", title: "Review & Save", desc: "Verify summary" },
-  ];
+  const getActiveLayout = () => {
+    // If this lead was created with a specific customized layout snapshot, render that exact layout!
+    const docLayout = lead?.custom_fields?._form_layout || form?.custom_fields?._form_layout;
+    if (Array.isArray(docLayout) && docLayout.length > 0) {
+      return docLayout;
+    }
+
+    // Otherwise, this is an existing lead created without this customization.
+    // Keep it in its original default format (INITIAL_LAYOUT + standard fields) without new custom sections!
+    const base = mergeMetadata(INITIAL_LAYOUT, [], propertySetters);
+    return base.map(sec => {
+      const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
+      const seen = new Set();
+      const uniqueFields = (sec.fields || []).filter(f => {
+        const key = String(f.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!key || seen.has(key)) return false;
+        if (isOrg && key === 'company') return false;
+        seen.add(key);
+        return true;
+      });
+      return { ...sec, fields: uniqueFields };
+    });
+  };
+
+  const _legacyGetActiveLayout = () => {
+    const base = mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
+    if (!customLayout || !Array.isArray(customLayout)) {
+      return base.map(sec => {
+        const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
+        const seen = new Set();
+        const uniqueFields = (sec.fields || []).filter(f => {
+          const key = String(f.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!key || seen.has(key)) return false;
+          if (isOrg && key === 'company') return false;
+          seen.add(key);
+          return true;
+        });
+        return { ...sec, fields: uniqueFields };
+      });
+    }
+
+    // Map existing base sections
+    const baseSecMap = new Map();
+    base.forEach(s => {
+      baseSecMap.set(s.key, s);
+      if (s.label) baseSecMap.set(s.label.toLowerCase(), s);
+    });
+
+    const orderedLayout = [];
+    const usedKeys = new Set();
+
+    customLayout.forEach(savedSec => {
+      if (!savedSec) return;
+      const matchedBaseSec = baseSecMap.get(savedSec.key) || (savedSec.label ? baseSecMap.get(savedSec.label.toLowerCase()) : null);
+
+      if (matchedBaseSec) {
+        usedKeys.add(matchedBaseSec.key);
+        // Build map of base field definitions
+        const baseFieldMap = new Map();
+        (matchedBaseSec.fields || []).forEach(f => {
+          baseFieldMap.set(f.fieldname, f);
+          baseFieldMap.set(toSnake(f.fieldname), f);
+          baseFieldMap.set(toCamel(f.fieldname), f);
+        });
+
+        const orderedFields = [];
+        const seen = new Set();
+
+        (savedSec.fields || []).forEach(savedF => {
+          const matchedBaseF = baseFieldMap.get(savedF.fieldname) ||
+            baseFieldMap.get(toSnake(savedF.fieldname)) ||
+            baseFieldMap.get(toCamel(savedF.fieldname)) || {};
+
+          const canonicalFieldname = matchedBaseF.fieldname || toCamel(savedF.fieldname);
+          const isHidden = savedF.hidden !== undefined ? savedF.hidden : (matchedBaseF.hidden || false);
+          const isRequired = savedF.required !== undefined ? savedF.required : (matchedBaseF.required || false);
+          const isReadOnly = savedF.read_only !== undefined ? savedF.read_only : (matchedBaseF.read_only || false);
+
+          orderedFields.push({
+            ...matchedBaseF,
+            ...savedF,
+            fieldname: canonicalFieldname,
+            hidden: isHidden,
+            required: isRequired,
+            read_only: isReadOnly,
+            label: savedF.label || matchedBaseF.label || savedF.fieldname
+          });
+          seen.add(toSnake(savedF.fieldname));
+          seen.add(toCamel(savedF.fieldname));
+          seen.add(canonicalFieldname);
+        });
+
+        // Collect all field names explicitly placed in any other section of customLayout
+        const fieldsInOtherSections = new Set();
+        customLayout.forEach(otherSec => {
+          if (otherSec && otherSec !== savedSec && Array.isArray(otherSec.fields)) {
+            otherSec.fields.forEach(otherF => {
+              if (otherF && otherF.fieldname) {
+                fieldsInOtherSections.add(otherF.fieldname);
+                fieldsInOtherSections.add(toSnake(otherF.fieldname));
+                fieldsInOtherSections.add(toCamel(otherF.fieldname));
+              }
+            });
+          }
+        });
+
+        (matchedBaseSec.fields || []).forEach(f => {
+          if (!seen.has(f.fieldname) && !seen.has(toSnake(f.fieldname)) && !seen.has(toCamel(f.fieldname)) && !fieldsInOtherSections.has(f.fieldname) && !fieldsInOtherSections.has(toSnake(f.fieldname)) && !fieldsInOtherSections.has(toCamel(f.fieldname))) {
+            orderedFields.push(f);
+          }
+        });
+
+        const isOrg = matchedBaseSec.key === 'organization' || matchedBaseSec.key === 'org_info' || String(matchedBaseSec.label || '').toLowerCase().includes('organization');
+        const finalFields = isOrg ? orderedFields.filter(f => String(f.fieldname || '').toLowerCase() !== 'company') : orderedFields;
+
+        orderedLayout.push({
+          ...matchedBaseSec,
+          label: savedSec.label || matchedBaseSec.label,
+          columns: savedSec.columns || matchedBaseSec.columns || 2,
+          emptyCols: savedSec.emptyCols || 0,
+          hidden: savedSec.hidden !== undefined ? savedSec.hidden : matchedBaseSec.hidden,
+          fields: finalFields
+        });
+      } else {
+        // User-created custom section!
+        usedKeys.add(savedSec.key);
+        orderedLayout.push({
+          key: savedSec.key,
+          label: savedSec.label || 'Custom Section',
+          columns: savedSec.columns || 2,
+          emptyCols: savedSec.emptyCols || 0,
+          desc: 'Custom configured section',
+          is_custom: true,
+          hidden: savedSec.hidden || false,
+          fields: (savedSec.fields || []).map(f => ({
+            ...f,
+            fieldname: f.fieldname,
+            label: f.label || f.fieldname,
+            hidden: f.hidden || false,
+            required: f.required || false,
+            read_only: f.read_only || false
+          }))
+        });
+      }
+    });
+
+    // Append any default sections that weren't in saved layout
+    base.forEach(s => {
+      if (!usedKeys.has(s.key)) {
+        orderedLayout.push(s);
+      }
+    });
+
+    return orderedLayout;
+  };
+
+  const STEP_CONFIG = (() => {
+    const layout = getActiveLayout().filter(s => !s.hidden);
+    if (!layout || layout.length === 0) {
+      return [
+        { id: "main_info", num: "01", title: "Main Information", desc: "Basic identity" },
+        { id: "organization", num: "02", title: "Organization", desc: "Company & industry" },
+        { id: "address_contacts", num: "03", title: "Address & Contacts", desc: "Location details" },
+        { id: "contact_info", num: "04", title: "Contact Information", desc: "Phone & email" },
+        { id: "additional_info", num: "05", title: "Additional Information", desc: "Marketing & flags" },
+        { id: "review_save", num: "06", title: "Review & Save", desc: "Verify summary" },
+      ];
+    }
+    const steps = layout.map((s, idx) => ({
+      id: s.key,
+      num: String(idx + 1).padStart(2, "0"),
+      title: s.label,
+      desc: s.desc || (s.is_custom ? 'Custom fields' : 'Section details'),
+      is_custom: s.is_custom || false
+    }));
+    steps.push({
+      id: "review_save",
+      num: String(steps.length + 1).padStart(2, "0"),
+      title: "Review & Save",
+      desc: "Verify summary"
+    });
+    return steps;
+  })();
 
   const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
     ? STEP_CONFIG.findIndex(s => s.id === activeStep)
@@ -10518,6 +10708,15 @@ export default function LeadScreen() {
     fetchQuotationCount();
     fetchSalesOrderCount();
     fetchCustomerCount();
+
+    const handleLayoutUpdate = (e) => {
+      if (!e.detail?.doctype || e.detail.doctype.toLowerCase() === 'lead') {
+        fetchCustomFields();
+        fetchCustomLayout();
+      }
+    };
+    window.addEventListener("crm:layout_updated", handleLayoutUpdate);
+    return () => window.removeEventListener("crm:layout_updated", handleLayoutUpdate);
   }, [id]);
 
 
@@ -11173,8 +11372,8 @@ export default function LeadScreen() {
               if (mainInfoSection) {
                 const hasField = (fname) => mainInfoSection.fields.some(
                   f => f.fieldname === fname ||
-                       f.fieldname === fname.replace(/_([a-z0-9])/gi, (_, l) => l.toUpperCase()) ||
-                       f.fieldname === fname.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
+                    f.fieldname === fname.replace(/_([a-z0-9])/gi, (_, l) => l.toUpperCase()) ||
+                    f.fieldname === fname.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()
                 );
 
                 if (!hasField('date')) {
@@ -11251,34 +11450,6 @@ export default function LeadScreen() {
     } catch (e) {
       console.error("Error saving custom layout", e);
     }
-  };
-
-  const getActiveLayout = () => {
-    const isDocSubmitted = Boolean(
-      form?.docstatus === 1 ||
-      form?.docstatus > 0 ||
-      String(form?.docstatus).toLowerCase() === 'submitted' ||
-      String(form?.status).toLowerCase() === 'submitted' ||
-      String(form?.status).toLowerCase() === 'converted'
-    );
-    const base = (!isDocSubmitted && customLayout && Array.isArray(customLayout) && customLayout.length > 0)
-      ? customLayout
-      : INITIAL_LAYOUT;
-    const merged = mergeMetadata(base, customFields, propertySetters);
-
-    // Guaranteed deduplication across each section and strip company from organization section:
-    return merged.map(sec => {
-      const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
-      const seen = new Set();
-      const uniqueFields = (sec.fields || []).filter(f => {
-        const key = String(f.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (!key || seen.has(key)) return false;
-        if (isOrg && key === 'company') return false;
-        seen.add(key);
-        return true;
-      });
-      return { ...sec, fields: uniqueFields };
-    });
   };
 
 
@@ -14023,10 +14194,10 @@ export default function LeadScreen() {
                   <section id="sec-review_save" className="clp-section-card">
                     <div className="clp-section-header">
                       <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">06</div>
+                        <div className="clp-section-number-badge">{STEP_CONFIG[currentStepIndex]?.num || String(STEP_CONFIG.length).padStart(2, "0")}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            [ 06 ] Review & Save Summary
+                            [ {STEP_CONFIG[currentStepIndex]?.num || String(STEP_CONFIG.length).padStart(2, "0")} ] Review & Save Summary
                           </h2>
                           <p className="clp-section-desc">
                             Verify lead information and save changes
@@ -14135,11 +14306,29 @@ export default function LeadScreen() {
                             <span className="clp-review-label">Country:</span>
                             <span className="clp-review-value">{form?.country || "--"}</span>
                           </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Type:</span>
-                            <span className="clp-review-value">{form?.addressType || "Office"}</span>
-                          </div>
                         </div>
+
+                        {/* Dynamic Custom Sections Review Cards */}
+                        {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
+                          <div className="clp-review-card" key={sec.key}>
+                            <div className="clp-review-card-header">
+                              <span className="clp-review-card-title">{sec.label}</span>
+                              <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep(sec.key)}>
+                                <Edit3 size={12} /> Edit
+                              </button>
+                            </div>
+                            {(sec.fields || []).map(f => {
+                              const val = form?.custom_fields?.[f.fieldname] ?? form?.[f.fieldname];
+                              const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
+                              return (
+                                <div className="clp-review-row" key={f.fieldname}>
+                                  <span className="clp-review-label">{f.label || f.fieldname}:</span>
+                                  <span className="clp-review-value">{displayVal}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
                       </div>
 
                       {/* Wizard Footer Navigation */}
@@ -14225,11 +14414,66 @@ export default function LeadScreen() {
                               </div>
                             </div>
                           ) : (
-                            <div className="clp-grid-3">
-                              {currentSection.fields.map(field =>
-                                renderDefaultField(field.fieldname, field.label, field.required)
-                              )}
-                            </div>
+                            (() => {
+                              const numCols = currentSection.columns || 2;
+                              const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
+                              const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
+
+                              if (hasCustomColAssignment || numCols > 2) {
+                                const columnBuckets = Array.from({ length: numCols }, () => []);
+                                fieldsToRender.forEach((field, flatIdx) => {
+                                  let cIdx = -1;
+                                  if (field.custom_column && field.custom_column.startsWith("col_")) {
+                                    cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                                  }
+                                  if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                                    cIdx = flatIdx % Math.min(2, numCols);
+                                  }
+                                  columnBuckets[cIdx].push(field);
+                                });
+
+                                return (
+                                  <div
+                                    className="clp-multi-column-grid"
+                                    style={{
+                                      display: "grid",
+                                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                      gap: "16px",
+                                      alignItems: "start"
+                                    }}
+                                  >
+                                    {columnBuckets.map((colFields, cIdx) => (
+                                      <div
+                                        key={`col-${cIdx}`}
+                                        style={{
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          gap: "16px",
+                                          minWidth: 0
+                                        }}
+                                      >
+                                        {colFields.map(field =>
+                                          renderDefaultField(field.fieldname, field.label, field.required)
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <div
+                                  className="clp-grid-3"
+                                  style={{
+                                    gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                                  }}
+                                >
+                                  {fieldsToRender.map(field =>
+                                    renderDefaultField(field.fieldname, field.label, field.required)
+                                  )}
+                                </div>
+                              );
+                            })()
                           )}
 
                           {/* Wizard Footer Navigation */}

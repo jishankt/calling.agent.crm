@@ -431,9 +431,52 @@ const QuotationDetail = () => {
     refresh: refreshCustomLayout,
     getFieldProperty,
     getSectionCustomFields,
-    getFieldOrder
-  } = useCustomFormLayout('Quotation', { docstatus: header.docstatus });
+    getFieldOrder,
+    getCustomSections,
+  } = useCustomFormLayout('Quotation', {
+    docstatus: header.docstatus,
+    id,
+    isSaved: true,
+    custom_fields: header.custom_fields
+  });
   const [customValues, setCustomValues] = useState({});
+
+  // Helper to render user-created custom section in Details view
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden) return null;
+    return (
+      <div key={sec.key} className="clp-section-card">
+        <div className="clp-section-header" style={{ cursor: 'default' }}>
+          <div className="clp-section-header-left">
+            <div className="clp-section-title-wrap">
+              <h2 className="clp-section-title">{sec.label || 'Custom Section'}</h2>
+              <p className="clp-section-desc">Custom section configured for Quotation</p>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+          {sec.fields && sec.fields.length > 0 ? (
+            <div className="details-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+              {sec.fields.filter(f => !f.hidden).map((f) => (
+                <div key={f.fieldname} className="clp-form-group">
+                  <DynamicCustomField
+                    field={f}
+                    value={customValues[f.fieldname]}
+                    onChange={(val) => setCustomValues(prev => ({ ...prev, [f.fieldname]: val }))}
+                    disabled={header.docstatus > 0 || f.read_only || sec.read_only}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ fontSize: '13px', color: 'var(--lp-text-muted)', margin: 0, fontStyle: 'italic' }}>
+              No fields added to this section yet.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
 
@@ -5213,6 +5256,9 @@ const QuotationDetail = () => {
                   {/* TAB 01: Quotation Details (Main Information, Currency, Items, Taxes, Totals) */}
                   {activeTab === 'Details' && (
                     <>
+                      {/* Custom Sections positioned before Main Information */}
+                      {getCustomSectionsAfter('__start__').map(renderCustomSection)}
+
                       <div id="quotation-sec-01" className={`clp-section-card ${!expandedBoxes.main_info ? 'is-collapsed' : ''}`}>
                         <div
                           className="clp-section-header"
@@ -5364,6 +5410,9 @@ const QuotationDetail = () => {
                         )}
                       </div>
 
+                      {/* Custom Sections positioned after Main Information */}
+                      {getCustomSectionsAfter('main').map(renderCustomSection)}
+
                       {/* STEP 02: Currency & Price List */}
                       <div id="quotation-sec-02" className={`clp-section-card ${!expandedBoxes.currency_price ? 'is-collapsed' : ''}`}>
                         <div
@@ -5441,41 +5490,46 @@ const QuotationDetail = () => {
                       </div>
 
                       {/* STEP 03: Item Details */}
-                      <div id="quotation-sec-03" className={`clp-section-card ${!expandedBoxes.items ? 'is-collapsed' : ''}`}>
-                        <div
-                          className="clp-section-header"
-                          onClick={() => toggleBox('items')}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">03</div>
-                            <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">Item Details</h2>
-                              <p className="clp-section-desc">Manage line items and quantities</p>
+                      {!getFieldProperty('items', { hidden: false }).hidden && (
+                        <div id="quotation-sec-03" className={`clp-section-card ${!expandedBoxes.items ? 'is-collapsed' : ''}`}>
+                          <div
+                            className="clp-section-header"
+                            onClick={() => toggleBox('items')}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <div className="clp-section-header-left">
+                              <div className="clp-section-number-badge">03</div>
+                              <div className="clp-section-title-wrap">
+                                <h2 className="clp-section-title">
+                                  {getFieldProperty('items', { label: 'Item Details' }).label}
+                                  {getFieldProperty('items', {}).required && <span className="clp-required-star">*</span>}
+                                </h2>
+                                <p className="clp-section-desc">Manage line items and quantities</p>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+                              {expandedBoxes.items ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                             </div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
-                            {expandedBoxes.items ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                          </div>
+                          {expandedBoxes.items && (
+                            <div className="clp-section-body clp-section-body-items">
+                              <ItemTable
+                                items={items}
+                                setItems={setItems}
+                                currency={header.currency || ""}
+                                sectionNumber={3}
+                                hideHeader={true}
+                                isReadOnly={header.docstatus > 0 || getFieldProperty('items', {}).read_only}
+                                onCreateNewItem={(index) => {
+                                  setPendingItemRowIndex(index);
+                                  setShowItemModal(true);
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
-                        {expandedBoxes.items && (
-                          <div className="clp-section-body clp-section-body-items">
-                            <ItemTable
-                              items={items}
-                              setItems={setItems}
-                              currency={header.currency || ""}
-                              sectionNumber={3}
-                              hideHeader={true}
-                              isReadOnly={header.docstatus > 0}
-                              onCreateNewItem={(index) => {
-                                setPendingItemRowIndex(index);
-                                setShowItemModal(true);
-                              }}
-                            />
-                          </div>
-                        )}
-                      </div>
+                      )}
 
                       {/* STEP 04: Taxes and Charges */}
                       <div id="quotation-sec-04" className={`clp-section-card ${!expandedBoxes.taxes ? 'is-collapsed' : ''}`}>
@@ -5586,39 +5640,41 @@ const QuotationDetail = () => {
                               </div>
 
                               {/* Taxes Table */}
-                              <div style={{ marginTop: '16px' }}>
-                                <SalesTaxTable
-                                  taxRows={taxes}
-                                  companyCurrency={companyCurrency}
-                                  onAddRow={() => {
-                                    setTaxes([...taxes, {
-                                      charge_type: 'On Net Total',
-                                      row_id: '',
-                                      account_head: '',
-                                      rate: 0,
-                                      tax_amount: 0,
-                                      total: 0,
-                                      description: ''
-                                    }]);
-                                  }}
-                                  onUpdateRow={(idx, updatedRow) => {
-                                    const newTaxes = [...taxes];
-                                    newTaxes[idx] = updatedRow;
-                                    setTaxes(newTaxes);
-                                  }}
-                                  onDeleteRow={(idx) => {
-                                    if (taxes.length > 1) {
+                              {!getFieldProperty('tax_template', {}).hidden && (
+                                <div style={{ marginTop: '16px' }}>
+                                  <SalesTaxTable
+                                    taxRows={taxes}
+                                    companyCurrency={companyCurrency}
+                                    onAddRow={() => {
+                                      setTaxes([...taxes, {
+                                        charge_type: 'On Net Total',
+                                        row_id: '',
+                                        account_head: '',
+                                        rate: 0,
+                                        tax_amount: 0,
+                                        total: 0,
+                                        description: ''
+                                      }]);
+                                    }}
+                                    onUpdateRow={(idx, updatedRow) => {
                                       const newTaxes = [...taxes];
-                                      newTaxes.splice(idx, 1);
+                                      newTaxes[idx] = updatedRow;
                                       setTaxes(newTaxes);
-                                    }
-                                  }}
-                                  subtotal={totals.net_total || 0}
-                                  totalQuantity={totals.total_qty || 0}
-                                  totalTaxes={totals.total_taxes.toFixed(2)}
-                                  isReadOnly={header.docstatus > 0}
-                                />
-                              </div>
+                                    }}
+                                    onDeleteRow={(idx) => {
+                                      if (taxes.length > 1) {
+                                        const newTaxes = [...taxes];
+                                        newTaxes.splice(idx, 1);
+                                        setTaxes(newTaxes);
+                                      }
+                                    }}
+                                    subtotal={totals.net_total || 0}
+                                    totalQuantity={totals.total_qty || 0}
+                                    totalTaxes={totals.total_taxes.toFixed(2)}
+                                    isReadOnly={header.docstatus > 0}
+                                  />
+                                </div>
+                              )}
                             </fieldset>
                           </div>
                         )}
@@ -5880,30 +5936,34 @@ const QuotationDetail = () => {
                           <div className="clp-section-body" style={{ padding: '16px 20px' }}>
                             <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                               <div className="details-grid" style={{ marginBottom: '16px' }}>
-                                <div className="clp-form-group">
-                                  <label className="clp-label"><span>Payment Terms Template</span></label>
-                                  <SearchableSelect
-                                    className="clp-input"
-                                    value={termsData.payment_terms_template}
-                                    onChange={(val) => handleTermsChange({ target: { name: 'payment_terms_template', value: val } })}
-                                    options={paymentTermsTemplateList.map((pt) => ({
-                                      value: pt.template_name || pt.name,
-                                      label: pt.template_name || pt.name
-                                    }))}
-                                    placeholder="Search Payment Terms Template..."
-                                    onCreateNew={() => navigate('/create-payment-terms-template')}
-                                    createNewText="+ Create a new Template"
-                                    isReadOnly={header.docstatus > 0}
-                                  />
-                                </div>
+                                {!getFieldProperty('payment_terms_template', {}).hidden && (
+                                  <div className="clp-form-group">
+                                    <label className="clp-label"><span>{getFieldProperty('payment_terms_template', { label: 'Payment Terms Template' }).label}</span></label>
+                                    <SearchableSelect
+                                      className="clp-input"
+                                      value={termsData.payment_terms_template}
+                                      onChange={(val) => handleTermsChange({ target: { name: 'payment_terms_template', value: val } })}
+                                      options={paymentTermsTemplateList.map((pt) => ({
+                                        value: pt.template_name || pt.name,
+                                        label: pt.template_name || pt.name
+                                      }))}
+                                      placeholder="Search Payment Terms Template..."
+                                      onCreateNew={() => navigate('/create-payment-terms-template')}
+                                      createNewText="+ Create a new Template"
+                                      isReadOnly={header.docstatus > 0 || getFieldProperty('payment_terms_template', {}).read_only}
+                                    />
+                                  </div>
+                                )}
                               </div>
 
-                              <PaymentScheduleTable
-                                payment_schedule={paymentSchedules}
-                                setPaymentSchedule={setPaymentSchedules}
-                                paymentTermsList={paymentTermsList}
-                                isReadOnly={header.docstatus > 0}
-                              />
+                              {!getFieldProperty('payment_terms_template', {}).hidden && (
+                                <PaymentScheduleTable
+                                  payment_schedule={paymentSchedules}
+                                  setPaymentSchedule={setPaymentSchedules}
+                                  paymentTermsList={paymentTermsList}
+                                  isReadOnly={header.docstatus > 0}
+                                />
+                              )}
 
                               <div style={{ marginTop: '20px' }}>
                                 <TermsandCondition
@@ -5913,12 +5973,17 @@ const QuotationDetail = () => {
                                   onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
                                   termsList={termsList}
                                   isReadOnly={header.docstatus > 0}
+                                  termsFieldProp={getFieldProperty('terms', {})}
+                                  detailsFieldProp={getFieldProperty('term_details', {})}
                                 />
                               </div>
                             </fieldset>
                           </div>
                         )}
                       </div>
+
+                      {/* Custom Sections positioned after Terms */}
+                      {getCustomSectionsAfter('terms').map(renderCustomSection)}
 
                       {/* 3. More Information & Lost Accordion Card */}
                       <div className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`}>
@@ -6002,6 +6067,9 @@ const QuotationDetail = () => {
                           </div>
                         )}
                       </div>
+
+                      {/* Custom Sections positioned after More Information */}
+                      {getCustomSectionsAfter('more_info').map(renderCustomSection)}
 
                       {/* 4. Connections Accordion Card */}
                       <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
@@ -6686,6 +6754,7 @@ const QuotationDetail = () => {
           onClose={() => setEditingItemIndex(null)}
           rowData={items[editingItemIndex]}
           rowIndex={editingItemIndex}
+          parentDocType="Quotation"
           onSave={(updatedRow, index) => {
             const newItems = [...items];
             newItems[index] = { ...newItems[index], ...updatedRow };

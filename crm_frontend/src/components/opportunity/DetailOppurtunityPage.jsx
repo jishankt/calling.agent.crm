@@ -2233,7 +2233,12 @@ export default function DetailOpportunityPage() {
     getSectionCustomFields,
     getFieldOrder,
     validateForm
-  } = useCustomFormLayout('Opportunity', { docstatus: formData?.docstatus || formData?.status });
+  } = useCustomFormLayout('Opportunity', {
+    docstatus: formData?.docstatus || formData?.status,
+    id,
+    isSaved: true,
+    custom_fields: formData?.custom_fields
+  });
   const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
 
   useEffect(() => {
@@ -3527,8 +3532,8 @@ export default function DetailOpportunityPage() {
                 className="clp-metric-value"
                 title={(() => {
                   if (!formData.assignedTo) return 'Unassigned';
-                  const u = (ownerOptions || []).find(o => 
-                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                  const u = (ownerOptions || []).find(o =>
+                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) ||
                     String(o.id) === String(formData.assignedTo)
                   );
                   return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
@@ -3537,8 +3542,8 @@ export default function DetailOpportunityPage() {
               >
                 {(() => {
                   if (!formData.assignedTo) return 'Unassigned';
-                  const u = (ownerOptions || []).find(o => 
-                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                  const u = (ownerOptions || []).find(o =>
+                    (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) ||
                     String(o.id) === String(formData.assignedTo)
                   );
                   return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
@@ -3861,9 +3866,26 @@ export default function DetailOpportunityPage() {
                           </div>
                         )}
 
+                        {!getFieldProperty('website', { hidden: false }).hidden && (
+                          <div className="clp-form-group clp-field-full" style={{ order: getFieldOrder('website', 14) }}>
+                            <label className="clp-label">
+                              <span>{getFieldProperty('website', { label: 'Website' }).label}{getFieldProperty('website', {}).required && <span className="clp-required-star">*</span>}</span>
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              name="website"
+                              value={formData.website}
+                              onChange={handleChange}
+                              placeholder="https://example.com"
+                              disabled={getFieldProperty('website', {}).read_only}
+                            />
+                          </div>
+                        )}
+
                         {/* Dynamic Custom Fields in Section 1 (e.g. test11) */}
                         {getSectionCustomFields('main_info').filter(cf => !cf.hidden).map(cf => (
-                          <div key={cf.fieldname} className="clp-form-group clp-field-compact" style={{ order: getFieldOrder(cf.fieldname, 14) }}>
+                          <div key={cf.fieldname} className="clp-form-group clp-field-compact" style={{ order: getFieldOrder(cf.fieldname, 15) }}>
                             <DynamicCustomField
                               field={cf}
                               value={customValues[cf.fieldname]}
@@ -3875,18 +3897,6 @@ export default function DetailOpportunityPage() {
                             />
                           </div>
                         ))}
-
-                        <div className="clp-form-group clp-field-full">
-                          <label className="clp-label"><span>Website</span></label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="website"
-                            value={formData.website}
-                            onChange={handleChange}
-                            placeholder="https://example.com"
-                          />
-                        </div>
                       </div>
                     </div>
                     <div className="clp-section-footer">
@@ -4578,69 +4588,82 @@ export default function DetailOpportunityPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '0px' }}>
 
                   {/* 1. Items Accordion Card */}
-                  <div className={`clp-section-card ${!isItemsExpanded ? 'is-collapsed' : ''}`}>
-                    <div
-                      className="clp-section-header"
-                      onClick={() => setIsItemsExpanded(prev => !prev)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
-                          <Layers size={13} />
+                  {!getFieldProperty('items', { hidden: false }).hidden && (
+                    <div className={`clp-section-card ${!isItemsExpanded ? 'is-collapsed' : ''}`}>
+                      <div
+                        className="clp-section-header"
+                        onClick={() => setIsItemsExpanded(prev => !prev)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
+                            <Layers size={13} />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span className="clp-section-title">
+                              {getFieldProperty('items', { label: 'Items & Products' }).label}
+                              {getFieldProperty('items', {}).required && <span className="clp-required-star">*</span>}
+                            </span>
+                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                              {items.length} line {items.length === 1 ? 'item' : 'items'} added
+                            </span>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span className="clp-section-title">Items &amp; Products</span>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                            {items.length} line {items.length === 1 ? 'item' : 'items'} added
-                          </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          {isItemsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {isItemsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                      </div>
+                      {isItemsExpanded && (
+                        <div className="clp-section-body">
+                          <ItemTable
+                            items={items}
+                            setItems={setItems}
+                            currency={formData.currency || companyCurrency || "INR"}
+                            parentDocType="Opportunity"
+                            isReadOnly={getFieldProperty('items', {}).read_only}
+                          />
+                        </div>
+                      )}
                     </div>
-                    {isItemsExpanded && (
-                      <div className="clp-section-body">
-                        <ItemTable
-                          items={items}
-                          setItems={setItems}
-                          currency={formData.currency || companyCurrency || "INR"}
-                        />
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* 2. Addresses Accordion Card */}
-                  <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
-                    <div
-                      className="clp-section-header"
-                      onClick={() => setIsAddressesExpanded(prev => !prev)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
-                          <MapPin size={13} />
+                  {!getFieldProperty('addresses', { hidden: false }).hidden && (
+                    <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`}>
+                      <div
+                        className="clp-section-header"
+                        onClick={() => setIsAddressesExpanded(prev => !prev)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
+                            <MapPin size={13} />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span className="clp-section-title">
+                              {getFieldProperty('addresses', { label: 'Global Addresses' }).label}
+                              {getFieldProperty('addresses', {}).required && <span className="clp-required-star">*</span>}
+                            </span>
+                            <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
+                              {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
+                            </span>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span className="clp-section-title">Global Addresses</span>
-                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                            {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} configured
-                          </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {isAddressesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                      </div>
+                      {isAddressesExpanded && (
+                        <div className="clp-section-body">
+                          <GlobalAddressSection
+                            addresses={addresses}
+                            setAddresses={setAddresses}
+                            isReadOnly={getFieldProperty('addresses', {}).read_only}
+                          />
+                        </div>
+                      )}
                     </div>
-                    {isAddressesExpanded && (
-                      <div className="clp-section-body">
-                        <GlobalAddressSection
-                          addresses={addresses}
-                          setAddresses={setAddresses}
-                        />
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   {/* 3. Connections Accordion Card */}
                   <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
@@ -4918,8 +4941,8 @@ export default function DetailOpportunityPage() {
                         onClick={() => setIsAssignUserOpen(true)}
                         title={(() => {
                           if (!formData.assignedTo) return "Unassigned";
-                          const u = (ownerOptions || []).find(o => 
-                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                          const u = (ownerOptions || []).find(o =>
+                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) ||
                             String(o.id) === String(formData.assignedTo)
                           );
                           return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;
@@ -4927,8 +4950,8 @@ export default function DetailOpportunityPage() {
                       >
                         {(() => {
                           if (!formData.assignedTo) return '--';
-                          const u = (ownerOptions || []).find(o => 
-                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) || 
+                          const u = (ownerOptions || []).find(o =>
+                            (o.email && o.email.toLowerCase() === String(formData.assignedTo).toLowerCase()) ||
                             String(o.id) === String(formData.assignedTo)
                           );
                           return (u && (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.full_name)) || formData.assignedTo;

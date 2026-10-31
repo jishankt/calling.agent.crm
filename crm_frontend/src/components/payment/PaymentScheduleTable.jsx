@@ -1,13 +1,20 @@
-﻿import React from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
 
 export default function PaymentScheduleTable({
   payment_schedule,
   setPaymentSchedule,
   paymentTermsList,
-  isReadOnly = false
+  isReadOnly = false,
+  isHidden = false
 }) {
   const navigate = useNavigate();
+  const { getFieldProperty } = useCustomFormLayout("Payment Schedule");
+
+  if (isHidden) {
+    return null;
+  }
 
   const handleAddPaymentRow = () => {
     setPaymentSchedule([
@@ -151,11 +158,36 @@ export default function PaymentScheduleTable({
             <tr>
               <th style={{ width: 34, textAlign: 'center' }}><input type="checkbox" disabled={isReadOnly} style={{ width: 13, height: 13 }} /></th>
               <th style={{ width: 38, textAlign: 'center' }}>No.</th>
-              <th>Payment Term</th>
-              <th>Description</th>
-              <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
-              <th style={{ textAlign: "right" }}>Invoice Portion</th>
-              <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
+              {!getFieldProperty('payment_term').hidden && (
+                <th>
+                  {getFieldProperty('payment_term', { label: 'Payment Term' }).label}
+                  {getFieldProperty('payment_term', { required: true }).required && <span style={{ color: "#ef4444" }}> *</span>}
+                </th>
+              )}
+              {!getFieldProperty('description').hidden && (
+                <th>
+                  {getFieldProperty('description', { label: 'Description' }).label}
+                  {getFieldProperty('description').required && <span style={{ color: "#ef4444" }}> *</span>}
+                </th>
+              )}
+              {!getFieldProperty('due_date').hidden && (
+                <th>
+                  {getFieldProperty('due_date', { label: 'Due Date' }).label}
+                  {getFieldProperty('due_date', { required: true }).required && <span style={{ color: "#ef4444" }}> *</span>}
+                </th>
+              )}
+              {!getFieldProperty('invoice_portion').hidden && (
+                <th style={{ textAlign: "right" }}>
+                  {getFieldProperty('invoice_portion', { label: 'Invoice Portion' }).label}
+                  {getFieldProperty('invoice_portion').required && <span style={{ color: "#ef4444" }}> *</span>}
+                </th>
+              )}
+              {!getFieldProperty('payment_amount').hidden && (
+                <th style={{ textAlign: "right" }}>
+                  {getFieldProperty('payment_amount', { label: 'Payment Amount' }).label}
+                  {getFieldProperty('payment_amount', { required: true }).required && <span style={{ color: "#ef4444" }}> *</span>}
+                </th>
+              )}
               <th style={{ width: 32, textAlign: 'center' }}>✕</th>
             </tr>
           </thead>
@@ -179,27 +211,81 @@ export default function PaymentScheduleTable({
                 <td style={{ textAlign: 'center' }}><input type="checkbox" disabled={isReadOnly} style={{ width: 13, height: 13 }} /></td>
                 <td style={{ color: "var(--clp-text-muted, #94a3b8)", fontSize: 11.5, textAlign: 'center' }}>{idx + 1}</td>
 
-                <td>
-                  <select
-                    className="pst-input"
-                    value={row.payment_term || ''}
-                    onChange={e => handlePaymentRowChange(idx, "payment_term", e.target.value)}
-                    disabled={isReadOnly}
-                  >
-                    <option value="" disabled>Select Term</option>
-                    {paymentTermsList && paymentTermsList.map((term, tIdx) => (
-                      <option key={term.id || tIdx} value={term.term_name || term.name || term.id}>
-                        {term.term_name || term.name || "No Name"}
-                      </option>
-                    ))}
-                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#00A878" }}>+ Create a new Payment Term</option>
-                  </select>
-                </td>
+                {!getFieldProperty('payment_term').hidden && (
+                  <td>
+                    <select
+                      className="pst-input"
+                      value={row.payment_term || ''}
+                      onChange={e => handlePaymentRowChange(idx, "payment_term", e.target.value)}
+                      disabled={isReadOnly || getFieldProperty('payment_term').read_only}
+                    >
+                      <option value="" disabled>Select Term</option>
+                      {paymentTermsList && paymentTermsList.map((term, tIdx) => (
+                        <option key={term.id || tIdx} value={term.term_name || term.name || term.id}>
+                          {term.term_name || term.name || "No Name"}
+                        </option>
+                      ))}
+                      <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#00A878" }}>+ Create a new Payment Term</option>
+                    </select>
+                  </td>
+                )}
 
-                <td><input className="pst-input" value={row.description || ''} onChange={e => handlePaymentRowChange(idx, "description", e.target.value)} placeholder="Description" disabled={isReadOnly} /></td>
-                <td><input type="date" className="pst-input" value={row.due_date || ''} onChange={e => handlePaymentRowChange(idx, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} disabled={isReadOnly} /></td>
-                <td><input type="number" className="pst-input" style={{ textAlign: 'right' }} value={row.invoice_portion !== undefined ? row.invoice_portion : ''} onFocus={(e) => e.target.select()} onChange={e => handlePaymentRowChange(idx, "invoice_portion", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)} placeholder="%" step="any" disabled={isReadOnly} /></td>
-                <td><input type="number" className="pst-input" style={{ textAlign: 'right' }} value={row.payment_amount !== undefined ? row.payment_amount : ''} onFocus={(e) => e.target.select()} onChange={e => handlePaymentRowChange(idx, "payment_amount", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)} step="any" disabled={isReadOnly} /></td>
+                {!getFieldProperty('description').hidden && (
+                  <td>
+                    <input
+                      className="pst-input"
+                      value={row.description || ''}
+                      onChange={e => handlePaymentRowChange(idx, "description", e.target.value)}
+                      placeholder="Description"
+                      disabled={isReadOnly || getFieldProperty('description').read_only}
+                    />
+                  </td>
+                )}
+
+                {!getFieldProperty('due_date').hidden && (
+                  <td>
+                    <input
+                      type="date"
+                      className="pst-input"
+                      value={row.due_date || ''}
+                      onChange={e => handlePaymentRowChange(idx, "due_date", e.target.value)}
+                      min={new Date().toISOString().split('T')[0]}
+                      disabled={isReadOnly || getFieldProperty('due_date').read_only}
+                    />
+                  </td>
+                )}
+
+                {!getFieldProperty('invoice_portion').hidden && (
+                  <td>
+                    <input
+                      type="number"
+                      className="pst-input"
+                      style={{ textAlign: 'right' }}
+                      value={row.invoice_portion !== undefined ? row.invoice_portion : ''}
+                      onFocus={(e) => e.target.select()}
+                      onChange={e => handlePaymentRowChange(idx, "invoice_portion", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)}
+                      placeholder="%"
+                      step="any"
+                      disabled={isReadOnly || getFieldProperty('invoice_portion').read_only}
+                    />
+                  </td>
+                )}
+
+                {!getFieldProperty('payment_amount').hidden && (
+                  <td>
+                    <input
+                      type="number"
+                      className="pst-input"
+                      style={{ textAlign: 'right' }}
+                      value={row.payment_amount !== undefined ? row.payment_amount : ''}
+                      onFocus={(e) => e.target.select()}
+                      onChange={e => handlePaymentRowChange(idx, "payment_amount", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)}
+                      step="any"
+                      disabled={isReadOnly || getFieldProperty('payment_amount').read_only}
+                    />
+                  </td>
+                )}
+
                 <td style={{ textAlign: 'center' }}>{!isReadOnly && <button type="button" className="del-btn" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12, padding: '2px 4px' }} onClick={() => handleRemovePaymentRow(idx)}>✕</button>}</td>
               </tr>
             ))}

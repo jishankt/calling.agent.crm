@@ -672,7 +672,7 @@ const pageCss = `
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
     box-sizing: border-box;
   }
 
@@ -973,42 +973,40 @@ const pageCss = `
   /* ── RESPONSIVE HORIZONTAL STEPPER (Reference 2 & 3 style - Full Width Expand) ── */
   .clp-stepper-bar {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     background: transparent;
-    padding: 0 0 6px;
+    padding: 2px 2px 8px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 8px;
     position: relative;
     box-sizing: border-box;
-    overflow-x: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
   }
 
-  @media (min-width: 1280px) {
-    .clp-stepper-bar {
-      overflow-x: visible;
-    }
+  .clp-stepper-bar::-webkit-scrollbar {
+    display: none;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-stepper-bar {
-      gap: 8px;
+      gap: 6px;
     }
     .clp-step-item {
-      padding: 7px 10px;
+      padding: 6px 10px;
     }
   }
 
   @media (max-width: 1279px) {
     .clp-stepper-bar {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none; /* Hide scrollbar for Chrome, Safari and Opera / Firefox */
       gap: 8px;
       padding-bottom: 8px;
-    }
-    .clp-stepper-bar::-webkit-scrollbar {
-      display: none;
     }
     .clp-step-item {
       flex: 0 0 auto;
@@ -3144,6 +3142,15 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     if (formData.country) {
       fetchStatesForCountry(formData.country);
     }
+
+    const handleLayoutUpdate = (e) => {
+      if (!e.detail?.doctype || e.detail.doctype.toLowerCase() === 'lead') {
+        fetchCustomFields();
+        fetchCustomLayout();
+      }
+    };
+    window.addEventListener("crm:layout_updated", handleLayoutUpdate);
+    return () => window.removeEventListener("crm:layout_updated", handleLayoutUpdate);
   }, []);
 
   useEffect(() => {
@@ -3257,10 +3264,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           const fn = field.fieldname;
           const snk = toSnake(fn);
           const cml = toCamel(fn);
-          
+
           let val = formData[cml] !== undefined ? formData[cml] : formData[fn];
           if (val === undefined && formData[snk] !== undefined) val = formData[snk];
-          
+
           // Check in customFieldValues
           if (val === undefined || val === null || val === "") {
             if (customFieldValues[fn] !== undefined) val = customFieldValues[fn];
@@ -3349,7 +3356,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         disabled: formData.disabled,
         unsubscribed: formData.unsubscribed,
         blog_subscriber: formData.blogSubscriber,
-        custom_fields: customFieldValues,
+        custom_fields: {
+          ...customFieldValues,
+          _form_layout: getActiveLayout()
+        },
       };
 
       const url = isEditing
@@ -4201,27 +4211,38 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     const base = mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
     if (!savedLayout || !Array.isArray(savedLayout)) return base;
 
-    return base.map(sec => {
-      const savedSec = savedLayout.find(s => s.key === sec.key || s.label?.toLowerCase() === sec.label?.toLowerCase());
-      if (savedSec && Array.isArray(savedSec.fields) && savedSec.fields.length > 0) {
+    // Map existing base sections
+    const baseSecMap = new Map();
+    base.forEach(s => {
+      baseSecMap.set(s.key, s);
+      if (s.label) baseSecMap.set(s.label.toLowerCase(), s);
+    });
+
+    const orderedLayout = [];
+    const usedKeys = new Set();
+
+    savedLayout.forEach(savedSec => {
+      if (!savedSec) return;
+      const matchedBaseSec = baseSecMap.get(savedSec.key) || (savedSec.label ? baseSecMap.get(savedSec.label.toLowerCase()) : null);
+
+      if (matchedBaseSec) {
+        usedKeys.add(matchedBaseSec.key);
         // Build map of base field definitions
         const baseFieldMap = new Map();
-        (sec.fields || []).forEach(f => {
+        (matchedBaseSec.fields || []).forEach(f => {
           baseFieldMap.set(f.fieldname, f);
           baseFieldMap.set(toSnake(f.fieldname), f);
           baseFieldMap.set(toCamel(f.fieldname), f);
         });
 
-        // 1. Order fields exactly as arranged in savedLayout
         const orderedFields = [];
         const seen = new Set();
 
-        savedSec.fields.forEach(savedF => {
+        (savedSec.fields || []).forEach(savedF => {
           const matchedBaseF = baseFieldMap.get(savedF.fieldname) ||
             baseFieldMap.get(toSnake(savedF.fieldname)) ||
             baseFieldMap.get(toCamel(savedF.fieldname)) || {};
 
-          // Keep fieldname as camelCase if recognized by CreateLeadPage, else original
           const canonicalFieldname = matchedBaseF.fieldname || toCamel(savedF.fieldname);
           const isHidden = savedF.hidden !== undefined ? savedF.hidden : (matchedBaseF.hidden || false);
           const isRequired = savedF.required !== undefined ? savedF.required : (matchedBaseF.required || false);
@@ -4241,38 +4262,83 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           seen.add(canonicalFieldname);
         });
 
-        // 2. Append any default fields that weren't in saved layout
-        (sec.fields || []).forEach(f => {
-          if (!seen.has(f.fieldname) && !seen.has(toSnake(f.fieldname)) && !seen.has(toCamel(f.fieldname))) {
+        // Collect all field names explicitly placed in any other section of savedLayout
+        const fieldsInOtherSections = new Set();
+        savedLayout.forEach(otherSec => {
+          if (otherSec && otherSec !== savedSec && Array.isArray(otherSec.fields)) {
+            otherSec.fields.forEach(otherF => {
+              if (otherF && otherF.fieldname) {
+                fieldsInOtherSections.add(otherF.fieldname);
+                fieldsInOtherSections.add(toSnake(otherF.fieldname));
+                fieldsInOtherSections.add(toCamel(otherF.fieldname));
+              }
+            });
+          }
+        });
+
+        (matchedBaseSec.fields || []).forEach(f => {
+          if (!seen.has(f.fieldname) && !seen.has(toSnake(f.fieldname)) && !seen.has(toCamel(f.fieldname)) && !fieldsInOtherSections.has(f.fieldname) && !fieldsInOtherSections.has(toSnake(f.fieldname)) && !fieldsInOtherSections.has(toCamel(f.fieldname))) {
             orderedFields.push(f);
           }
         });
 
-        const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
+        const isOrg = matchedBaseSec.key === 'organization' || matchedBaseSec.key === 'org_info' || String(matchedBaseSec.label || '').toLowerCase().includes('organization');
         const finalFields = isOrg ? orderedFields.filter(f => String(f.fieldname || '').toLowerCase() !== 'company') : orderedFields;
 
-        return {
-          ...sec,
-          hidden: savedSec.hidden !== undefined ? savedSec.hidden : sec.hidden,
+        orderedLayout.push({
+          ...matchedBaseSec,
+          label: savedSec.label || matchedBaseSec.label,
+          columns: savedSec.columns || matchedBaseSec.columns || 2,
+          emptyCols: savedSec.emptyCols || 0,
+          hidden: savedSec.hidden !== undefined ? savedSec.hidden : matchedBaseSec.hidden,
           fields: finalFields
-        };
+        });
+      } else {
+        // User-created custom section!
+        usedKeys.add(savedSec.key);
+        orderedLayout.push({
+          key: savedSec.key,
+          label: savedSec.label || 'Custom Section',
+          columns: savedSec.columns || 2,
+          emptyCols: savedSec.emptyCols || 0,
+          desc: 'Custom configured section',
+          is_custom: true,
+          hidden: savedSec.hidden || false,
+          fields: (savedSec.fields || []).map(f => ({
+            ...f,
+            fieldname: f.fieldname,
+            label: f.label || f.fieldname,
+            hidden: f.hidden || false,
+            required: f.required || false,
+            read_only: f.read_only || false
+          }))
+        });
       }
-
-      return sec;
     });
+
+    // Append any default sections that weren't in saved layout
+    base.forEach(s => {
+      if (!usedKeys.has(s.key)) {
+        orderedLayout.push(s);
+      }
+    });
+
+    return orderedLayout;
   };
 
   const hasCustomFields = customFields && customFields.length > 0;
 
-  const rawSteps = [
-    { id: "main_info", title: "Main Information", desc: "Basic identity" },
-    { id: "organization", title: "Organization", desc: "Company & industry" },
-    { id: "address_contacts", title: "Address", desc: "Location details" },
-    { id: "contact_info", title: "Contact", desc: "Phone & email" },
-    { id: "additional_info", title: "Additional", desc: "Marketing & flags" },
-    ...(hasCustomFields ? [{ id: "custom_fields", title: "Custom Fields", desc: "Dynamic fields" }] : []),
-    { id: "review_save", title: "Review & Save", desc: "Verify summary" },
-  ];
+  const rawSteps = (() => {
+    const layout = getActiveLayout().filter(s => !s.hidden);
+    const steps = layout.map(s => ({
+      id: s.key,
+      title: s.label,
+      desc: s.desc || (s.is_custom ? 'Custom fields' : 'Section details'),
+      is_custom: s.is_custom || false
+    }));
+    steps.push({ id: "review_save", title: "Review & Save", desc: "Verify summary" });
+    return steps;
+  })();
 
   const STEP_CONFIG = rawSteps.map((step, idx) => ({
     ...step,
@@ -4560,6 +4626,28 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                           <span className="clp-review-value">{formData.addressType}</span>
                         </div>
                       </div>
+
+                      {/* Dynamic Custom Sections Review Cards */}
+                      {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
+                        <div className="clp-review-card" key={sec.key}>
+                          <div className="clp-review-card-header">
+                            <span className="clp-review-card-title">{sec.label}</span>
+                            <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(sec.key)}>
+                              <Edit3 size={12} /> Edit
+                            </button>
+                          </div>
+                          {(sec.fields || []).map(f => {
+                            const val = customFieldValues?.[f.fieldname] ?? formData?.[f.fieldname];
+                            const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
+                            return (
+                              <div className="clp-review-row" key={f.fieldname}>
+                                <span className="clp-review-label">{f.label || f.fieldname}:</span>
+                                <span className="clp-review-value">{displayVal}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
                     </div>
 
                     {/* Wizard Footer Navigation */}
@@ -4724,13 +4812,66 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                             </div>
                           </div>
                         ) : (
-                          <div className="clp-grid-3">
-                            {currentSection.fields
-                              .filter(field => !field.hidden)
-                              .map(field =>
-                                renderDefaultField(field.fieldname, field.label, field.required, field.read_only)
-                              )}
-                          </div>
+                          (() => {
+                            const numCols = currentSection.columns || 2;
+                            const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
+                            const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
+
+                            if (hasCustomColAssignment || numCols > 2) {
+                              const columnBuckets = Array.from({ length: numCols }, () => []);
+                              fieldsToRender.forEach((field, flatIdx) => {
+                                let cIdx = -1;
+                                if (field.custom_column && field.custom_column.startsWith("col_")) {
+                                  cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                                }
+                                if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                                  cIdx = flatIdx % Math.min(2, numCols);
+                                }
+                                columnBuckets[cIdx].push(field);
+                              });
+
+                              return (
+                                <div
+                                  className="clp-multi-column-grid"
+                                  style={{
+                                    display: "grid",
+                                    gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                    gap: "16px",
+                                    alignItems: "start"
+                                  }}
+                                >
+                                  {columnBuckets.map((colFields, cIdx) => (
+                                    <div
+                                      key={`col-${cIdx}`}
+                                      style={{
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: "16px",
+                                        minWidth: 0
+                                      }}
+                                    >
+                                      {colFields.map(field =>
+                                        renderDefaultField(field.fieldname, field.label, field.required, field.read_only)
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div
+                                className="clp-grid-3"
+                                style={{
+                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                                }}
+                              >
+                                {fieldsToRender.map(field =>
+                                  renderDefaultField(field.fieldname, field.label, field.required, field.read_only)
+                                )}
+                              </div>
+                            );
+                          })()
                         )}
 
                         {/* Wizard Footer Navigation */}
@@ -4939,4 +5080,3 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     </>
   );
 }
-

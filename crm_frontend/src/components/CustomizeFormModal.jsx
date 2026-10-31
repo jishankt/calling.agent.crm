@@ -5,7 +5,8 @@ import {
   toCamel,
   toSnake,
   matchesFieldname,
-  generateFallbackSections
+  generateFallbackSections,
+  getChildDocTypesForParent
 } from "../utils/doctypeLayouts";
 import {
   Layers,
@@ -57,6 +58,7 @@ const getSectionIcon = (key, label) => {
   if (k.includes("detail") || k.includes("main") || k.includes("lead") || k.includes("opp")) return <FileText size={15} />;
   if (k.includes("address") || k.includes("location")) return <MapPin size={15} />;
   if (k.includes("contact") || k.includes("user") || k.includes("person")) return <User size={15} />;
+  if (k.includes("item") || k.includes("product")) return <Layers size={15} />;
   if (k.includes("org") || k.includes("company")) return <Layers size={15} />;
   return <Layout size={15} />;
 };
@@ -605,6 +607,42 @@ const css = `
     color: var(--cfm-primary);
   }
 
+  /* Section numbering badges in customize modal */
+  .cfm-section-number-pill {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--cfm-tag-bg);
+    color: var(--cfm-text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid var(--cfm-border);
+    transition: all 0.15s ease;
+  }
+  .cfm-section-nav-card.active .cfm-section-number-pill {
+    background: var(--cfm-primary-tint);
+    color: var(--cfm-primary);
+    border-color: rgba(0, 168, 120, 0.35);
+  }
+  .cfm-canvas-section-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: var(--cfm-primary-tint);
+    color: var(--cfm-primary);
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 168, 120, 0.3);
+  }
+
   .cfm-sidebar-menu-btn {
     width: 22px;
     height: 22px;
@@ -857,48 +895,113 @@ const css = `
     cursor: not-allowed;
   }
 
-  /* 3-Column Fields Grid */
+  /* Responsive Fields Grid: Multi-column side-by-side builder tracks */
   .cfm-builder-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
     width: 100%;
     box-sizing: border-box;
+    align-items: start;
   }
 
-  /* Field Card (~86px height) */
-  .cfm-field-builder-card {
-    background: var(--cfm-card-bg);
-    border: 1px solid var(--cfm-border);
+  .cfm-builder-grid.cfm-grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* Distinct Column Track for keeping existing columns undisturbed when adding new columns */
+  .cfm-column-track {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(248, 250, 252, 0.45);
+    border: 1px dashed #e2e8f0;
     border-radius: 8px;
-    padding: 10px 12px;
+    padding: 10px;
+    transition: all 0.15s ease;
+  }
+
+  .cfm-column-track.is-col-drag-over {
+    border-color: var(--cfm-primary);
+    background: var(--cfm-drag-hover-bg);
+  }
+
+  .cfm-column-header-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 4px 6px 4px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .cfm-empty-column-box {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #ffffff;
+    text-align: center;
+    min-height: 90px;
+  }
+
+  .cfm-empty-column-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .cfm-empty-column-desc {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  /* Field Card (~88px min-height, feels like a real page form group with customization controls) */
+  .cfm-field-builder-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
     cursor: pointer;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     position: relative;
     user-select: none;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-height: 86px;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 84px;
     box-sizing: border-box;
     min-width: 0;
     overflow: visible;
   }
   .cfm-field-builder-card:hover {
-    border-color: var(--cfm-input-border);
-    box-shadow: var(--cfm-card-shadow);
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
   }
   .cfm-field-builder-card.is-selected {
     border-color: var(--cfm-primary);
-    background: var(--cfm-card-bg);
-    box-shadow: 0 0 0 1.5px var(--cfm-primary-glow);
+    background: #ffffff;
+    box-shadow: 0 0 0 2px var(--cfm-primary-glow);
   }
   .cfm-field-builder-card.is-menu-open {
     z-index: 100;
-    border-color: var(--cfm-input-border);
+    border-color: var(--cfm-primary);
   }
   .cfm-field-builder-card.is-dragging {
-    opacity: 0.4;
+    opacity: 0.35;
     transform: scale(0.98);
   }
   .cfm-field-builder-card.is-drag-over {
@@ -910,23 +1013,22 @@ const css = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
     width: 100%;
-    margin-bottom: 6px;
   }
 
   .cfm-card-label-box {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     overflow: hidden;
     flex: 1;
     min-width: 0;
   }
 
   .cfm-card-drag-handle {
-    color: var(--cfm-text-muted);
+    color: #94a3b8;
     cursor: grab;
     display: flex;
     align-items: center;
@@ -937,9 +1039,9 @@ const css = `
   }
 
   .cfm-card-label-text {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--cfm-text-primary);
+    color: #1e293b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -949,16 +1051,17 @@ const css = `
   .cfm-card-req-star {
     color: #ef4444;
     font-weight: 700;
-    font-size: 12px;
-    margin-left: 1px;
+    font-size: 13px;
+    margin-left: 2px;
     flex-shrink: 0;
   }
 
   .cfm-card-type-pill {
     font-size: 10.5px;
     font-weight: 600;
-    color: var(--cfm-tag-text);
-    background: var(--cfm-tag-bg);
+    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
     padding: 1px 6px;
     border-radius: 4px;
     display: flex;
@@ -967,21 +1070,38 @@ const css = `
     flex-shrink: 0;
   }
 
+  /* Authentic Input Simulation matching the real form */
   .cfm-card-preview-input {
-    height: 32px;
-    background: var(--cfm-input-bg);
-    border: 1px solid var(--cfm-input-border);
+    height: 34px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 8px;
-    font-size: 12px;
-    color: var(--cfm-text-muted);
+    padding: 0 10px;
+    font-size: 12.5px;
+    color: #9ca3af;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+  }
+
+  .cfm-card-preview-input.is-textarea {
+    height: 52px;
+    align-items: flex-start;
+    padding: 6px 10px;
+  }
+
+  .cfm-card-preview-input.is-checkbox {
+    height: 34px;
+    border: 1px dashed #e2e8f0;
+    background: #f8fafc;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 10px;
   }
 
   .cfm-card-preview-text {
@@ -990,16 +1110,17 @@ const css = `
     text-overflow: ellipsis;
     flex: 1;
     min-width: 0;
-    color: var(--cfm-text-muted);
+    color: #94a3b8;
+    font-size: 12.5px;
   }
 
   .cfm-card-menu-btn {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border-radius: 4px;
     background: transparent;
     border: 1px solid transparent;
-    color: var(--cfm-text-muted);
+    color: #94a3b8;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1010,13 +1131,13 @@ const css = `
   }
   .cfm-field-builder-card:hover .cfm-card-menu-btn,
   .cfm-card-menu-btn.active-field-menu {
-    color: var(--cfm-text-secondary);
+    color: #475569;
   }
   .cfm-card-menu-btn:hover,
   .cfm-card-menu-btn.active-field-menu {
-    background: var(--cfm-card-hover-bg);
-    border-color: var(--cfm-border);
-    color: var(--cfm-text-primary);
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #0f172a;
   }
 
   .cfm-field-action-popover {
@@ -1034,8 +1155,8 @@ const css = `
   }
 
   .cfm-add-field-dropzone {
-    background: var(--cfm-card-bg);
-    border: 1.5px dashed var(--cfm-input-border);
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
     border-radius: 8px;
     padding: 8px;
     cursor: pointer;
@@ -1566,6 +1687,16 @@ export default function CustomizeFormModal({
   onSave,
   defaultSections = null
 }) {
+  // Support switching between parent form and child tables (e.g. Quotation -> Quotation Item / Sales Taxes)
+  const [activeDocType, setActiveDocType] = useState(doctype);
+
+  useEffect(() => {
+    setActiveDocType(doctype);
+  }, [doctype]);
+
+  // Globally resolve child table options for ANY DocType (Quotation, Sales Order, Invoice, Delivery Note, etc.)
+  const childDocTypeOptions = getChildDocTypesForParent(doctype);
+
   const [sections, setSections] = useState([]);
   const [activeSection, setActiveSection] = useState(0);
   const [selectedField, setSelectedField] = useState(null);
@@ -1592,8 +1723,10 @@ export default function CustomizeFormModal({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Determine fallback sections depending on doctype (dynamic registry lookup)
-  const activeDefaultSections = defaultSections || DOCTYPE_DEFAULT_LAYOUTS[doctype] || null;
+  // Determine fallback sections depending on activeDocType (dynamic registry lookup)
+  const activeDefaultSections = (activeDocType === doctype && defaultSections)
+    ? defaultSections
+    : (DOCTYPE_DEFAULT_LAYOUTS[activeDocType] || null);
 
   // Load custom fields from backend, merge with defaults
   useEffect(() => {
@@ -1610,7 +1743,7 @@ export default function CustomizeFormModal({
     setSelectedField(null);
     setShowSectionMenu(null);
     setShowFieldMenu(null);
-  }, [isOpen, doctype]);
+  }, [isOpen, activeDocType]);
 
   const loadSections = async () => {
     try {
@@ -1619,7 +1752,7 @@ export default function CustomizeFormModal({
       // 1. Fetch user-created custom fields from backend
       let customFields = [];
       try {
-        const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
+        const res = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
@@ -1631,13 +1764,14 @@ export default function CustomizeFormModal({
 
       // 2. Fetch custom layout saved in database by user
       let savedLayout = null;
+      const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
       try {
-        const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
+        const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (layoutRes.ok) {
           const data = await layoutRes.json();
-          const layoutRecord = data.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
+          const layoutRecord = data.find(f => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
           if (layoutRecord && layoutRecord.options) {
             try {
               savedLayout = JSON.parse(layoutRecord.options);
@@ -1651,7 +1785,7 @@ export default function CustomizeFormModal({
       }
 
       // Frontend default sections blueprint is the primary source of truth
-      const frontendBlueprint = activeDefaultSections || generateFallbackSections(doctype, []);
+      const frontendBlueprint = activeDefaultSections || generateFallbackSections(activeDocType, []);
 
       // If user has a customized saved layout, load it and merge with any newly created custom fields
       if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
@@ -1685,7 +1819,7 @@ export default function CustomizeFormModal({
             hidden: sec.hidden || false,
             read_only: sec.read_only || false,
             mandatory: sec.mandatory || false,
-            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "customer_details", "shipping", "terms", "more_info"].includes(sec.key),
+            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "items_section", "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"].includes(sec.key),
             fields: validFields.map((f) => {
               const snakeFieldname = toSnake(f.fieldname);
               represented.add(snakeFieldname);
@@ -1694,9 +1828,12 @@ export default function CustomizeFormModal({
               const bp = blueprintFieldMap.get(snakeFieldname) || blueprintFieldMap.get(f.fieldname);
               const isCustom = f.is_custom === true || f.is_default === false || customFieldNames.has(snakeFieldname);
 
+              const isTermsMismatch = (snakeFieldname === "terms" && f.label === "Payment Terms Template");
+              const fieldLabel = isTermsMismatch ? (bp?.label || "Terms") : (f.label || bp?.label || f.fieldname);
+
               return {
                 fieldname: snakeFieldname,
-                label: f.label || bp?.label || f.fieldname,
+                label: fieldLabel,
                 fieldtype: f.fieldtype || bp?.fieldtype || "Data",
                 is_default: !isCustom,
                 is_custom: isCustom,
@@ -1708,6 +1845,38 @@ export default function CustomizeFormModal({
               };
             })
           };
+        });
+
+        // Insert any standard blueprint sections that were missing from saved layout
+        frontendBlueprint.forEach(bpSec => {
+          const targetSec = loadedSections.find(s => s.key === bpSec.key || s.label?.toLowerCase() === bpSec.label?.toLowerCase());
+          if (!targetSec) {
+            loadedSections.push({
+              key: bpSec.key,
+              label: bpSec.label,
+              columns: bpSec.columns || 2,
+              hidden: false,
+              read_only: false,
+              mandatory: false,
+              is_custom: false,
+              fields: (bpSec.fields || []).map(f => {
+                const snk = toSnake(f.fieldname);
+                represented.add(snk);
+                represented.add(f.fieldname);
+                return {
+                  fieldname: snk,
+                  label: f.label || f.fieldname,
+                  fieldtype: f.fieldtype || "Data",
+                  is_default: true,
+                  is_custom: false,
+                  options: f.options || "",
+                  required: f.required || false,
+                  hidden: false,
+                  read_only: f.read_only || false
+                };
+              })
+            });
+          }
         });
 
         // Insert any standard blueprint fields that were missing from saved layout (e.g. series, salutation) at their correct blueprint position
@@ -1726,7 +1895,7 @@ export default function CustomizeFormModal({
                   options: f.options || "",
                   required: f.required || false,
                   hidden: false,
-                  read_only: false
+                  read_only: f.read_only || false
                 };
                 // Insert at the intended blueprint index (e.g., top for series)
                 const insertIdx = Math.min(bpIdx, targetSec.fields.length);
@@ -1762,7 +1931,7 @@ export default function CustomizeFormModal({
       // Standard / Default layout resolution strictly from Frontend blueprints
       const merged = frontendBlueprint.map(sec => ({
         ...sec,
-        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "customer_details", "shipping", "terms", "more_info"].includes(sec.key),
+        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "items_section", "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"].includes(sec.key),
         fields: (sec.fields || []).map(f => {
           const snakeFieldname = toSnake(f.fieldname);
           return {
@@ -1839,7 +2008,7 @@ export default function CustomizeFormModal({
         sec.fields.forEach((f, idx) => {
           if (f.is_custom || !f.is_default) {
             allCustomFields.push({
-              doctype,
+              doctype: activeDocType,
               section: sec.label,
               label: f.label,
               fieldname: f.fieldname,
@@ -1852,7 +2021,7 @@ export default function CustomizeFormModal({
         });
       });
 
-      const existing = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
+      const existing = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const existingFields = existing.ok ? await existing.json() : [];
@@ -1896,6 +2065,7 @@ export default function CustomizeFormModal({
           hidden: sec.hidden,
           read_only: sec.read_only,
           mandatory: sec.mandatory,
+          is_custom: Boolean(sec.is_custom),
           fields: (sec.fields || []).map((f) => {
             const isCustom = !f.is_default || f.is_custom;
             return {
@@ -1913,20 +2083,21 @@ export default function CustomizeFormModal({
         };
       });
 
-      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
+      const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       let existingRecord = null;
       if (checkRes.ok) {
         const data = await checkRes.json();
-        existingRecord = data.find((f) => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
+        existingRecord = data.find((f) => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
       }
 
       const payload = {
-        doctype: `${doctype}_form_layout`,
+        doctype: `${activeDocType}_form_layout`,
         section: "Layout",
-        label: `${doctype} Form Layout`,
-        fieldname: `${doctype.toLowerCase()}_form_layout`,
+        label: `${activeDocType} Form Layout`,
+        fieldname: fieldnameKey,
         fieldtype: "Text",
         options: JSON.stringify(layoutToSave)
       };
@@ -1951,7 +2122,10 @@ export default function CustomizeFormModal({
         });
       }
 
-      showToast("✓ Form layout saved successfully");
+      showToast(`✓ ${activeDocType} layout saved successfully`);
+      try {
+        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: activeDocType } }));
+      } catch (err) {}
       onSave?.();
     } catch (e) {
       console.error("Save failed", e);
@@ -1967,17 +2141,32 @@ export default function CustomizeFormModal({
     setSaving(true);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (checkRes.ok) {
-        const data = await checkRes.json();
-        const existingRecord = data.find((f) => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
-        if (existingRecord && existingRecord.id) {
-          await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
-            method: "DELETE",
+      const targetDoc = activeDocType || doctype;
+      const variants = [
+        `${targetDoc}_form_layout`,
+        `${targetDoc.toLowerCase()}_form_layout`,
+        `${targetDoc.toLowerCase().replace(/\s+/g, '_')}_form_layout`
+      ];
+
+      for (const variant of variants) {
+        try {
+          const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(variant)}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
+          if (checkRes.ok) {
+            const data = await checkRes.json();
+            const records = Array.isArray(data) ? data : (data?.data || []);
+            for (const r of records) {
+              if (r && r.id && (r.fieldname?.includes("form_layout") || r.doctype?.includes("form_layout"))) {
+                await fetch(`${API_BASE_URL}/custom-fields/${r.id}`, {
+                  method: "DELETE",
+                  headers: { Authorization: `Bearer ${token}` }
+                });
+              }
+            }
+          }
+        } catch (e) {
+          console.warn("Could not delete variant", variant, e);
         }
       }
       showToast("✓ Default layout restored");
@@ -1994,10 +2183,26 @@ export default function CustomizeFormModal({
   // ── Add Field ─────────────────────────────────────────────────────────────
   const handleAddField = () => {
     if (!newField.label.trim()) return;
-    const fieldname = newField.label
+    const baseFieldname = newField.label
       .toLowerCase()
       .replace(/\s+/g, "_")
-      .replace(/[^a-z0-9_]/g, "");
+      .replace(/[^a-z0-9_]/g, "")
+      .replace(/^_+|_+$/g, "") || "custom_field";
+
+    // Collect all existing fieldnames across all sections to ensure absolute uniqueness
+    const existingFieldnames = new Set();
+    sections.forEach(s => {
+      (s.fields || []).forEach(f => {
+        if (f.fieldname) existingFieldnames.add(f.fieldname.toLowerCase());
+      });
+    });
+
+    let fieldname = baseFieldname;
+    let counter = 1;
+    while (existingFieldnames.has(fieldname.toLowerCase())) {
+      fieldname = `${baseFieldname}_${counter}`;
+      counter++;
+    }
 
     const field = {
       label: newField.label.trim(),
@@ -2053,7 +2258,35 @@ export default function CustomizeFormModal({
       const next = [...prev];
       const sec = { ...next[secIdx] };
       const fields = [...sec.fields];
-      fields[fieldIdx] = { ...fields[fieldIdx], [prop]: value };
+      const targetField = { ...fields[fieldIdx], [prop]: value };
+
+      // If updating label on a custom field, also synchronize its fieldname if unique
+      if (prop === "label" && targetField.is_custom) {
+        const cleanName = String(value || "")
+          .toLowerCase()
+          .replace(/\s+/g, "_")
+          .replace(/[^a-z0-9_]/g, "")
+          .replace(/^_+|_+$/g, "");
+        if (cleanName) {
+          const otherNames = new Set();
+          prev.forEach((s, sIdx) => {
+            (s.fields || []).forEach((f, fIdx) => {
+              if (sIdx !== secIdx || fIdx !== fieldIdx) {
+                if (f.fieldname) otherNames.add(f.fieldname.toLowerCase());
+              }
+            });
+          });
+          let candidate = cleanName;
+          let counter = 1;
+          while (otherNames.has(candidate.toLowerCase())) {
+            candidate = `${cleanName}_${counter}`;
+            counter++;
+          }
+          targetField.fieldname = candidate;
+        }
+      }
+
+      fields[fieldIdx] = targetField;
       sec.fields = fields;
       next[secIdx] = sec;
       return next;
@@ -2063,7 +2296,14 @@ export default function CustomizeFormModal({
   // ── Section Actions & Reordering ──────────────────────────────────────────
   const handleRenameSection = (secIdx, newLabel) => {
     setSections((prev) =>
-      prev.map((s, i) => (i === secIdx ? { ...s, label: newLabel } : s))
+      prev.map((s, i) => {
+        if (i !== secIdx) return s;
+        const updated = { ...s, label: newLabel };
+        if (s.is_custom && newLabel.trim()) {
+          updated.key = newLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || s.key;
+        }
+        return updated;
+      })
     );
   };
 
@@ -2083,8 +2323,9 @@ export default function CustomizeFormModal({
 
   const handleAddSection = () => {
     if (!newSectionLabel.trim()) return;
+    const cleanKey = newSectionLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || `custom_${Date.now()}`;
     const newSec = {
-      key: newSectionLabel.toLowerCase().replace(/\s+/g, "_"),
+      key: cleanKey,
       label: newSectionLabel.trim(),
       fields: [],
       is_custom: true,
@@ -2099,7 +2340,7 @@ export default function CustomizeFormModal({
   const handleAddSectionBelow = (secIdx) => {
     const newSec = {
       key: `custom_section_${Date.now()}`,
-      label: "No Label",
+      label: "New Section",
       fields: [],
       is_custom: true,
     };
@@ -2114,30 +2355,64 @@ export default function CustomizeFormModal({
   };
 
   const handleAddColumn = (secIdx) => {
+    const sec = sections[secIdx];
+    const currentCols = sec.columns || 2;
+    if (currentCols >= 4) {
+      showToast("Maximum 4 columns allowed per section", false);
+      return;
+    }
+    const nextCols = currentCols + 1;
     setSections((prev) =>
       prev.map((s, i) =>
-        i === secIdx ? { ...s, emptyCols: (s.emptyCols || 0) + 1 } : s
+        i === secIdx ? { ...s, columns: nextCols, emptyCols: 0 } : s
       )
     );
+    showToast(`✓ Added Column ${nextCols} to "${sec.label || 'Section'}" (total ${nextCols} columns)`);
   };
 
   const handleRemoveColumn = (secIdx) => {
     const sec = sections[secIdx];
-    if ((sec.emptyCols || 0) <= 0) {
-      showToast("Default columns cannot be removed", false);
+    const currentCols = sec.columns || 2;
+    if (currentCols <= 1) {
+      showToast("Minimum 1 column required per section", false);
       return;
     }
+    const colToRemoveKey = `col_${currentCols - 1}`;
+    const fieldsInLastCol = (sec.fields || []).filter(
+      (f, idx) => f.custom_column === colToRemoveKey || (!f.custom_column && (idx % currentCols) === (currentCols - 1))
+    );
+    if (fieldsInLastCol.length > 0) {
+      if (!window.confirm(`Column ${currentCols} contains ${fieldsInLastCol.length} field(s). Move them to Column 1 and remove Column ${currentCols}?`)) {
+        return;
+      }
+    }
+
+    const nextCols = currentCols - 1;
     setSections((prev) =>
       prev.map((s, i) => {
         if (i !== secIdx) return s;
-        return { ...s, emptyCols: s.emptyCols - 1 };
+        const updatedFields = (s.fields || []).map((f, idx) => {
+          if (f.custom_column === colToRemoveKey || (!f.custom_column && (idx % currentCols) === (currentCols - 1))) {
+            return { ...f, custom_column: 'col_0' };
+          }
+          return f;
+        });
+        return { ...s, columns: nextCols, emptyCols: 0, fields: updatedFields };
       })
     );
+    showToast(`✓ Removed column (now ${nextCols} column${nextCols > 1 ? 's' : ''})`);
   };
 
   const updateActiveSectionProp = (prop, value) => {
     setSections((prev) =>
-      prev.map((s, i) => (i === activeSection ? { ...s, [prop]: value } : s))
+      prev.map((s, i) => {
+        if (i !== activeSection) return s;
+        const updated = { ...s, [prop]: value };
+        if (prop === 'label' && s.is_custom && typeof value === 'string' && value.trim()) {
+          updated.key = value.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || s.key;
+        }
+        return updated;
+      })
     );
   };
 
@@ -2194,7 +2469,7 @@ export default function CustomizeFormModal({
     }
   };
 
-  const handleDrop = (e, targetSecIdx, targetFieldIdx) => {
+  const handleDrop = (e, targetSecIdx, targetFieldIdx, targetColKey = null) => {
     e.preventDefault();
     if (!dragState.dragging) return;
 
@@ -2224,11 +2499,13 @@ export default function CustomizeFormModal({
 
       next[fromSec].fields.splice(fromField, 1);
 
+      const fieldToInsert = targetColKey ? { ...field, custom_column: targetColKey } : field;
+
       let insertIdx = targetFieldIdx !== undefined ? targetFieldIdx : next[targetSecIdx].fields.length;
       if (fromSec === targetSecIdx && fromField < insertIdx) {
         insertIdx = Math.max(0, insertIdx - 1);
       }
-      next[targetSecIdx].fields.splice(insertIdx, 0, field);
+      next[targetSecIdx].fields.splice(insertIdx, 0, fieldToInsert);
 
       return next;
     });
@@ -2236,7 +2513,7 @@ export default function CustomizeFormModal({
     setDragState({ type: null, dragging: null, over: null });
   };
 
-  const handleDropToEndOfSection = (e, targetSecIdx) => {
+  const handleDropToEndOfSection = (e, targetSecIdx, targetColKey = null) => {
     e.preventDefault();
     if (!dragState.dragging || dragState.type !== "field") return;
     const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
@@ -2247,7 +2524,8 @@ export default function CustomizeFormModal({
       if (!field) return prev;
 
       next[fromSec].fields.splice(fromField, 1);
-      next[targetSecIdx].fields.push(field);
+      const fieldToInsert = targetColKey ? { ...field, custom_column: targetColKey } : field;
+      next[targetSecIdx].fields.push(fieldToInsert);
       return next;
     });
 
@@ -2298,12 +2576,46 @@ export default function CustomizeFormModal({
                 <div className="cfm-header-title-row">
                   <span className="cfm-header-main-title">Customize Form</span>
                   <span className="cfm-module-pill">{doctype}</span>
+                  {activeDocType !== doctype && (
+                    <span className="cfm-module-pill" style={{ background: "rgba(0, 168, 120, 0.2)", color: "var(--cfm-primary)", borderColor: "var(--cfm-primary)" }}>
+                      {activeDocType}
+                    </span>
+                  )}
                 </div>
-                <span className="cfm-header-subtitle">
-                  {doctype === "Opportunity"
-                    ? "Build and organize the fields to collect opportunity information."
-                    : `Build and organize the fields to collect ${doctype.toLowerCase()} information.`}
-                </span>
+                {childDocTypeOptions.length > 1 ? (
+                  <div style={{ display: "flex", gap: "6px", marginTop: "4px", flexWrap: "wrap" }}>
+                    {childDocTypeOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setActiveDocType(opt.value);
+                          setActiveSection(0);
+                          setSelectedField(null);
+                        }}
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: activeDocType === opt.value ? "700" : "500",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          border: activeDocType === opt.value ? "1px solid var(--cfm-primary)" : "1px solid var(--cfm-border)",
+                          background: activeDocType === opt.value ? "var(--cfm-primary-tint)" : "transparent",
+                          color: activeDocType === opt.value ? "var(--cfm-primary)" : "var(--cfm-text-secondary)",
+                          cursor: "pointer",
+                          transition: "all 0.15s ease"
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="cfm-header-subtitle">
+                    {doctype === "Opportunity"
+                      ? "Build and organize the fields to collect opportunity information."
+                      : `Build and organize the fields to collect ${doctype.toLowerCase()} information.`}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -2369,6 +2681,43 @@ export default function CustomizeFormModal({
 
             {showLeftSidebar && (
               <div className="cfm-left-sidebar">
+                {childDocTypeOptions.length > 1 && (
+                  <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--cfm-border-subtle)", background: "rgba(0,0,0,0.1)" }}>
+                    <div style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--cfm-text-muted)", marginBottom: "6px" }}>
+                      Editing Scope
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      {childDocTypeOptions.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setActiveDocType(opt.value);
+                            setActiveSection(0);
+                            setSelectedField(null);
+                          }}
+                          style={{
+                            textAlign: "left",
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            fontWeight: activeDocType === opt.value ? "700" : "500",
+                            border: activeDocType === opt.value ? "1px solid var(--cfm-primary)" : "1px solid transparent",
+                            background: activeDocType === opt.value ? "var(--cfm-primary-tint)" : "transparent",
+                            color: activeDocType === opt.value ? "var(--cfm-primary)" : "var(--cfm-text-secondary)",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between"
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {activeDocType === opt.value && <Check size={13} />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="cfm-left-sidebar-head">
                   <div className="cfm-sidebar-title">
                     <span>Form Sections</span>
@@ -2389,7 +2738,9 @@ export default function CustomizeFormModal({
                       )}
                     </div>
                   </div>
-                  <span className="cfm-sidebar-desc">Manage and reorder sections</span>
+                  <span className="cfm-sidebar-desc">
+                    {activeDocType === doctype ? "Manage and reorder sections" : `${activeDocType} sections & fields`}
+                  </span>
                 </div>
 
                 <div className="cfm-sections-nav-list">
@@ -2433,6 +2784,9 @@ export default function CustomizeFormModal({
                           if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
                         }}
                       >
+                        <span className="cfm-section-number-pill">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
                         <span style={{ color: i === activeSection ? "var(--cfm-primary)" : "var(--cfm-text-muted)", display: "flex", alignItems: "center" }}>
                           {getSectionIcon(sec.key, sec.label)}
                         </span>
@@ -2619,6 +2973,9 @@ export default function CustomizeFormModal({
                           <GripVertical size={14} style={{ marginRight: 3, color: "var(--cfm-text-muted)" }} />
                           {getSectionIcon(sec.key, sec.label)}
                         </div>
+                        <span className="cfm-canvas-section-num" title={`Section ${secIdx + 1}`}>
+                          {String(secIdx + 1).padStart(2, '0')}
+                        </span>
                         <input
                           className="cfm-section-title-input"
                           value={sec.label}
@@ -2719,7 +3076,6 @@ export default function CustomizeFormModal({
                               className="cfm-menu-action-item"
                               onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "read_only", !sec.read_only); }}
                             >
-                              {sec.read_only ? <Unlock size={13} /> : <Lock size={13} />}
                               {sec.read_only ? "Remove Read Only" : "Make Read Only"}
                             </button>
                             <button
@@ -2748,279 +3104,242 @@ export default function CustomizeFormModal({
                       </div>
                     </div>
 
-                    {/* Compact 3-Column Grid without horizontal overflow */}
-                    <div
-                      className="cfm-builder-grid"
-                      onDragOver={(e) => {
-                        if (dragState.type === "field") {
-                          e.preventDefault();
-                          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-                        }
-                      }}
-                      onDrop={(e) => {
-                        if (dragState.type === "field" && e.target === e.currentTarget) {
-                          handleDropToEndOfSection(e, secIdx);
-                        }
-                      }}
-                    >
-                      {normalFields.map(({ field, flatIdx: fi }) => {
-                        const isDragging = dragState.type === "field" && dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
-                        const isDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
-                        const isSelected = selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fi;
-                        const isMenuOpen = showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi;
+                    {/* Multi-Column Side-by-Side Builder Layout */}
+                    {(() => {
+                      const numCols = sec.columns || 2;
+                      const columnBuckets = Array.from({ length: numCols }, () => []);
 
-                        return (
-                          <div
-                            key={field.fieldname + fi}
-                            className={`cfm-field-builder-card ${isDragging ? "is-dragging" : ""} ${isDragOver ? "is-drag-over" : ""} ${isSelected ? "is-selected" : ""} ${isMenuOpen ? "is-menu-open" : ""}`}
-                            draggable={true}
-                            onDragStart={(e) => handleDragStart(secIdx, fi, e)}
-                            onDragOver={(e) => handleDragOver(e, secIdx, fi)}
-                            onDrop={(e) => handleDrop(e, secIdx, fi)}
-                            onDragEnd={handleDragEnd}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveSection(secIdx);
-                              setSelectedField({ secIdx, fieldIdx: fi });
-                              if (isMobile) setShowMobileProps(true);
-                            }}
-                            style={{ opacity: field.hidden ? 0.45 : 1 }}
-                          >
-                            <div className="cfm-card-top-row">
-                              <div className="cfm-card-label-box">
-                                <div className="cfm-card-drag-handle">
-                                  <GripVertical size={12} />
-                                </div>
-                                <span className="cfm-card-label-text" title={field.label}>
-                                  {field.label}
-                                </span>
-                                {field.required && (
-                                  <span className="cfm-card-req-star" title="Required">*</span>
-                                )}
-                              </div>
+                      (sec.fields || []).forEach((field, flatIdx) => {
+                        let cIdx = -1;
+                        if (field.custom_column && field.custom_column.startsWith("col_")) {
+                          cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                        }
+                        if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                          // Standard/unassigned field: keep preserved in original 2-column distribution
+                          cIdx = flatIdx % Math.min(2, numCols);
+                        }
+                        columnBuckets[cIdx].push({ field, flatIdx });
+                      });
 
-                              <div style={{ display: "flex", alignItems: "center", gap: "4px", position: "relative" }}>
-                                <div className="cfm-card-type-pill">
-                                  {getFieldTypeIcon(field.fieldtype)}
-                                  <span>{field.fieldtype}</span>
+                      return (
+                        <div
+                          className="cfm-builder-grid"
+                          style={{
+                            gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                          }}
+                        >
+                          {columnBuckets.map((colFields, colIdx) => {
+                            const colKey = `col_${colIdx}`;
+                            const isColDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.colIdx === colIdx;
+
+                            return (
+                              <div
+                                key={colKey}
+                                className={`cfm-column-track ${isColDragOver ? "is-col-drag-over" : ""}`}
+                                onDragOver={(e) => {
+                                  if (dragState.type === "field") {
+                                    e.preventDefault();
+                                    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                                    setDragState((prev) => ({ ...prev, over: { secIdx, colIdx } }));
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  if (dragState.type === "field") {
+                                    e.preventDefault();
+                                    handleDropToEndOfSection(e, secIdx, colKey);
+                                  }
+                                }}
+                              >
+                                <div className="cfm-column-header-pill">
+                                  <span>Column {colIdx + 1}</span>
+                                  <span style={{ fontSize: "10px", color: "#94a3b8" }}>{colFields.length} field{colFields.length !== 1 ? 's' : ''}</span>
                                 </div>
 
-                                <button
-                                  type="button"
-                                  className={`cfm-card-menu-btn ${isMenuOpen ? "active-field-menu" : ""}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setShowFieldMenu(isMenuOpen ? null : { secIdx, fieldIdx: fi });
-                                  }}
-                                  title="Field Options"
-                                >
-                                  <MoreVertical size={12} />
-                                </button>
+                                {colFields.length === 0 ? (
+                                  <div className="cfm-empty-column-box">
+                                    <Columns size={16} color="var(--cfm-primary)" style={{ opacity: 0.7 }} />
+                                    <div className="cfm-empty-column-title">Empty Column {colIdx + 1}</div>
+                                    <div className="cfm-empty-column-desc">Ready for new fields</div>
+                                  </div>
+                                ) : (
+                                  colFields.map(({ field, flatIdx: fi }) => {
+                                    const isDragging = dragState.type === "field" && dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
+                                    const isDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
+                                    const isSelected = selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fi;
+                                    const isMenuOpen = showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi;
+                                    const isCheck = field.fieldtype === "Check";
+                                    const isTextarea = ["Text", "Small Text", "Long Text"].includes(field.fieldtype);
 
-                                {isMenuOpen && (
-                                  <div className="cfm-field-action-popover" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                      type="button"
-                                      className="cfm-menu-action-item"
-                                      onClick={() => {
-                                        setShowFieldMenu(null);
-                                        setSelectedField({ secIdx, fieldIdx: fi });
-                                        if (isMobile) setShowMobileProps(true);
-                                      }}
-                                    >
-                                      <Edit3 size={12} /> Edit Properties
-                                    </button>
-                                    {field.is_custom && (
-                                      <button
-                                        type="button"
-                                        className="cfm-menu-action-item"
-                                        style={{ color: "#ef4444" }}
-                                        onClick={() => {
-                                          setShowFieldMenu(null);
-                                          handleDeleteField(secIdx, fi);
+                                    return (
+                                      <div
+                                        key={field.fieldname + fi}
+                                        className={`cfm-field-builder-card ${isDragging ? "is-dragging" : ""} ${isDragOver ? "is-drag-over" : ""} ${isSelected ? "is-selected" : ""} ${isMenuOpen ? "is-menu-open" : ""}`}
+                                        draggable={true}
+                                        onDragStart={(e) => handleDragStart(secIdx, fi, e)}
+                                        onDragOver={(e) => handleDragOver(e, secIdx, fi)}
+                                        onDrop={(e) => {
+                                          e.stopPropagation();
+                                          handleDrop(e, secIdx, fi, colKey);
                                         }}
-                                      >
-                                        <Trash2 size={12} /> Remove
-                                      </button>
-                                    )}
-                                    <div style={{ height: 1, background: "var(--cfm-border)", margin: "2px 0" }} />
-                                    <button
-                                      type="button"
-                                      className="cfm-menu-action-item"
-                                      onClick={() => {
-                                        setShowFieldMenu(null);
-                                        updateFieldProp(secIdx, fi, "hidden", !field.hidden);
-                                      }}
-                                    >
-                                      {field.hidden ? <Eye size={12} /> : <EyeOff size={12} />}
-                                      {field.hidden ? "Unhide" : "Hide"}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="cfm-menu-action-item"
-                                      onClick={() => {
-                                        setShowFieldMenu(null);
-                                        updateFieldProp(secIdx, fi, "read_only", !field.read_only);
-                                      }}
-                                    >
-                                      {field.read_only ? <Unlock size={12} /> : <Lock size={12} />}
-                                      {field.read_only ? "Remove Read Only" : "Make Read Only"}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="cfm-menu-action-item"
-                                      onClick={() => {
-                                        setShowFieldMenu(null);
-                                        updateFieldProp(secIdx, fi, "required", !field.required);
-                                      }}
-                                    >
-                                      <CheckSquare size={12} />
-                                      {field.required ? "Make Optional" : "Make Mandatory"}
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="cfm-card-preview-input">
-                              <span className="cfm-card-preview-text">{field.label || "Value"}</span>
-                              {["Select", "Link"].includes(field.fieldtype) ? (
-                                <ChevronDown size={13} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
-                              ) : field.fieldtype === "Date" ? (
-                                <Calendar size={13} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
-                              ) : field.fieldtype === "Check" ? (
-                                <CheckSquare size={13} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
-                              ) : null}
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {/* Custom Columns & Fields */}
-                      {Object.entries(customColumns).flatMap(([colKey, colFields]) =>
-                        colFields.map(({ field, flatIdx: fi }) => {
-                          const isDragging = dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
-                          const isDragOver = dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
-                          const isSelected = selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fi;
-                          const isMenuOpen = showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi;
-
-                          return (
-                            <div
-                              key={field.fieldname + fi}
-                              className={`cfm-field-builder-card ${isDragging ? "is-dragging" : ""} ${isDragOver ? "is-drag-over" : ""} ${isSelected ? "is-selected" : ""} ${isMenuOpen ? "is-menu-open" : ""}`}
-                              draggable={true}
-                              onDragStart={(e) => handleDragStart(secIdx, fi, e)}
-                              onDragOver={(e) => handleDragOver(e, secIdx, fi)}
-                              onDrop={(e) => handleDrop(e, secIdx, fi)}
-                              onDragEnd={handleDragEnd}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveSection(secIdx);
-                                setSelectedField({ secIdx, fieldIdx: fi });
-                                if (isMobile) setShowMobileProps(true);
-                              }}
-                            >
-                              <div className="cfm-card-top-row">
-                                <div className="cfm-card-label-box">
-                                  <div className="cfm-card-drag-handle">
-                                    <GripVertical size={12} />
-                                  </div>
-                                  <span className="cfm-card-label-text" title={field.label}>
-                                    {field.label}
-                                  </span>
-                                  {field.required && (
-                                    <span className="cfm-card-req-star">*</span>
-                                  )}
-                                </div>
-
-                                <div style={{ display: "flex", alignItems: "center", gap: "4px", position: "relative" }}>
-                                  <div className="cfm-card-type-pill">
-                                    {getFieldTypeIcon(field.fieldtype)}
-                                    <span>{field.fieldtype}</span>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    className={`cfm-card-menu-btn ${isMenuOpen ? "active-field-menu" : ""}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setShowFieldMenu(isMenuOpen ? null : { secIdx, fieldIdx: fi });
-                                    }}
-                                    title="Field Options"
-                                  >
-                                    <MoreVertical size={12} />
-                                  </button>
-
-                                  {isMenuOpen && (
-                                    <div className="cfm-field-action-popover" onClick={(e) => e.stopPropagation()}>
-                                      <button
-                                        type="button"
-                                        className="cfm-menu-action-item"
-                                        onClick={() => {
-                                          setShowFieldMenu(null);
+                                        onDragEnd={handleDragEnd}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setActiveSection(secIdx);
                                           setSelectedField({ secIdx, fieldIdx: fi });
                                           if (isMobile) setShowMobileProps(true);
                                         }}
+                                        style={{ opacity: field.hidden ? 0.45 : 1 }}
                                       >
-                                        <Edit3 size={12} /> Edit Properties
-                                      </button>
-                                      {field.is_custom && (
-                                        <button
-                                          type="button"
-                                          className="cfm-menu-action-item"
-                                          style={{ color: "#ef4444" }}
-                                          onClick={() => {
-                                            setShowFieldMenu(null);
-                                            handleDeleteField(secIdx, fi);
-                                          }}
-                                        >
-                                          <Trash2 size={12} /> Remove
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
+                                        <div className="cfm-card-top-row">
+                                          <div className="cfm-card-label-box">
+                                            <div className="cfm-card-drag-handle">
+                                              <GripVertical size={12} />
+                                            </div>
+                                            <span className="cfm-card-label-text" title={field.label}>
+                                              {field.label}
+                                            </span>
+                                            {field.required && (
+                                              <span className="cfm-card-req-star" title="Required">*</span>
+                                            )}
+                                          </div>
 
-                              <div className="cfm-card-preview-input">
-                                <span className="cfm-card-preview-text">{field.label || "Value"}</span>
-                                {["Select", "Link"].includes(field.fieldtype) && <ChevronDown size={13} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />}
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
+                                          <div style={{ display: "flex", alignItems: "center", gap: "4px", position: "relative" }}>
+                                            <div className="cfm-card-type-pill">
+                                              {getFieldTypeIcon(field.fieldtype)}
+                                              <span>{field.fieldtype}</span>
+                                            </div>
 
-                      {/* Add Field Dropzone Card */}
-                      {(!showAddField || showAddField.secIdx !== secIdx) && (
-                        <button
-                          type="button"
-                          className={`cfm-add-field-dropzone ${dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === undefined ? "is-drag-over" : ""}`}
-                          onDragOver={(e) => {
-                            if (dragState.type === "field") {
-                              e.preventDefault();
-                              if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-                              setDragState((prev) => ({ ...prev, over: { secIdx, fieldIdx: undefined } }));
-                            }
-                          }}
-                          onDrop={(e) => handleDropToEndOfSection(e, secIdx)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveSection(secIdx);
-                            setShowAddField({ secIdx });
-                          }}
-                        >
-                          <Plus size={16} />
-                          <span>Add Field</span>
-                        </button>
-                      )}
-                    </div>
+                                            <button
+                                              type="button"
+                                              className={`cfm-card-menu-btn ${isMenuOpen ? "active-field-menu" : ""}`}
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setShowFieldMenu(isMenuOpen ? null : { secIdx, fieldIdx: fi });
+                                              }}
+                                              title="Field Options"
+                                            >
+                                              <MoreVertical size={12} />
+                                            </button>
+
+                                            {isMenuOpen && (
+                                              <div className="cfm-field-action-popover" onClick={(e) => e.stopPropagation()}>
+                                                <button
+                                                  type="button"
+                                                  className="cfm-menu-action-item"
+                                                  onClick={() => {
+                                                    setShowFieldMenu(null);
+                                                    setSelectedField({ secIdx, fieldIdx: fi });
+                                                    if (isMobile) setShowMobileProps(true);
+                                                  }}
+                                                >
+                                                  <Edit3 size={12} /> Edit Properties
+                                                </button>
+                                                {field.is_custom && (
+                                                  <button
+                                                    type="button"
+                                                    className="cfm-menu-action-item"
+                                                    style={{ color: "#ef4444" }}
+                                                    onClick={() => {
+                                                      setShowFieldMenu(null);
+                                                      handleDeleteField(secIdx, fi);
+                                                    }}
+                                                  >
+                                                    <Trash2 size={12} /> Remove
+                                                  </button>
+                                                )}
+                                                <div style={{ height: 1, background: "var(--cfm-border)", margin: "2px 0" }} />
+                                                <button
+                                                  type="button"
+                                                  className="cfm-menu-action-item"
+                                                  onClick={() => {
+                                                    setShowFieldMenu(null);
+                                                    updateFieldProp(secIdx, fi, "hidden", !field.hidden);
+                                                  }}
+                                                >
+                                                  {field.hidden ? <Eye size={12} /> : <EyeOff size={12} />}
+                                                  {field.hidden ? "Unhide" : "Hide"}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="cfm-menu-action-item"
+                                                  onClick={() => {
+                                                    setShowFieldMenu(null);
+                                                    updateFieldProp(secIdx, fi, "read_only", !field.read_only);
+                                                  }}
+                                                >
+                                                  {field.read_only ? <Unlock size={12} /> : <Lock size={12} />}
+                                                  {field.read_only ? "Remove Read Only" : "Make Read Only"}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="cfm-menu-action-item"
+                                                  onClick={() => {
+                                                    setShowFieldMenu(null);
+                                                    updateFieldProp(secIdx, fi, "required", !field.required);
+                                                  }}
+                                                >
+                                                  <CheckSquare size={12} />
+                                                  {field.required ? "Make Optional" : "Make Mandatory"}
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+
+                                        {/* True-to-life input element preview */}
+                                        {isCheck ? (
+                                          <div className="cfm-card-preview-input is-checkbox">
+                                            <input type="checkbox" readOnly style={{ width: 14, height: 14, accentColor: "#0284c7", pointerEvents: "none" }} />
+                                            <span style={{ fontSize: "12px", color: "#475569" }}>{field.label}</span>
+                                          </div>
+                                        ) : isTextarea ? (
+                                          <div className="cfm-card-preview-input is-textarea">
+                                            <span className="cfm-card-preview-text" style={{ fontSize: "12px" }}>Enter {field.label.toLowerCase()}...</span>
+                                          </div>
+                                        ) : (
+                                          <div className="cfm-card-preview-input">
+                                            <span className="cfm-card-preview-text">
+                                              {["Select", "Link"].includes(field.fieldtype) ? `Select ${field.label}...` : `Enter ${field.label.toLowerCase()}...`}
+                                            </span>
+                                            {["Select", "Link"].includes(field.fieldtype) ? (
+                                              <ChevronDown size={14} color="#94a3b8" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                            ) : field.fieldtype === "Date" ? (
+                                              <Calendar size={14} color="#94a3b8" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                            ) : null}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })
+                                )}
+
+                                {/* Per-Column Add Field Dropzone */}
+                                {(!showAddField || showAddField.secIdx !== secIdx || showAddField.targetCustomCol !== colKey) && (
+                                  <button
+                                    type="button"
+                                    className="cfm-add-field-dropzone"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveSection(secIdx);
+                                      setShowAddField({ secIdx, targetCustomCol: colKey });
+                                    }}
+                                  >
+                                    <Plus size={15} />
+                                    <span>Add Field to Col {colIdx + 1}</span>
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
 
                     {/* Inline Add Field Form */}
                     {showAddField?.secIdx === secIdx && (
                       <div className="cfm-inline-add-form" onClick={(e) => e.stopPropagation()}>
                         <div className="cfm-inline-add-title">
-                          <Plus size={15} color="var(--cfm-primary)" /> Add New Custom Field
+                          <Plus size={15} color="var(--cfm-primary)" /> Add New Custom Field {showAddField.targetCustomCol ? `to Column ${parseInt(showAddField.targetCustomCol.replace('col_', ''), 10) + 1}` : ''}
                         </div>
 
                         <div className="cfm-form-grid-2">
@@ -3290,13 +3609,20 @@ export default function CustomizeFormModal({
                     </div>
 
                     <div className="cfm-prop-field">
-                      <label className="cfm-prop-label">Name (ID)</label>
-                      <input
-                        className="cfm-text-input"
-                        value={currentSection.fieldname || currentSection.key || ""}
-                        disabled
-                        style={{ background: "var(--cfm-input-bg)", color: "var(--cfm-text-muted)", fontFamily: "monospace", fontSize: "12px" }}
-                      />
+                      <label className="cfm-prop-label">Columns</label>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <select
+                          className="cfm-text-input"
+                          style={{ cursor: "pointer" }}
+                          value={currentSection.columns || 2}
+                          onChange={(e) => updateActiveSectionProp("columns", parseInt(e.target.value, 10))}
+                        >
+                          <option value={1}>1 Column (Full Width)</option>
+                          <option value={2}>2 Columns (Default)</option>
+                          <option value={3}>3 Columns (Compact)</option>
+                          <option value={4}>4 Columns (Wide)</option>
+                        </select>
+                      </div>
                     </div>
 
                     <div className="cfm-property-card-box">

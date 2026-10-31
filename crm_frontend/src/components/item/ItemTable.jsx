@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
 import { API_BASE_URL } from '../../config';
 import { Pencil } from 'lucide-react';
+import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
 import "./ItemTable.css"
 
 const defaultItem = {
@@ -22,7 +23,26 @@ const defaultItem = {
   auto_generate_serials: false,
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false }) => {
+const getParentDocTypeFromRoute = () => {
+  if (typeof window === 'undefined') return "Quotation";
+  const p = window.location.pathname.toLowerCase();
+  if (p.includes('opportunity')) return "Opportunity";
+  if (p.includes('sales-order') || p.includes('sales_order')) return "Sales Order";
+  if (p.includes('sales-invoice') || p.includes('sales_invoice')) return "Sales Invoice";
+  if (p.includes('delivery-note') || p.includes('delivery_note')) return "Delivery Note";
+  if (p.includes('purchase-order') || p.includes('purchase_order')) return "Purchase Order";
+  if (p.includes('purchase-invoice') || p.includes('purchase_invoice')) return "Purchase Invoice";
+  if (p.includes('purchase-receipt') || p.includes('purchase_receipt')) return "Purchase Receipt";
+  if (p.includes('supplier-quotation') || p.includes('supplier_quotation')) return "Supplier Quotation";
+  if (p.includes('quotation')) return "Quotation";
+  return "Quotation";
+};
+
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false, parentDocType }) => {
+  const resolvedParentDocType = parentDocType || getParentDocTypeFromRoute();
+  const childTableDocType = `${resolvedParentDocType} Item`;
+  const { getFieldProperty } = useCustomFormLayout(childTableDocType);
+
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(
     items || [{ ...defaultItem }]
@@ -289,11 +309,27 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
             <tr>
               <th style={{ width: 36, textAlign: "center" }}><input type="checkbox" /></th>
               <th style={{ width: 44, textAlign: "center" }}>#</th>
-              <th style={{ minWidth: 150 }}>Item Code <span style={{ color: 'red' }}>*</span></th>
-              <th style={{ minWidth: 200 }}>Description</th>
-              <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
-              <th style={{ minWidth: 120 }}>Rate{displayCurrency ? ` (${displayCurrency})` : ''}</th>
-              <th style={{ minWidth: 120 }}>Amount{displayCurrency ? ` (${displayCurrency})` : ''}</th>
+              {!getFieldProperty("item_code").hidden && (
+                <th style={{ minWidth: 150 }}>
+                  {getFieldProperty("item_code").label || "Item Code"} {getFieldProperty("item_code", { required: true }).required && <span style={{ color: 'red' }}>*</span>}
+                </th>
+              )}
+              {!getFieldProperty("description").hidden && (
+                <th style={{ minWidth: 200 }}>{getFieldProperty("description").label || "Description"}</th>
+              )}
+              {!getFieldProperty("quantity").hidden && (
+                <th style={{ minWidth: 100 }}>
+                  {getFieldProperty("quantity").label || "Qty"} {getFieldProperty("quantity", { required: true }).required && <span style={{ color: 'red' }}>*</span>}
+                </th>
+              )}
+              {!getFieldProperty("rate").hidden && (
+                <th style={{ minWidth: 120 }}>
+                  {getFieldProperty("rate").label || "Rate"}{displayCurrency ? ` (${displayCurrency})` : ''} {getFieldProperty("rate").required && <span style={{ color: 'red' }}>*</span>}
+                </th>
+              )}
+              {!getFieldProperty("amount").hidden && (
+                <th style={{ minWidth: 120 }}>{getFieldProperty("amount").label || "Amount"}{displayCurrency ? ` (${displayCurrency})` : ''}</th>
+              )}
               <th style={{ width: 70, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
@@ -306,198 +342,208 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 <td style={{ color: "#94a3b8", fontSize: 12, textAlign: "center" }}>{index + 1}</td>
 
                 {/* Custom Item Code Dropdown */}
-                <td style={{ position: 'relative' }}>
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <input
-                      readOnly={isReadOnly}
-                      ref={el => inputRefs.current[index] = el}
-                      type="text"
-                      className="so-ti"
-                      style={{ paddingRight: item.item_code ? '32px' : '9px', background: isReadOnly ? 'transparent' : '' }}
-                      placeholder="Search/Type Item..."
-                      value={item.item_code || ""}
-                      onFocus={() => {
-                        if (isReadOnly) return;
-                        const el = inputRefs.current[index];
-                        if (el) {
-                          const r = el.getBoundingClientRect();
-                          setDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 300) });
-                        }
-                        setActiveDropdownIndex(index);
-                      }}
-                      onBlur={() => setTimeout(() => setActiveDropdownIndex(null), 200)}
-                      onChange={(e) => {
-                        setActiveDropdownIndex(index);
-                        handleItemChange(index, 'item_code', e.target.value);
-                      }}
-                    />
-                    {item.item_code && (
+                {!getFieldProperty("item_code").hidden && (
+                  <td style={{ position: 'relative' }}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <input
+                        readOnly={isReadOnly || getFieldProperty("item_code").read_only}
+                        ref={el => inputRefs.current[index] = el}
+                        type="text"
+                        className="so-ti"
+                        style={{ paddingRight: item.item_code ? '32px' : '9px', background: (isReadOnly || getFieldProperty("item_code").read_only) ? 'transparent' : '' }}
+                        placeholder="Search/Type Item..."
+                        value={item.item_code || ""}
+                        onFocus={() => {
+                          if (isReadOnly || getFieldProperty("item_code").read_only) return;
+                          const el = inputRefs.current[index];
+                          if (el) {
+                            const r = el.getBoundingClientRect();
+                            setDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 300) });
+                          }
+                          setActiveDropdownIndex(index);
+                        }}
+                        onBlur={() => setTimeout(() => setActiveDropdownIndex(null), 200)}
+                        onChange={(e) => {
+                          setActiveDropdownIndex(index);
+                          handleItemChange(index, 'item_code', e.target.value);
+                        }}
+                      />
+                      {item.item_code && (
+                        <div
+                          style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '4px' }}
+                          onMouseDown={() => navigate(`/items/${item.item_code}`)}
+                          title="View {getDoctypeAlias('Item')} Details"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    {activeDropdownIndex === index && (
                       <div
-                        style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '4px' }}
-                        onMouseDown={() => navigate(`/items/${item.item_code}`)}
-                        title="View {getDoctypeAlias('Item')} Details"
+                        className="item-table-dropdown"
+                        style={{
+                          position: 'fixed',
+                          top: dropdownPos.top + 'px',
+                          left: dropdownPos.left + 'px',
+                          width: dropdownPos.width + 'px',
+                          background: 'var(--clp-card-bg, #ffffff)',
+                          border: '1.5px solid var(--clp-border, #e2e8f0)',
+                          borderRadius: '10px',
+                          boxShadow: 'var(--clp-shadow, 0 8px 24px rgba(15,14,30,0.13))',
+                          zIndex: 9999,
+                          maxHeight: '260px',
+                          overflowY: 'auto',
+                        }}
                       >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                          <polyline points="15 3 21 3 21 9"></polyline>
-                          <line x1="10" y1="14" x2="21" y2="3"></line>
-                        </svg>
+                        {availableItems
+                          .filter(opt => !item.item_code ||
+                            ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) ||
+                              (opt.item_name || "").toLowerCase().includes(item.item_code.toLowerCase()))
+                          )
+                          .map((opt, oIdx) => (
+                            <div
+                              key={opt.id || oIdx}
+                              className="item-table-dropdown-item"
+                              style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', textAlign: 'left', transition: 'background 0.12s' }}
+                              onMouseDown={() => {
+                                const val = opt.item_code || opt.name || opt.id;
+                                const nameVal = opt.item_name || opt.name || "";
+                                const rate = opt.selling_price || opt.standard_rate || 0;
+                                setInternalItems(prevItems => {
+                                  const newItems = [...prevItems];
+                                  const currentItem = newItems[index] || {};
+                                  const qty = parseFloat(currentItem.qty) || 0;
+                                  const amount = (qty * rate).toFixed(2);
+                                  newItems[index] = {
+                                    ...currentItem,
+                                    item_code: val,
+                                    item_name: nameVal,
+                                    description: nameVal,
+                                    rate: rate,
+                                    amount: amount,
+                                    uom: opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "",
+                                    valuation_rate: opt.valuation_rate || 0,
+                                    has_serial_no: Boolean(opt.has_serial_no),
+                                    has_batch_no: Boolean(opt.has_batch_no),
+                                    has_expiry_date: Boolean(opt.has_expiry_date),
+                                  };
+                                  return newItems;
+                                });
+                                setActiveDropdownIndex(null);
+                              }}
+                              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #f8fafc)'}
+                              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                            >
+                              <div style={{ fontWeight: 600, color: 'var(--clp-text-primary, #1e293b)', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
+                            </div>
+                          ))}
+                        <div
+                          className="item-table-dropdown-action"
+                          style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: 'var(--clp-primary, #099268)', fontWeight: '600', textAlign: 'left', borderTop: '1px solid var(--clp-border, #e2e8f0)', background: 'var(--clp-card-subtle, #f0fdf8)' }}
+                          onMouseDown={() => {
+                            if (onCreateNewItem) {
+                              onCreateNewItem(index);
+                            } else {
+                              sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+                              sessionStorage.setItem('itemTableRowIndex', index);
+                              navigate("/create-item");
+                            }
+                            setActiveDropdownIndex(null);
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #dcfce7)'}
+                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-subtle, #f0fdf8)'}
+                        >
+                          + Create a new Item
+                        </div>
                       </div>
                     )}
-                  </div>
-                  {activeDropdownIndex === index && (
-                    <div
-                      className="item-table-dropdown"
-                      style={{
-                        position: 'fixed',
-                        top: dropdownPos.top + 'px',
-                        left: dropdownPos.left + 'px',
-                        width: dropdownPos.width + 'px',
-                        background: 'var(--clp-card-bg, #ffffff)',
-                        border: '1.5px solid var(--clp-border, #e2e8f0)',
-                        borderRadius: '10px',
-                        boxShadow: 'var(--clp-shadow, 0 8px 24px rgba(15,14,30,0.13))',
-                        zIndex: 9999,
-                        maxHeight: '260px',
-                        overflowY: 'auto',
-                      }}
-                    >
-                      {availableItems
-                        .filter(opt => !item.item_code ||
-                          ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) ||
-                            (opt.item_name || "").toLowerCase().includes(item.item_code.toLowerCase()))
-                        )
-                        .map((opt, oIdx) => (
-                          <div
-                            key={opt.id || oIdx}
-                            className="item-table-dropdown-item"
-                            style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', textAlign: 'left', transition: 'background 0.12s' }}
-                            onMouseDown={() => {
-                              const val = opt.item_code || opt.name || opt.id;
-                              const nameVal = opt.item_name || opt.name || "";
-                              const rate = opt.selling_price || opt.standard_rate || 0;
-                              setInternalItems(prevItems => {
-                                const newItems = [...prevItems];
-                                const currentItem = newItems[index] || {};
-                                const qty = parseFloat(currentItem.qty) || 0;
-                                const amount = (qty * rate).toFixed(2);
-                                newItems[index] = {
-                                  ...currentItem,
-                                  item_code: val,
-                                  item_name: nameVal,
-                                  description: nameVal,
-                                  rate: rate,
-                                  amount: amount,
-                                  uom: opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "",
-                                  valuation_rate: opt.valuation_rate || 0,
-                                  has_serial_no: Boolean(opt.has_serial_no),
-                                  has_batch_no: Boolean(opt.has_batch_no),
-                                  has_expiry_date: Boolean(opt.has_expiry_date),
-                                };
-                                return newItems;
-                              });
-                              setActiveDropdownIndex(null);
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #f8fafc)'}
-                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                          >
-                            <div style={{ fontWeight: 600, color: 'var(--clp-text-primary, #1e293b)', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
-                          </div>
-                        ))}
-                      <div
-                        className="item-table-dropdown-action"
-                        style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: 'var(--clp-primary, #099268)', fontWeight: '600', textAlign: 'left', borderTop: '1px solid var(--clp-border, #e2e8f0)', background: 'var(--clp-card-subtle, #f0fdf8)' }}
-                        onMouseDown={() => {
-                          if (onCreateNewItem) {
-                            onCreateNewItem(index);
-                          } else {
-                            sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
-                            sessionStorage.setItem('itemTableRowIndex', index);
-                            navigate("/create-item");
-                          }
-                          setActiveDropdownIndex(null);
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #dcfce7)'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-subtle, #f0fdf8)'}
-                      >
-                        + Create a new Item
-                      </div>
-                    </div>
-                  )}
-                </td>
+                  </td>
+                )}
 
                 {/* Description Input */}
-                <td>
-                  <input
-                    readOnly={isReadOnly}
-                    type="text"
-                    placeholder="Description"
-                    className="so-ti"
-                    style={{ background: isReadOnly ? 'transparent' : '' }}
-                    value={item.item_name || item.description || ""}
-                    onChange={(e) => {
-                      handleItemChange(index, 'item_name', e.target.value);
-                      handleItemChange(index, 'description', e.target.value);
-                    }}
-                  />
-                </td>
+                {!getFieldProperty("description").hidden && (
+                  <td>
+                    <input
+                      readOnly={isReadOnly || getFieldProperty("description").read_only}
+                      type="text"
+                      placeholder="Description"
+                      className="so-ti"
+                      style={{ background: (isReadOnly || getFieldProperty("description").read_only) ? 'transparent' : '' }}
+                      value={item.item_name || item.description || ""}
+                      onChange={(e) => {
+                        handleItemChange(index, 'item_name', e.target.value);
+                        handleItemChange(index, 'description', e.target.value);
+                      }}
+                    />
+                  </td>
+                )}
 
                 {/* Quantity Input */}
-                <td>
-                  <input
-                    readOnly={isReadOnly}
-                    type={isReadOnly ? "text" : "number"}
-                    step="0.01"
-                    className="so-ti num"
-                    style={{ background: isReadOnly ? 'transparent' : '' }}
-                    value={isReadOnly ? Number(item.qty || 0).toFixed(2) : (item.qty ?? '')}
-                    onChange={(e) => handleItemChange(index, 'qty', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
-                    onFocus={(e) => { e.target.select(); }}
-                    onBlur={(e) => {
-                      if (e.target.value !== '') {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) {
-                          handleItemChange(index, 'qty', val);
-                        }
-                      } else {
-                        handleItemChange(index, 'qty', 0);
-                      }
-                    }}
-                  />
-                </td>
-
-                {/* Rate Input with Prefix */}
-                <td>
-                  <div className="so-ti" style={{ display: 'flex', alignItems: 'center', padding: '0 8px', gap: '8px' }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
+                {!getFieldProperty("quantity").hidden && (
+                  <td>
                     <input
-                      readOnly={isReadOnly}
-                      type="number"
-                      style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
-                      value={isReadOnly ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
-                      onChange={(e) => handleItemChange(index, 'rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                      readOnly={isReadOnly || getFieldProperty("quantity").read_only}
+                      type={(isReadOnly || getFieldProperty("quantity").read_only) ? "text" : "number"}
+                      step="0.01"
+                      className="so-ti num"
+                      style={{ background: (isReadOnly || getFieldProperty("quantity").read_only) ? 'transparent' : '' }}
+                      value={(isReadOnly || getFieldProperty("quantity").read_only) ? Number(item.qty || 0).toFixed(2) : (item.qty ?? '')}
+                      onChange={(e) => handleItemChange(index, 'qty', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
                       onFocus={(e) => { e.target.select(); }}
                       onBlur={(e) => {
                         if (e.target.value !== '') {
                           const val = parseFloat(e.target.value);
                           if (!isNaN(val)) {
-                            handleItemChange(index, 'rate', val);
+                            handleItemChange(index, 'qty', val);
                           }
                         } else {
-                          handleItemChange(index, 'rate', 0);
+                          handleItemChange(index, 'qty', 0);
                         }
                       }}
                     />
-                  </div>
-                </td>
+                  </td>
+                )}
+
+                {/* Rate Input with Prefix */}
+                {!getFieldProperty("rate").hidden && (
+                  <td>
+                    <div className="so-ti" style={{ display: 'flex', alignItems: 'center', padding: '0 8px', gap: '8px' }}>
+                      <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
+                      <input
+                        readOnly={isReadOnly || getFieldProperty("rate").read_only}
+                        type="number"
+                        style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
+                        value={(isReadOnly || getFieldProperty("rate").read_only) ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
+                        onChange={(e) => handleItemChange(index, 'rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
+                        onFocus={(e) => { e.target.select(); }}
+                        onBlur={(e) => {
+                          if (e.target.value !== '') {
+                            const val = parseFloat(e.target.value);
+                            if (!isNaN(val)) {
+                              handleItemChange(index, 'rate', val);
+                            }
+                          } else {
+                            handleItemChange(index, 'rate', 0);
+                          }
+                        }}
+                      />
+                    </div>
+                  </td>
+                )}
 
                 {/* Amount Read-only */}
-                <td>
-                  <div className="ro-cell" style={{ justifyContent: "space-between" }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
-                    <span>{Number(item.amount || 0).toFixed(2)}</span>
-                  </div>
-                </td>
+                {!getFieldProperty("amount").hidden && (
+                  <td>
+                    <div className="ro-cell" style={{ justifyContent: "space-between" }}>
+                      <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
+                      <span>{Number(item.amount || 0).toFixed(2)}</span>
+                    </div>
+                  </td>
+                )}
 
 
 
@@ -567,6 +613,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
           rowData={internalItems[selectedItemIndex]}
           rowIndex={selectedItemIndex}
           onSave={handleSaveItemDetails}
+          parentDocType={resolvedParentDocType}
         />
       )}
     </div>

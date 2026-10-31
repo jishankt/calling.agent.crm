@@ -91,7 +91,8 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             docstatus=0,
             opportunity=data.moreInfoData.opportunity,
             territory=data.moreInfoData.territory,
-            supplier_quotation=data.moreInfoData.supplier_quotation
+            supplier_quotation=data.moreInfoData.supplier_quotation,
+            custom_fields=data.custom_fields or {}
         )
         
         db.add(db_quotation)
@@ -329,6 +330,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.opportunity = data.moreInfoData.opportunity
         db_quotation.territory = data.moreInfoData.territory
         db_quotation.supplier_quotation = data.moreInfoData.supplier_quotation
+        db_quotation.custom_fields = data.custom_fields or {}
 
         # Clear and reinsert child tables
         db.query(models.QuotationItem).filter(models.QuotationItem.quotation_id == quotation_id).delete()

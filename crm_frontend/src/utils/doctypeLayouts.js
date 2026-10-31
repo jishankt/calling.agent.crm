@@ -193,23 +193,64 @@ export const DOCTYPE_DEFAULT_LAYOUTS = {
       ],
     },
     {
-      key: "shipping",
-      label: "Shipping & Pricing",
+      key: "currency_exchange",
+      label: "Currency & Exchange Rate",
       columns: 2,
       fields: [
-        { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Select", is_default: true },
+        { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true, required: true },
+        { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", is_default: true, required: true },
+        { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", is_default: true, read_only: true },
+        { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", is_default: true },
+      ]
+    },
+    {
+      key: "items_section",
+      label: "Item Details",
+      columns: 2,
+      fields: [
+        { fieldname: "items", label: "Quotation Items Table", fieldtype: "Text", is_default: true },
+      ]
+    },
+    {
+      key: "taxes",
+      label: "Taxes and Charges",
+      columns: 2,
+      fields: [
+        { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", is_default: true },
+        { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Data", is_default: true },
         { fieldname: "incoterm", label: "Incoterm", fieldtype: "Data", is_default: true },
-        { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", is_default: true },
-        { fieldname: "ignore_pricing_rule", label: "Ignore Pricing Rule", fieldtype: "Check", is_default: true },
+        { fieldname: "tax_template", label: "Sales Taxes Template", fieldtype: "Select", is_default: true },
+      ]
+    },
+    {
+      key: "totals",
+      label: "Quotation Totals",
+      columns: 2,
+      fields: [
+        { fieldname: "apply_additional_discount_on", label: "Apply Discount On", fieldtype: "Select", is_default: true },
+        { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Data", is_default: true },
+        { fieldname: "additional_discount_percentage", label: "Discount Percentage (%)", fieldtype: "Float", is_default: true },
+        { fieldname: "additional_discount_amount", label: "Discount Amount", fieldtype: "Float", is_default: true },
+        { fieldname: "referral_sales_partner", label: "Referral Sales Partner", fieldtype: "Data", is_default: true },
+        { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check", is_default: true },
+      ]
+    },
+    {
+      key: "address",
+      label: "Dynamic Mapped Office & Billing Locations",
+      columns: 2,
+      fields: [
+        { fieldname: "customer_address", label: "Select Address (Billing/Shipping)", fieldtype: "Link", is_default: true },
       ]
     },
     {
       key: "terms",
-      label: "Terms & Conditions",
+      label: "Payment Terms & Schedule",
       columns: 2,
       fields: [
-        { fieldname: "terms", label: "Payment Terms Template", fieldtype: "Select", is_default: true },
-        { fieldname: "term_details", label: "Terms and Conditions", fieldtype: "Text", is_default: true },
+        { fieldname: "payment_terms_template", label: "Payment Terms Template", fieldtype: "Select", is_default: true },
+        { fieldname: "terms", label: "Terms", fieldtype: "Select", is_default: true },
+        { fieldname: "term_details", label: "Terms and Conditions Details", fieldtype: "Text", is_default: true },
       ]
     },
     {
@@ -217,15 +258,279 @@ export const DOCTYPE_DEFAULT_LAYOUTS = {
       label: "More Information",
       columns: 2,
       fields: [
-        { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+        { fieldname: "lost_reasons", label: "Lost Reasons", fieldtype: "Text", is_default: true },
+        { fieldname: "competitors", label: "Competitors", fieldtype: "Text", is_default: true },
+        { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true },
         { fieldname: "opportunity", label: "Opportunity", fieldtype: "Link", is_default: true },
-        { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
-        { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Link", is_default: true },
-        { fieldname: "campaign", label: "Campaign", fieldtype: "Select", is_default: true },
-        { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+        { fieldname: "territory", label: "Territory", fieldtype: "Data", is_default: true },
+        { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Data", is_default: true },
+      ]
+    }
+  ],
+  // Full Multi-Section Item Table Blueprint matching the exact Row Edit modal in ItemTableModal.jsx
+  "Item Table": [
+    {
+      key: "item_details",
+      label: "Item Details",
+      columns: 2,
+      fields: [
+        { fieldname: "item_code", label: "Item Code", fieldtype: "Link", required: true, is_default: true },
+        { fieldname: "delivery_date", label: "Delivery Date", fieldtype: "Date", required: true, is_default: true },
+        { fieldname: "ensure_delivery_serial_no", label: "Ensure Delivery Based on Produced Serial No", fieldtype: "Check", is_default: true },
+        { fieldname: "item_name", label: "Item Name", fieldtype: "Data", required: true, is_default: true },
+        { fieldname: "additional_notes", label: "Additional Notes", fieldtype: "Text", is_default: true }
+      ]
+    },
+    {
+      key: "description",
+      label: "Description",
+      columns: 2,
+      fields: [
+        { fieldname: "description", label: "Description", fieldtype: "Text", is_default: true },
+        { fieldname: "hsn_sac", label: "HSN/SAC", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "image",
+      label: "Image",
+      columns: 2,
+      fields: [
+        { fieldname: "image", label: "Image", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "qty_rate",
+      label: "Quantity and Rate",
+      columns: 2,
+      fields: [
+        { fieldname: "quantity", label: "Quantity", fieldtype: "Float", required: true, is_default: true },
+        { fieldname: "uom", label: "UOM", fieldtype: "Select", required: true, is_default: true },
+        { fieldname: "stock_uom", label: "Stock UOM", fieldtype: "Select", is_default: true },
+        { fieldname: "uom_conversion_factor", label: "UOM Conversion Factor", fieldtype: "Float", required: true, is_default: true },
+        { fieldname: "qty_as_per_stock_uom", label: "Qty as per Stock UOM", fieldtype: "Float", read_only: true, is_default: true }
+      ]
+    },
+    {
+      key: "price_list",
+      label: "Price List Rate (AED)",
+      columns: 2,
+      fields: [
+        { fieldname: "price_list_rate", label: "Price List Rate", fieldtype: "Float", is_default: true }
+      ]
+    },
+    {
+      key: "discount_margin",
+      label: "Discount and Margin",
+      columns: 2,
+      fields: [
+        { fieldname: "distributed_discount_amount", label: "Distributed Discount Amount", fieldtype: "Float", is_default: true },
+        { fieldname: "rate", label: "Rate", fieldtype: "Float", required: true, is_default: true },
+        { fieldname: "rate_of_stock_uom", label: "Rate of Stock UOM", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "amount", label: "Amount", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "is_free_item", label: "Is Free Item", fieldtype: "Check", is_default: true },
+        { fieldname: "grant_commission", label: "Grant Commission", fieldtype: "Check", is_default: true },
+        { fieldname: "item_tax_template", label: "Item Tax Template", fieldtype: "Data", is_default: true },
+        { fieldname: "minimum_price", label: "Minimum Price", fieldtype: "Float", is_default: true },
+        { fieldname: "maximum_price", label: "Maximum Price", fieldtype: "Float", is_default: true },
+        { fieldname: "net_rate", label: "Net Rate (AED)", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "net_amount", label: "Net Amount (AED)", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "billed_amt", label: "Billed Amt", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "valuation_rate", label: "Valuation Rate", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "cross_profit", label: "Cross Profit", fieldtype: "Float", read_only: true, is_default: true }
+      ]
+    },
+    {
+      key: "drop_ship",
+      label: "Drop Ship",
+      columns: 2,
+      fields: [
+        { fieldname: "supplier_delivers_to_customer", label: "Supplier delivers to Customer", fieldtype: "Check", is_default: true },
+        { fieldname: "supplier", label: "Supplier", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "weight",
+      label: "Item Weight Details",
+      columns: 2,
+      fields: [
+        { fieldname: "weight_per_unit", label: "Weight Per Unit", fieldtype: "Float", is_default: true },
+        { fieldname: "weight_uom", label: "Weight UOM", fieldtype: "Select", is_default: true },
+        { fieldname: "total_weight", label: "Total Weight", fieldtype: "Float", read_only: true, is_default: true }
+      ]
+    },
+    {
+      key: "warehouse_stock",
+      label: "Warehouse & Stock",
+      columns: 2,
+      fields: [
+        { fieldname: "delivery_warehouse", label: "Warehouse / Delivery Warehouse", fieldtype: "Link", is_default: true },
+        { fieldname: "against_blanket_order", label: "Against Blanket Order", fieldtype: "Check", is_default: true },
+        { fieldname: "has_batch_no", label: "Track by Batch No", fieldtype: "Check", is_default: true },
+        { fieldname: "batch_no", label: "Batch No", fieldtype: "Data", is_default: true },
+        { fieldname: "manufacturing_date", label: "Manufacturing Date", fieldtype: "Date", is_default: true },
+        { fieldname: "expiry_date", label: "Expiry Date", fieldtype: "Date", is_default: true },
+        { fieldname: "has_serial_no", label: "Track by Serial No", fieldtype: "Check", is_default: true },
+        { fieldname: "serial_no", label: "Serial Nos", fieldtype: "Text", is_default: true }
+      ]
+    },
+    {
+      key: "available_qty",
+      label: "Available Quantity",
+      columns: 2,
+      fields: [
+        { fieldname: "qty_warehouse", label: "Qty (Warehouse)", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "qty_company", label: "Qty (Company)", fieldtype: "Float", read_only: true, is_default: true }
+      ]
+    },
+    {
+      key: "manufacturing",
+      label: "Manufacturing Section",
+      columns: 2,
+      fields: [
+        { fieldname: "bom_no", label: "BOM No", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "planning",
+      label: "Planning",
+      columns: 2,
+      fields: [
+        { fieldname: "projected_qty", label: "Projected Qty", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "work_order_qty", label: "Work Order Qty", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "ordered_qty", label: "Ordered Qty", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "delivered_qty", label: "Delivered Qty", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "production_plan_qty", label: "Production Plan Qty", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "picked_qty", label: "Picked Qty", fieldtype: "Float", read_only: true, is_default: true }
+      ]
+    },
+    {
+      key: "shopping_cart",
+      label: "Shopping Cart",
+      columns: 2,
+      fields: [
+        { fieldname: "shopping_cart_notes", label: "Additional Notes", fieldtype: "Text", is_default: true },
+        { fieldname: "page_break", label: "Page Break", fieldtype: "Check", is_default: true }
+      ]
+    },
+    {
+      key: "accounting",
+      label: "Accounting Dimensions",
+      columns: 2,
+      fields: [
+        { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", is_default: true },
+        { fieldname: "project", label: "Project", fieldtype: "Link", is_default: true },
+        { fieldname: "income_account", label: "Income Account", fieldtype: "Link", is_default: true },
+        { fieldname: "expense_account", label: "Expense Account", fieldtype: "Link", is_default: true }
+      ]
+    }
+  ],
+
+  // Universal Sales Taxes & Charges Blueprint used across Quotation, Sales Order, Sales Invoice, Delivery Note, etc.
+  "Sales Taxes and Charges": [
+    {
+      key: "columns",
+      label: "Taxes & Charges Columns",
+      columns: 2,
+      fields: [
+        { fieldname: "type", label: "Type", fieldtype: "Select", required: true, is_default: true },
+        { fieldname: "account_head", label: "Account Head", fieldtype: "Link", required: true, is_default: true },
+        { fieldname: "tax_rate", label: "Tax Rate (%)", fieldtype: "Float", is_default: true },
+        { fieldname: "amount", label: "Amount", fieldtype: "Float", is_default: true },
+        { fieldname: "total", label: "Total", fieldtype: "Float", is_default: true }
+      ]
+    }
+  ],
+
+  // Universal Payment Schedule Blueprint matching PaymentScheduleTable columns
+  "Payment Schedule": [
+    {
+      key: "columns",
+      label: "Payment Schedule Columns",
+      columns: 2,
+      fields: [
+        { fieldname: "payment_term", label: "Payment Term", fieldtype: "Select", required: true, is_default: true },
+        { fieldname: "description", label: "Description", fieldtype: "Text", is_default: true },
+        { fieldname: "due_date", label: "Due Date", fieldtype: "Date", required: true, is_default: true },
+        { fieldname: "invoice_portion", label: "Invoice Portion", fieldtype: "Float", is_default: true },
+        { fieldname: "payment_amount", label: "Payment Amount", fieldtype: "Float", required: true, is_default: true }
       ]
     }
   ]
+};
+
+// Aliases for child doctypes to point to canonical blueprint
+DOCTYPE_DEFAULT_LAYOUTS["Quotation Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Sales Order Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Sales Invoice Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Delivery Note Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Purchase Order Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Opportunity Item"] = DOCTYPE_DEFAULT_LAYOUTS["Item Table"];
+DOCTYPE_DEFAULT_LAYOUTS["Payment Schedule Table"] = DOCTYPE_DEFAULT_LAYOUTS["Payment Schedule"];
+
+// Universal helper to get sub-tables available for any parent DocType
+export const getChildDocTypesForParent = (parentDocType = "") => {
+  const norm = (parentDocType || "").trim();
+  const options = [{ label: `Main ${norm || "DocType"} Form`, value: norm }];
+
+  // DocTypes that contain an Item Table
+  const hasItemTable = [
+    "Quotation",
+    "Opportunity",
+    "Sales Order",
+    "Sales Invoice",
+    "Delivery Note",
+    "Purchase Order",
+    "Purchase Invoice",
+    "Purchase Receipt",
+    "Supplier Quotation"
+  ].some(d => d.toLowerCase() === norm.toLowerCase());
+
+  if (hasItemTable) {
+    options.push({
+      label: `${norm} Item Table`,
+      value: `${norm} Item`,
+      canonicalFallback: "Item Table"
+    });
+  }
+
+  // DocTypes that contain Taxes and Charges
+  const hasTaxTable = [
+    "Quotation",
+    "Sales Order",
+    "Sales Invoice",
+    "Delivery Note",
+    "Supplier Quotation",
+    "Purchase Order",
+    "Purchase Invoice"
+  ].some(d => d.toLowerCase() === norm.toLowerCase());
+
+  if (hasTaxTable) {
+    options.push({
+      label: "Sales Taxes & Charges Table",
+      value: "Sales Taxes and Charges",
+      canonicalFallback: "Sales Taxes and Charges"
+    });
+  }
+
+  // DocTypes that contain Payment Terms & Schedule
+  const hasPaymentSchedule = [
+    "Quotation",
+    "Sales Order",
+    "Sales Invoice",
+    "Purchase Order",
+    "Purchase Invoice",
+    "Supplier Quotation"
+  ].some(d => d.toLowerCase() === norm.toLowerCase());
+
+  if (hasPaymentSchedule) {
+    options.push({
+      label: "Payment Schedule Table",
+      value: "Payment Schedule",
+      canonicalFallback: "Payment Schedule"
+    });
+  }
+
+  return options;
 };
 
 // Universal Case Converters
@@ -238,13 +543,16 @@ export const toSnake = (str = "") =>
     .replace(/[\s-]+/g, "_")
     .toLowerCase();
 
-// Universal field matcher: checks if fieldname matches in snake_case, camelCase, or raw
+// Universal field matcher: checks if fieldname matches in snake_case, camelCase, or raw (including qty <-> quantity synonym)
 export const matchesFieldname = (name1 = "", name2 = "") => {
   if (!name1 || !name2) return false;
   if (name1 === name2) return true;
   const s1 = toSnake(name1);
   const s2 = toSnake(name2);
-  return s1 === s2;
+  if (s1 === s2) return true;
+  // Handle common synonyms between table schemas and modal fieldnames
+  if ((s1 === "qty" && s2 === "quantity") || (s1 === "quantity" && s2 === "qty")) return true;
+  return false;
 };
 
 // Generate default sections dynamically if DocType is not in the predefined registry

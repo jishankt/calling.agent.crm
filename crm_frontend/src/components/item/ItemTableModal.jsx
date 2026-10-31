@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
 import { API_BASE_URL } from '../../config';
 import { ChevronDown, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+import { useCustomFormLayout } from "../../hooks/useCustomFormLayout";
+import DynamicCustomField from "../common/DynamicCustomField";
 
 const ModalContext = createContext({ openSections: {}, toggleSection: () => {} });
 
@@ -39,7 +41,8 @@ const styles = {
 
 // Section defined outside component prevents unmounting/remounting on parent state updates
 const Section = ({ title, id, children }) => {
-  const { openSections, toggleSection } = useContext(ModalContext);
+  const { openSections, toggleSection, isSectionHidden } = useContext(ModalContext);
+  if (isSectionHidden && isSectionHidden(id)) return null;
   const isOpen = openSections ? openSections[id] : true;
   return (
     <div>
@@ -53,7 +56,7 @@ const Section = ({ title, id, children }) => {
   );
 };
 
-const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
+const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave, parentDocType = "Quotation" }) => {
   const navigate = useNavigate();
   const [availableItems, setAvailableItems] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -62,6 +65,17 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const [uoms, setUoms] = useState([]);
   const [isWarehouseModalOpen, setIsWarehouseModalOpen] = useState(false);
   const [isGeneratingSerials, setIsGeneratingSerials] = useState(false);
+
+  // Dynamic customization layout & custom fields for this item table
+  const itemDocTypeName = `${parentDocType} Item`;
+  const {
+    getFieldProperty,
+    isSectionHidden,
+    getSectionCustomFields,
+    validateForm,
+    savedLayout,
+    customFields
+  } = useCustomFormLayout(itemDocTypeName);
 
   useEffect(() => {
     if (isOpen) {
@@ -271,7 +285,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const serialCountMismatch = isSerialTracked && enteredSerialsCount > 0 && enteredSerialsCount !== targetQty;
 
   return (
-    <ModalContext.Provider value={{ openSections, toggleSection }}>
+    <ModalContext.Provider value={{ openSections, toggleSection, isSectionHidden, getFieldProperty }}>
       <div style={styles.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
         <div style={styles.modal}>
 
@@ -289,178 +303,448 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
 
           {/* Top Primary Fields */}
           <div style={styles.grid2}>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Item Code <span style={styles.labelStar}>*</span></label>
-              <select
-                name="item_code"
-                value={formData.item_code}
-                onChange={e => {
-                  const val = e.target.value;
-                  if (val === "CREATE_NEW") {
-                    navigate("/create-item");
-                  } else {
-                    handleChange(e);
-                    const selectedItem = availableItems.find(i => (i.item_code || i.name || i.id).toString() === val);
-                    if (selectedItem) {
-                      const newFields = {
-                        item_name: selectedItem.item_name || selectedItem.name || "",
-                        uom: selectedItem.sales_uom_name || selectedItem.sales_uom_id || selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.uom || "",
-                        valuation_rate: selectedItem.valuation_rate || 0.00,
-                        rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.rate || selectedItem.price_list_rate || 0.00,
-                        price_list_rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.price_list_rate || 0.00,
-                        stock_uom: selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || "",
-                        description: selectedItem.description || "",
-                        has_serial_no: Boolean(selectedItem.has_serial_no),
-                        has_batch_no: Boolean(selectedItem.has_batch_no),
-                        has_expiry_date: Boolean(selectedItem.has_expiry_date)
-                      };
+            {!getFieldProperty("item_code").hidden && (
+              <div style={styles.formGroup}>
+                <label style={styles.label}>
+                  {getFieldProperty("item_code").label || "Item Code"} {getFieldProperty("item_code", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                </label>
+                <select
+                  name="item_code"
+                  value={formData.item_code}
+                  disabled={getFieldProperty("item_code").read_only}
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (val === "CREATE_NEW") {
+                      navigate("/create-item");
+                    } else {
+                      handleChange(e);
+                      const selectedItem = availableItems.find(i => (i.item_code || i.name || i.id).toString() === val);
+                      if (selectedItem) {
+                        const newFields = {
+                          item_name: selectedItem.item_name || selectedItem.name || "",
+                          uom: selectedItem.sales_uom_name || selectedItem.sales_uom_id || selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.uom || "",
+                          valuation_rate: selectedItem.valuation_rate || 0.00,
+                          rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.rate || selectedItem.price_list_rate || 0.00,
+                          price_list_rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.price_list_rate || 0.00,
+                          stock_uom: selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || "",
+                          description: selectedItem.description || "",
+                          has_serial_no: Boolean(selectedItem.has_serial_no),
+                          has_batch_no: Boolean(selectedItem.has_batch_no),
+                          has_expiry_date: Boolean(selectedItem.has_expiry_date)
+                        };
 
-                      setFormData(prev => ({
-                        ...prev,
-                        item_code: val,
-                        ...newFields,
-                        amount: (prev.quantity || 0) * (newFields.rate || 0)
-                      }));
+                        setFormData(prev => ({
+                          ...prev,
+                          item_code: val,
+                          ...newFields,
+                          amount: (prev.quantity || 0) * (newFields.rate || 0)
+                        }));
+                      }
                     }
-                  }
-                }}
-                style={styles.input}
-              >
-                <option value="" disabled>Select Item</option>
-                {availableItems.map((opt, oIdx) => (
-                  <option key={opt.id || oIdx} value={opt.item_code || opt.name || opt.id}>
-                    {opt.item_code || opt.name}
-                  </option>
-                ))}
-                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Item</option>
-              </select>
-            </div>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Delivery Date <span style={styles.labelStar}>*</span></label>
-              <input type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} style={styles.input} min={new Date().toISOString().split('T')[0]} />
-            </div>
+                  }}
+                  style={{ ...styles.input, ...(getFieldProperty("item_code").read_only ? styles.inputDisabled : {}) }}
+                >
+                  <option value="" disabled>Select Item</option>
+                  {availableItems.map((opt, oIdx) => (
+                    <option key={opt.id || oIdx} value={opt.item_code || opt.name || opt.id}>
+                      {opt.item_code || opt.name}
+                    </option>
+                  ))}
+                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Item</option>
+                </select>
+              </div>
+            )}
+            {!getFieldProperty("delivery_date").hidden && (
+              <div style={styles.formGroup}>
+                <label style={styles.label}>
+                  {getFieldProperty("delivery_date").label || "Delivery Date"} {getFieldProperty("delivery_date", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                </label>
+                <input
+                  type="date"
+                  name="delivery_date"
+                  value={formData.delivery_date}
+                  onChange={handleChange}
+                  onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                  style={{ ...styles.input, ...(getFieldProperty("delivery_date").read_only ? styles.inputDisabled : {}) }}
+                  disabled={getFieldProperty("delivery_date").read_only}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+            )}
           </div>
 
           <div style={styles.grid2}>
             <div style={styles.formGroup}>
-              <div style={styles.checkboxWrap}>
-                <input type="checkbox" name="ensure_delivery_serial_no" checked={formData.ensure_delivery_serial_no} onChange={handleChange} style={styles.checkbox} />
-                <label style={styles.checkboxLabel}>Ensure Delivery Based on Produced Serial No</label>
-              </div>
-              <div style={{ marginTop: "16px" }}>
-                <label style={styles.label}>Additional Notes</label>
-                <textarea name="additional_notes" value={formData.additional_notes} onChange={handleChange} style={styles.textarea} />
-              </div>
+              {!getFieldProperty("ensure_delivery_serial_no").hidden && (
+                <div style={styles.checkboxWrap}>
+                  <input
+                    type="checkbox"
+                    name="ensure_delivery_serial_no"
+                    checked={formData.ensure_delivery_serial_no}
+                    onChange={handleChange}
+                    style={styles.checkbox}
+                    disabled={getFieldProperty("ensure_delivery_serial_no").read_only}
+                  />
+                  <label style={styles.checkboxLabel}>
+                    {getFieldProperty("ensure_delivery_serial_no").label || "Ensure Delivery Based on Produced Serial No"}
+                  </label>
+                </div>
+              )}
+              {!getFieldProperty("additional_notes").hidden && (
+                <div style={{ marginTop: "16px" }}>
+                  <label style={styles.label}>{getFieldProperty("additional_notes").label || "Additional Notes"}</label>
+                  <textarea
+                    name="additional_notes"
+                    value={formData.additional_notes}
+                    onChange={handleChange}
+                    style={{ ...styles.textarea, ...(getFieldProperty("additional_notes").read_only ? styles.inputDisabled : {}) }}
+                    disabled={getFieldProperty("additional_notes").read_only}
+                  />
+                </div>
+              )}
             </div>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Item Name <span style={styles.labelStar}>*</span></label>
-              <input type="text" name="item_name" value={formData.item_name} onChange={handleChange} style={styles.input} />
-            </div>
+            {!getFieldProperty("item_name").hidden && (
+              <div style={styles.formGroup}>
+                <label style={styles.label}>
+                  {getFieldProperty("item_name").label || "Item Name"} {getFieldProperty("item_name", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                </label>
+                <input
+                  type="text"
+                  name="item_name"
+                  value={formData.item_name}
+                  onChange={handleChange}
+                  style={{ ...styles.input, ...(getFieldProperty("item_name").read_only ? styles.inputDisabled : {}) }}
+                  disabled={getFieldProperty("item_name").read_only}
+                />
+              </div>
+            )}
           </div>
+
+          {/* Render any user-defined custom fields added to item_details */}
+          {getSectionCustomFields("item_details").length > 0 && (
+            <div style={{ ...styles.grid2, marginTop: "12px" }}>
+              {getSectionCustomFields("item_details").map(cf => (
+                <div key={cf.fieldname} style={styles.formGroup}>
+                  <DynamicCustomField
+                    field={cf}
+                    value={formData[cf.fieldname]}
+                    onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
           <div style={styles.divider} />
 
           {/* Description Section */}
           <Section title="Description" id="description">
-            <label style={styles.label}>Description</label>
-            <div>
-              <div style={styles.richTextToolbar}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Normal <ChevronDown size={14} /></span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><AlignLeft size={14} /><AlignCenter size={14} /><AlignRight size={14} /></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Table <ChevronDown size={14} /></span>
+            {!getFieldProperty("description").hidden && (
+              <div>
+                <label style={styles.label}>{getFieldProperty("description").label || "Description"}</label>
+                <div style={styles.richTextToolbar}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Normal <ChevronDown size={14} /></span> | <span><b>B</b> <i>I</i> <u>U</u> <s>S</s></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><AlignLeft size={14} /><AlignCenter size={14} /><AlignRight size={14} /></span> | <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Table <ChevronDown size={14} /></span>
+                </div>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("description").read_only}
+                  style={{ ...styles.textarea, borderRadius: "0 0 6px 6px", minHeight: "120px", ...(getFieldProperty("description").read_only ? styles.inputDisabled : {}) }}
+                />
               </div>
-              <textarea name="description" value={formData.description} onChange={handleChange} style={{ ...styles.textarea, borderRadius: "0 0 6px 6px", minHeight: "120px" }} />
-            </div>
-            <div style={{ marginTop: "16px", maxWidth: "50%" }}>
-              <label style={styles.label}>HSN/SAC</label>
-              <input type="text" name="hsn_sac" value={formData.hsn_sac} onChange={handleChange} style={styles.input} />
-            </div>
+            )}
+            {!getFieldProperty("hsn_sac").hidden && (
+              <div style={{ marginTop: "16px", maxWidth: "50%" }}>
+                <label style={styles.label}>{getFieldProperty("hsn_sac").label || "HSN/SAC"}</label>
+                <input
+                  type="text"
+                  name="hsn_sac"
+                  value={formData.hsn_sac}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("hsn_sac").read_only}
+                  style={{ ...styles.input, ...(getFieldProperty("hsn_sac").read_only ? styles.inputDisabled : {}) }}
+                />
+              </div>
+            )}
+            {getSectionCustomFields("description").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("description").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Image Section */}
           <Section title="Image" id="image">
             <div style={styles.imageBox}>⚠️</div>
+            {getSectionCustomFields("image").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("image").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Quantity and Rate */}
           <Section title="Quantity and Rate" id="qty_rate">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Quantity <span style={styles.labelStar}>*</span></label>
-                <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} style={styles.input} />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>UOM <span style={styles.labelStar}>*</span></label>
-                <select name="uom" value={formData.uom || ""} onChange={handleChange} style={styles.input}>
-                  <option value="">Select UOM</option>
-                  {uoms.map((u, idx) => (
-                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Stock UOM</label>
-                <select name="stock_uom" value={formData.stock_uom || ""} onChange={handleChange} style={styles.input}>
-                  <option value="">Select Stock UOM</option>
-                  {uoms.map((u, idx) => (
-                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>UOM Conversion Factor <span style={styles.labelStar}>*</span></label>
-                <input type="number" name="uom_conversion_factor" value={formData.uom_conversion_factor} onChange={handleChange} style={styles.input} />
-              </div>
+              {!getFieldProperty("quantity").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("quantity").label || "Quantity"} {getFieldProperty("quantity", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    value={formData.quantity}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("quantity").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("quantity").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
+              {!getFieldProperty("uom").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("uom").label || "UOM"} {getFieldProperty("uom", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <select
+                    name="uom"
+                    value={formData.uom || ""}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("uom").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("uom").read_only ? styles.inputDisabled : {}) }}
+                  >
+                    <option value="">Select UOM</option>
+                    {uoms.map((u, idx) => (
+                      <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {!getFieldProperty("stock_uom").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("stock_uom").label || "Stock UOM"}</label>
+                  <select
+                    name="stock_uom"
+                    value={formData.stock_uom || ""}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("stock_uom").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("stock_uom").read_only ? styles.inputDisabled : {}) }}
+                  >
+                    <option value="">Select Stock UOM</option>
+                    {uoms.map((u, idx) => (
+                      <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {!getFieldProperty("uom_conversion_factor").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("uom_conversion_factor").label || "UOM Conversion Factor"} {getFieldProperty("uom_conversion_factor", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="uom_conversion_factor"
+                    value={formData.uom_conversion_factor}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("uom_conversion_factor").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("uom_conversion_factor").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
               <div></div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Qty as per Stock UOM</label>
-                <input type="number" name="qty_as_per_stock_uom" value={formData.qty_as_per_stock_uom} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
+              {!getFieldProperty("qty_as_per_stock_uom").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("qty_as_per_stock_uom").label || "Qty as per Stock UOM"}</label>
+                  <input type="number" name="qty_as_per_stock_uom" value={formData.qty_as_per_stock_uom} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
             </div>
+            {getSectionCustomFields("qty_rate").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("qty_rate").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Price List Rate */}
           <Section title="Price List Rate (AED)" id="price_list">
-            <div style={{ maxWidth: "50%" }}>
-              <input type="number" name="price_list_rate" value={formData.price_list_rate} onChange={handleChange} style={styles.input} />
-            </div>
+            {!getFieldProperty("price_list_rate").hidden && (
+              <div style={{ maxWidth: "50%" }}>
+                <label style={styles.label}>{getFieldProperty("price_list_rate").label || "Price List Rate"}</label>
+                <input
+                  type="number"
+                  name="price_list_rate"
+                  value={formData.price_list_rate}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("price_list_rate").read_only}
+                  style={{ ...styles.input, ...(getFieldProperty("price_list_rate").read_only ? styles.inputDisabled : {}) }}
+                />
+              </div>
+            )}
+            {getSectionCustomFields("price_list").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("price_list").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Discount and Margin */}
           <Section title="Discount and Margin" id="discount_margin">
             <div style={styles.grid2}>
               <div></div>
+              {!getFieldProperty("distributed_discount_amount").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("distributed_discount_amount").label || "Distributed Discount Amount"}</label>
+                  <input
+                    type="number"
+                    name="distributed_discount_amount"
+                    value={formData.distributed_discount_amount}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("distributed_discount_amount").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("distributed_discount_amount").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
+              {!getFieldProperty("rate").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("rate").label || "Rate"} {getFieldProperty("rate", { required: true }).required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="rate"
+                    value={formData.rate}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("rate").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("rate").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
+              {!getFieldProperty("rate_of_stock_uom").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("rate_of_stock_uom").label || "Rate of Stock UOM"}</label>
+                  <input type="number" name="rate_of_stock_uom" value={formData.rate_of_stock_uom} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
+              {!getFieldProperty("amount").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("amount").label || "Amount"}</label>
+                  <input type="number" name="amount" value={formData.amount} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
               <div style={styles.formGroup}>
-                <label style={styles.label}>Distributed Discount Amount</label>
-                <input type="number" name="distributed_discount_amount" value={formData.distributed_discount_amount} onChange={handleChange} style={styles.input} />
+                {!getFieldProperty("is_free_item").hidden && (
+                  <div style={styles.checkboxWrap}>
+                    <input
+                      type="checkbox"
+                      name="is_free_item"
+                      checked={formData.is_free_item}
+                      onChange={handleChange}
+                      style={styles.checkbox}
+                      disabled={getFieldProperty("is_free_item").read_only}
+                    />
+                    <label style={styles.checkboxLabel}>
+                      {getFieldProperty("is_free_item").label || "Is Free Item"}
+                    </label>
+                  </div>
+                )}
+                {!getFieldProperty("grant_commission").hidden && (
+                  <div style={styles.checkboxWrap}>
+                    <input
+                      type="checkbox"
+                      name="grant_commission"
+                      checked={formData.grant_commission}
+                      onChange={handleChange}
+                      style={styles.checkbox}
+                      disabled={getFieldProperty("grant_commission").read_only}
+                    />
+                    <label style={styles.checkboxLabel}>
+                      {getFieldProperty("grant_commission").label || "Grant Commission"}
+                    </label>
+                  </div>
+                )}
               </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Rate (AED)</label>
-                <input type="number" name="rate" value={formData.rate} onChange={handleChange} style={styles.input} />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Rate of Stock UOM (AED)</label>
-                <input type="number" name="rate_of_stock_uom" value={formData.rate_of_stock_uom} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Amount (AED)</label>
-                <input type="number" name="amount" value={formData.amount} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
-              <div style={styles.formGroup}>
-                <div style={styles.checkboxWrap}><input type="checkbox" name="is_free_item" checked={formData.is_free_item} onChange={handleChange} style={styles.checkbox} /> <label style={styles.checkboxLabel}>Is Free Item</label></div>
-                <div style={styles.checkboxWrap}><input type="checkbox" name="grant_commission" checked={formData.grant_commission} onChange={handleChange} style={styles.checkbox} /> <label style={styles.checkboxLabel}>Grant Commission</label></div>
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Item Tax Template</label>
-                <input type="text" name="item_tax_template" value={formData.item_tax_template} onChange={handleChange} style={styles.input} />
-              </div>
+              {!getFieldProperty("item_tax_template").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("item_tax_template").label || "Item Tax Template"} {getFieldProperty("item_tax_template").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    name="item_tax_template"
+                    value={formData.item_tax_template}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("item_tax_template").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("item_tax_template").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
               <div></div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Minimum Price</label>
-                <input type="number" name="minimum_price" value={formData.minimum_price} onChange={handleChange} style={styles.input} />
-              </div>
+              {!getFieldProperty("minimum_price").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("minimum_price").label || "Minimum Price"} {getFieldProperty("minimum_price").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="minimum_price"
+                    value={formData.minimum_price}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("minimum_price").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("minimum_price").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
               <div></div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Maximum Price</label>
-                <input type="number" name="maximum_price" value={formData.maximum_price} onChange={handleChange} style={styles.input} />
-              </div>
+              {!getFieldProperty("maximum_price").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("maximum_price").label || "Maximum Price"} {getFieldProperty("maximum_price").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="maximum_price"
+                    value={formData.maximum_price}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("maximum_price").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("maximum_price").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
               <div></div>
 
               {/* Readonly Finance Calcs */}
@@ -497,100 +781,230 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
 
           {/* Drop Ship */}
           <Section title="Drop Ship" id="drop_ship">
-            <div style={styles.formGroup}>
-              <div style={styles.checkboxWrap}>
-                <input type="checkbox" name="supplier_delivers_to_customer" checked={formData.supplier_delivers_to_customer} onChange={handleChange} style={styles.checkbox} />
-                <label style={styles.checkboxLabel}>Supplier delivers to Customer</label>
+            {!getFieldProperty("supplier_delivers_to_customer").hidden && (
+              <div style={styles.formGroup}>
+                <div style={styles.checkboxWrap}>
+                  <input
+                    type="checkbox"
+                    name="supplier_delivers_to_customer"
+                    checked={formData.supplier_delivers_to_customer}
+                    onChange={handleChange}
+                    style={styles.checkbox}
+                    disabled={getFieldProperty("supplier_delivers_to_customer").read_only}
+                  />
+                  <label style={styles.checkboxLabel}>
+                    {getFieldProperty("supplier_delivers_to_customer").label || "Supplier delivers to Customer"}
+                  </label>
+                </div>
               </div>
-            </div>
-            <div style={{ maxWidth: "50%", marginTop: "12px" }}>
-              <label style={styles.label}>Supplier</label>
-              <input type="text" name="supplier" value={formData.supplier} onChange={handleChange} style={styles.input} />
-            </div>
+            )}
+            {!getFieldProperty("supplier").hidden && (
+              <div style={{ maxWidth: "50%", marginTop: "12px" }}>
+                <label style={styles.label}>
+                  {getFieldProperty("supplier").label || "Supplier"} {getFieldProperty("supplier").required && <span style={styles.labelStar}>*</span>}
+                </label>
+                <input
+                  type="text"
+                  name="supplier"
+                  value={formData.supplier}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("supplier").read_only}
+                  style={{ ...styles.input, ...(getFieldProperty("supplier").read_only ? styles.inputDisabled : {}) }}
+                />
+              </div>
+            )}
+            {getSectionCustomFields("drop_ship").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("drop_ship").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Item Weight Details */}
           <Section title="Item Weight Details" id="weight">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Weight Per Unit</label>
-                <input type="number" name="weight_per_unit" value={formData.weight_per_unit} onChange={handleChange} style={styles.input} />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Weight UOM</label>
-                <select name="weight_uom" value={formData.weight_uom || ""} onChange={handleChange} style={styles.input}>
-                  <option value="">Select UOM</option>
-                  {uoms.map((u, idx) => (
-                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Total Weight</label>
-                <input type="number" name="total_weight" value={formData.total_weight} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
+              {!getFieldProperty("weight_per_unit").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("weight_per_unit").label || "Weight Per Unit"} {getFieldProperty("weight_per_unit").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="number"
+                    name="weight_per_unit"
+                    value={formData.weight_per_unit}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("weight_per_unit").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("weight_per_unit").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
+              {!getFieldProperty("weight_uom").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("weight_uom").label || "Weight UOM"} {getFieldProperty("weight_uom").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <select
+                    name="weight_uom"
+                    value={formData.weight_uom || ""}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("weight_uom").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("weight_uom").read_only ? styles.inputDisabled : {}) }}
+                  >
+                    <option value="">Select UOM</option>
+                    {uoms.map((u, idx) => (
+                      <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {!getFieldProperty("total_weight").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("total_weight").label || "Total Weight"}</label>
+                  <input type="number" name="total_weight" value={formData.total_weight} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
             </div>
+            {getSectionCustomFields("weight").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("weight").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Warehouse and Reference */}
           <Section title="Warehouse and Reference" id="warehouse">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Warehouse / Delivery Warehouse</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <select
-                    name="delivery_warehouse"
-                    value={formData.warehouse || formData.delivery_warehouse || ""}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setFormData(prev => ({ ...prev, warehouse: val, delivery_warehouse: val }));
-                    }}
-                    style={styles.input}
-                  >
-                    <option value="">Select Warehouse</option>
-                    {warehouses.map((w, idx) => (
-                      <option key={w.id || idx} value={w.warehouse_name || w.name || w.id}>{w.warehouse_name || w.name}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setIsWarehouseModalOpen(true)}
-                    style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
-                    title="Create new Warehouse"
-                  >
-                    +
-                  </button>
+              {!getFieldProperty("delivery_warehouse").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("delivery_warehouse").label || "Warehouse / Delivery Warehouse"} {getFieldProperty("delivery_warehouse").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <select
+                      name="delivery_warehouse"
+                      value={formData.warehouse || formData.delivery_warehouse || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData(prev => ({ ...prev, warehouse: val, delivery_warehouse: val }));
+                      }}
+                      disabled={getFieldProperty("delivery_warehouse").read_only}
+                      style={{ ...styles.input, ...(getFieldProperty("delivery_warehouse").read_only ? styles.inputDisabled : {}) }}
+                    >
+                      <option value="">Select Warehouse</option>
+                      {warehouses.map((w, idx) => (
+                        <option key={w.id || idx} value={w.warehouse_name || w.name || w.id}>{w.warehouse_name || w.name}</option>
+                      ))}
+                    </select>
+                    {!getFieldProperty("delivery_warehouse").read_only && (
+                      <button
+                        type="button"
+                        onClick={() => setIsWarehouseModalOpen(true)}
+                        style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
+                        title="Create new Warehouse"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: "6px" }}>
-                <div style={styles.checkboxWrap}>
-                  <input type="checkbox" name="against_blanket_order" checked={formData.against_blanket_order} onChange={handleChange} style={styles.checkbox} />
-                  <label style={styles.checkboxLabel}>Against Blanket Order</label>
+              )}
+              {!getFieldProperty("against_blanket_order").hidden && (
+                <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: "6px" }}>
+                  <div style={styles.checkboxWrap}>
+                    <input
+                      type="checkbox"
+                      name="against_blanket_order"
+                      checked={formData.against_blanket_order}
+                      onChange={handleChange}
+                      style={styles.checkbox}
+                      disabled={getFieldProperty("against_blanket_order").read_only}
+                    />
+                    <label style={styles.checkboxLabel}>
+                      {getFieldProperty("against_blanket_order").label || "Against Blanket Order"}
+                    </label>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
+            {getSectionCustomFields("warehouse").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("warehouse").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Available Quantity */}
           <Section title="Available Quantity" id="available_qty">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Qty (Warehouse)</label>
-                <input type="number" name="qty_warehouse" value={formData.qty_warehouse} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Qty (Company)</label>
-                <input type="number" name="qty_company" value={formData.qty_company} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
-              </div>
+              {!getFieldProperty("qty_warehouse").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("qty_warehouse").label || "Qty (Warehouse)"}</label>
+                  <input type="number" name="qty_warehouse" value={formData.qty_warehouse} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
+              {!getFieldProperty("qty_company").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>{getFieldProperty("qty_company").label || "Qty (Company)"}</label>
+                  <input type="number" name="qty_company" value={formData.qty_company} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                </div>
+              )}
             </div>
           </Section>
 
           {/* Manufacturing Section */}
           <Section title="Manufacturing Section" id="manufacturing">
-            <div style={{ maxWidth: "50%" }}>
-              <label style={styles.label}>BOM No</label>
-              <input type="text" name="bom_no" value={formData.bom_no} onChange={handleChange} style={styles.input} />
-            </div>
+            {!getFieldProperty("bom_no").hidden && (
+              <div style={{ maxWidth: "50%" }}>
+                <label style={styles.label}>
+                  {getFieldProperty("bom_no").label || "BOM No"} {getFieldProperty("bom_no").required && <span style={styles.labelStar}>*</span>}
+                </label>
+                <input
+                  type="text"
+                  name="bom_no"
+                  value={formData.bom_no}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("bom_no").read_only}
+                  style={{ ...styles.input, ...(getFieldProperty("bom_no").read_only ? styles.inputDisabled : {}) }}
+                />
+              </div>
+            )}
+            {getSectionCustomFields("manufacturing").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("manufacturing").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Serial and Batch Tracking */}
@@ -749,72 +1163,176 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
 
           {/* Shopping Cart */}
           <Section title="Shopping Cart" id="shopping_cart">
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Additional Notes</label>
-              <textarea name="shopping_cart_notes" value={formData.shopping_cart_notes} onChange={handleChange} style={{ ...styles.textarea, minHeight: "150px" }} />
-            </div>
-            <div style={styles.checkboxWrap}>
-              <input type="checkbox" name="page_break" checked={formData.page_break} onChange={handleChange} style={styles.checkbox} />
-              <label style={styles.checkboxLabel}>Page Break</label>
-            </div>
+            {!getFieldProperty("shopping_cart_notes").hidden && (
+              <div style={styles.formGroup}>
+                <label style={styles.label}>{getFieldProperty("shopping_cart_notes").label || "Additional Notes"}</label>
+                <textarea
+                  name="shopping_cart_notes"
+                  value={formData.shopping_cart_notes}
+                  onChange={handleChange}
+                  disabled={getFieldProperty("shopping_cart_notes").read_only}
+                  style={{ ...styles.textarea, minHeight: "150px", ...(getFieldProperty("shopping_cart_notes").read_only ? styles.inputDisabled : {}) }}
+                />
+              </div>
+            )}
+            {!getFieldProperty("page_break").hidden && (
+              <div style={styles.checkboxWrap}>
+                <input
+                  type="checkbox"
+                  name="page_break"
+                  checked={formData.page_break}
+                  onChange={handleChange}
+                  style={styles.checkbox}
+                  disabled={getFieldProperty("page_break").read_only}
+                />
+                <label style={styles.checkboxLabel}>
+                  {getFieldProperty("page_break").label || "Page Break"}
+                </label>
+              </div>
+            )}
+            {getSectionCustomFields("shopping_cart").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("shopping_cart").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Inter Transfer Reference */}
           <Section title="Inter Transfer Reference" id="inter_transfer">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Material Request</label>
-                <input type="text" name="material_request" value={formData.material_request} onChange={handleChange} style={styles.input} />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Material Request Item</label>
-                <input type="text" name="material_request_item" value={formData.material_request_item} onChange={handleChange} style={styles.input} />
-              </div>
+              {!getFieldProperty("material_request").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("material_request").label || "Material Request"} {getFieldProperty("material_request").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    name="material_request"
+                    value={formData.material_request}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("material_request").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("material_request").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
+              {!getFieldProperty("material_request_item").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("material_request_item").label || "Material Request Item"} {getFieldProperty("material_request_item").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    name="material_request_item"
+                    value={formData.material_request_item}
+                    onChange={handleChange}
+                    disabled={getFieldProperty("material_request_item").read_only}
+                    style={{ ...styles.input, ...(getFieldProperty("material_request_item").read_only ? styles.inputDisabled : {}) }}
+                  />
+                </div>
+              )}
             </div>
+            {getSectionCustomFields("inter_transfer").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("inter_transfer").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
           {/* Accounting Dimensions */}
           <Section title="Accounting Dimensions" id="accounting">
             <div style={styles.grid2}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Cost Center</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <select name="cost_center" value={formData.cost_center || ""} onChange={handleChange} style={styles.input}>
-                    <option value="">Select Cost Center</option>
-                    {costCenters.map((c, idx) => (
-                      <option key={c.id || idx} value={c.cost_center_name}>{c.cost_center_name}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => window.open("/cost-centers/new", "_blank")}
-                    style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
-                    title="Create new Cost Center"
-                  >
-                    +
-                  </button>
+              {!getFieldProperty("cost_center").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("cost_center").label || "Cost Center"} {getFieldProperty("cost_center").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <select
+                      name="cost_center"
+                      value={formData.cost_center || ""}
+                      onChange={handleChange}
+                      disabled={getFieldProperty("cost_center").read_only}
+                      style={{ ...styles.input, ...(getFieldProperty("cost_center").read_only ? styles.inputDisabled : {}) }}
+                    >
+                      <option value="">Select Cost Center</option>
+                      {costCenters.map((c, idx) => (
+                        <option key={c.id || idx} value={c.cost_center_name}>{c.cost_center_name}</option>
+                      ))}
+                    </select>
+                    {!getFieldProperty("cost_center").read_only && (
+                      <button
+                        type="button"
+                        onClick={() => window.open("/cost-centers/new", "_blank")}
+                        style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
+                        title="Create new Cost Center"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Project</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <select name="project" value={formData.project || ""} onChange={handleChange} style={styles.input}>
-                    <option value="">Select Project</option>
-                    {projects.map((p, idx) => (
-                      <option key={p.id || idx} value={p.projectName || p.project_name}>{p.projectName || p.project_name}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => window.open("/create-project", "_blank")}
-                    style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
-                    title="Create new Project"
-                  >
-                    +
-                  </button>
+              )}
+              {!getFieldProperty("project").hidden && (
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>
+                    {getFieldProperty("project").label || "Project"} {getFieldProperty("project").required && <span style={styles.labelStar}>*</span>}
+                  </label>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <select
+                      name="project"
+                      value={formData.project || ""}
+                      onChange={handleChange}
+                      disabled={getFieldProperty("project").read_only}
+                      style={{ ...styles.input, ...(getFieldProperty("project").read_only ? styles.inputDisabled : {}) }}
+                    >
+                      <option value="">Select Project</option>
+                      {projects.map((p, idx) => (
+                        <option key={p.id || idx} value={p.projectName || p.project_name}>{p.projectName || p.project_name}</option>
+                      ))}
+                    </select>
+                    {!getFieldProperty("project").read_only && (
+                      <button
+                        type="button"
+                        onClick={() => window.open("/create-project", "_blank")}
+                        style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
+                        title="Create new Project"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
+            {getSectionCustomFields("accounting").length > 0 && (
+              <div style={{ ...styles.grid2, marginTop: "12px" }}>
+                {getSectionCustomFields("accounting").map(cf => (
+                  <div key={cf.fieldname} style={styles.formGroup}>
+                    <DynamicCustomField
+                      field={cf}
+                      value={formData[cf.fieldname]}
+                      onChange={(val) => setFormData(prev => ({ ...prev, [cf.fieldname]: val }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </Section>
 
         </div>
@@ -825,6 +1343,13 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
             <button style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", padding: "6px 12px", borderRadius: "6px", fontSize: "13px", color: "#374151", cursor: "pointer", fontWeight: "500" }}>Insert Below</button>
             <button
               onClick={() => {
+                if (validateForm) {
+                  const check = validateForm(formData);
+                  if (!check.valid) {
+                    alert(check.error || "Please fill in all required fields.");
+                    return;
+                  }
+                }
                 if (onSave) onSave(formData, rowIndex);
                 onClose();
               }}

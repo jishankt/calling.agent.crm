@@ -82,17 +82,32 @@ export const mergeMetadata = (coreLayout, customFields, propertySetters) => {
             }
 
             // Fallback: If insert_after is not found or not specified, put it in the specified section
-            const secNorm = (cf.section || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-            const section = layout.find(s => {
-                const sLabelNorm = (s.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-                const sKeyNorm = (s.key || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-                return s.label === cf.section || s.key === cf.section || sLabelNorm === secNorm || sKeyNorm === secNorm;
-            });
+            const secRaw = String(cf.section || "").trim();
+            const secNorm = secRaw.toLowerCase().replace(/[^a-z0-9]/g, "");
+            let section = null;
+
+            if (secNorm) {
+                section = layout.find(s => {
+                    const sLabelNorm = String(s.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                    const sKeyNorm = String(s.key || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                    return s.label === cf.section || s.key === cf.section || sLabelNorm === secNorm || sKeyNorm === secNorm;
+                });
+            }
+
             if (section) {
                 if (!section.fields) section.fields = [];
                 section.fields.push(newField);
+            } else if (secNorm) {
+                // Keep the field attached to its designated custom section rather than dumping it into section 0
+                const newCustomSec = {
+                    key: cf.section_key || (secNorm.startsWith("custom_") ? secNorm : `custom_${secNorm}`),
+                    label: secRaw || "Custom Section",
+                    is_custom: true,
+                    fields: [newField]
+                };
+                layout.push(newCustomSec);
             } else {
-                // Fallback to the first section
+                // Fallback to the first section only if no section was specified at all
                 if (layout.length > 0 && layout[0].fields) {
                     layout[0].fields.push(newField);
                 }
