@@ -740,10 +740,12 @@ class LeadEventResponse(BaseModel):
 from uuid import UUID
 
 class NoteCreate(BaseModel):
+    subject: Optional[str] = None
     content: str
 
 class NoteResponse(BaseModel):
     id: UUID
+    subject: Optional[str] = None
     content: str
     parent_type: str
     parent_id: str
@@ -813,6 +815,19 @@ class CustomFieldCreate(BaseModel):
     fieldtype: str
     options: Optional[str] = None
     idx: Optional[int] = 0
+    company_id: Optional[int] = None
+
+class PropertySetterCreate(BaseModel):
+    doctype: str
+    fieldname: str
+    property_name: str
+    property_value: str
+    company_id: Optional[int] = None
+
+class FormLayoutCreate(BaseModel):
+    doctype: str
+    layout_json: Any
+    company_id: Optional[int] = None
 
 class OpportunityTypeBase(BaseModel):
     name: str

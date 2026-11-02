@@ -149,42 +149,49 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
             "required": not column.nullable and not column.primary_key
         })
 
-    # 4. Fetch any saved form layout directly from database
-    layout_name = f"{doctype.lower()}_form_layout"
-    layout_record = db.query(models.CustomField).filter(
-        models.CustomField.doctype == f"{doctype}_form_layout",
-        models.CustomField.fieldname == layout_name
-    ).first()
-
+    # 4. Fetch any saved form layout directly from database (FormLayout table or fallback to CustomField)
     saved_sections = None
-    if layout_record and layout_record.options:
-        import json
+    import json
+    fl_record = db.query(models.FormLayout).filter(models.FormLayout.doctype == doctype).first()
+    if fl_record and fl_record.layout_json:
         try:
-            saved_sections = json.loads(layout_record.options)
-            if isinstance(saved_sections, list):
-                # Build lookup of saved field properties (hidden, required, etc.)
-                saved_props = {}
-                for s in saved_sections:
-                    for sf in s.get("fields", []):
-                        fn = (sf.get("fieldname") or "").lower()
-                        # store both snake_case and raw
-                        clean_fn = fn.replace("_", "")
-                        saved_props[fn] = sf
-                        saved_props[clean_fn] = sf
-
-                for f in fields:
-                    fn_key = f["fieldname"].lower()
-                    clean_key = fn_key.replace("_", "")
-                    matched_sf = saved_props.get(fn_key) or saved_props.get(clean_key)
-                    if matched_sf:
-                        if "hidden" in matched_sf:
-                            f["hidden"] = bool(matched_sf["hidden"])
-                        if "required" in matched_sf:
-                            f["required"] = bool(matched_sf["required"])
-                        if "read_only" in matched_sf:
-                            f["read_only"] = bool(matched_sf["read_only"])
+            saved_sections = json.loads(fl_record.layout_json)
         except Exception:
             pass
+
+    if not saved_sections:
+        layout_name = f"{doctype.lower()}_form_layout"
+        layout_record = db.query(models.CustomField).filter(
+            models.CustomField.doctype == f"{doctype}_form_layout",
+            models.CustomField.fieldname == layout_name
+        ).first()
+        if layout_record and layout_record.options:
+            try:
+                saved_sections = json.loads(layout_record.options)
+            except Exception:
+                pass
+
+    if isinstance(saved_sections, list):
+        # Build lookup of saved field properties (hidden, required, etc.)
+        saved_props = {}
+        for s in saved_sections:
+            for sf in s.get("fields", []):
+                fn = (sf.get("fieldname") or "").lower()
+                clean_fn = fn.replace("_", "")
+                saved_props[fn] = sf
+                saved_props[clean_fn] = sf
+
+        for f in fields:
+            fn_key = f["fieldname"].lower()
+            clean_key = fn_key.replace("_", "")
+            matched_sf = saved_props.get(fn_key) or saved_props.get(clean_key)
+            if matched_sf:
+                if "hidden" in matched_sf:
+                    f["hidden"] = bool(matched_sf["hidden"])
+                if "required" in matched_sf:
+                    f["required"] = bool(matched_sf["required"])
+                if "read_only" in matched_sf:
+                    f["read_only"] = bool(matched_sf["read_only"])
 
     # 5. Fetch custom fields for this DocType
     custom_field_records = db.query(models.CustomField).filter(
@@ -203,6 +210,26 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
             "required": False
         }
         for cf in custom_field_records
+    ]
+
+    # Fetch property setters for this DocType (Frappe-style property overrides)
+    property_setter_records = []
+    try:
+        property_setter_records = db.query(models.PropertySetter).filter(
+            models.PropertySetter.doctype == doctype
+        ).all()
+    except Exception:
+        pass
+
+    property_setters = [
+        {
+            "id": ps.id,
+            "doctype": ps.doctype,
+            "fieldname": ps.fieldname,
+            "property": ps.property_name,
+            "value": ps.property_value
+        }
+        for ps in property_setter_records
     ]
 
     # 6. If no custom layout is saved yet, intelligently group fields into sections on the backend
@@ -350,6 +377,7 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
         "doctype": model_class.__name__, 
         "fields": fields,
         "custom_fields": custom_fields,
+        "property_setters": property_setters,
         "sections": sections,
         "has_saved_layout": bool(saved_sections)
     }

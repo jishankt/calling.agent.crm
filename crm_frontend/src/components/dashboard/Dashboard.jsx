@@ -1353,13 +1353,7 @@ export default function Dashboard() {
     ];
   })();
 
-  const recentDeals = stats?.recent_deals || [];
-  const displayDeals = recentDeals.length > 0 ? recentDeals : [
-    { id: 1, title: "Enterprise License", company: "Acme Corp", stage: "Proposal", deal_value: 45000, closing_date: "2026-06-30" },
-    { id: 2, title: "Annual Subscription", company: "Globex Inc", stage: "Qualified", deal_value: 28500, closing_date: "2026-07-12" },
-    { id: 3, title: "Onboarding Package", company: "Initech", stage: "New", deal_value: 12000, closing_date: "2026-07-18" },
-    { id: 4, title: "Platform Upgrade", company: "Umbrella LLC", stage: "Won", deal_value: 67200, closing_date: "2026-08-01" }
-  ];
+  const displayDeals = stats?.recent_deals || [];
 
   const getStageBadgeStyle = (stage) => {
     const s = stage?.toLowerCase() || "";
@@ -1546,44 +1540,52 @@ export default function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayDeals.map((deal, idx) => {
-                    const badgeStyle = getStageBadgeStyle(deal.stage);
-                    const formattedValue = typeof deal.deal_value === 'number'
-                      ? `$${deal.deal_value.toLocaleString()}`
-                      : deal.deal_value || "$0";
+                  {displayDeals.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: "center", padding: "32px 16px", color: "#94a3b8", fontSize: "14px" }}>
+                        No recent deals found in pipeline.
+                      </td>
+                    </tr>
+                  ) : (
+                    displayDeals.map((deal, idx) => {
+                      const badgeStyle = getStageBadgeStyle(deal.stage);
+                      const formattedValue = typeof deal.deal_value === 'number'
+                        ? `$${deal.deal_value.toLocaleString()}`
+                        : deal.deal_value || "$0";
 
-                    let formattedDate = "—";
-                    if (deal.closing_date) {
-                      try {
-                        const dateObj = new Date(deal.closing_date);
-                        if (!isNaN(dateObj.getTime())) {
-                          formattedDate = dateObj.toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric'
-                          });
-                        } else {
+                      let formattedDate = "—";
+                      if (deal.closing_date) {
+                        try {
+                          const dateObj = new Date(deal.closing_date);
+                          if (!isNaN(dateObj.getTime())) {
+                            formattedDate = dateObj.toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            });
+                          } else {
+                            formattedDate = deal.closing_date;
+                          }
+                        } catch (e) {
                           formattedDate = deal.closing_date;
                         }
-                      } catch (e) {
-                        formattedDate = deal.closing_date;
                       }
-                    }
 
-                    return (
-                      <tr key={deal.id || idx} className="deal-row">
-                        <td><strong>{deal.title}</strong></td>
-                        <td>{deal.company || deal.contact_person || "—"}</td>
-                        <td>
-                          <span className="deal-badge" style={badgeStyle}>
-                            {deal.stage}
-                          </span>
-                        </td>
-                        <td><strong>{formattedValue}</strong></td>
-                        <td>{formattedDate}</td>
-                      </tr>
-                    );
-                  })}
+                      return (
+                        <tr key={deal.id || idx} className="deal-row">
+                          <td><strong>{deal.title}</strong></td>
+                          <td>{deal.company || deal.contact_person || "—"}</td>
+                          <td>
+                            <span className="deal-badge" style={badgeStyle}>
+                              {deal.stage}
+                            </span>
+                          </td>
+                          <td><strong>{formattedValue}</strong></td>
+                          <td>{formattedDate}</td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>

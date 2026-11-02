@@ -450,6 +450,23 @@ class CustomField(Base):
     fieldtype = Column(String, nullable=False) # Data, Select, Date, Checkbox
     options = Column(Text, nullable=True) # For Dropdowns (Select)
     idx = Column(Integer, default=0) # For ordering
+    company_id = Column(Integer, nullable=True, index=True)
+
+class PropertySetter(Base):
+    __tablename__ = "property_setters"
+    id = Column(Integer, primary_key=True, index=True)
+    doctype = Column(String, index=True) # e.g., "Opportunity"
+    fieldname = Column(String, index=True) # e.g., "website"
+    property_name = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
+    property_value = Column(String, nullable=False) # "1", "0", "Custom Label"
+    company_id = Column(Integer, nullable=True, index=True)
+
+class FormLayout(Base):
+    __tablename__ = "form_layouts"
+    id = Column(Integer, primary_key=True, index=True)
+    doctype = Column(String, index=True) # e.g., "Opportunity"
+    layout_json = Column(JSON, nullable=False) # Complete JSON of sections, columns, ordering
+    company_id = Column(Integer, nullable=True, index=True)
 
 class ActivityLog(Base):
     __tablename__ = "activity_logs"
@@ -505,8 +522,9 @@ class LeadEvent(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 class NoteModel:
-    def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str):
+    def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str, subject: str = None):
         self.id = uuid.uuid4()
+        self.subject = subject
         self.content = content
         self.parent_type = parent_type
         self.parent_id = parent_id
@@ -3351,15 +3369,6 @@ class SalesReturnSalesTeam(Base):
 
     sales_return = relationship("SalesReturn", back_populates="sales_team")
 
-
-class PropertySetter(Base):
-    __tablename__ = "property_setters"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    doctype = Column(String(100), nullable=False)
-    fieldname = Column(String(100), nullable=False)
-    property = Column(String(50), nullable=False)  # e.g., 'hidden', 'label', 'insert_after'
-    value = Column(String, nullable=True)
 
 # ---------------------------------------------------------
 # PURCHASE ORDER MODELS

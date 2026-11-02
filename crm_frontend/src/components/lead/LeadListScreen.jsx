@@ -722,16 +722,6 @@ const css = `
       justify-content: space-between !important; 
       gap: 10px; 
     }
-    .view-dropdown { 
-      display: none !important; 
-    }
-    .action-group { 
-      flex-wrap: nowrap !important; 
-      width: auto !important; 
-      justify-content: flex-end; 
-      align-items: center; 
-      gap: 6px;
-    }
     .page-title { font-size: 20px; }
     .page-subtitle { font-size: 12px; }
 
@@ -773,10 +763,6 @@ const css = `
 
     .page-subtitle {
       font-size: 11px;
-    }
-
-    .view-dropdown {
-      display: none !important;
     }
 
     .action-group {
@@ -1443,15 +1429,145 @@ const css = `
     color: #94a3b8;
   }
 
-  html[data-theme="light"] .empty-state-title,
-  [data-theme="light"] .empty-state-title {
-    color: #1e293b;
+  /* Card View Styles */
+  .card-view-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    padding: 10px 0;
+    width: 100%;
+  }
+  .lead-card {
+    background: #151b2b;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+  }
+  .lead-card:hover {
+    transform: translateY(-2px);
+    border-color: #d946ef;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+  html[data-theme="light"] .lead-card,
+  [data-theme="light"] .lead-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+  }
+  html[data-theme="light"] .lead-card:hover,
+  [data-theme="light"] .lead-card:hover {
+    border-color: #d946ef !important;
+    box-shadow: 0 6px 16px rgba(217, 70, 239, 0.15) !important;
+  }
+  .lead-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .lead-card-avatar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lead-card-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  html[data-theme="light"] .lead-card-name,
+  [data-theme="light"] .lead-card-name { color: #0f172a !important; }
+  .lead-card-company {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  html[data-theme="light"] .lead-card-company,
+  [data-theme="light"] .lead-card-company { color: #64748b !important; }
+  .lead-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .lead-card-detail {
+    font-size: 12px;
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+  }
+  html[data-theme="light"] .lead-card-detail,
+  [data-theme="light"] .lead-card-detail { color: #64748b !important; }
+  .lead-card-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #1e2638;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  html[data-theme="light"] .lead-card-footer,
+  [data-theme="light"] .lead-card-footer { border-top-color: #e2e8f0 !important; }
+  .lead-card-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: #94a3b8;
+    font-weight: 600;
   }
 
-  html[data-theme="light"] .empty-state-subtitle,
-  [data-theme="light"] .empty-state-subtitle {
-    color: #64748b;
+  /* Report View Styles */
+  .report-view-container {
+    background: #151b2b;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+    width: 100%;
+    box-sizing: border-box;
   }
+  html[data-theme="light"] .report-view-container,
+  [data-theme="light"] .report-view-container {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+  }
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .report-table th, .report-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #1e2638;
+    color: #94a3b8;
+  }
+  html[data-theme="light"] .report-table th,
+  html[data-theme="light"] .report-table td,
+  [data-theme="light"] .report-table th,
+  [data-theme="light"] .report-table td {
+    border-bottom-color: #e2e8f0 !important;
+    color: #475569 !important;
+  }
+  .report-table th {
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  html[data-theme="light"] .report-table th,
+  [data-theme="light"] .report-table th { color: #0f172a !important; }
+  .report-table tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+  }
+  html[data-theme="light"] .report-table tr:hover td,
+  [data-theme="light"] .report-table tr:hover td { background: #f8fafc !important; }
 `;
 
 /* Helper Functions */
@@ -1878,116 +1994,177 @@ export default function LeadListScreen({ currentModule }) {
             </div>
           </div>
 
-          {/* Table Area */}
+          {/* Main Content Area */}
           <div className="table-wrapper">
-            <div className="table-card">
-              <div className="table-scroll-container" ref={tableScrollContainerRef}>
-                <table className="data-table">
-                  <thead ref={theadRef}>
-                    <tr>
-                      <th>
-                        <input
-                          type="checkbox"
-                          className="row-checkbox"
-                          onChange={handleSelectAll}
-                          checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
-                        />
-                      </th>
-                      <th>Name / Company</th>
-                      <th>Status</th>
-                      <th>Job Title</th>
-                      <th>ID</th>
-                      {isSuperAdmin && <th>Workspace</th>}
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedLeads.map(lead => (
-                      <tr key={lead.id} className={selectedLeads.includes(lead.id) ? 'selected-row' : ''} onClick={() => handleLeadClick(lead)}>
-                        <td onClick={(e) => e.stopPropagation()}>
+            {viewMode === 'table' && (
+              <div className="table-card">
+                <div className="table-scroll-container" ref={tableScrollContainerRef}>
+                  <table className="data-table">
+                    <thead ref={theadRef}>
+                      <tr>
+                        <th>
                           <input
                             type="checkbox"
                             className="row-checkbox"
-                            checked={selectedLeads.includes(lead.id)}
-                            onChange={(e) => handleSelectLead(lead.id, e)}
+                            onChange={handleSelectAll}
+                            checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                           />
-                        </td>
-                        <td>
-                          <div className="lead-name-cell">
+                        </th>
+                        <th>Name / Company</th>
+                        <th>Status</th>
+                        <th>Job Title</th>
+                        <th>ID</th>
+                        {isSuperAdmin && <th>Workspace</th>}
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedLeads.map(lead => (
+                        <tr key={lead.id} className={selectedLeads.includes(lead.id) ? 'selected-row' : ''} onClick={() => handleLeadClick(lead)}>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              checked={selectedLeads.includes(lead.id)}
+                              onChange={(e) => handleSelectLead(lead.id, e)}
+                            />
+                          </td>
+                          <td>
+                            <div className="lead-name-cell">
+                              <div className="lead-avatar">{lead.initials}</div>
+                              <div className="lead-info-text">
+                                <span className="lead-name">{lead.organization_name || lead.name}</span>
+                                <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                              {lead.status}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="job-title-text" title={lead.title}>{lead.title || '—'}</span>
+                          </td>
+                          <td>
+                            <span className="lead-id-code">{lead.series || lead.id}</span>
+                          </td>
+                          {isSuperAdmin && (
+                            <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
+                          )}
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
+                              <TrashIcon />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {paginatedLeads.length === 0 && !loading && (
+                    <div className="empty-state-container">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                      <h4 className="empty-state-title">No leads found</h4>
+                      <p className="empty-state-subtitle">Try adjusting your filters or search criteria.</p>
+                    </div>
+                  )}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="pagination" style={{ gridColumn: '1 / -1' }}>
+                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(page => {
+                        if (totalPages <= 5) return true;
+                        if (page === 1 || page === totalPages) return true;
+                        return Math.abs(page - safeCurrentPage) <= 1;
+                      })
+                      .reduce((acc, page, idx, arr) => {
+                        if (idx > 0 && page - arr[idx - 1] > 1) {
+                          acc.push(`ellipsis-${page}`);
+                        }
+                        acc.push(page);
+                        return acc;
+                      }, [])
+                      .map(item => {
+                        if (typeof item === 'string') {
+                          return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                        }
+                        return (
+                          <button
+                            key={item}
+                            className={`page-btn ${safeCurrentPage === item ? 'active' : ''}`}
+                            onClick={() => setCurrentPage(item)}
+                          >
+                            {item}
+                          </button>
+                        );
+                      })}
+                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages}>Next</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Card View */}
+            {viewMode === 'card' && (
+              <div style={{ flex: 1, overflowY: 'auto', width: '100%' }}>
+                {filteredLeads.length > 0 ? (
+                  <div className="card-view-grid">
+                    {filteredLeads.map(lead => (
+                      <div key={lead.id} className="lead-card" onClick={() => handleLeadClick(lead)}>
+                        <div className="lead-card-header">
+                          <div className="lead-card-avatar-wrap">
                             <div className="lead-avatar">{lead.initials}</div>
-                            <div className="lead-info-text">
-                              <span className="lead-name">{lead.organization_name || lead.name}</span>
-                              <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
+                            <div>
+                              <div className="lead-card-name">{lead.organization_name || lead.name}</div>
+                              <div className="lead-card-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : lead.title || 'Lead'}</div>
                             </div>
                           </div>
-                        </td>
-                        <td>
                           <span className={`status-badge ${getStatusClass(lead.status)}`}>
                             {lead.status}
                           </span>
-                        </td>
-                        <td>
-                          <span className="job-title-text" title={lead.title}>{lead.title || '—'}</span>
-                        </td>
-                        <td>
-                          <span className="lead-id-code">{lead.series || lead.id}</span>
-                        </td>
-                        {isSuperAdmin && (
-                          <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
-                        )}
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
+                        </div>
+                        <div className="lead-card-body">
+                          {lead.title && (
+                            <div className="lead-card-detail">
+                              <span>Title:</span>
+                              <span style={{ fontWeight: 600, color: '#f8fafc' }}>{lead.title}</span>
+                            </div>
+                          )}
+                          {lead.email && (
+                            <div className="lead-card-detail">
+                              <span>Email:</span>
+                              <span style={{ color: '#38bdf8' }}>{lead.email}</span>
+                            </div>
+                          )}
+                          {lead.phone && (
+                            <div className="lead-card-detail">
+                              <span>Phone:</span>
+                              <span>{lead.phone}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="lead-card-footer">
+                          <span className="lead-card-id">{lead.series || lead.id}</span>
+                          <button className="trash-btn" title="Delete Lead" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
                             <TrashIcon />
                           </button>
-                        </td>
-                      </tr>
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
-
-                {paginatedLeads.length === 0 && !loading && (
-                  <div className="empty-state-container">
+                  </div>
+                ) : (
+                  <div className="empty-state-container" style={{ padding: '80px 20px' }}>
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                     <h4 className="empty-state-title">No leads found</h4>
                     <p className="empty-state-subtitle">Try adjusting your filters or search criteria.</p>
                   </div>
                 )}
               </div>
+            )}
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ gridColumn: '1 / -1' }}>
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(page => {
-                      if (totalPages <= 5) return true;
-                      if (page === 1 || page === totalPages) return true;
-                      return Math.abs(page - safeCurrentPage) <= 1;
-                    })
-                    .reduce((acc, page, idx, arr) => {
-                      if (idx > 0 && page - arr[idx - 1] > 1) {
-                        acc.push(`ellipsis-${page}`);
-                      }
-                      acc.push(page);
-                      return acc;
-                    }, [])
-                    .map(item => {
-                      if (typeof item === 'string') {
-                        return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
-                      }
-                      return (
-                        <button
-                          key={item}
-                          className={`page-btn ${safeCurrentPage === item ? 'active' : ''}`}
-                          onClick={() => setCurrentPage(item)}
-                        >
-                          {item}
-                        </button>
-                      );
-                    })}
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages}>Next</button>
-                </div>
-              )}
-            </div>
             {/* Kanban View */}
             {viewMode === 'kanban' && (
               <div className="kanban-board">
@@ -2015,6 +2192,49 @@ export default function LeadListScreen({ currentModule }) {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Report View */}
+            {viewMode === 'report' && (
+              <div className="report-view-container">
+                {filteredLeads.length > 0 ? (
+                  <table className="report-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Organization</th>
+                        <th>Status</th>
+                        <th>Job Title</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLeads.map(lead => (
+                        <tr key={lead.id} onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
+                          <td><span className="lead-id-code">{lead.series || lead.id}</span></td>
+                          <td style={{ color: '#fff', fontWeight: 600 }}>{lead.name || '—'}</td>
+                          <td>{lead.organization_name || '—'}</td>
+                          <td>
+                            <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                              {lead.status}
+                            </span>
+                          </td>
+                          <td>{lead.title || '—'}</td>
+                          <td style={{ color: '#38bdf8' }}>{lead.email || '—'}</td>
+                          <td>{lead.phone || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="empty-state-container">
+                    <h4 className="empty-state-title">No leads found</h4>
+                    <p className="empty-state-subtitle">Try adjusting your filters or search criteria.</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

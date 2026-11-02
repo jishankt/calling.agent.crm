@@ -2240,23 +2240,57 @@ export default function DetailOpportunityPage() {
     custom_fields: formData?.custom_fields
   });
 
+  // Unified Detail Steps: standard steps aligned with doctypeLayouts and fallback
   const DEFAULT_DETAIL_STEPS = [
-    { id: "opportunity_party", key: "opportunity_party", num: "01", label: "Opportunity & Party Details" },
-    { id: "financials", key: "financials", num: "02", label: "Deal Financials & Stage" },
-    { id: "organization", key: "organization", num: "03", label: "Organization, Source & Territory" },
-    { id: "additional", key: "additional", num: "04", label: "Additional Information" }
+    { id: "main_info", key: "main_info", num: "01", label: "Opportunity & Party" },
+    { id: "deal_info", key: "deal_info", num: "02", label: "Deal & Financials" },
+    { id: "org_info", key: "org_info", num: "03", label: "Organization & Source" },
+    { id: "items_locations", key: "items_locations", num: "04", label: "Locations & Items" },
+    { id: "additional", key: "additional", num: "05", label: "Additional Information" }
   ];
 
-  // Resolve layout per-record: If created with a custom layout snapshot, render that snapshot.
-  // Otherwise, render the standard default steps without affecting older records.
-  const resolvedDocLayout = useMemo(() => {
-    return resolveDocumentLayout(formData, DEFAULT_DETAIL_STEPS);
-  }, [formData?.custom_fields]);
+  // Resolve steps dynamically using getDynamicStepConfig or savedLayout so custom sections like 'New Section' appear
+  const resolvedSteps = useMemo(() => {
+    if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
+      return savedLayout.filter(s => !s.hidden).map((s, idx) => ({
+        id: s.key,
+        key: s.key,
+        num: String(idx + 1).padStart(2, "0"),
+        label: s.label || s.title || `Section ${idx + 1}`,
+        columns: s.columns || 2,
+        fields: s.fields || [],
+        is_custom: s.is_custom
+      }));
+    }
+    const resolved = resolveDocumentLayout(formData, DEFAULT_DETAIL_STEPS);
+    return resolved.steps;
+  }, [savedLayout, formData?.custom_fields]);
 
-  const activeSteps = resolvedDocLayout.steps;
-  const activeCustomSections = resolvedDocLayout.hasSnapshot
-    ? (resolvedDocLayout.layout || []).filter(s => s.is_custom && !s.hidden)
-    : [];
+  const activeSteps = resolvedSteps;
+
+  // Auto-sync activeStep if current activeStep does not match any step
+  useEffect(() => {
+    if (activeSteps.length > 0) {
+      const exists = activeSteps.some(s => (s.id || s.key) === activeStep);
+      if (!exists) {
+        // If 'opportunity_party' or 'main_info', match whichever exists
+        const mainStep = activeSteps.find(s => (s.id || s.key) === 'main_info' || (s.id || s.key) === 'opportunity_party');
+        if (mainStep) {
+          setActiveStep(mainStep.id || mainStep.key);
+        } else {
+          setActiveStep(activeSteps[0].id || activeSteps[0].key);
+        }
+      }
+    }
+  }, [activeSteps, activeStep]);
+
+  const activeCustomSections = useMemo(() => {
+    if (savedLayout && Array.isArray(savedLayout)) {
+      return savedLayout.filter(s => s.is_custom && !s.hidden);
+    }
+    return (formData?.custom_fields?._form_layout || [])
+      .filter(s => s.is_custom && !s.hidden);
+  }, [savedLayout, formData?.custom_fields]);
 
   const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
 
@@ -3621,7 +3655,7 @@ export default function DetailOpportunityPage() {
                 })}
               </div>
               {/* STEP 1: OPPORTUNITY & PARTY DETAILS */}
-              {activeStep === "opportunity_party" && (
+              {(activeStep === "opportunity_party" || activeStep === "main_info") && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Section 1: Opportunity & Party */}
                   <div className="clp-section-card">
@@ -3931,7 +3965,7 @@ export default function DetailOpportunityPage() {
               )}
 
               {/* STEP 2: DEAL FINANCIALS & STAGE */}
-              {activeStep === "financials" && (
+              {(activeStep === "financials" || activeStep === "deal_info") && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Section 2: Financials & Stage */}
                   <div
@@ -4283,7 +4317,7 @@ export default function DetailOpportunityPage() {
               )}
 
               {/* STEP 3: ORGANIZATION, SOURCE & TERRITORY */}
-              {activeStep === "organization" && (
+              {(activeStep === "organization" || activeStep === "org_info") && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Section 3: Organization & Market */}
                   <div className="clp-section-card">

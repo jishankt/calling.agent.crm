@@ -923,6 +923,68 @@ def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_us
     return {"status": "success"}
 
 
+# ── ERPNext / Frappe Style Property Setter APIs ──────────────────────────────
+@router.get("/api/property-setters/{doctype}")
+def get_property_setters(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    return db.query(PropertySetter).filter(PropertySetter.doctype == doctype).all()
+
+@router.post("/api/property-setters")
+def save_property_setter(data: PropertySetterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    existing = db.query(PropertySetter).filter(
+        PropertySetter.doctype == data.doctype,
+        PropertySetter.fieldname == data.fieldname,
+        PropertySetter.property_name == data.property_name
+    ).first()
+    if existing:
+        existing.property_value = data.property_value
+        db.commit()
+        db.refresh(existing)
+        return existing
+    new_ps = PropertySetter(**data.model_dump())
+    db.add(new_ps)
+    db.commit()
+    db.refresh(new_ps)
+    return new_ps
+
+@router.delete("/api/property-setters/{ps_id}")
+def delete_property_setter(ps_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    ps = db.query(PropertySetter).filter(PropertySetter.id == ps_id).first()
+    if ps:
+        db.delete(ps)
+        db.commit()
+    return {"status": "success"}
+
+
+# ── ERPNext / Frappe Style Form Layout APIs ──────────────────────────────────
+@router.get("/api/form-layouts/{doctype}")
+def get_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    fl = db.query(FormLayout).filter(FormLayout.doctype == doctype).first()
+    return fl.layout_json if fl else None
+
+@router.post("/api/form-layouts")
+def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    fl = db.query(FormLayout).filter(FormLayout.doctype == data.doctype).first()
+    if fl:
+        fl.layout_json = data.layout_json
+        db.commit()
+        db.refresh(fl)
+        return fl
+    new_fl = FormLayout(**data.model_dump())
+    db.add(new_fl)
+    db.commit()
+    db.refresh(new_fl)
+    return new_fl
+
+@router.delete("/api/form-layouts/{doctype}")
+def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    fl = db.query(FormLayout).filter(FormLayout.doctype == doctype).first()
+    if fl:
+        db.delete(fl)
+        db.commit()
+    return {"status": "success"}
+
+
+
 
 @router.post("/api/industries", response_model=schemas.IndustryResponse)
 def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):

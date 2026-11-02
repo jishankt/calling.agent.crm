@@ -923,6 +923,7 @@ async def create_note(
     db: Session = Depends(get_db)
 ):
     new_note = NoteModel(
+        subject=note_in.subject,
         content=note_in.content,
         parent_type=parent_type,
         parent_id=parent_id,
@@ -932,12 +933,13 @@ async def create_note(
 
     # Log activity for note creation
     if parent_type == "Lead":
+        snippet = f"{note_in.subject + ': ' if note_in.subject else ''}{note_in.content[:50]}"
         log_activity(
             db=db,
             entity_type="Lead",
             entity_id=parent_id,
             action="NOTE",
-            description=f"added a note: {note_in.content[:50]}{'...' if len(note_in.content) > 50 else ''}",
+            description=f"added a note: {snippet}{'...' if len(note_in.content) > 50 else ''}",
             user_email=current_user.get("email")  # ← CHANGE from "sub" to "email"
         )
 
@@ -949,6 +951,8 @@ async def create_note(
 async def update_note(note_id: UUID, note_in: schemas.NoteCreate):
     for n in db_notes:
         if n.id == note_id:
+            if hasattr(n, 'subject') or note_in.subject is not None:
+                n.subject = note_in.subject
             n.content = note_in.content
             return n
     raise HTTPException(status_code=404, detail="Note not found")

@@ -7208,7 +7208,8 @@ const DEFAULT_SIDEBAR_FIELDS_SET = new Set(
 );
 const isDefaultSidebarField = (fieldname) => DEFAULT_SIDEBAR_FIELDS_SET.has(fieldname);
 
-function AddNoteModal({ onClose, onSave, initialContent = "" }) {
+function AddNoteModal({ onClose, onSave, initialContent = "", initialSubject = "" }) {
+  const [subject, setSubject] = useState(initialSubject || "");
   const editorRef = useRef(null);
   const modalContentRef = useRef(null);
 
@@ -7241,7 +7242,7 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
       alert("Please enter a note");
       return;
     }
-    onSave(content);
+    onSave(content, subject);
   };
 
   const insertTable = () => {
@@ -7301,11 +7302,30 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
           ><X size={18} /></button>
         </div>
 
-        {/* Label */}
-        <div style={{ padding: "18px 28px 10px" }}>
-          <label style={{ fontSize: "14px", fontWeight: 600, color: "#374151" }}>
-            Note <span style={{ color: "#ef4444" }}>*</span>
-          </label>
+        {/* Subject & Note Labels and Inputs */}
+        <div style={{ padding: "18px 28px 10px", display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div>
+            <label style={{ fontSize: "14px", fontWeight: 600, color: "#374151", display: "block", marginBottom: "6px" }}>
+              Subject
+            </label>
+            <input
+              type="text"
+              autoFocus
+              placeholder="e.g. Follow-up Call, Budget Discussion..."
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              style={{
+                width: "100%", padding: "10px 14px", border: "1.5px solid #e2e8f0",
+                borderRadius: "8px", fontSize: "14px", outline: "none",
+                fontFamily: "inherit", color: "#111827", boxSizing: "border-box"
+              }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: "14px", fontWeight: 600, color: "#374151" }}>
+              Note <span style={{ color: "#ef4444" }}>*</span>
+            </label>
+          </div>
         </div>
 
         {/* Editor Box */}
@@ -8702,8 +8722,10 @@ export default function LeadScreen() {
 
   const [notes, setNotes] = useState([]);
   const [isAddingNote, setIsAddingNote] = useState(false);
+  const [noteSubject, setNoteSubject] = useState("");
   const [noteInput, setNoteInput] = useState("");
   const [editingNoteId, setEditingNoteId] = useState(null);
+  const [expandedNoteIds, setExpandedNoteIds] = useState({});
 
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [activitiesLoading, setActivitiesLoading] = useState(false);
@@ -9565,10 +9587,11 @@ export default function LeadScreen() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ content: noteInput })
+        body: JSON.stringify({ subject: noteSubject.trim() || undefined, content: noteInput })
       });
 
       if (res.ok) {
+        setNoteSubject("");
         setNoteInput("");
         setIsAddingNote(false);
         setEditingNoteId(null);
@@ -9617,6 +9640,7 @@ export default function LeadScreen() {
 
   const startEditNote = (note) => {
     setEditingNoteId(note.id);
+    setNoteSubject(note.subject || "");
     setNoteInput(note.content);
     setShowAddNoteModal(true);
   };
@@ -14886,8 +14910,15 @@ export default function LeadScreen() {
 
                         {isAddingNote && (
                           <div style={{ padding: '16px', background: 'var(--lp-bg-card)' }}>
-                            <textarea
+                            <input
+                              type="text"
                               autoFocus
+                              placeholder="Subject (e.g., Follow-up Call, Budget Discussion)..."
+                              value={noteSubject}
+                              onChange={(e) => setNoteSubject(e.target.value)}
+                              style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box', marginBottom: '10px', fontWeight: 600 }}
+                            />
+                            <textarea
                               placeholder="Type your note here..."
                               value={noteInput}
                               onChange={(e) => setNoteInput(e.target.value)}
@@ -14906,7 +14937,7 @@ export default function LeadScreen() {
                                   fontWeight: 600,
                                   cursor: 'pointer'
                                 }}
-                                onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}
+                                onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
                               >
                                 Cancel
                               </button>
@@ -14932,7 +14963,7 @@ export default function LeadScreen() {
 
                         {notes.length === 0 && !isAddingNote ? (
                           <div
-                            onClick={() => { setIsAddingNote(true); setEditingNoteId(null); }}
+                            onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
                             style={{ padding: '24px', cursor: 'pointer', textAlign: 'center', color: 'var(--lp-text-muted)', fontSize: '13px' }}
                           >
                             No notes yet. Click here to add a note.
@@ -14940,23 +14971,80 @@ export default function LeadScreen() {
                         ) : (
                           !isAddingNote && (
                             <div>
-                              {notes.map((note, index) => (
-                                <div key={note.id} style={{ display: 'flex', padding: '14px 16px', borderBottom: index === notes.length - 1 ? 'none' : '1px solid var(--lp-border-subtle)', alignItems: 'flex-start' }}>
-                                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--lp-accent-soft)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, marginRight: '12px', flexShrink: 0 }}>
-                                    {(note.user_email?.[0] || 'A').toUpperCase()}
-                                  </div>
-                                  <div style={{ flex: 1 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                                      <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--lp-text-primary)' }}>{note.user_email || 'User'}</span>
-                                      <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                              {notes.map((note, index) => {
+                                const isExpanded = !!expandedNoteIds[note.id];
+                                const toggleExpand = () => {
+                                  setExpandedNoteIds(prev => ({
+                                    ...prev,
+                                    [note.id]: !prev[note.id]
+                                  }));
+                                };
+
+                                return (
+                                  <div key={note.id} style={{ display: 'flex', padding: '14px 16px', borderBottom: index === notes.length - 1 ? 'none' : '1px solid var(--lp-border-subtle)', alignItems: 'flex-start' }}>
+                                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--lp-accent-soft)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, marginRight: '12px', flexShrink: 0 }}>
+                                      {(note.user_email?.[0] || 'A').toUpperCase()}
                                     </div>
-                                    <div style={{ color: 'var(--lp-text-secondary)', fontSize: '13px', lineHeight: '1.5' }} dangerouslySetInnerHTML={{ __html: note.content }} />
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--lp-text-primary)' }}>{note.user_email || 'User'}</span>
+                                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span
+                                          onClick={toggleExpand}
+                                          style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--lp-text-primary)', cursor: 'pointer' }}
+                                          title="Click to toggle note"
+                                        >
+                                          {note.subject || "Untitled Note"}
+                                        </span>
+                                      </div>
+                                      {isExpanded && (
+                                        <div
+                                          style={{
+                                            marginTop: '8px',
+                                            padding: '10px 12px',
+                                            borderRadius: '8px',
+                                            background: 'var(--lp-bg-input, rgba(0,0,0,0.03))',
+                                            border: '1px solid var(--lp-border-subtle, #e2e8f0)',
+                                            color: 'var(--lp-text-secondary)',
+                                            fontSize: '13px',
+                                            lineHeight: '1.5'
+                                          }}
+                                          dangerouslySetInnerHTML={{ __html: note.content }}
+                                        />
+                                      )}
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '12px' }}>
+                                      <button
+                                        onClick={toggleExpand}
+                                        title={isExpanded ? "Hide note details" : "View note details"}
+                                        style={{
+                                          background: isExpanded ? 'var(--lp-accent-soft, rgba(0, 168, 120, 0.1))' : 'none',
+                                          border: 'none',
+                                          cursor: 'pointer',
+                                          color: isExpanded ? 'var(--lp-accent-primary, #00A878)' : 'var(--lp-text-muted)',
+                                          padding: '4px 6px',
+                                          borderRadius: '6px',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          transition: 'all 0.2s'
+                                        }}
+                                      >
+                                        {isExpanded ? <EyeOff size={15} /> : <Eye size={15} />}
+                                      </button>
+                                      <button
+                                        onClick={() => deleteNote(note.id)}
+                                        title="Delete note"
+                                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '4px 6px' }}
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
                                   </div>
-                                  <div style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-                                    <button onClick={() => deleteNote(note.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}><Trash2 size={13} /></button>
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           )
                         )}
@@ -17856,11 +17944,11 @@ export default function LeadScreen() {
 
       {showAddNoteModal && (
         <AddNoteModal
-          onClose={() => { setShowAddNoteModal(false); setEditingNoteId(null); setNoteInput(""); }}
+          onClose={() => { setShowAddNoteModal(false); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
           initialContent={editingNoteId ? noteInput : ""}
-          onSave={async (content) => {
+          initialSubject={editingNoteId ? noteSubject : ""}
+          onSave={async (content, subject) => {
             setNoteInput(content);
-            // Temporarily set noteInput and call handleSaveNote
             const token = localStorage.getItem('access_token');
             const method = editingNoteId ? "PUT" : "POST";
             const url = editingNoteId
@@ -17869,11 +17957,12 @@ export default function LeadScreen() {
             const res = await fetch(url, {
               method,
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({ content })
+              body: JSON.stringify({ subject: subject?.trim() || undefined, content })
             });
             if (res.ok) {
               setShowAddNoteModal(false);
               setEditingNoteId(null);
+              setNoteSubject("");
               setNoteInput("");
               fetchNotes();
               fetchActivities();

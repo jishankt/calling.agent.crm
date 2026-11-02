@@ -97,11 +97,25 @@ async def dashboard(
     total_revenue = revenue_query.with_entities(
         func.coalesce(func.sum(models.Opportunity.deal_value), 0)
     ).scalar()
+
+    # Query recent 5 opportunities for the Recent Deals section
+    raw_recent = opportunities_query.order_by(models.Opportunity.id.desc()).limit(5).all()
+    recent_deals = []
+    for opp in raw_recent:
+        recent_deals.append({
+            "id": opp.id,
+            "title": opp.title or f"Deal #{opp.id}",
+            "company": opp.lead_name or opp.company or opp.contact_person or "—",
+            "stage": opp.stage or opp.status or "Open",
+            "deal_value": float(opp.deal_value or 0),
+            "closing_date": str(opp.closing_date) if opp.closing_date else None
+        })
     
     return {
         "leads": total_leads,
         "opportunities": total_opportunities,
-        "revenue": float(total_revenue or 0)
+        "revenue": float(total_revenue or 0),
+        "recent_deals": recent_deals
     }
 
 
