@@ -1581,8 +1581,12 @@ export default function LeadListScreen({ currentModule }) {
   const fetchLeads = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
-      if (!token) return;
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      if (!token) {
+        console.warn("No token found in localStorage for fetchLeads");
+        setLoading(false);
+        return;
+      }
       let adminCheck = false;
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
@@ -1592,12 +1596,12 @@ export default function LeadListScreen({ currentModule }) {
 
       const endpoint = adminCheck ? `${API_BASE_URL}/admin/all-leads` : `${API_BASE_URL}/leads`;
       const response = await fetch(endpoint, { headers: { 'Authorization': `Bearer ${token}` } });
-      if (!response.ok) throw new Error("Failed to fetch");
+      if (!response.ok) throw new Error(`Failed to fetch leads: ${response.status}`);
       const data = await response.json();
       const raw = data.data || data;
-      setLeads(Array.isArray(raw) ? raw.map(mapLead) : [mapLead(raw)]);
+      setLeads(Array.isArray(raw) ? raw.map(mapLead) : (raw ? [mapLead(raw)] : []));
     } catch (err) {
-      console.error(err);
+      console.error("fetchLeads error:", err);
       setError(err.message);
     } finally {
       setLoading(false);

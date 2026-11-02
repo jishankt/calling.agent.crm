@@ -34,8 +34,8 @@ export default function DynamicCustomField({
     const options = Array.isArray(rawOpts)
       ? rawOpts
       : typeof rawOpts === "string"
-      ? rawOpts.split("\n").filter(Boolean).map(o => o.trim())
-      : [];
+        ? rawOpts.split("\n").filter(Boolean).map(o => o.trim())
+        : [];
 
     return (
       <div className={`clp-form-group dynamic-custom-field ${className}`} key={fn}>

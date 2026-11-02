@@ -776,12 +776,12 @@ const CreateSalesOrder = () => {
           .then(data => {
             if (Array.isArray(data)) setCoupons(data.filter(c => c.is_active));
             else if (data && Array.isArray(data.data)) setCoupons(data.data.filter(c => c.is_active));
-            
+
             const newCoupon = location.state?.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode') || location.state?.newlyCreatedCoupon;
             if (newCoupon) {
-                setFormData(prev => ({ ...prev, coupon_code: newCoupon }));
-                handleCouponChange(newCoupon);
-                window.history.replaceState({}, document.title);
+              setFormData(prev => ({ ...prev, coupon_code: newCoupon }));
+              handleCouponChange(newCoupon);
+              window.history.replaceState({}, document.title);
             }
           })
           .catch(err => console.error("Error fetching coupons:", err));

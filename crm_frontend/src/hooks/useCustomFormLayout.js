@@ -17,7 +17,8 @@ export function useCustomFormLayout(doctype, options = {}) {
   const docLayoutSnapshot = options?.layout || options?.custom_fields?._form_layout || options?.customFields?._form_layout;
   const hasSnapshot = Array.isArray(docLayoutSnapshot) && docLayoutSnapshot.length > 0;
 
-  // Documents are locked only when submitted/converted/ordered (docstatus 1 or terminal status)
+  // In Frappe / ERPNext, submitted documents lock values (read_only),
+  // but they ALWAYS preserve the customized layout (columns, custom fields, labels, and sections)!
   const isSubmitted = Boolean(
     options?.isSubmitted ||
     options?.docstatus === 1 ||
@@ -28,7 +29,6 @@ export function useCustomFormLayout(doctype, options = {}) {
     String(options?.status).toLowerCase() === 'converted' ||
     String(options?.status).toLowerCase() === 'ordered'
   );
-  const isExistingOrSaved = isSubmitted;
   const [savedLayout, setSavedLayout] = useState(hasSnapshot ? docLayoutSnapshot : null);
   const [customFields, setCustomFields] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export function useCustomFormLayout(doctype, options = {}) {
       setSavedLayout(docLayoutSnapshot);
       return;
     }
-    if (!doctype || isExistingOrSaved) {
+    if (!doctype) {
       setSavedLayout(null);
       return;
     }
@@ -56,21 +56,38 @@ export function useCustomFormLayout(doctype, options = {}) {
         doctype
       ];
 
-      for (const variant of docTypeVariants) {
-        if (record) break;
-        try {
-          const res = await axios.get(`${API_BASE_URL}/custom-fields/${variant}_form_layout`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-          record = data.find(f =>
-            f.fieldname === targetFieldname ||
-            matchesFieldname(f.fieldname, `${doctype}_form_layout`) ||
-            f.fieldname === `${doctype.toLowerCase()}_form_layout` ||
-            f.doctype === `${doctype}_form_layout`
-          );
-        } catch (e) {
-          // Continue to next variant
+      // Check dedicated form-layouts API first (ERPNext architecture)
+      try {
+        const flRes = await axios.get(`${API_BASE_URL}/form-layouts/${encodeURIComponent(doctype)}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (flRes.data) {
+          const rawLayout = typeof flRes.data === 'string' ? JSON.parse(flRes.data) : flRes.data;
+          if (Array.isArray(rawLayout) && rawLayout.length > 0) {
+            record = { options: JSON.stringify(rawLayout) };
+          }
+        }
+      } catch (e) {
+        // Fallback to legacy custom-fields table
+      }
+
+      if (!record) {
+        for (const variant of docTypeVariants) {
+          if (record) break;
+          try {
+            const res = await axios.get(`${API_BASE_URL}/custom-fields/${variant}_form_layout`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+            record = data.find(f =>
+              f.fieldname === targetFieldname ||
+              matchesFieldname(f.fieldname, `${doctype}_form_layout`) ||
+              f.fieldname === `${doctype.toLowerCase()}_form_layout` ||
+              f.doctype === `${doctype}_form_layout`
+            );
+          } catch (e) {
+            // Continue to next variant
+          }
         }
       }
 
@@ -179,11 +196,10 @@ export function useCustomFormLayout(doctype, options = {}) {
   }, [docLayoutSnapshot]);
 
   /**
-   * Check field properties (hidden, required, read_only, label)
-   * If document is submitted, customization does NOT take effect (returns defaultVal).
+   * Check field properties (hidden, required, read_only, label, custom_column)
    */
   const getFieldProperty = useCallback((fieldname, defaultVal = {}) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return defaultVal;
+    if (!savedLayout || !Array.isArray(savedLayout)) return defaultVal;
     for (const sec of savedLayout) {
       if (Array.isArray(sec.fields)) {
         const found = sec.fields.find(f => matchesFieldname(f.fieldname, fieldname));
@@ -193,7 +209,7 @@ export function useCustomFormLayout(doctype, options = {}) {
           return {
             hidden: found.hidden !== undefined ? found.hidden : defaultVal.hidden,
             required: found.required !== undefined ? found.required : defaultVal.required,
-            read_only: found.read_only !== undefined ? found.read_only : defaultVal.read_only,
+            read_only: isSubmitted ? true : (found.read_only !== undefined ? found.read_only : defaultVal.read_only),
             label: resolvedLabel,
             custom_column: found.custom_column
           };
@@ -207,7 +223,7 @@ export function useCustomFormLayout(doctype, options = {}) {
    * Check if an entire section is hidden in savedLayout
    */
   const isSectionHidden = useCallback((sectionKeyOrLabel) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return false;
+    if (!savedLayout || !Array.isArray(savedLayout)) return false;
     const rawTarget = String(sectionKeyOrLabel || '');
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
     const sec = savedLayout.find(s => {
@@ -216,13 +232,13 @@ export function useCustomFormLayout(doctype, options = {}) {
       return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
     });
     return sec ? Boolean(sec.hidden) : false;
-  }, [savedLayout, isSubmitted]);
+  }, [savedLayout]);
 
   /**
    * Get section properties: { hidden, read_only, mandatory, label, columns, emptyCols }
    */
   const getSectionProperty = useCallback((sectionKeyOrLabel, defaultVal = {}) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return defaultVal;
+    if (!savedLayout || !Array.isArray(savedLayout)) return defaultVal;
     const rawTarget = String(sectionKeyOrLabel || '');
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
     const sec = savedLayout.find(s => {
@@ -233,7 +249,7 @@ export function useCustomFormLayout(doctype, options = {}) {
     if (!sec) return defaultVal;
     return {
       hidden: sec.hidden !== undefined ? sec.hidden : defaultVal.hidden,
-      read_only: sec.read_only !== undefined ? sec.read_only : defaultVal.read_only,
+      read_only: isSubmitted ? true : (sec.read_only !== undefined ? sec.read_only : defaultVal.read_only),
       mandatory: sec.mandatory !== undefined ? sec.mandatory : defaultVal.mandatory,
       columns: sec.columns !== undefined ? sec.columns : defaultVal.columns,
       emptyCols: sec.emptyCols !== undefined ? sec.emptyCols : defaultVal.emptyCols,
@@ -245,8 +261,12 @@ export function useCustomFormLayout(doctype, options = {}) {
    * Get dynamic sequential section number badge (e.g. '01', '02', '03')
    * based on the visible (non-hidden) sections in savedLayout.
    */
+  /**
+   * Get dynamic sequential section number badge (e.g. '01', '02', '03')
+   * based on the visible (non-hidden) sections in savedLayout.
+   */
   const getSectionNumber = useCallback((sectionKeyOrLabel, defaultNumber = null) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) {
+    if (!savedLayout || !Array.isArray(savedLayout)) {
       return defaultNumber !== null ? String(defaultNumber).padStart(2, '0') : null;
     }
     const rawTarget = String(sectionKeyOrLabel || '');
@@ -263,7 +283,7 @@ export function useCustomFormLayout(doctype, options = {}) {
       return String(visibleIdx + 1).padStart(2, '0');
     }
     return defaultNumber !== null ? String(defaultNumber).padStart(2, '0') : null;
-  }, [savedLayout, isSubmitted]);
+  }, [savedLayout]);
 
   /**
    * Get all custom fields belonging to a section with flexible normalization
@@ -274,8 +294,10 @@ export function useCustomFormLayout(doctype, options = {}) {
     const rawTarget = String(sectionKeyOrLabel || '');
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    // 1. From savedLayout
-    if (savedLayout && Array.isArray(savedLayout)) {
+    const hasSavedLayout = savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0;
+
+    // 1. From savedLayout (the authoritative source of truth for customized layouts)
+    if (hasSavedLayout) {
       const sec = savedLayout.find(s => {
         const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -284,15 +306,30 @@ export function useCustomFormLayout(doctype, options = {}) {
       if (sec && Array.isArray(sec.fields)) {
         sec.fields.forEach(f => {
           if (f.is_custom && !added.has(toSnake(f.fieldname))) {
-            list.push({ ...f, read_only: f.read_only || false });
+            list.push({ ...f, read_only: isSubmitted ? true : (f.read_only || false) });
             added.add(toSnake(f.fieldname));
           }
         });
       }
     }
 
-    // 2. From customFields backend definitions
+    // 2. From customFields backend definitions (Only used if NO savedLayout exists, or field is brand new and not in any saved section)
+    const allSavedFieldnames = new Set();
+    if (hasSavedLayout) {
+      savedLayout.forEach(s => {
+        (s.fields || []).forEach(f => {
+          allSavedFieldnames.add(toSnake(f.fieldname));
+        });
+      });
+    }
+
     (customFields || []).forEach(cf => {
+      const snk = toSnake(cf.fieldname);
+      // If a savedLayout exists, do NOT resurrect fields that are absent from the entire layout
+      if (hasSavedLayout && !allSavedFieldnames.has(snk)) {
+        return;
+      }
+
       const cfSec = String(cf.section || 'main');
       const cfSecNorm = cfSec.toLowerCase().replace(/[^a-z0-9]/g, '');
       const matchesSection = (
@@ -305,15 +342,13 @@ export function useCustomFormLayout(doctype, options = {}) {
         (targetNorm.includes('more') && cfSecNorm.includes('more'))
       );
 
-      const snk = toSnake(cf.fieldname);
       if (matchesSection && !added.has(snk)) {
-        // Check if savedLayout defines read_only for this field
-        let isReadOnly = cf.read_only || false;
-        if (savedLayout && Array.isArray(savedLayout)) {
+        let isReadOnly = isSubmitted ? true : (cf.read_only || false);
+        if (hasSavedLayout) {
           for (const s of savedLayout) {
             const foundInLayout = (s.fields || []).find(f => matchesFieldname(f.fieldname, snk));
             if (foundInLayout && foundInLayout.read_only !== undefined) {
-              isReadOnly = foundInLayout.read_only;
+              isReadOnly = isSubmitted ? true : foundInLayout.read_only;
               break;
             }
           }
@@ -324,14 +359,14 @@ export function useCustomFormLayout(doctype, options = {}) {
     });
 
     return list;
-  }, [savedLayout, customFields]);
+  }, [savedLayout, customFields, isSubmitted]);
 
   /**
    * Get all ordered fields (standard + custom) configured for a section.
    * If a custom order is saved, it returns the fields in that exact order.
    */
   const getSectionFields = useCallback((sectionKeyOrLabel) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return null;
+    if (!savedLayout || !Array.isArray(savedLayout)) return null;
     const targetKey = String(sectionKeyOrLabel || '').toLowerCase();
     const sec = savedLayout.find(s =>
       matchesFieldname(s.key, targetKey) ||
@@ -341,14 +376,14 @@ export function useCustomFormLayout(doctype, options = {}) {
       return sec.fields;
     }
     return null;
-  }, [savedLayout, isSubmitted]);
+  }, [savedLayout]);
 
   /**
    * Helper to get CSS order property for standard form fields so that
    * CSS flex/grid layout respects the drag-and-drop order saved by the user!
    */
   const getFieldOrder = useCallback((fieldname, defaultOrder = 0) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return defaultOrder;
+    if (!savedLayout || !Array.isArray(savedLayout)) return defaultOrder;
     for (const sec of savedLayout) {
       if (Array.isArray(sec.fields)) {
         const idx = sec.fields.findIndex(f => matchesFieldname(f.fieldname, fieldname));
@@ -356,7 +391,7 @@ export function useCustomFormLayout(doctype, options = {}) {
       }
     }
     return defaultOrder;
-  }, [savedLayout, isSubmitted]);
+  }, [savedLayout]);
 
   /**
    * Universal Form Validator:
@@ -400,7 +435,7 @@ export function useCustomFormLayout(doctype, options = {}) {
    * that are not marked as hidden.
    */
   const getCustomSections = useCallback(() => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return [];
+    if (!savedLayout || !Array.isArray(savedLayout)) return [];
     const KNOWN_SYSTEM_SECTIONS = [
       "main", "contact", "organization", "address", "qualification", "additional",
       "address_contacts", "contact_info", "additional_info", "details", "main_info",
@@ -413,14 +448,14 @@ export function useCustomFormLayout(doctype, options = {}) {
       const sKey = String(s.key || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
       return !KNOWN_SYSTEM_SECTIONS.includes(sKey);
     });
-  }, [savedLayout, isSubmitted]);
+  }, [savedLayout]);
 
   /**
    * Return any custom sections that immediately follow a given section key in savedLayout.
    * If secKey is '__start__', returns custom sections positioned before the first standard section.
    */
   const getCustomSectionsAfter = useCallback((secKey) => {
-    if (isSubmitted || !savedLayout || !Array.isArray(savedLayout)) return [];
+    if (!savedLayout || !Array.isArray(savedLayout)) return [];
     const KNOWN_SYSTEM_SECTIONS = [
       "main", "contact", "organization", "address", "qualification", "additional",
       "address_contacts", "contact_info", "additional_info", "details", "main_info",
@@ -447,7 +482,6 @@ export function useCustomFormLayout(doctype, options = {}) {
       }
       return startCustoms;
     }
-
     const rawTarget = String(secKey || '');
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
     const secIdx = savedLayout.findIndex(s => {
@@ -480,59 +514,113 @@ export function useCustomFormLayout(doctype, options = {}) {
     const numCols = secProps.columns || 2;
     const customFieldsForSec = getSectionCustomFields(sectionKeyOrLabel).filter(f => !f.hidden);
 
-    // Combine standard fields and custom fields
-    // Each item is { key, fieldname, label, is_custom, custom_column, render }
+    const rawTarget = String(sectionKeyOrLabel || '');
+    const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    // Look up the specific section in savedLayout if present
+    let savedSec = null;
+    if (savedLayout && Array.isArray(savedLayout)) {
+      savedSec = savedLayout.find(s => {
+        const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget);
+      });
+    }
+
+    // Build standard fields map for fast lookup
+    const stdMap = new Map();
+    standardFields.forEach((std) => {
+      const fn = std.fieldname || std.key;
+      stdMap.set(toSnake(fn), std);
+      stdMap.set(fn, std);
+    });
+
+    // Build custom fields map
+    const customMap = new Map();
+    customFieldsForSec.forEach((cf) => {
+      customMap.set(toSnake(cf.fieldname), cf);
+      customMap.set(cf.fieldname, cf);
+    });
+
     const allItems = [];
     const addedKeys = new Set();
 
-    // 1. Process standard fields configured by caller
-    standardFields.forEach((std) => {
-      const fn = std.fieldname || std.key;
-      const fProp = getFieldProperty(fn, { hidden: false });
-      if (fProp.hidden) return;
-      const order = getFieldOrder(fn, std.order || 99);
-      // Check if savedLayout defines a custom_column for this field
-      let customCol = null;
-      if (savedLayout && Array.isArray(savedLayout)) {
-        for (const s of savedLayout) {
-          const match = (s.fields || []).find(f => matchesFieldname(f.fieldname, fn));
-          if (match && match.custom_column) {
-            customCol = match.custom_column;
-            break;
-          }
+    if (savedSec && Array.isArray(savedSec.fields)) {
+      // 1. If savedSec exists, iterate in the exact order saved in the Customize Form modal!
+      savedSec.fields.forEach((layoutField, layoutIdx) => {
+        const fn = layoutField.fieldname;
+        const snk = toSnake(fn);
+        if (layoutField.hidden) return;
+
+        const std = stdMap.get(snk) || stdMap.get(fn);
+        if (std) {
+          const fProp = getFieldProperty(fn, { hidden: false });
+          if (fProp.hidden) return;
+          allItems.push({
+            ...std,
+            fieldname: fn,
+            order: layoutIdx + 1,
+            custom_column: layoutField.custom_column,
+            is_custom: false
+          });
+          addedKeys.add(snk);
+          addedKeys.add(fn);
+        } else {
+          // Custom field
+          const cf = customMap.get(snk) || customMap.get(fn) || layoutField;
+          allItems.push({
+            key: fn,
+            fieldname: fn,
+            label: layoutField.label || cf.label,
+            order: layoutIdx + 1,
+            custom_column: layoutField.custom_column,
+            is_custom: true,
+            field: cf
+          });
+          addedKeys.add(snk);
+          addedKeys.add(fn);
         }
-      }
-      allItems.push({
-        ...std,
-        fieldname: fn,
-        order,
-        custom_column: customCol,
-        is_custom: false
       });
-      addedKeys.add(fn);
+    }
+
+    // 2. Append any standard fields not yet present in layout (e.g. newly added system fields)
+    standardFields.forEach((std, stdIdx) => {
+      const fn = std.fieldname || std.key;
+      const snk = toSnake(fn);
+      if (!addedKeys.has(snk) && !addedKeys.has(fn)) {
+        const fProp = getFieldProperty(fn, { hidden: false });
+        if (fProp.hidden) return;
+        allItems.push({
+          ...std,
+          fieldname: fn,
+          order: 100 + stdIdx,
+          custom_column: null,
+          is_custom: false
+        });
+        addedKeys.add(snk);
+        addedKeys.add(fn);
+      }
     });
 
-    // 2. Add custom fields that belong to this section
-    customFieldsForSec.forEach((cf) => {
-      if (!addedKeys.has(cf.fieldname)) {
-        const order = getFieldOrder(cf.fieldname, 100);
+    // 3. Append any custom fields not yet in savedLayout
+    customFieldsForSec.forEach((cf, cfIdx) => {
+      const snk = toSnake(cf.fieldname);
+      if (!addedKeys.has(snk) && !addedKeys.has(cf.fieldname)) {
         allItems.push({
           key: cf.fieldname,
           fieldname: cf.fieldname,
           label: cf.label,
-          order,
+          order: 200 + cfIdx,
           custom_column: cf.custom_column,
           is_custom: true,
           field: cf
         });
+        addedKeys.add(snk);
         addedKeys.add(cf.fieldname);
       }
     });
 
-    // Sort by order
-    allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
-
-    // Distribute into column buckets
+    // Distribute into column buckets exactly matching CustomizeFormModal
     const columnBuckets = Array.from({ length: numCols }, () => []);
     allItems.forEach((item, flatIdx) => {
       let cIdx = -1;
@@ -540,6 +628,7 @@ export function useCustomFormLayout(doctype, options = {}) {
         cIdx = parseInt(item.custom_column.replace("col_", ""), 10);
       }
       if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+        // Standard/unassigned field: keep preserved in original 2-column distribution matching CustomizeFormModal
         cIdx = flatIdx % Math.min(2, numCols);
       }
       columnBuckets[cIdx].push(item);
@@ -642,3 +731,6 @@ export function useCustomFormLayout(doctype, options = {}) {
     getDynamicStepConfig
   };
 }
+
+export { resolveDocumentLayout, mergeMetadata } from '../utils/metaEngine';
+

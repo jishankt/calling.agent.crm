@@ -1764,28 +1764,64 @@ export default function CustomizeFormModal({
 
       // 2. Fetch custom layout saved in database by user
       let savedLayout = null;
-      const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
       try {
-        const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
+        const flRes = await fetch(`${API_BASE_URL}/form-layouts/${encodeURIComponent(activeDocType)}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        if (layoutRes.ok) {
-          const data = await layoutRes.json();
-          const layoutRecord = data.find(f => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
-          if (layoutRecord && layoutRecord.options) {
-            try {
-              savedLayout = JSON.parse(layoutRecord.options);
-            } catch (e) {
-              console.error("Failed to parse saved layout options JSON", e);
-            }
+        if (flRes.ok) {
+          const flData = await flRes.json();
+          if (flData) {
+            savedLayout = typeof flData === "string" ? JSON.parse(flData) : flData;
           }
         }
       } catch (err) {
-        console.warn("Could not fetch saved form layout:", err);
+        console.warn("Could not fetch form-layouts:", err);
+      }
+
+      if (!savedLayout) {
+        const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
+        try {
+          const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (layoutRes.ok) {
+            const data = await layoutRes.json();
+            const layoutRecord = data.find(f => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
+            if (layoutRecord && layoutRecord.options) {
+              try {
+                savedLayout = JSON.parse(layoutRecord.options);
+              } catch (e) {
+                console.error("Failed to parse saved layout options JSON", e);
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("Could not fetch saved form layout:", err);
+        }
       }
 
       // Frontend default sections blueprint is the primary source of truth
-      const frontendBlueprint = activeDefaultSections || generateFallbackSections(activeDocType, []);
+      let frontendBlueprint = activeDefaultSections || null;
+      if (!frontendBlueprint || frontendBlueprint.length === 0 || (frontendBlueprint.length === 1 && (!frontendBlueprint[0].fields || frontendBlueprint[0].fields.length === 0))) {
+        try {
+          const schemaRes = await fetch(`${API_BASE_URL}/system/schema/${encodeURIComponent(activeDocType)}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (schemaRes.ok) {
+            const schemaData = await schemaRes.json();
+            if (schemaData && Array.isArray(schemaData.sections) && schemaData.sections.length > 0) {
+              frontendBlueprint = schemaData.sections;
+            } else if (schemaData && Array.isArray(schemaData.fields) && schemaData.fields.length > 0) {
+              frontendBlueprint = generateFallbackSections(activeDocType, schemaData.fields);
+            }
+          }
+        } catch (sErr) {
+          console.warn("Could not fetch fallback schema for", activeDocType, sErr);
+        }
+      }
+      if (!frontendBlueprint || frontendBlueprint.length === 0) {
+        frontendBlueprint = generateFallbackSections(activeDocType, []);
+      }
 
       // If user has a customized saved layout, load it and merge with any newly created custom fields
       if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
@@ -2083,6 +2119,54 @@ export default function CustomizeFormModal({
         };
       });
 
+      // 1. Post to ERPNext / Frappe FormLayout API
+      try {
+        await fetch(`${API_BASE_URL}/form-layouts`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            doctype: activeDocType,
+            layout_json: JSON.stringify(layoutToSave)
+          })
+        });
+      } catch (err) {
+        console.warn("Could not save to /form-layouts:", err);
+      }
+
+      // 2. Extract and sync PropertySetters for field-level overrides (label, hidden, required, read_only, custom_column)
+      try {
+        const propertySettersToSave = [];
+        sections.forEach((sec) => {
+          (sec.fields || []).forEach((f) => {
+            const snk = toSnake(f.fieldname);
+            if (f.label) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "label", property_value: String(f.label) });
+            if (f.hidden !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "hidden", property_value: f.hidden ? "1" : "0" });
+            if (f.required !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "required", property_value: f.required ? "1" : "0" });
+            if (f.read_only !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "read_only", property_value: f.read_only ? "1" : "0" });
+            if (f.custom_column !== undefined && f.custom_column !== null) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "custom_column", property_value: String(f.custom_column) });
+          });
+        });
+
+        await Promise.all(
+          propertySettersToSave.map((ps) =>
+            fetch(`${API_BASE_URL}/property-setters`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify(ps)
+            }).catch(() => {})
+          )
+        );
+      } catch (err) {
+        console.warn("Could not sync property-setters:", err);
+      }
+
+      // 3. Keep backward-compatible legacy custom_fields entry
       const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
       const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -2147,6 +2231,38 @@ export default function CustomizeFormModal({
         `${targetDoc.toLowerCase()}_form_layout`,
         `${targetDoc.toLowerCase().replace(/\s+/g, '_')}_form_layout`
       ];
+
+      // 1. Delete from dedicated /form-layouts API
+      try {
+        await fetch(`${API_BASE_URL}/form-layouts/${encodeURIComponent(targetDoc)}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } catch (e) {
+        console.warn("Could not delete from /form-layouts:", e);
+      }
+
+      // 2. Clear property setters for this doctype
+      try {
+        const psRes = await fetch(`${API_BASE_URL}/property-setters/${encodeURIComponent(targetDoc)}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (psRes.ok) {
+          const setters = await psRes.json();
+          if (Array.isArray(setters)) {
+            await Promise.all(
+              setters.map(ps =>
+                fetch(`${API_BASE_URL}/property-setters/${ps.id}`, {
+                  method: "DELETE",
+                  headers: { Authorization: `Bearer ${token}` }
+                }).catch(() => {})
+              )
+            );
+          }
+        }
+      } catch (e) {
+        console.warn("Could not clear property setters:", e);
+      }
 
       for (const variant of variants) {
         try {

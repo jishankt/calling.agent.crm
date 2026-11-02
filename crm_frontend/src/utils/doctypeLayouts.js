@@ -267,6 +267,100 @@ export const DOCTYPE_DEFAULT_LAYOUTS = {
       ]
     }
   ],
+
+  "Sales Order": [
+    {
+      key: "details",
+      label: "General Details",
+      columns: 2,
+      fields: [
+        { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, is_default: true },
+        { fieldname: "current_date", label: "Current Date", fieldtype: "Date", required: true, is_default: true },
+        { fieldname: "delivery_date", label: "Delivery Date", fieldtype: "Date", required: true, is_default: true },
+        { fieldname: "order_type", label: "Order Type", fieldtype: "Select", is_default: true },
+        { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "accounting_links",
+      label: "Accounting & Links",
+      columns: 2,
+      fields: [
+        { fieldname: "project", label: "Project", fieldtype: "Link", is_default: true },
+        { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", is_default: true },
+        { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
+        { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", is_default: true },
+        { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", read_only: true, is_default: true },
+        { fieldname: "base_amount", label: "Base Amount", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "price_list", label: "Price List", fieldtype: "Link", is_default: true },
+        { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Select", is_default: true },
+        { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", is_default: true }
+      ]
+    },
+    {
+      key: "tax_settings",
+      label: "Tax Settings",
+      columns: 2,
+      fields: [
+        { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", is_default: true },
+        { fieldname: "sales_taxes_template", label: "Sales Taxes Template", fieldtype: "Select", is_default: true }
+      ]
+    },
+    {
+      key: "totals_discounts",
+      label: "Totals & Discounts",
+      columns: 2,
+      fields: [
+        { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", is_default: true },
+        { fieldname: "additional_discount_percent", label: "Discount Percentage", fieldtype: "Float", is_default: true },
+        { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Data", is_default: true },
+        { fieldname: "additional_discount_amount", label: "Discount Amount", fieldtype: "Float", is_default: true },
+        { fieldname: "total_taxes", label: "Total Taxes and Charges", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "net_total", label: "Net Total", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "grand_total", label: "Grand Total", fieldtype: "Float", read_only: true, is_default: true },
+        { fieldname: "advance_paid", label: "Advance Paid", fieldtype: "Float", is_default: true }
+      ]
+    },
+    {
+      key: "address_contact",
+      label: "Address & Contact",
+      columns: 2,
+      fields: [
+        { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", is_default: true },
+        { fieldname: "contact_person", label: "Contact Person", fieldtype: "Data", is_default: true },
+        { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
+        { fieldname: "shipping_address_name", label: "Shipping Address", fieldtype: "Link", is_default: true },
+        { fieldname: "dispatch_address_name", label: "Dispatch Address", fieldtype: "Link", is_default: true }
+      ]
+    },
+    {
+      key: "terms_conditions",
+      label: "Terms & Conditions",
+      columns: 2,
+      fields: [
+        { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Select", is_default: true },
+        { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Select", is_default: true },
+        { fieldname: "tc_details", label: "Terms & Conditions Details", fieldtype: "Text", is_default: true }
+      ]
+    },
+    {
+      key: "more_info",
+      label: "More Information",
+      columns: 2,
+      fields: [
+        { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+        { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
+        { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+        { fieldname: "campaign", label: "Campaign", fieldtype: "Select", is_default: true },
+        { fieldname: "sales_partner", label: "Sales Partner", fieldtype: "Data", is_default: true },
+        { fieldname: "commission_rate", label: "Commission Rate", fieldtype: "Float", is_default: true },
+        { fieldname: "total_commission", label: "Total Commission", fieldtype: "Float", is_default: true },
+        { fieldname: "inter_company_order_reference", label: "Inter Company Order Reference", fieldtype: "Data", is_default: true },
+        { fieldname: "letter_head", label: "Letter Head", fieldtype: "Select", is_default: true }
+      ]
+    }
+  ],
+
   // Full Multi-Section Item Table Blueprint matching the exact Row Edit modal in ItemTableModal.jsx
   "Item Table": [
     {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ const ListSalesOrder = () => {
   const [advancedFilters, setAdvancedFilters] = useState([]);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   // --- Icons ---
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
@@ -342,6 +344,61 @@ const ListSalesOrder = () => {
       align-items: center;
     }
 
+    .view-dropdown {
+      height: 30px;
+      background: #151b2b;
+      border: 1px solid #263044;
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.2s;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+    }
+    .view-dropdown:hover { border-color: #3b4d6e; background: #1a2236; }
+    .view-dropdown option { background: #131827; color: #ffffff; }
+
+    html[data-theme="light"] .view-dropdown,
+    [data-theme="light"] .view-dropdown {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    html[data-theme="light"] .view-dropdown:hover,
+    [data-theme="light"] .view-dropdown:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+
+    html[data-theme="light"] .view-dropdown option,
+    [data-theme="light"] .view-dropdown option {
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] .icon-btn,
+    [data-theme="light"] .icon-btn {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    html[data-theme="light"] .icon-btn:hover,
+    [data-theme="light"] .icon-btn:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+
     .icon-btn {
       width: 30px;
       height: 30px;
@@ -359,6 +416,7 @@ const ListSalesOrder = () => {
       flex-shrink: 0;
     }
     .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
+    .icon-btn svg { width: 14px; height: 14px; }
 
     /* 3D Primary Button (Same as Add Lead button) */
     .primary-btn-3d {
@@ -995,16 +1053,45 @@ const ListSalesOrder = () => {
     .view-dropdown option { background: #131827; color: #ffffff; }
 
     html[data-theme="light"] .view-dropdown,
-    [data-theme="light"] .view-dropdown {
+    [data-theme="light"] .view-dropdown,
+    html[data-theme="light"] .icon-btn,
+    [data-theme="light"] .icon-btn {
       background: #ffffff !important;
       border-color: #cbd5e1 !important;
       color: #334155 !important;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
     }
     html[data-theme="light"] .view-dropdown:hover,
-    [data-theme="light"] .view-dropdown:hover {
-      background: #f8fafc !important;
+    [data-theme="light"] .view-dropdown:hover,
+    html[data-theme="light"] .icon-btn:hover,
+    [data-theme="light"] .icon-btn:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
       border-color: #94a3b8 !important;
+    }
+
+    html[data-theme="light"] .more-menu-dropdown,
+    [data-theme="light"] .more-menu-dropdown {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15) !important;
+    }
+
+    html[data-theme="light"] .more-menu-item,
+    [data-theme="light"] .more-menu-item {
+      color: #334155 !important;
+    }
+
+    html[data-theme="light"] .more-menu-item:hover,
+    [data-theme="light"] .more-menu-item:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] .more-menu-item.active-view,
+    [data-theme="light"] .more-menu-item.active-view {
+      color: #2563eb !important;
+      background: rgba(37, 99, 235, 0.08) !important;
     }
 
     /* Kanban View Styles (Light & Dark) */
@@ -1363,77 +1450,58 @@ const ListSalesOrder = () => {
             </div>
 
             <div className="action-group">
-              <select className="view-dropdown desktop-only" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+              <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
                 <option value="table">List View</option>
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
                 <option value="report">Report View</option>
               </select>
 
-              <div style={{ position: 'relative' }} className="mobile-tablet-only">
+              <button className="icon-btn" onClick={fetchOrders} title="Refresh"><RefreshIcon /></button>
+
+              <div style={{ position: 'relative' }}>
                 <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options"><MoreIcon /></button>
                 {showMoreMenu && (
-                  <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 160, overflow: 'hidden' }}>
-                    <div className="mobile-view-options">
-                      <div style={{ padding: '8px 14px 4px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>View Mode</div>
-                      {[
-                        { val: 'table', label: 'List View' },
-                        { val: 'card', label: 'Card View' },
-                        { val: 'kanban', label: 'Kanban View' },
-                        { val: 'report', label: 'Report View' }
-                      ].map(opt => (
-                        <button
-                          key={opt.val}
-                          className={`more-menu-item ${viewMode === opt.val ? 'active-view' : ''}`}
-                          onClick={() => { setViewMode(opt.val); setShowMoreMenu(false); }}
-                          style={{
-                            display: 'flex', alignItems: 'center', width: '100%', padding: '8px 16px',
-                            background: viewMode === opt.val ? 'rgba(56, 189, 248, 0.15)' : 'none',
-                            border: 'none', textAlign: 'left', fontSize: 12.5, cursor: 'pointer',
-                            color: viewMode === opt.val ? '#38bdf8' : '#f8fafc', fontWeight: 600
-                          }}
-                        >
-                          {viewMode === opt.val ? '✓ ' : '   '}{opt.label}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 140, overflow: 'hidden' }}>
+                    <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
                   </div>
                 )}
               </div>
-              {selectedOrders.length > 0 && (
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {selectedOrders.length > 0 && (
+                  <button
+                    className="btn-primary-pill"
+                    style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                    onClick={handleDeleteSelected}
+                  >
+                    Delete ({selectedOrders.length})
+                  </button>
+                )}
                 <button
-                  className="icon-btn"
-                  title="Delete Selected"
-                  onClick={handleDeleteSelected}
+                  className="primary-btn-3d"
+                  onClick={() => {
+                    sessionStorage.removeItem('soFormData');
+                    sessionStorage.removeItem('soItemsData');
+                    sessionStorage.removeItem('soSalesTaxesData');
+                    sessionStorage.removeItem('soPaymentScheduleData');
+                    sessionStorage.removeItem('soPrefillData');
+                    sessionStorage.removeItem('soActiveSection');
+                    navigate("/sales-orders/new");
+                  }}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              )}
-              <button
-                className="primary-btn-3d"
-                onClick={() => {
-                  sessionStorage.removeItem('soFormData');
-                  sessionStorage.removeItem('soItemsData');
-                  sessionStorage.removeItem('soSalesTaxesData');
-                  sessionStorage.removeItem('soPaymentScheduleData');
-                  sessionStorage.removeItem('soPrefillData');
-                  sessionStorage.removeItem('soActiveSection');
-                  navigate("/sales-orders/new");
-                }}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                      </svg>
-                      Add {getDoctypeAlias('Sales Order')}
-                    </span>
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Add {getDoctypeAlias('Sales Order')}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1768,6 +1836,18 @@ const ListSalesOrder = () => {
           </div>
         </div>
       </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Sales Order"
+          onSave={() => {
+            setShowCustomizeModal(false);
+            fetchOrders();
+          }}
+        />
+      )}
     </>
   );
 };

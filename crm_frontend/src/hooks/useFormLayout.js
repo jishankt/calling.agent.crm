@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 import { API_BASE_URL } from '../config';
 
@@ -43,17 +43,31 @@ export function useFormLayout(doctype) {
         }))
       ];
 
-      // 3. Fetch Saved Layout Config
-      const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, { headers });
+      // 3. Fetch Saved Layout Config (from FormLayout table first, then legacy fallback)
       let savedLayout = null;
-      if (layoutRes.ok) {
-        const layoutData = await layoutRes.json();
-        const layoutRecord = layoutData.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
-        if (layoutRecord && layoutRecord.options) {
-          try {
-            savedLayout = JSON.parse(layoutRecord.options);
-          } catch (e) {
-            console.error("Failed to parse saved layout JSON");
+      try {
+        const flRes = await fetch(`${API_BASE_URL}/form-layouts/${encodeURIComponent(doctype)}`, { headers });
+        if (flRes.ok) {
+          const flData = await flRes.json();
+          if (flData) {
+            savedLayout = typeof flData === "string" ? JSON.parse(flData) : flData;
+          }
+        }
+      } catch (e) {
+        // Fallback
+      }
+
+      if (!savedLayout) {
+        const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(doctype)}_form_layout`, { headers });
+        if (layoutRes.ok) {
+          const layoutData = await layoutRes.json();
+          const layoutRecord = Array.isArray(layoutData) ? layoutData.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout` || f.fieldname === `${doctype.toLowerCase().replace(/\s+/g, '_')}_form_layout`) : null;
+          if (layoutRecord && layoutRecord.options) {
+            try {
+              savedLayout = JSON.parse(layoutRecord.options);
+            } catch (e) {
+              console.error("Failed to parse saved layout JSON");
+            }
           }
         }
       }
@@ -104,6 +118,20 @@ export function useFormLayout(doctype) {
   const saveLayout = async (layoutToSave) => {
     try {
       const token = localStorage.getItem('access_token');
+      // 1. Post to ERPNext FormLayout API
+      try {
+        await fetch(`${API_BASE_URL}/form-layouts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          body: JSON.stringify({
+            doctype: doctype,
+            layout_json: JSON.stringify(layoutToSave)
+          })
+        });
+      } catch (e) {
+        // Continue
+      }
+
       const payload = {
         doctype: `${doctype}_form_layout`,
         section: "Layout",

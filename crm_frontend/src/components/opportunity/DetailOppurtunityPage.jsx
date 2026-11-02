@@ -1,6 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -20,7 +20,7 @@ import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import NewSourcePage from "../subModals/NewSourcePage";
-import { useCustomFormLayout } from "../../hooks/useCustomFormLayout";
+import { useCustomFormLayout, resolveDocumentLayout } from "../../hooks/useCustomFormLayout";
 import DynamicCustomField from "../common/DynamicCustomField";
 
 /* ─────────────────────────────────────────────────────────────
@@ -2239,6 +2239,25 @@ export default function DetailOpportunityPage() {
     isSaved: true,
     custom_fields: formData?.custom_fields
   });
+
+  const DEFAULT_DETAIL_STEPS = [
+    { id: "opportunity_party", key: "opportunity_party", num: "01", label: "Opportunity & Party Details" },
+    { id: "financials", key: "financials", num: "02", label: "Deal Financials & Stage" },
+    { id: "organization", key: "organization", num: "03", label: "Organization, Source & Territory" },
+    { id: "additional", key: "additional", num: "04", label: "Additional Information" }
+  ];
+
+  // Resolve layout per-record: If created with a custom layout snapshot, render that snapshot.
+  // Otherwise, render the standard default steps without affecting older records.
+  const resolvedDocLayout = useMemo(() => {
+    return resolveDocumentLayout(formData, DEFAULT_DETAIL_STEPS);
+  }, [formData?.custom_fields]);
+
+  const activeSteps = resolvedDocLayout.steps;
+  const activeCustomSections = resolvedDocLayout.hasSnapshot
+    ? (resolvedDocLayout.layout || []).filter(s => s.is_custom && !s.hidden)
+    : [];
+
   const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
 
   useEffect(() => {
@@ -2585,6 +2604,7 @@ export default function DetailOpportunityPage() {
             products: initialData.products || '',
             tags: initialData.tags || '',
             notes: initialData.notes || '',
+            custom_fields: initialData.custom_fields || {},
           });
 
           setCustomValues(initialData.custom_fields || {});
@@ -3581,18 +3601,14 @@ export default function DetailOpportunityPage() {
 
               {/* Stepper Bar (Opportunity Wizard Steps) */}
               <div className="clp-stepper-bar">
-                {[
-                  { key: "opportunity_party", num: "01", label: "Opportunity & Party Details" },
-                  { key: "financials", num: "02", label: "Deal Financials & Stage" },
-                  { key: "organization", num: "03", label: "Organization, Source & Territory" },
-                  { key: "additional", num: "04", label: "Additional Information" }
-                ].map(step => {
-                  const isActive = activeStep === step.key;
+                {activeSteps.map(step => {
+                  const stepKey = step.id || step.key;
+                  const isActive = activeStep === stepKey;
                   return (
                     <div
-                      key={step.key}
+                      key={stepKey}
                       className={`clp-step-item ${isActive ? "active" : ""}`}
-                      onClick={() => setActiveStep(step.key)}
+                      onClick={() => setActiveStep(stepKey)}
                     >
                       <div className="clp-step-badge">
                         {step.num}
@@ -4582,6 +4598,133 @@ export default function DetailOpportunityPage() {
                   </div>
                 </div>
               )}
+
+              {/* DYNAMIC CUSTOM SECTIONS (Only renders if this document was created with that section) */}
+              {(() => {
+                const activeCustomSec = activeCustomSections.find(sec => (sec.key || sec.id) === activeStep);
+                if (!activeCustomSec) return null;
+
+                const sec = activeCustomSec;
+                const numCols = sec.columns || 2;
+                const visibleFields = (sec.fields || []).filter(f => !f.hidden);
+                const currentStepIdx = activeSteps.findIndex(s => (s.id || s.key) === activeStep);
+                const prevStep = currentStepIdx > 0 ? activeSteps[currentStepIdx - 1] : null;
+                const nextStep = currentStepIdx < activeSteps.length - 1 ? activeSteps[currentStepIdx + 1] : null;
+
+                return (
+                  <div key={sec.key} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div className="clp-section-card">
+                      <div className="clp-section-header" style={{ cursor: 'default' }}>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">
+                            {activeSteps.find(s => (s.id || s.key) === sec.key)?.num || '05'}
+                          </div>
+                          <div className="clp-section-title-wrap">
+                            <h2 className="clp-section-title">
+                              {sec.label || 'Custom Section'}
+                              {sec.mandatory && <span className="clp-required-star">*</span>}
+                            </h2>
+                            <p className="clp-section-desc" style={{ margin: 0, fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                              Custom section configured for this record
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="clp-section-body">
+                        {visibleFields.length > 0 ? (
+                          (() => {
+                            const columnBuckets = Array.from({ length: numCols }, () => []);
+                            visibleFields.forEach((f, idx) => {
+                              let cIdx = -1;
+                              if (f.custom_column && f.custom_column.startsWith("col_")) {
+                                cIdx = parseInt(f.custom_column.replace("col_", ""), 10);
+                              }
+                              if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                                cIdx = idx % Math.min(2, numCols);
+                              }
+                              columnBuckets[cIdx].push(f);
+                            });
+
+                            return (
+                              <div
+                                className="clp-multi-column-grid"
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                  gap: '16px',
+                                  alignItems: 'start',
+                                  width: '100%'
+                                }}
+                              >
+                                {columnBuckets.map((colFields, cIdx) => (
+                                  <div
+                                    key={`col-${cIdx}`}
+                                    style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}
+                                  >
+                                    {colFields.map(f => (
+                                      <div key={f.fieldname} className="clp-form-group">
+                                        <DynamicCustomField
+                                          field={f}
+                                          value={customValues[f.fieldname]}
+                                          onChange={(val) => {
+                                            setCustomValues(prev => ({ ...prev, [f.fieldname]: val }));
+                                            setIsDirty(true);
+                                          }}
+                                          disabled={f.read_only || sec.read_only}
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()
+                        ) : (
+                          <p style={{ fontSize: '13px', color: 'var(--lp-text-muted)', margin: 0, fontStyle: 'italic' }}>
+                            No fields in this section.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="clp-section-footer">
+                        {prevStep ? (
+                          <button
+                            type="button"
+                            className="clp-btn-nav"
+                            onClick={() => setActiveStep(prevStep.id || prevStep.key)}
+                          >
+                            <ChevronLeft size={16} />
+                            Previous
+                          </button>
+                        ) : <div />}
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          {nextStep && (
+                            <button
+                              type="button"
+                              className="clp-btn-nav"
+                              onClick={() => setActiveStep(nextStep.id || nextStep.key)}
+                            >
+                              Next
+                              <ChevronRight size={16} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="clp-btn-nav clp-btn-nav-primary"
+                            onClick={handleUpdate}
+                            disabled={isSaving}
+                          >
+                            <Check size={16} strokeWidth={2.5} />
+                            {isSaving ? "Saving..." : "Save Changes"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
 
               {/* ── STACKED BOTTOM ACCORDIONS (Items, Addresses, Connections) ── */}
               <div style={{ marginTop: '0px' }}>
