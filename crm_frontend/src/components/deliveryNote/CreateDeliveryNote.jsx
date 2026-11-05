@@ -667,6 +667,10 @@ const CreateDeliveryNote = () => {
             const newData = { ...prev, [name]: val };
             if (name === "customer" && value) {
                 const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && (foundCustomer.disabled || String(foundCustomer.status).toLowerCase() === 'disabled')) {
+                    alert(`Customer "${foundCustomer.customer_name || value}" is disabled and cannot be selected for a Delivery Note.`);
+                    return { ...prev, customer: "" };
+                }
                 if (foundCustomer) {
                     if (foundCustomer.tax_category) {
                         newData.tax_category = foundCustomer.tax_category;
@@ -811,6 +815,13 @@ const CreateDeliveryNote = () => {
             }
         }
 
+        // Check if selected customer is disabled
+        const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+        if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+            alert(`Cannot save Delivery Note. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+            return;
+        }
+
         for (let i = 0; i < items.length; i++) {
             if (items[i].item_code) {
                 const qty = Number(items[i].qty);
@@ -899,6 +910,13 @@ const CreateDeliveryNote = () => {
                 alert(`Please fill in the required field: ${req.name}`);
                 return;
             }
+        }
+
+        // Check if selected customer is disabled
+        const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+        if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+            alert(`Cannot save Delivery Note. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+            return;
         }
 
         for (let i = 0; i < items.length; i++) {

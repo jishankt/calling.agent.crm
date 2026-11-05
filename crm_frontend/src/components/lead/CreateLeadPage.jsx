@@ -18,7 +18,7 @@ import CampaignModal from "../campaign/CampaignModal";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
-import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode } from "../../hooks/useCompanyCurrency";
+import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode, getCurrencyDecimals, getCurrencyForCountry } from "../../hooks/useCompanyCurrency";
 import {
   Calendar as CalendarIcon,
   Check,
@@ -922,7 +922,7 @@ const pageCss = `
   }
 
   .clp-summary-field-label {
-    color: var(--clp-text-muted);
+    color: #475569;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -1906,7 +1906,8 @@ const pageCss = `
   }
 
   .clp-review-label {
-    color: var(--clp-text-muted);
+    color: #475569;
+    font-weight: 500;
   }
 
   .clp-review-value {
@@ -3619,8 +3620,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         );
 
       case "estimatedValue": {
-        const curr = formData.currency || companyCurrency || "INR";
+        const curr = formData.currency || (formData.country ? getCurrencyForCountry(formData.country) : null) || companyCurrency || "INR";
         const symbol = getCurrencySymbol(curr);
+        const decimals = getCurrencyDecimals(curr);
+        const placeholder = decimals === 0 ? "0" : "0." + "0".repeat(decimals);
+
         return (
           <div className="clp-form-group" key="estimatedValue">
             <label className="clp-label">{label}</label>
@@ -3629,12 +3633,24 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 {symbol}
               </span>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 className="clp-currency-field-input"
-                value={formData.estimatedValue}
-                onChange={(e) => handleChange("estimatedValue", e.target.value)}
-                placeholder="0.00"
+                value={formData.estimatedValue || ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  // Allow numbers and decimal point only
+                  if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                    handleChange("estimatedValue", val);
+                  }
+                }}
+                onBlur={(e) => {
+                  const val = e.target.value.trim();
+                  if (val !== "" && !isNaN(Number(val))) {
+                    handleChange("estimatedValue", Number(val).toFixed(decimals));
+                  }
+                }}
+                placeholder={placeholder}
               />
             </div>
           </div>
@@ -3754,7 +3770,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <SearchableDropdown
               options={currencyOptions}
               value={formData.currency || ""}
-              onChange={(val) => handleChange("currency", val)}
+              onChange={(val) => {
+                handleChange("currency", val);
+                if (formData.estimatedValue !== "" && !isNaN(formData.estimatedValue)) {
+                  const targetDecimals = getCurrencyDecimals(val);
+                  handleChange("estimatedValue", Number(formData.estimatedValue).toFixed(targetDecimals));
+                }
+              }}
               placeholder="Select currency..."
               entityName="Currency"
             />
@@ -4008,15 +4030,40 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="clp-form-group" key="website">
             <label className="clp-label">{label}</label>
-            <div className="clp-input-prefix-wrapper">
+            <div className="clp-input-prefix-wrapper" style={{ position: "relative" }}>
               <span className="clp-input-prefix"><Globe size={14} /></span>
               <input
                 type="text"
                 className="clp-input clp-input-with-prefix"
+                style={{ paddingRight: formData.website ? "36px" : "12px" }}
                 value={formData.website}
                 onChange={(e) => handleChange("website", e.target.value)}
                 placeholder="https://example.com"
               />
+              {formData.website && (
+                <a
+                  href={formData.website.startsWith("http://") || formData.website.startsWith("https://") ? formData.website : `https://${formData.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open link in new tab"
+                  style={{
+                    position: "absolute",
+                    right: "10px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "var(--clp-primary)",
+                    padding: "3px",
+                    borderRadius: "4px",
+                    cursor: "pointer"
+                  }}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <ExternalLink size={15} />
+                </a>
+              )}
             </div>
           </div>
         );
@@ -4351,14 +4398,79 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 
+  const validateSection = (sectionKey) => {
+    // Check dynamic fields from activeLayout for this section
+    const activeLayout = getActiveLayout();
+    const sec = activeLayout.find(s => s.key === sectionKey);
+    if (sec && !sec.hidden) {
+      for (const field of (sec.fields || [])) {
+        if (field.hidden) continue;
+        if (field.required) {
+          const fn = field.fieldname;
+          const snk = toSnake(fn);
+          const cml = toCamel(fn);
+
+          let val = formData[cml] !== undefined ? formData[cml] : formData[fn];
+          if (val === undefined && formData[snk] !== undefined) val = formData[snk];
+
+          if (val === undefined || val === null || val === "") {
+            if (customFieldValues[fn] !== undefined) val = customFieldValues[fn];
+            else if (customFieldValues[snk] !== undefined) val = customFieldValues[snk];
+          }
+
+          const isEmpty = val === undefined || val === null || String(val).trim() === "";
+          if (isEmpty) {
+            return `${field.label || fn} is required in ${sec.label}.`;
+          }
+        }
+      }
+    }
+
+    // Default mandatory checks for core sections
+    if (sectionKey === "main_info" && !formData.firstName?.trim()) {
+      return "First Name is required in Main Information.";
+    }
+    if (sectionKey === "organization" && !formData.organizationName?.trim()) {
+      return "Organization Name is required in Organization section.";
+    }
+    if (sectionKey === "contact_info" && !formData.mobileNo?.trim()) {
+      return "Mobile Number is required in Contact Information.";
+    }
+
+    return null;
+  };
+
+  const handleStepClick = (targetStepId) => {
+    const targetIdx = STEP_CONFIG.findIndex(s => s.id === targetStepId);
+    if (targetIdx > currentStepIndex) {
+      for (let i = currentStepIndex; i < targetIdx; i++) {
+        const errorMsg = validateSection(STEP_CONFIG[i].id);
+        if (errorMsg) {
+          setError(errorMsg);
+          scrollToSection(STEP_CONFIG[i].id);
+          return;
+        }
+      }
+    }
+    setError("");
+    scrollToSection(targetStepId);
+  };
+
   const handlePrevStep = () => {
     if (currentStepIndex > 0) {
+      setError("");
       scrollToSection(STEP_CONFIG[currentStepIndex - 1].id);
     }
   };
 
   const handleNextStep = () => {
     if (currentStepIndex < STEP_CONFIG.length - 1) {
+      const errorMsg = validateSection(STEP_CONFIG[currentStepIndex].id);
+      if (errorMsg) {
+        setError(errorMsg);
+        return;
+      }
+      setError("");
       scrollToSection(STEP_CONFIG[currentStepIndex + 1].id);
     }
   };
@@ -4485,7 +4597,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                   <div
                     key={step.id}
                     className={`clp-step-item ${isActive ? "active" : ""} ${complete ? "completed" : ""}`}
-                    onClick={() => scrollToSection(step.id)}
+                    onClick={() => handleStepClick(step.id)}
                   >
                     <div className="clp-step-badge">
                       {complete ? <Check size={14} /> : step.num}

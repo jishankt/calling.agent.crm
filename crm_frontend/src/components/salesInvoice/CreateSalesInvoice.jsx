@@ -461,6 +461,78 @@ const CreateSalesInvoice = () => {
         }
     }, [formData.customer, formData.date, customers, paymentTermsList, paymentTermTemplates]);
 
+    // Fetch Payment Terms and Schedule from linked Sales Order when creating from Delivery Note
+    const fetchedLinkedSoRef = useRef(false);
+    useEffect(() => {
+        const fetchLinkedSalesOrderTerms = async () => {
+            const linkedDeliveryNote = deliveryNoteIdParam || formData.delivery_note;
+            if (!linkedDeliveryNote) return;
+
+            let linkedSoId = formData.sales_order || location.state?.sourceData?.sales_order || "";
+
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const headers = {
+                "Content-Type": "application/json",
+                ...(token ? { "Authorization": `Bearer ${token}` } : {})
+            };
+
+            // If sales_order isn't in form/state, fetch delivery note to find its sales_order
+            if (!linkedSoId) {
+                try {
+                    const dnRes = await fetch(`${API_BASE_URL}/delivery-notes/${linkedDeliveryNote}`, { headers });
+                    if (dnRes.ok) {
+                        const dnData = await dnRes.json();
+                        if (dnData.sales_order) {
+                            linkedSoId = dnData.sales_order;
+                            setFormData(prev => ({ ...prev, sales_order: dnData.sales_order }));
+                        }
+                    }
+                } catch (err) {
+                    console.error("Error fetching delivery note for sales order link:", err);
+                }
+            }
+
+            if (!linkedSoId) return;
+
+            // Fetch Sales Order details
+            try {
+                const soRes = await fetch(`${API_BASE_URL}/sales-orders/${linkedSoId}`, { headers });
+                if (soRes.ok) {
+                    const soData = await soRes.json();
+                    
+                    if (soData.payment_terms) {
+                        setFormData(prev => ({ ...prev, payment_terms: soData.payment_terms }));
+                    }
+
+                    if (soData.payment_schedule && Array.isArray(soData.payment_schedule) && soData.payment_schedule.length > 0) {
+                        const grandTotal = parseFloat(formData.grand_total) || 0;
+                        const mappedSchedule = soData.payment_schedule.map(ps => {
+                            const portion = parseFloat(ps.invoice_portion) || 0;
+                            return {
+                                id: Date.now() + Math.random(),
+                                payment_term: ps.payment_term || "",
+                                description: ps.description || "",
+                                due_date: ps.due_date || "",
+                                invoice_portion: String(portion),
+                                payment_amount: grandTotal > 0 ? (grandTotal * (portion / 100)).toFixed(2) : String(ps.payment_amount || 0)
+                            };
+                        });
+                        setPaymentSchedule(mappedSchedule);
+                    } else if (soData.payment_terms && paymentTermTemplates && paymentTermTemplates.length > 0) {
+                        applyPaymentTermsTemplate(soData.payment_terms, paymentTermTemplates);
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching linked sales order payment terms:", err);
+            }
+        };
+
+        if (!fetchedLinkedSoRef.current && (deliveryNoteIdParam || formData.delivery_note)) {
+            fetchedLinkedSoRef.current = true;
+            fetchLinkedSalesOrderTerms();
+        }
+    }, [deliveryNoteIdParam, formData.delivery_note, formData.sales_order, paymentTermTemplates]);
+
     // Recalculate totals
     useEffect(() => {
         const tQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
@@ -631,15 +703,44 @@ const CreateSalesInvoice = () => {
     const applyPaymentTermsTemplate = (templateName, templateList) => {
         const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName || String(t.id) === String(templateName));
         if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+            const grandTotal = parseFloat(formData.grand_total) || 0;
             const newSchedules = ptFull.rows.map(row => {
                 const portion = parseFloat(row.invoice_portion) || 0;
                 const termData = row.payment_term || {};
-                const grandTotal = parseFloat(formData.grand_total) || 0;
+                const termName = termData.term_name || termData.name || row.payment_term_id || '';
+
+                // Auto calculate due date based on term credit days or name
+                let days = null;
+                if (termData && termData.credit_days !== undefined && termData.credit_days !== null && Number(termData.credit_days) > 0) {
+                    days = Number(termData.credit_days);
+                } else if (paymentTermsList && paymentTermsList.length > 0) {
+                    const matched = paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)));
+                    if (matched && matched.credit_days && Number(matched.credit_days) > 0) {
+                        days = Number(matched.credit_days);
+                    }
+                }
+                if (days === null) {
+                    const match = String(termName || row.description || "").match(/(\d+)\s*(?:day|days|d)?/i);
+                    if (match) days = parseInt(match[1], 10);
+                }
+
+                let calculatedDueDate = "";
+                if (days !== null && !isNaN(days)) {
+                    const base = formData.date ? new Date(formData.date) : new Date();
+                    if (!isNaN(base.getTime())) {
+                        const target = new Date(base.getTime());
+                        target.setDate(target.getDate() + days);
+                        calculatedDueDate = target.toISOString().split('T')[0];
+                    }
+                } else if (row.due_date) {
+                    calculatedDueDate = row.due_date;
+                }
+
                 return {
                     id: Date.now() + Math.random(),
-                    payment_term: termData.term_name || termData.name || '',
-                    description: termData.description || '',
-                    due_date: row.due_date || null,
+                    payment_term: termName,
+                    description: termData.description || row.description || '',
+                    due_date: calculatedDueDate,
                     invoice_portion: String(portion),
                     payment_amount: (grandTotal * (portion / 100)).toFixed(2)
                 };
@@ -1804,6 +1905,7 @@ const CreateSalesInvoice = () => {
                                                             payment_schedule={payment_schedule}
                                                             setPaymentSchedule={setPaymentSchedule}
                                                             paymentTermsList={paymentTermsList}
+                                                            baseDate={formData.date}
                                                             isReadOnly={false}
                                                         />
                                                     </div>

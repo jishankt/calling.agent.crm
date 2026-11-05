@@ -17,9 +17,9 @@ const AddressAccordionItem = ({ address, index, onRemove, onEdit, isReadOnly = f
       >
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <span className="gas-item-title" style={{ fontSize: "14px", fontWeight: "600", color: "var(--clp-text-primary, var(--lp-text-primary, #1e293b))" }}>{address.address_type || 'Address'} Details</span>
-          {!isOpen && address.address_title && address.address_title.trim() !== '' && (
+          {!isOpen && (address.address_title || address.address_line1) && (
             <span className="gas-item-badge" style={{ fontSize: "13px", color: "var(--clp-text-secondary, var(--lp-text-secondary, #64748b))", background: "var(--clp-border, var(--lp-border, #e2e8f0))", padding: "4px 8px", borderRadius: "4px" }}>
-              {address.address_title}
+              {[address.address_title, address.address_line1].filter(Boolean).join(" - ")}
             </span>
           )}
         </div>

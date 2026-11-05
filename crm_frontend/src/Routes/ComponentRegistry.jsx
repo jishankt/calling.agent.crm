@@ -129,6 +129,13 @@ import RolePermissionsManager from '../components/rolePermissions/RolePermission
 import BOMList from '../components/BOM/BOMList';
 import CreateBOM from '../components/BOM/CreateBOM';
 import BOMDetail from '../components/BOM/BOMDetail';
+import { UniversalNotificationsPage } from '../components/notifications/UniversalNotificationCenter';
+import ShippingRuleList from '../components/ShippingRule/ShippingRuleList';
+import CreateShippingRule from '../components/ShippingRule/CreateShippingRule';
+import ShippingRuleDetail from '../components/ShippingRule/ShippingRuleDetail';
+import IncotermList from '../components/Incoterm/IncotermList';
+import CreateIncoterm from '../components/Incoterm/CreateIncoterm';
+import IncotermDetail from '../components/Incoterm/IncotermDetail';
 
 const LandedCostVoucherFormWrapper = (props) => {
     const docId = props.docId;
@@ -312,6 +319,21 @@ export const ComponentRegistry = {
     "BillOfMaterials": BOMList,
     "BillOfMaterialsForm": CreateBOM,
     "BillOfMaterialsDetail": BOMDetail,
+
+    "Notification": UniversalNotificationsPage,
+    "Notifications": UniversalNotificationsPage,
+    "Reminder": UniversalNotificationsPage,
+    "Reminders": UniversalNotificationsPage,
+
+    "ShippingRule": ShippingRuleList,
+    "ShippingRuleForm": CreateShippingRule,
+    "ShippingRuleDetail": ShippingRuleDetail,
+    "ShippingRules": ShippingRuleList,
+
+    "Incoterm": IncotermList,
+    "IncotermForm": CreateIncoterm,
+    "IncotermDetail": IncotermDetail,
+    "Incoterms": IncotermList,
 };
 
 // Fallback component if a DocType is clicked but not yet registered in this file

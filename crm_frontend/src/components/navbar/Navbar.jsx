@@ -3,6 +3,8 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias as getRawAlias, pluralize } from "../../utils/doctypeAliases";
+import UniversalNotificationCenter from "../notifications/UniversalNotificationCenter";
+import UniversalNotificationToasts from "../notifications/UniversalNotificationToasts";
 
 const getDoctypeAlias = (name) => {
   const alias = getRawAlias(name) || name;
@@ -1980,6 +1982,10 @@ export const PAGES = [
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
   { title: "Stock Reconciliation", path: "/stock-reconciliation", icon: "SR", keywords: ["stock reconciliation", "stock", "reconcile", "sr"] },
+  { title: "Incoterms", path: "/incoterms", icon: "IC", keywords: ["incoterm", "incoterms", "delivery terms", "exw", "fob", "cif"] },
+  { title: "New Incoterm", path: "/incoterms/new", icon: "IC", keywords: ["create incoterm", "new incoterm"] },
+  { title: "Shipping Rules", path: "/shipping-rules", icon: "SR", keywords: ["shipping rule", "shipping rules", "shipping", "freight"] },
+  { title: "Create Shipping Rule", path: "/shipping-rules/new", icon: "SR", keywords: ["create shipping rule", "new shipping rule"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -2079,14 +2085,29 @@ const getPages = () => [
   { title: "Integrations", path: "/integrations", icon: "I", keywords: ["integration", "integrations", "api"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
   { title: "Stock Reconciliation", path: "/stock-reconciliation", icon: "SR", keywords: ["stock reconciliation", "stock", "reconcile", "sr"] },
+  { title: "Notification Settings", path: "/notifications?tab=preferences", icon: "NS", keywords: ["notification", "notifications", "notification settings", "popup position", "preferences", "alert settings", "reminders", "messages", "alerts"] },
   { title: "Coupon List", path: "/coupons", icon: "C", keywords: ["coupon list", "coupons"] },
   { title: "Create Coupon", path: "/coupons/new", icon: "C", keywords: ["create coupon", "new coupon"] },
+  { title: "Notification Settings", path: "/notifications?tab=preferences", icon: "NS", keywords: ["notification", "notifications", "notification settings", "preferences", "popup", "alerts", "reminders", "messages"] },
+  { title: "Incoterms", path: "/incoterms", icon: "IC", keywords: ["incoterm", "incoterms", "delivery terms", "exw", "fob", "cif"] },
+  { title: "New Incoterm", path: "/incoterms/new", icon: "IC", keywords: ["create incoterm", "new incoterm"] },
+  { title: "Shipping Rules", path: "/shipping-rules", icon: "SR", keywords: ["shipping rule", "shipping rules", "shipping", "freight"] },
+  { title: "Create Shipping Rule", path: "/shipping-rules/new", icon: "SR", keywords: ["create shipping rule", "new shipping rule"] },
 ];
 
 const STORAGE_KEY = "search_history";
 const MAX_HISTORY = 5;
 
 const getPageTitle = (pathname) => {
+  if (pathname === "/notifications") return "Notifications & Reminders";
+  if (pathname === "/shipping-rules" || pathname === "/shipping_rules") return "Shipping Rules";
+  if (pathname === "/shipping-rules/new" || pathname === "/shipping_rules/new") return "Create Shipping Rule";
+  if (pathname.startsWith("/shipping-rules/edit/") || pathname.startsWith("/shipping_rules/edit/")) return "Edit Shipping Rule";
+  if ((pathname.includes("/shipping-rules/") || pathname.includes("/shipping_rules/")) && !pathname.endsWith("/new")) return "Shipping Rule Details";
+  if (pathname === "/incoterms") return "Incoterms";
+  if (pathname === "/incoterms/new") return "New Incoterm";
+  if (pathname.startsWith("/incoterms/edit/")) return "Edit Incoterm";
+  if (pathname.includes("/incoterms/") && !pathname.endsWith("/new")) return "Incoterm Details";
   if (pathname === "/dashboard") return "Dashboard";
   if (pathname === "/integrations") return "Integrations";
   if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
@@ -2126,8 +2147,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/warehouses") return "Warehouses";
   if (pathname === "/integration/new") return "Create Integration";
   if (pathname.startsWith("/integration/") && pathname !== "/integration/new") return "Integration Details";
-  if (pathname === "/create-contact") return getDoctypeAlias('Contact');
+  if (pathname === "/create-contact") return "Create " + getDoctypeAlias('Contact');
   if (pathname === "/contact-list") return pluralize(getDoctypeAlias('Contact'));
+  if (pathname.startsWith("/contact-list/") && pathname !== "/contact-list") return `${getDoctypeAlias('Contact')} Details`;
   if (pathname === "/items/groups") return getDoctypeAlias('Item') + " Groups";
   if (pathname === "/items") return pluralize(getDoctypeAlias('Item'));
   if (pathname === "/quotations") return pluralize(getDoctypeAlias('Quotation'));
@@ -2322,6 +2344,8 @@ const getParentBreadcrumb = (pageTitle) => {
   const map = {
     "Integration Details": { title: "Integrations", path: "/integrations" },
     "Create Integration": { title: "Integrations", path: "/integrations" },
+    [`${a('Contact')} Details`]: { title: pluralize(a('Contact')), path: "/contact-list" },
+    ["Create " + a('Contact')]: { title: pluralize(a('Contact')), path: "/contact-list" },
     [`${a('Lead')} Details`]: { title: a('Lead') + "s", path: "/leadlist" },
     ["Create " + a('Lead')]: { title: a('Lead') + "s", path: "/leadlist" },
     [`${a('Opportunity')} Details`]: { title: pluralize(a('Opportunity')), path: "/opportunity" },
@@ -2441,6 +2465,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Stock Reconciliation": { title: "Stock Reconciliation", path: "/stock-reconciliation" },
     "Coupon Details": { title: "Coupons", path: "/coupons" },
     "Create Coupon": { title: "Coupons", path: "/coupons" },
+    "Notifications & Reminders": { title: "Dashboard", path: "/dashboard" },
+    "Reminders": { title: "Notifications & Reminders", path: "/notifications" },
   };
   return map[pageTitle] || null;
 };
@@ -2510,8 +2536,14 @@ export default function Navbar() {
     if (saved) {
       try {
         let history = JSON.parse(saved);
-        // Filter out buggy D B suffixes that may have been cached
-        history = history.filter(h => !h.title.includes(" D B"));
+        // Filter out buggy D B suffixes and obsolete notification duplicates
+        history = history.filter(h => 
+          !h.title.includes(" D B") && 
+          h.title !== "Notifications & Messages" && 
+          h.title !== "Notifications" && 
+          h.title !== "Reminders" &&
+          !h.path.toLowerCase().includes("/app/dynamic/universalnotification")
+        );
         setSearchHistory(history);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
       } catch { }
@@ -2676,6 +2708,14 @@ export default function Navbar() {
 
   const allPages = [...getPages(), ...DynamicPages];
   const filteredPages = allPages.filter((page) => {
+    // Only show "Notification Settings" for notification related searches in navbar
+    if (
+      page.path.toLowerCase().includes("/app/dynamic/universalnotification") ||
+      (page.path.toLowerCase().includes("/notifications") && page.title !== "Notification Settings")
+    ) {
+      return false;
+    }
+
     const term = searchTerm.toLowerCase();
     return (
       page.title.toLowerCase().includes(term) ||
@@ -2904,6 +2944,12 @@ export default function Navbar() {
             </div>
 
             <div className="nav-divider"></div>
+
+            {/* Universal Notification & Reminder Center */}
+            <div style={{ marginRight: '16px', display: 'flex', alignItems: 'center' }}>
+              <UniversalNotificationCenter theme={theme} />
+              <UniversalNotificationToasts theme={theme} />
+            </div>
 
             {/* Notification Bell */}
             <div className="nav-notification" ref={notificationRef} onClick={() => setShowNotifications(!showNotifications)} style={{ position: 'relative', cursor: 'pointer', marginRight: '16px', display: 'flex', alignItems: 'center' }}>

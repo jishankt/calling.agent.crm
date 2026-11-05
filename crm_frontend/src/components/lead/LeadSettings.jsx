@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, User, MapPin, ChevronDown, ChevronUp, X, Search } from 'lucide-react';
@@ -219,12 +219,59 @@ const LeadSettings = () => {
   const [isTerritoriesExpanded, setIsTerritoriesExpanded] = useState(false);
   const [tableSearch, setTableSearch] = useState("");
 
+  // Lead Status Manual Control Setting
+  const [allowManualStatusChange, setAllowManualStatusChange] = useState(true);
+  const [savingStatusSetting, setSavingStatusSetting] = useState(false);
+
   useEffect(() => {
     fetchUsers();
     fetchCountries();
     fetchTerritories();
     fetchMappings();
+    fetchLeadSettings();
   }, []);
+
+  const fetchLeadSettings = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/lead-settings`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAllowManualStatusChange(data.allow_manual_status_change !== false);
+      }
+    } catch (e) {
+      console.error("Failed to load lead settings:", e);
+    }
+  };
+
+  const handleToggleManualStatusChange = async (val) => {
+    setAllowManualStatusChange(val);
+    setSavingStatusSetting(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/lead-settings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ allow_manual_status_change: val })
+      });
+      if (!res.ok) {
+        // Revert on error
+        setAllowManualStatusChange(!val);
+        alert("Failed to update Lead Status setting.");
+      }
+    } catch (e) {
+      console.error(e);
+      setAllowManualStatusChange(!val);
+      alert("Error saving Lead Status setting.");
+    } finally {
+      setSavingStatusSetting(false);
+    }
+  };
 
   const fetchUsers = async () => {
     try {
@@ -755,12 +802,140 @@ const LeadSettings = () => {
           transform: translateY(-1px);
           box-shadow: 0 2px 4px rgba(220, 38, 38, 0.1);
         }
+
+        /* Dedicated Toggle Switch (Exact Customer Page Style) */
+        .cm-switch-wrapper {
+          display: inline-flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          user-select: none;
+        }
+        .cm-switch-control-wrap {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          user-select: none;
+          flex-shrink: 0;
+        }
+        .cm-switch-state-label {
+          font-size: 11px;
+          font-weight: 500;
+          color: #94a3b8;
+          transition: color 0.2s ease, font-weight 0.2s ease;
+          cursor: pointer;
+          letter-spacing: -0.2px;
+        }
+        .cm-switch-state-label.is-active {
+          color: #1e293b;
+          font-weight: 600;
+        }
+        .cm-switch-btn {
+          position: relative;
+          display: inline-block;
+          cursor: pointer;
+          margin: 0;
+          padding: 0;
+          line-height: 0;
+        }
+        .cm-switch-input {
+          position: absolute;
+          opacity: 0;
+          width: 0;
+          height: 0;
+          pointer-events: none;
+        }
+        .cm-switch-track {
+          display: block;
+          width: 38px;
+          height: 20px;
+          background: #e2e8f0;
+          border: 1.2px solid #cbd5e1;
+          border-radius: 6px;
+          position: relative;
+          cursor: pointer;
+          transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+          box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+          box-sizing: border-box;
+        }
+        .cm-switch-input:checked + .cm-switch-track {
+          background: #16a34a;
+          border-color: #15803d;
+          box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+        }
+        .cm-switch-icon {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+        .cm-switch-icon-check {
+          left: 4.5px;
+          opacity: 0;
+          transform: translateY(-50%) scale(0.65);
+        }
+        .cm-switch-icon-cross {
+          right: 4.5px;
+          opacity: 1;
+          transform: translateY(-50%) scale(1);
+        }
+        .cm-switch-input:checked + .cm-switch-track .cm-switch-icon-check {
+          opacity: 1;
+          transform: translateY(-50%) scale(1);
+        }
+        .cm-switch-input:checked + .cm-switch-track .cm-switch-icon-cross {
+          opacity: 0;
+          transform: translateY(-50%) scale(0.65);
+        }
+        .cm-switch-thumb {
+          position: absolute;
+          top: 1px;
+          left: 1.5px;
+          width: 16px;
+          height: 16px;
+          background: #ffffff;
+          border-radius: 4.5px;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+        }
+        .cm-switch-input:checked + .cm-switch-track .cm-switch-thumb {
+          transform: translateX(17.5px);
+        }
+        .cm-switch-grip {
+          display: flex;
+          align-items: center;
+          gap: 1.5px;
+          pointer-events: none;
+        }
+        .cm-switch-grip span {
+          display: block;
+          width: 1.2px;
+          height: 7.5px;
+          background: #cbd5e1;
+          border-radius: 1px;
+          transition: background 0.2s ease;
+        }
+        html[data-theme="dark"] .cm-switch-state-label, [data-theme="dark"] .cm-switch-state-label { color: #64748B; }
+        html[data-theme="dark"] .cm-switch-state-label.is-active, [data-theme="dark"] .cm-switch-state-label.is-active { color: #F1F5F9; }
+        html[data-theme="dark"] .cm-switch-track, [data-theme="dark"] .cm-switch-track { background: #1E293B; border-color: #334155; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+        html[data-theme="dark"] .cm-switch-input:checked + .cm-switch-track, [data-theme="dark"] .cm-switch-input:checked + .cm-switch-track { background: #16a34a; border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+        html[data-theme="dark"] .cm-switch-thumb, [data-theme="dark"] .cm-switch-thumb { background: #F8FAFC; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+        html[data-theme="dark"] .cm-switch-grip span, [data-theme="dark"] .cm-switch-grip span { background: #94A3B8; }
+        html[data-theme="dark"] .cm-switch-icon-cross svg, [data-theme="dark"] .cm-switch-icon-cross svg { stroke: #94A3B8; }
       `}</style>
 
       <div className="ls-wrapper">
         <div className="ls-header">
-          <h1>User Territory Mapping</h1>
-          <p>Define which user is assigned to which country and territory.</p>
+          <h1>Lead Settings & Territory Mapping</h1>
+          <p>Configure lead workflow status controls and user territory assignments.</p>
         </div>
 
         <div className="ls-top-actions">
@@ -770,6 +945,79 @@ const LeadSettings = () => {
           <button className="ls-save-btn" onClick={handleSave}>
             Save Mapping
           </button>
+        </div>
+
+        {/* Lead Workflow & Status Control Section */}
+        <div className="ls-card" style={{ marginBottom: '24px' }}>
+          <div className="ls-card-header">
+            <h2>Lead Status Control</h2>
+            <p>Control whether users can change lead statuses manually or if the status field remains read-only.</p>
+          </div>
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '16px 20px',
+            backgroundColor: '#F9FAFB',
+            borderRadius: '10px',
+            border: '1px solid #E5E7EB'
+          }}>
+            <div>
+              <div style={{ fontSize: '15px', fontWeight: 600, color: '#111827', marginBottom: '4px' }}>
+                Lead Status Manual Change
+              </div>
+              <div style={{ fontSize: '13px', color: '#6B7280' }}>
+                {allowManualStatusChange 
+                  ? "Active — Sales representatives can manually update lead statuses from Lead Details dropdown." 
+                  : "Inactive — Lead status dropdown is read-only (locked from manual changes)."}
+              </div>
+            </div>
+
+            <div className="cm-switch-control-wrap" style={{ opacity: savingStatusSetting ? 0.6 : 1, pointerEvents: savingStatusSetting ? 'none' : 'auto' }}>
+              <span
+                className={`cm-switch-state-label ${allowManualStatusChange ? 'is-active' : ''}`}
+                onClick={() => !savingStatusSetting && !allowManualStatusChange && handleToggleManualStatusChange(true)}
+              >
+                Active
+              </span>
+              <label className="cm-switch-btn" title={allowManualStatusChange ? "Manual status change is Active" : "Manual status change is Inactive"}>
+                <input
+                  type="checkbox"
+                  className="cm-switch-input"
+                  checked={allowManualStatusChange}
+                  disabled={savingStatusSetting}
+                  onChange={(e) => handleToggleManualStatusChange(e.target.checked)}
+                />
+                <span className="cm-switch-track">
+                  <span className="cm-switch-icon cm-switch-icon-check" aria-hidden="true">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </span>
+                  <span className="cm-switch-icon cm-switch-icon-cross" aria-hidden="true">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </span>
+                  <span className="cm-switch-thumb">
+                    <span className="cm-switch-grip">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </span>
+                </span>
+              </label>
+              <span
+                className={`cm-switch-state-label ${!allowManualStatusChange ? 'is-active' : ''}`}
+                onClick={() => !savingStatusSetting && allowManualStatusChange && handleToggleManualStatusChange(false)}
+              >
+                Inactive
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="ls-card" style={{ position: 'relative', zIndex: 50 }}>

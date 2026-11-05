@@ -192,6 +192,8 @@ const QuotationDetail = () => {
   const location = useLocation();
   const companyCurrency = useCompanyCurrency();
 
+  const [isQuotationIdCopied, setIsQuotationIdCopied] = useState(false);
+
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
 
@@ -1382,6 +1384,15 @@ const QuotationDetail = () => {
     if (!header.valid_till) {
       alert("Please enter a Valid Till date before updating.");
       return;
+    }
+
+    const currentParty = partyList.find(p => String(p.id) === String(selectedParty) || (p.customer_name || p.full_name || p.lead_name || p.name) === selectedParty);
+    if (currentParty) {
+      if (currentParty.disabled || String(currentParty.status).toLowerCase() === 'disabled' || String(currentParty.status).toLowerCase() === 'blacklisted') {
+        const partyDisplayName = currentParty.customer_name || currentParty.full_name || currentParty.lead_name || currentParty.name || quotationTo;
+        alert(`Cannot save quotation: ${quotationTo} "${partyDisplayName}" is disabled.`);
+        return;
+      }
     }
 
     const finalHeader = { ...header };
@@ -5164,8 +5175,25 @@ const QuotationDetail = () => {
             }}>
               <FileText size={17} />
             </div>
-            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-              <div className="clp-metric-label">QUOTATION ID</div>
+            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+              <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>QUOTATION ID</span>
+                {isQuotationIdCopied && (
+                  <span style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3px',
+                    textTransform: 'none',
+                    animation: 'fadeInOut 2s ease-in-out'
+                  }}>
+                    Copied!
+                  </span>
+                )}
+              </div>
               <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span title={header.series} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {header.series}
@@ -5174,16 +5202,30 @@ const QuotationDetail = () => {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (header.series) navigator.clipboard.writeText(header.series);
+                    if (header.series) {
+                      navigator.clipboard.writeText(header.series);
+                      setIsQuotationIdCopied(true);
+                      setTimeout(() => setIsQuotationIdCopied(false), 2000);
+                    }
                   }}
                   title="Copy Quotation ID"
                   style={{
-                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)',
-                    padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    borderRadius: '4px', flexShrink: 0
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: isQuotationIdCopied ? '#10b981' : 'var(--lp-text-muted)',
+                    padding: '2px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '4px',
+                    flexShrink: 0,
+                    transition: 'all 0.15s'
                   }}
+                  onMouseEnter={e => !isQuotationIdCopied && (e.currentTarget.style.color = 'var(--lp-accent-primary, #10b981)')}
+                  onMouseLeave={e => !isQuotationIdCopied && (e.currentTarget.style.color = 'var(--lp-text-muted)')}
                 >
-                  <Copy size={13} />
+                  {isQuotationIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                 </button>
               </div>
             </div>

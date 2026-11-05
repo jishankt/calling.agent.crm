@@ -1601,6 +1601,8 @@ function CustomerSwitch({
   );
 }
 
+import { getTaxRuleForCountry, validateTaxRegistrationNo } from "../../utils/taxRules";
+
 export default function CustomerModal({ isOpen = true, onClose, onSuccess, initialData, editingCustomer, isPage = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1795,6 +1797,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     primary_contact_number: initState.primary_contact_number || "",
     primary_address_id: initState.primary_address_id || null,
     primary_address_text: initState.primary_address_text || "",
+    primary_address_country: initState.primary_address_country || initState.country || "",
     documents: [],
     bank_accounts: [],
     disabled: false,
@@ -2813,6 +2816,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       return;
     }
 
+    // Country-specific Tax / TRN digit count validation
+    if (formData.tax_registration_no && formData.tax_registration_no.trim()) {
+      const activeCountry = formData.primary_address_country || formData.country || "India";
+      const taxValidation = validateTaxRegistrationNo(formData.tax_registration_no, activeCountry);
+      if (!taxValidation.isValid) {
+        setError(taxValidation.error);
+        setActiveSection(2); // Jump to Tax & Legal section tab
+        return;
+      }
+    }
+
 
 
 
@@ -2855,11 +2869,18 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         trade_license_expiry: formData.trade_license_expiry || null,
         primary_contact_id: formData.primary_contact_id,
         primary_address_id: formData.primary_address_id,
+        country: formData.primary_address_country || formData.country || null,
+        custom_fields: {
+          ...(formData.custom_fields || {}),
+          country: formData.primary_address_country || null,
+          primary_address_country: formData.primary_address_country || null
+        },
         addresses: submitAddresses.map(a => ({
           ...a,
           street: a.street || a.address_line1 || "",
           area: a.area || a.address_line2 || "",
-          building_name: a.building_name || ""
+          building_name: a.building_name || "",
+          country: a.is_primary_address && formData.primary_address_country ? formData.primary_address_country : (a.country || "India")
         })),
         contacts: submitContacts,
         documents: formData.documents.map(doc => ({
@@ -3272,6 +3293,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                         if (address) {
                           handleChange("primary_address_id", address.id);
                           handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
+                          if (address.country) {
+                            handleChange("primary_address_country", address.country);
+                          }
                         }
                       }}
                       placeholder="Select address..."
@@ -3301,6 +3325,29 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                       readOnly
                       placeholder="Auto-populated from selected primary address"
                       style={{ opacity: 0.85 }}
+                    />
+                  </div>
+
+                  <div className="clp-form-group customer-group">
+                    <label className="clp-label customer-label">Country</label>
+                    <SearchableSelect
+                      options={meta.countries}
+                      value={formData.primary_address_country || ""}
+                      onChange={(val) => handleChange("primary_address_country", val)}
+                      placeholder="Select country..."
+                      entityName="Country"
+                      onCreateNew={() => openSubModal('new-country')}
+                      canNavigate={true}
+                      onNavigateToDetail={() => {
+                        if (formData.primary_address_country && countriesData.length > 0) {
+                          const found = countriesData.find(c => c.country_name === formData.primary_address_country);
+                          if (found?.id) {
+                            saveModalState();
+                            navigate(`/countries/${found.id}`);
+                          }
+                        }
+                      }}
+                      className="clp-input customer-input"
                     />
                   </div>
                 </div>
@@ -3479,14 +3526,51 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
 
                 <div className="clp-form-group customer-group">
-                  <label className="clp-label customer-label">Tax Registration No / TRN</label>
-                  <input
-                    type="text"
-                    className="clp-input customer-input"
-                    value={formData.tax_registration_no}
-                    onChange={e => handleChange("tax_registration_no", e.target.value)}
-                    placeholder="e.g., 1001234567890"
-                  />
+                  {(() => {
+                    const activeCountry = formData.primary_address_country || formData.country || "India";
+                    const currentTaxRule = getTaxRuleForCountry(activeCountry);
+                    const taxValidation = validateTaxRegistrationNo(formData.tax_registration_no, activeCountry);
+                    const dynamicLabel = currentTaxRule?.label 
+                      ? `Tax Registration No / ${currentTaxRule.label} (${activeCountry})` 
+                      : "Tax Registration No / TRN";
+                    const dynamicPlaceholder = currentTaxRule?.placeholder || "e.g., 1001234567890";
+                    const hasTaxError = Boolean(formData.tax_registration_no && !taxValidation.isValid);
+
+                    return (
+                      <>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <label className="clp-label customer-label">
+                            {dynamicLabel}
+                          </label>
+                          {currentTaxRule?.exactDigits && (
+                            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                              {Array.isArray(currentTaxRule.exactDigits) ? currentTaxRule.exactDigits.join('/') : currentTaxRule.exactDigits} digits
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          className="clp-input customer-input"
+                          style={{
+                            borderColor: hasTaxError ? '#ef4444' : undefined,
+                            boxShadow: hasTaxError ? '0 0 0 1px #ef4444' : undefined
+                          }}
+                          value={formData.tax_registration_no}
+                          onChange={e => handleChange("tax_registration_no", e.target.value)}
+                          placeholder={dynamicPlaceholder}
+                        />
+                        {hasTaxError ? (
+                          <span style={{ fontSize: '11px', color: '#ef4444', marginTop: '4px', display: 'block' }}>
+                            {taxValidation.error}
+                          </span>
+                        ) : currentTaxRule?.description ? (
+                          <span style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
+                            {currentTaxRule.description}
+                          </span>
+                        ) : null}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="clp-form-group customer-group">
@@ -3658,7 +3742,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               <div style={{ marginTop: 24 }}>
                 <div className="customer-card-header" style={{ paddingLeft: 0, borderBottom: "2px solid #f1f5f9" }}>
                   <div className="customer-card-header-left">
-                    <div className="customer-card-number" style={{ width: 28, height: 28, fontSize: 11 }}>5a</div>
                     <div className="customer-card-title" style={{ fontSize: 13 }}>Bank Accounts</div>
                   </div>
                 </div>

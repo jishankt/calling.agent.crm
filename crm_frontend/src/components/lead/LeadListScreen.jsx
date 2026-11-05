@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
+import ExportReportModal from "../common/ExportReportModal";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -130,13 +131,13 @@ const css = `
     filter: brightness(1.08);
   }
 
-  /* 3D Primary Button (Same as New Event button) */
+  /* 3D Primary Button (Rounded Rectangle matching view-dropdown) */
   .primary-btn-3d {
     all: unset;
     cursor: pointer;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
     position: relative;
-    border-radius: 100em;
+    border-radius: 8px;
     background-color: rgba(0, 0, 0, 0.75);
     box-shadow:
       -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
@@ -210,7 +211,7 @@ const css = `
       transform 250ms ease;
     will-change: box-shadow, clip-path, background-image, transform;
     overflow: clip;
-    clip-path: inset(0 0 0 0 round 100em);
+    clip-path: inset(0 0 0 0 round 8px);
     box-shadow:
       0 0 0 0 inset rgba(5, 5, 5, 0.1),
       -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
@@ -224,7 +225,7 @@ const css = `
   .primary-btn-3d:hover .button-inner {
     clip-path: inset(
       clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
-        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+        clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 8px
     );
   }
 
@@ -977,10 +978,9 @@ const css = `
     color: #0f172a !important;
   }
 
-  /* Vibrant 3D Blue Theme for Add Lead button in Light Mode (matches Save Changes button in LeadScreen) */
+  /* Vibrant 3D Blue Theme for Add Lead button in Light Mode */
   html[data-theme="light"] .primary-btn-3d,
   [data-theme="light"] .primary-btn-3d {
-    font-size: 0.8em !important;
     background-color: rgba(37, 99, 235, 0.35) !important;
     box-shadow:
       -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.25),
@@ -1010,8 +1010,8 @@ const css = `
 
   html[data-theme="light"] .primary-btn-3d .button-inner,
   [data-theme="light"] .primary-btn-3d .button-inner {
-    height: 28px !important;
-    padding: 0 11px !important;
+    height: 30px !important;
+    padding: 0 12px !important;
     background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
     border: 1px solid rgba(255, 255, 255, 0.45) !important;
     box-shadow:
@@ -1022,8 +1022,8 @@ const css = `
 
   html[data-theme="light"] .primary-btn-3d .button-inner span,
   [data-theme="light"] .primary-btn-3d .button-inner span {
-    font-size: 11px !important;
-    gap: 4px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
     color: #ffffff !important;
     text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35) !important;
     font-weight: 700 !important;
@@ -1568,6 +1568,135 @@ const css = `
   }
   html[data-theme="light"] .report-table tr:hover td,
   [data-theme="light"] .report-table tr:hover td { background: #f8fafc !important; }
+
+  /* Advanced Filters */
+  .advanced-filter-panel {
+    background: #131827;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: -4px;
+    animation: slideDown 0.2s ease-out;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  html[data-theme="light"] .advanced-filter-panel,
+  [data-theme="light"] .advanced-filter-panel {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+  .af-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .af-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+  }
+  html[data-theme="light"] .af-title,
+  [data-theme="light"] .af-title { color: #0f172a; }
+  .af-close {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .af-close:hover { color: #f8fafc; }
+  html[data-theme="light"] .af-close:hover,
+  [data-theme="light"] .af-close:hover { color: #0f172a; }
+  
+  .af-empty {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 12px;
+  }
+  .af-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .af-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 600px) {
+    .af-row { flex-wrap: wrap; }
+    .af-row > * { flex: 1; min-width: 120px; }
+    .af-remove { flex: 0 0 36px !important; }
+  }
+  .af-select, .af-input {
+    height: 36px;
+    background: #0b0e17;
+    border: 1px solid #263044;
+    border-radius: 8px;
+    color: #f8fafc;
+    font-size: 13px;
+    padding: 0 10px;
+    outline: none;
+  }
+  .af-select:focus, .af-input:focus { border-color: #d946ef; }
+  html[data-theme="light"] .af-select,
+  html[data-theme="light"] .af-input,
+  [data-theme="light"] .af-select,
+  [data-theme="light"] .af-input {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+  .af-select option { background: #131827; color: #fff; }
+  html[data-theme="light"] .af-select option,
+  [data-theme="light"] .af-select option { background: #fff; color: #0f172a; }
+
+  .af-remove {
+    width: 36px;
+    height: 36px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .af-remove:hover { background: #ef4444; color: #fff; }
+  .af-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .af-add-btn {
+    background: transparent;
+    color: #38bdf8;
+    border: 1px dashed #38bdf8;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .af-add-btn:hover { background: rgba(56, 189, 248, 0.1); }
+  .af-clear-btn {
+    background: transparent;
+    color: #ef4444;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .af-clear-btn:hover { text-decoration: underline; }
 `;
 
 /* Helper Functions */
@@ -1627,6 +1756,54 @@ export default function LeadListScreen({ currentModule }) {
   const [filters, setFilters] = useState({ id: initialSearchId, name: '', organization: '' });
   const [isFilterActive, setIsFilterActive] = useState(!!initialSearchId);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState([]);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+
+  const filterOptions = [
+    { value: 'id', label: 'Lead ID' },
+    { value: 'name', label: 'Lead Name' },
+    { value: 'organization_name', label: 'Organization' },
+    { value: 'status', label: 'Status' },
+    { value: 'title', label: 'Job Title' },
+    { value: 'email', label: 'Email' },
+    { value: 'phone', label: 'Phone' },
+    { value: 'created_at', label: 'Created At' },
+    { value: 'deal_value', label: 'Deal Value' },
+    { value: 'source', label: 'Source' }
+  ];
+
+  const operatorOptions = [
+    { value: 'equals', label: 'Equals' },
+    { value: 'not_equals', label: 'Not Equals' },
+    { value: 'like', label: 'Like' },
+    { value: 'not_like', label: 'Not Like' },
+    { value: 'in', label: 'In' },
+    { value: 'not_in', label: 'Not In' },
+    { value: 'is', label: 'Is' },
+    { value: 'greater_than', label: '>' },
+    { value: 'less_than', label: '<' }
+  ];
+
+  const handleAddFilter = () => {
+    setAdvancedFilters([...advancedFilters, { field: 'name', operator: 'like', value: '' }]);
+  };
+
+  const handleRemoveFilter = (index) => {
+    const newFilters = [...advancedFilters];
+    newFilters.splice(index, 1);
+    setAdvancedFilters(newFilters);
+  };
+
+  const handleFilterChange = (index, key, value) => {
+    const newFilters = [...advancedFilters];
+    newFilters[index][key] = value;
+    setAdvancedFilters(newFilters);
+  };
+
+  const clearAdvancedFilters = () => {
+    setAdvancedFilters([]);
+  };
 
   const tableScrollContainerRef = useRef(null);
   const theadRef = useRef(null);
@@ -1808,8 +1985,56 @@ export default function LeadListScreen({ currentModule }) {
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     const matchesId = filters.id === '' || (lead.id?.toString().includes(filters.id)) || (lead.series?.toString().includes(filters.id));
     const matchesName = filters.name === '' || lead.name?.toLowerCase().includes(filters.name.toLowerCase());
-    const matchesOrg = filters.organization === '' || lead.company?.toLowerCase().includes(filters.organization.toLowerCase());
-    return matchesStatus && matchesId && matchesName && matchesOrg;
+    const matchesOrg = filters.organization === '' || (lead.company || lead.organization_name)?.toLowerCase().includes(filters.organization.toLowerCase());
+    if (!(matchesStatus && matchesId && matchesName && matchesOrg)) return false;
+
+    if (advancedFilters.length > 0) {
+      for (const af of advancedFilters) {
+        if (!af.value && af.value !== 0) continue;
+
+        let fieldName = af.field;
+        if (fieldName === 'id') fieldName = lead.series ? 'series' : 'id';
+        const leadVal = lead[fieldName] !== undefined && lead[fieldName] !== null ? lead[fieldName] : '';
+        const leadStr = String(leadVal).toLowerCase();
+        const filterStr = String(af.value).toLowerCase();
+        const filterValues = filterStr.split(',').map(s => s.trim()).filter(Boolean);
+
+        if (af.operator === 'equals') {
+          if (leadStr !== filterStr) return false;
+        } else if (af.operator === 'not_equals') {
+          if (leadStr === filterStr) return false;
+        } else if (af.operator === 'like' || af.operator === 'contains') {
+          if (!leadStr.includes(filterStr)) return false;
+        } else if (af.operator === 'not_like') {
+          if (leadStr.includes(filterStr)) return false;
+        } else if (af.operator === 'in') {
+          if (!filterValues.includes(leadStr)) return false;
+        } else if (af.operator === 'not_in') {
+          if (filterValues.includes(leadStr)) return false;
+        } else if (af.operator === 'is') {
+          if (filterStr === 'set' && !leadStr) return false;
+          if (filterStr === 'not set' && leadStr) return false;
+        } else if (af.operator === 'greater_than') {
+          const numLead = parseFloat(leadVal);
+          const numFilter = parseFloat(af.value);
+          if (!isNaN(numLead) && !isNaN(numFilter)) {
+            if (numLead <= numFilter) return false;
+          } else {
+            if (leadStr <= filterStr) return false;
+          }
+        } else if (af.operator === 'less_than') {
+          const numLead = parseFloat(leadVal);
+          const numFilter = parseFloat(af.value);
+          if (!isNaN(numLead) && !isNaN(numFilter)) {
+            if (numLead >= numFilter) return false;
+          } else {
+            if (leadStr >= filterStr) return false;
+          }
+        }
+      }
+    }
+
+    return true;
   });
 
   const sortedLeads = [...filteredLeads].sort((a, b) => {
@@ -1913,6 +2138,9 @@ export default function LeadListScreen({ currentModule }) {
                       ))}
                       <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
                     </div>
+                    {viewMode === 'report' && (
+                      <button className="more-menu-item" onClick={() => { setShowExportModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⤓ Export</button>
+                    )}
                     <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
                   </div>
                 )}
@@ -1991,8 +2219,107 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="title">Job Title</option>
                 <option value="id">ID</option>
               </select>
+
+              <button
+                className="icon-btn"
+                title="Advanced Filters"
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                style={{
+                  width: 'auto',
+                  height: '36px',
+                  padding: '0 10px',
+                  gap: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: showAdvancedFilters || advancedFilters.length > 0 ? 'rgba(56, 189, 248, 0.1)' : '',
+                  borderColor: showAdvancedFilters || advancedFilters.length > 0 ? '#38bdf8' : '',
+                  color: showAdvancedFilters || advancedFilters.length > 0 ? '#38bdf8' : ''
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span style={{ fontSize: '12px', fontWeight: 600 }}>
+                  Filters {advancedFilters.length > 0 ? `(${advancedFilters.length})` : ''}
+                </span>
+              </button>
             </div>
           </div>
+
+          {showAdvancedFilters && (
+            <div className="advanced-filter-panel">
+              <div className="af-header">
+                <h3 className="af-title">Advanced Filters</h3>
+                <button className="af-close" onClick={() => setShowAdvancedFilters(false)}>×</button>
+              </div>
+              <div className="af-body">
+                {advancedFilters.length === 0 ? (
+                  <div className="af-empty">No advanced filters applied. Add one below.</div>
+                ) : (
+                  <div className="af-list">
+                    {advancedFilters.map((af, idx) => (
+                      <div key={idx} className="af-row">
+                        <select className="af-select" value={af.field} onChange={(e) => handleFilterChange(idx, 'field', e.target.value)}>
+                          {filterOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        <select className="af-select" value={af.operator} onChange={(e) => handleFilterChange(idx, 'operator', e.target.value)}>
+                          {operatorOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        {
+                          (() => {
+                            if (af.field === 'status') {
+                              return (
+                                <select className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)}>
+                                  <option value="">Select Status...</option>
+                                  <option value="Lead">Lead</option>
+                                  <option value="Open">Open</option>
+                                  <option value="Replied">Replied</option>
+                                  <option value="Interested">Interested</option>
+                                  <option value="Opportunity">Opportunity</option>
+                                  <option value="Quotation">Quotation</option>
+                                  <option value="Converted">Converted</option>
+                                  <option value="Lost Quotation">Lost Quotation</option>
+                                  <option value="Ordered">Ordered</option>
+                                  <option value="Do Not Contact">Do Not Contact</option>
+                                </select>
+                              );
+                            } else if (af.field === 'created_at') {
+                              return (
+                                <input type="date" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} />
+                              );
+                            } else if (af.field === 'deal_value') {
+                              return (
+                                <input type="number" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} placeholder="0.00" />
+                              );
+                            } else if (af.operator === 'is') {
+                              return (
+                                <select className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)}>
+                                  <option value="">Select...</option>
+                                  <option value="set">set</option>
+                                  <option value="not set">not set</option>
+                                </select>
+                              );
+                            } else {
+                              return (
+                                <input type="text" className="af-input" value={af.value} onChange={(e) => handleFilterChange(idx, 'value', e.target.value)} placeholder="Value..." />
+                              );
+                            }
+                          })()
+                        }
+                        <button className="af-remove" onClick={() => handleRemoveFilter(idx)}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="af-actions">
+                  <button className="af-add-btn" onClick={handleAddFilter}>+ Add a Filter</button>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    {advancedFilters.length > 0 && <button className="af-clear-btn" onClick={clearAdvancedFilters}>Clear Filters</button>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Main Content Area */}
           <div className="table-wrapper">
@@ -2243,6 +2570,14 @@ export default function LeadListScreen({ currentModule }) {
 
       {/* Modals & Toasts */}
       <CustomizeFormModal isOpen={showCustomizeModal} onClose={() => setShowCustomizeModal(false)} doctype="Lead" onSave={() => { setSuccessMessage("Form layout saved"); setShowSuccess(true); setTimeout(() => setShowSuccess(false), 3000); }} />
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Lead"
+        data={filteredLeads}
+        totalCount={leads.length}
+      />
 
       {showSuccess && (
         <div className="success-toast">

@@ -946,6 +946,25 @@ async def create_todo(
         )
         
         db.add(db_todo)
+
+        # Update lead's assigned_to if provided and trigger in-app notifications
+        if todo.assigned_to:
+            current_assigned = [e.strip() for e in (lead.assigned_to or "").split(',') if e.strip()]
+            new_assignees = [e.strip() for e in todo.assigned_to.split(',') if e.strip()]
+            lead_display = getattr(lead, "series", None) or getattr(lead, "full_name", getattr(lead, "id", "Unknown"))
+
+            for na in new_assignees:
+                if na not in current_assigned:
+                    current_assigned.append(na)
+                    if na != user_email:
+                        notification = models.Notification(
+                            user_email=na,
+                            message=f"You have been assigned to Lead: {lead_display}",
+                            link=f"/leadlist?search={lead_display}"
+                        )
+                        db.add(notification)
+            lead.assigned_to = ", ".join(current_assigned)
+
         db.commit()
         db.refresh(db_todo)
         

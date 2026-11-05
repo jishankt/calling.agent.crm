@@ -595,6 +595,9 @@ const pageCss = `
     gap: 5px !important;
     color: #ffffff !important;
   }
+  .clp-save-chevron {
+    display: inline-flex !important;
+  }
 
   html[data-theme="light"] .clp-save-btn-compact,
   [data-theme="light"] .clp-save-btn-compact {
@@ -2223,6 +2226,7 @@ export default function DetailOpportunityPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [isOpportunityIdCopied, setIsOpportunityIdCopied] = useState(false);
 
   // Universal Custom Form Layout Hook
   const {
@@ -3342,49 +3346,6 @@ export default function DetailOpportunityPage() {
               )}
             </div>
 
-            {/* + Create Dropdown */}
-            <div style={{ position: 'relative' }} ref={topCreateMenuRef}>
-              <button
-                type="button"
-                className="top-create-dropdown-btn"
-                onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
-                style={{
-                  height: '32px', padding: '0 12px',
-                  background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px',
-                  fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '6px'
-                }}
-              >
-                <span>+ Create</span>
-                <ChevronDown size={13} style={{ transform: isTopCreateMenuOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
-              </button>
-              {isTopCreateMenuOpen && (
-                <div style={{
-                  position: 'absolute', top: 'calc(100% + 4px)', right: 0,
-                  background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
-                  boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
-                  minWidth: '160px', padding: '6px'
-                }}>
-                  <div
-                    onClick={handleCreateCustomer}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <User size={14} color="#8b5cf6" /> Customer
-                  </div>
-                  <div
-                    onClick={handleCreateQuotation}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <FileText size={14} color="var(--lp-accent-primary)" /> Quotation
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* 3-Dots Action Menu */}
             <div style={{ position: 'relative' }} ref={moreMenuRef}>
               <button
@@ -3461,22 +3422,67 @@ export default function DetailOpportunityPage() {
               )}
             </div>
 
-            {/* Primary Save / Update Button (3D Shiny Button) */}
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleUpdate}
-              disabled={isSaving}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <Check size={13} strokeWidth={2.5} />
-                    {isSaving ? "Saving..." : isSmallScreen ? "Save" : "Save Changes"}
-                  </span>
+            {/* Save / Create Unified Action Button (matches LeadScreen) */}
+            {isDirty ? (
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleUpdate}
+                disabled={isSaving}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Check size={13} strokeWidth={2.5} />
+                      {isSaving ? "Saving..." : isSmallScreen ? "Save" : "Save Changes"}
+                    </span>
+                  </div>
                 </div>
+              </button>
+            ) : (
+              <div style={{ position: 'relative' }} ref={topCreateMenuRef}>
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Plus size={13} strokeWidth={2.5} />
+                        Create
+                        <ChevronDown size={13} className="clp-save-chevron" style={{ transform: isTopCreateMenuOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+                {isTopCreateMenuOpen && (
+                  <div style={{
+                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                    background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
+                    boxShadow: 'var(--lp-card-shadow)', zIndex: 99,
+                    minWidth: '160px', padding: '6px'
+                  }}>
+                    <div
+                      onClick={handleCreateCustomer}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <User size={14} color="#8b5cf6" /> Customer
+                    </div>
+                    <div
+                      onClick={handleCreateQuotation}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <FileText size={14} color="var(--lp-accent-primary)" /> Quotation
+                    </div>
+                  </div>
+                )}
               </div>
-            </button>
+            )}
           </div>
         </header>
 
@@ -3491,9 +3497,24 @@ export default function DetailOpportunityPage() {
             }}>
               <FileText size={17} />
             </div>
-            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-              <div className="clp-metric-label">
-                OPPORTUNITY ID
+            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+              <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>OPPORTUNITY ID</span>
+                {isOpportunityIdCopied && (
+                  <span style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3px',
+                    textTransform: 'none',
+                    animation: 'fadeInOut 2s ease-in-out'
+                  }}>
+                    Copied!
+                  </span>
+                )}
               </div>
               <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span title={formData.series || (id !== 'new' ? id : 'OPP-NEW')} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -3506,6 +3527,8 @@ export default function DetailOpportunityPage() {
                     const textToCopy = formData.series || (id !== 'new' ? id : '');
                     if (textToCopy) {
                       navigator.clipboard.writeText(textToCopy);
+                      setIsOpportunityIdCopied(true);
+                      setTimeout(() => setIsOpportunityIdCopied(false), 2000);
                     }
                   }}
                   title="Copy Opportunity ID"
@@ -3513,19 +3536,19 @@ export default function DetailOpportunityPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: 'var(--lp-text-muted)',
+                    color: isOpportunityIdCopied ? '#10b981' : 'var(--lp-text-muted)',
                     padding: '2px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: '4px',
-                    transition: 'color 0.15s',
+                    transition: 'all 0.15s',
                     flexShrink: 0
                   }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--lp-accent-primary)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'}
+                  onMouseEnter={e => !isOpportunityIdCopied && (e.currentTarget.style.color = 'var(--lp-accent-primary, #10b981)')}
+                  onMouseLeave={e => !isOpportunityIdCopied && (e.currentTarget.style.color = 'var(--lp-text-muted)')}
                 >
-                  <Copy size={13} />
+                  {isOpportunityIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                 </button>
               </div>
             </div>
@@ -3672,17 +3695,17 @@ export default function DetailOpportunityPage() {
                             <label className="clp-label">
                               <span>{getFieldProperty('series', { label: 'Series' }).label}{getFieldProperty('series', {}).required && <span className="clp-required-star">*</span>}</span>
                             </label>
-                            <select className="clp-select" name="series" value={formData.series} onChange={handleChange} disabled={getFieldProperty('series', {}).read_only}>
-                              {(seriesOptions.length > 0 ? seriesOptions : [
-                                formData.series,
-                                "CRM-OPP-.YYYY.-",
-                                "CRM-OPP-.YYYY.-.#####",
-                                "CRM-OPP-.YYYYMM.-",
-                                "CRM-OPP-.YYYYMM.-.#####"
-                              ].filter(Boolean)).map((opt, i) => (
-                                <option key={i} value={opt}>{opt}</option>
-                              ))}
-                            </select>
+                            <ClickToCopy text={formData.series || (id !== 'new' ? id : '')} disabled={true}>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                value={formData.series || (id !== 'new' ? id : 'OPP-NEW')}
+                                readOnly
+                                disabled
+                                style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
+                                title="Click to copy Series"
+                              />
+                            </ClickToCopy>
                           </div>
                         )}
 
@@ -4223,16 +4246,17 @@ export default function DetailOpportunityPage() {
 
                         {/* Probability */}
                         <div className="clp-form-group clp-field-compact">
-                          <label className="clp-label"><span>Probability (%)</span></label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            className="clp-input"
+                          <label className="clp-label"><span>Probability</span></label>
+                          <select
+                            className="clp-select"
                             name="probability"
-                            value={formData.probability}
-                            onChange={handleChange}
-                          />
+                            value={formData.probability !== undefined && formData.probability !== null ? String(formData.probability) : "50"}
+                            onChange={(e) => handleChange({ target: { name: 'probability', value: Number(e.target.value) } })}
+                          >
+                            <option value="25">Cool</option>
+                            <option value="50">Warm</option>
+                            <option value="75">Hot</option>
+                          </select>
                         </div>
 
                         {/* Deal Value */}
@@ -4603,7 +4627,10 @@ export default function DetailOpportunityPage() {
                             <DynamicCustomField
                               field={cf}
                               value={customValues[cf.fieldname]}
-                              onChange={(val) => handleCustomValueChange(cf.fieldname, val)}
+                              onChange={(val) => {
+                                setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }));
+                                setIsDirty(true);
+                              }}
                               disabled={cf.read_only}
                             />
                           </div>

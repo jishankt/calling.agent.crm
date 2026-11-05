@@ -63,3 +63,41 @@ def delete_user_area_mapping(
     db.delete(mapping)
     db.commit()
     return {"success": True, "message": "Mapping deleted successfully"}
+
+# ============================================================
+# LEAD SETTINGS (Manual Status Change Toggle, etc.)
+# ============================================================
+
+@router.get("/api/lead-settings", response_model=schemas.LeadSettingsResponse)
+def get_lead_settings(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    settings = db.query(models.LeadSettings).filter(models.LeadSettings.id == 1).first()
+    if not settings:
+        settings = models.LeadSettings(id=1, allow_manual_status_change=True)
+        db.add(settings)
+        db.commit()
+        db.refresh(settings)
+    return settings
+
+@router.post("/api/lead-settings", response_model=schemas.LeadSettingsResponse)
+def update_lead_settings(
+    data: schemas.LeadSettingsBase,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    user_role = current_user.get("role", "")
+    if user_role not in ["System Manager", "Administrator"]:
+        if not has_permission(db, user_role, "Lead", "write"):
+            raise HTTPException(403, "No permission to update lead settings")
+
+    settings = db.query(models.LeadSettings).filter(models.LeadSettings.id == 1).first()
+    if not settings:
+        settings = models.LeadSettings(id=1, allow_manual_status_change=data.allow_manual_status_change)
+        db.add(settings)
+    else:
+        settings.allow_manual_status_change = data.allow_manual_status_change
+    db.commit()
+    db.refresh(settings)
+    return settings

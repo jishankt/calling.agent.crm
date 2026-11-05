@@ -21,7 +21,7 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
         last_name=payload.last_name.strip(),
         email_address=payload.email_address.lower().strip(),
         designation=payload.designation.strip() if payload.designation else None,
-        gender=payload.gender,
+        gender=payload.gender.strip() if payload.gender else "Prefer not to say",
         status=payload.status,
         company_name=payload.company_name.strip() if payload.company_name else None,
         address_id=payload.address_id,
@@ -110,7 +110,7 @@ def update_contact_with_child_tables(contact_id: int, payload: schemas.ContactCr
     contact.last_name = payload.last_name.strip()
     contact.email_address = payload.email_address.lower().strip()
     contact.designation = payload.designation.strip() if payload.designation else None
-    contact.gender = payload.gender
+    contact.gender = payload.gender.strip() if payload.gender else "Prefer not to say"
     contact.status = payload.status
     contact.company_name = payload.company_name.strip() if payload.company_name else None
     contact.address_id = payload.address_id

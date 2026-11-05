@@ -124,6 +124,16 @@ from app.api import stock_settings
 from app.api import landed_cost_voucher
 from app.api import bom
 
+from app.api import universal_list_preferences
+from app.api import universal_notifications
+
+
+
+from app.api import universal_list_preferences
+from app.api import universal_notifications
+
+from app.api import shipping_rules
+from app.api import incoterms
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -414,6 +424,63 @@ async def poll_erp_leads():
         
         await asyncio.sleep(15)  # Fast 15-second polling interval
 
+
+
+
+async def poll_due_reminders():
+    """Background task to check due reminders across tenants and broadcast via SSE."""
+    while True:
+        try:
+            from app.api.universal_notifications import sse_manager
+            from app.models import UniversalNotificationReminder
+            from app.database import SessionLocal
+            from sqlalchemy import inspect, text, or_, and_
+
+            with engine.connect() as conn:
+                insp = inspect(conn)
+                db_schemas = [s for s in insp.get_schema_names() if s not in ["information_schema", "pg_catalog", "pg_toast"]]
+
+            now_utc = datetime.now(timezone.utc)
+            for schema in db_schemas:
+                db = SessionLocal()
+                try:
+                    db.execute(text(f'SET LOCAL search_path TO "{schema}", public'))
+                    due_items = db.query(UniversalNotificationReminder).filter(
+                        UniversalNotificationReminder.is_reminder == True,
+                        UniversalNotificationReminder.is_completed == False,
+                        or_(
+                            and_(
+                                UniversalNotificationReminder.snooze_until.isnot(None),
+                                UniversalNotificationReminder.snooze_until <= now_utc,
+                                or_(UniversalNotificationReminder.triggered_at.is_(None), UniversalNotificationReminder.triggered_at < UniversalNotificationReminder.snooze_until)
+                            ),
+                            and_(
+                                UniversalNotificationReminder.snooze_until.is_(None),
+                                UniversalNotificationReminder.reminder_at <= now_utc,
+                                or_(UniversalNotificationReminder.triggered_at.is_(None), UniversalNotificationReminder.triggered_at < UniversalNotificationReminder.reminder_at)
+                            )
+                        )
+                    ).all()
+
+                    for reminder in due_items:
+                        reminder.triggered_at = now_utc
+                        reminder.status = "unread"
+                        db.commit()
+                        payload = schemas.UniversalNotificationResponse.model_validate(reminder).model_dump(mode="json")
+                        await sse_manager.broadcast_to_user(reminder.user_email, "reminder_due", payload)
+                except Exception as ex:
+                    db.rollback()
+                finally:
+                    db.close()
+        except Exception as e:
+            pass
+        await asyncio.sleep(5)  # Fast 5-second polling interval for real-time reminder alarms
+
+
+
+
+
+
 @app.on_event("startup")
 async def start_polling():
     asyncio.create_task(poll_erp_leads())
@@ -648,6 +715,7 @@ app.include_router(role_permissions.router)
 app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
 app.include_router(integration.router)
 app.include_router(bom.router)
+app.include_router(incoterms.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str
@@ -704,6 +772,11 @@ app.include_router(coupon.router, tags=["Coupons"])
 app.include_router(pick_list.router)
 app.include_router(stock_settings.router, prefix='/api', tags=['Stock Settings'])
 app.include_router(landed_cost_voucher.router, prefix="/api/landed-cost-vouchers", tags=["Landed Cost Voucher"])
+
+app.include_router(universal_list_preferences.router)
+app.include_router(universal_notifications.router)
+
+app.include_router(shipping_rules.router)
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)

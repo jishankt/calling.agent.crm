@@ -26,6 +26,25 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
             raise HTTPException(status_code=400, detail="Valid Till is mandatory")
 
+        # Validate customer/lead active status
+        if data.customer:
+            if data.quotation_to == "Customer":
+                cust = db.query(models.Customer).filter(
+                    (models.Customer.id == data.customer) | 
+                    (models.Customer.customer_name == data.customer) |
+                    (models.Customer.customer_code == data.customer)
+                ).first()
+                if cust and (cust.disabled or str(cust.status).lower() in ["disabled", "blacklisted"]):
+                    raise HTTPException(status_code=400, detail=f"Cannot save quotation. Customer '{cust.customer_name}' is disabled.")
+            elif data.quotation_to == "Lead":
+                lead_obj = db.query(models.Lead).filter(
+                    (models.Lead.id == data.customer) |
+                    (models.Lead.first_name == data.customer) |
+                    (models.Lead.series == data.customer)
+                ).first()
+                if lead_obj and lead_obj.disabled:
+                    raise HTTPException(status_code=400, detail=f"Cannot save quotation. Lead '{lead_obj.first_name}' is disabled.")
+
         if isinstance(data.valid_till, str):
             valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date()
         else:
@@ -273,6 +292,25 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
     try:
         if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
             raise HTTPException(status_code=400, detail="Valid Till is mandatory")
+
+        # Validate customer/lead active status
+        if data.customer:
+            if data.quotation_to == "Customer":
+                cust = db.query(models.Customer).filter(
+                    (models.Customer.id == data.customer) | 
+                    (models.Customer.customer_name == data.customer) |
+                    (models.Customer.customer_code == data.customer)
+                ).first()
+                if cust and (cust.disabled or str(cust.status).lower() in ["disabled", "blacklisted"]):
+                    raise HTTPException(status_code=400, detail=f"Cannot save quotation. Customer '{cust.customer_name}' is disabled.")
+            elif data.quotation_to == "Lead":
+                lead_obj = db.query(models.Lead).filter(
+                    (models.Lead.id == data.customer) |
+                    (models.Lead.first_name == data.customer) |
+                    (models.Lead.series == data.customer)
+                ).first()
+                if lead_obj and lead_obj.disabled:
+                    raise HTTPException(status_code=400, detail=f"Cannot save quotation. Lead '{lead_obj.first_name}' is disabled.")
 
         valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
 

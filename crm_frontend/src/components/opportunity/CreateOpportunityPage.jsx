@@ -3169,18 +3169,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           {!getFieldProperty('probability', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('probability', 4) }}>
                               <label className="clp-label">
-                                <span>{getFieldProperty('probability', { label: 'Probability (%)' }).label}{getFieldProperty('probability', {}).required && <span className="clp-required-star">*</span>}</span>
+                                <span>{getFieldProperty('probability', { label: 'Probability' }).label.replace(/\s*\(%\)/, '')}{getFieldProperty('probability', {}).required && <span className="clp-required-star">*</span>}</span>
                               </label>
-                              <input
-                                type="number"
-                                min="0"
-                                max="100"
-                                className="clp-input"
-                                value={formData.probability}
-                                onChange={(e) => handleChange('probability', e.target.value)}
-                                placeholder="50"
+                              <select
+                                className="clp-select"
+                                value={formData.probability !== undefined && formData.probability !== null ? String(formData.probability) : "50"}
+                                onChange={(e) => handleChange('probability', Number(e.target.value))}
                                 disabled={getFieldProperty('probability', {}).read_only}
-                              />
+                              >
+                                <option value="25">Cool</option>
+                                <option value="50">Warm</option>
+                                <option value="75">Hot</option>
+                              </select>
                             </div>
                           )}
 

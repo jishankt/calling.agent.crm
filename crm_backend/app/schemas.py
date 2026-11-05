@@ -989,6 +989,7 @@ class CustomerBase(BaseModel):
     customer_type: Optional[str] = None
     customer_group: Optional[str] = None
     territory: Optional[str] = None
+    country: Optional[str] = "India"
     status: Optional[str] = None
     industry: Optional[str] = None
     market_segment: Optional[str] = None
@@ -1048,6 +1049,7 @@ class CustomerUpdate(BaseModel):
     customer_type: Optional[str] = None
     customer_group: Optional[str] = None
     territory: Optional[str] = None
+    country: Optional[str] = None
     industry: Optional[str] = None
     market_segment: Optional[str] = None
     salutation: Optional[str] = None
@@ -3351,6 +3353,8 @@ class SalesOrderCreate(BaseModel):
     payment_schedule: Optional[List[PaymentScheduleSchema]] = []
 class SalesOrder(SalesOrderCreate):
     id: int
+    has_delivery_note: Optional[bool] = False
+    has_sales_invoice: Optional[bool] = False
 
     class Config:
         from_attributes = True
@@ -4790,6 +4794,18 @@ class UserAreaMappingResponse(BaseModel):
     countries: list[str] = []
     territories: list[str] = []
     created_at: datetime
+
+    class Config():
+        from_attributes = True
+
+class LeadSettingsBase(BaseModel):
+    allow_manual_status_change: bool = True
+
+class LeadSettingsResponse(LeadSettingsBase):
+    id: int
+    allow_manual_status_change: bool = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     class Config():
         from_attributes = True
@@ -7063,3 +7079,360 @@ class BOMResponse(BOMBase):
 
     class Config:
         from_attributes = True
+
+
+# ==============================================================================
+# UNIVERSAL NOTIFICATIONS & REMINDERS SCHEMAS
+# ==============================================================================
+
+class UniversalNotificationBase(BaseModel):
+    title: str
+    description: Optional[str] = None
+    type: Optional[str] = "info"  # 'info', 'success', 'warning', 'error'
+    priority: Optional[str] = "medium"  # 'low', 'medium', 'high', 'urgent'
+    user_email: Optional[str] = None  # recipient user, default to current user if omitted
+    is_reminder: Optional[bool] = False
+    reminder_at: Optional[datetime] = None
+    repeat_interval: Optional[str] = "none"  # 'none', 'daily', 'weekly', 'monthly'
+    doctype: Optional[str] = None
+    record_id: Optional[str] = None
+    record_title: Optional[str] = None
+    link: Optional[str] = None
+    meta_data: Optional[Dict[str, Any]] = None
+
+
+class UniversalNotificationCreate(UniversalNotificationBase):
+    pass
+
+
+class UniversalNotificationUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    type: Optional[str] = None
+    priority: Optional[str] = None
+    status: Optional[str] = None  # 'unread', 'read', 'archived'
+    is_reminder: Optional[bool] = None
+    reminder_at: Optional[datetime] = None
+    is_completed: Optional[bool] = None
+    repeat_interval: Optional[str] = None
+    doctype: Optional[str] = None
+    record_id: Optional[str] = None
+    record_title: Optional[str] = None
+    link: Optional[str] = None
+    meta_data: Optional[Dict[str, Any]] = None
+
+
+class UniversalNotificationResponse(BaseModel):
+    id: str
+    user_email: str
+    created_by_email: Optional[str] = None
+    title: str
+    description: Optional[str] = None
+    type: str
+    priority: str
+    status: str
+    is_reminder: bool
+    reminder_at: Optional[datetime] = None
+    is_completed: bool
+    completed_at: Optional[datetime] = None
+    snooze_until: Optional[datetime] = None
+    snooze_count: int
+    repeat_interval: str
+    triggered_at: Optional[datetime] = None
+    doctype: Optional[str] = None
+    record_id: Optional[str] = None
+    record_title: Optional[str] = None
+    link: Optional[str] = None
+    meta_data: Optional[Dict[str, Any]] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UniversalReminderActionRequest(BaseModel):
+    action: str  # 'complete', 'snooze', 'reopen'
+    snooze_minutes: Optional[int] = 10  # default 10 minutes
+
+
+class BatchNotificationActionRequest(BaseModel):
+    action: str  # 'mark_read', 'mark_unread', 'archive', 'delete'
+    ids: Optional[List[str]] = None  # if empty/None and action is mark_read, mark all unread as read
+
+
+class UniversalNotificationPreferenceBase(BaseModel):
+    popup_position: Optional[str] = "top-right"
+    popup_duration: Optional[int] = 6
+    auto_dismiss: Optional[bool] = True
+    sound_enabled: Optional[bool] = True
+    desktop_notifications_enabled: Optional[bool] = False
+    notify_on_assignment: Optional[bool] = True
+    notify_on_status_change: Optional[bool] = True
+    notify_on_mentions: Optional[bool] = True
+    email_digest_enabled: Optional[bool] = False
+
+
+class UniversalNotificationPreferenceUpdate(UniversalNotificationPreferenceBase):
+    pass
+
+
+class UniversalNotificationPreferenceResponse(UniversalNotificationPreferenceBase):
+    id: str
+    user_email: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+
+
+
+# ==============================================================================
+# SHIPPING RULE SCHEMAS
+# ==============================================================================
+
+class ShippingRuleConditionBase(BaseModel):
+    from_value: float = Field(default=0.0, ge=0.0, description="Condition lower bound")
+    to_value: Optional[float] = Field(default=None, ge=0.0, description="Condition upper bound")
+    shipping_amount: float = Field(default=0.0, ge=0.0, description="Shipping amount for this condition")
+    row_order: Optional[int] = Field(default=1, ge=1)
+
+    @model_validator(mode="after")
+    def validate_range(self):
+        if self.to_value is not None and self.to_value < self.from_value:
+            raise ValueError(f"To Value ({self.to_value}) must be greater than or equal to From Value ({self.from_value})")
+        return self
+
+
+class ShippingRuleConditionCreate(ShippingRuleConditionBase):
+    id: Optional[str] = None
+
+
+class ShippingRuleConditionUpdate(BaseModel):
+    id: Optional[str] = None
+    from_value: Optional[float] = Field(default=None, ge=0.0)
+    to_value: Optional[float] = Field(default=None, ge=0.0)
+    shipping_amount: Optional[float] = Field(default=None, ge=0.0)
+    row_order: Optional[int] = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def validate_range(self):
+        if self.from_value is not None and self.to_value is not None and self.to_value < self.from_value:
+            raise ValueError(f"To Value ({self.to_value}) must be greater than or equal to From Value ({self.from_value})")
+        return self
+
+
+class ShippingRuleConditionResponse(ShippingRuleConditionBase):
+    id: str
+    shipping_rule_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ShippingRuleCountryBase(BaseModel):
+    country_id: Optional[int] = None
+    country_name: Optional[str] = None
+    row_order: Optional[int] = Field(default=1, ge=1)
+
+
+class ShippingRuleCountryCreate(ShippingRuleCountryBase):
+    id: Optional[str] = None
+
+
+class ShippingRuleCountryResponse(ShippingRuleCountryBase):
+    id: str
+    shipping_rule_id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ShippingRuleBase(BaseModel):
+    shipping_rule_label: str = Field(..., min_length=1, max_length=255, description="Label for the shipping rule")
+    shipping_rule_type: str = Field(default="Selling", description="Selling or Buying")
+    disabled: bool = Field(default=False)
+    company_id: str = Field(..., min_length=1, description="Company foreign key")
+    shipping_account_id: str = Field(..., min_length=1, description="Account foreign key")
+    cost_center_id: int = Field(..., description="Cost center foreign key")
+    project_id: Optional[int] = Field(default=None, description="Project foreign key")
+    calculate_based_on: str = Field(default="Fixed", description="Fixed, Net Total, or Net Weight")
+    shipping_amount: float = Field(default=0.0, ge=0.0, description="Default shipping amount")
+
+    @field_validator("shipping_rule_type")
+    @classmethod
+    def validate_rule_type(cls, v: str) -> str:
+        valid_types = ["Selling", "Buying"]
+        match = next((t for t in valid_types if t.lower() == v.strip().lower()), None)
+        if not match:
+            raise ValueError(f"Invalid shipping_rule_type '{v}'. Supported values are: {', '.join(valid_types)}")
+        return match
+
+    @field_validator("calculate_based_on")
+    @classmethod
+    def validate_calc_based_on(cls, v: str) -> str:
+        valid_options = ["Fixed", "Net Total", "Net Weight"]
+        match = next((o for o in valid_options if o.lower() == v.strip().lower()), None)
+        if not match:
+            raise ValueError(f"Invalid calculate_based_on '{v}'. Supported values are: {', '.join(valid_options)}")
+        return match
+
+
+class ShippingRuleCreate(ShippingRuleBase):
+    conditions: Optional[List[ShippingRuleConditionCreate]] = Field(default_factory=list)
+    countries: Optional[List[ShippingRuleCountryCreate]] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "countries" not in data and "valid_for_countries" in data:
+                data["countries"] = data["valid_for_countries"]
+            if "conditions" not in data and "shipping_rule_conditions" in data:
+                data["conditions"] = data["shipping_rule_conditions"]
+        return data
+
+
+class ShippingRuleUpdate(BaseModel):
+    shipping_rule_label: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    shipping_rule_type: Optional[str] = None
+    disabled: Optional[bool] = None
+    company_id: Optional[str] = Field(default=None, min_length=1)
+    shipping_account_id: Optional[str] = Field(default=None, min_length=1)
+    cost_center_id: Optional[int] = None
+    project_id: Optional[int] = None
+    calculate_based_on: Optional[str] = None
+    shipping_amount: Optional[float] = Field(default=None, ge=0.0)
+    conditions: Optional[List[ShippingRuleConditionCreate]] = None
+    countries: Optional[List[ShippingRuleCountryCreate]] = None
+
+    @field_validator("shipping_rule_type")
+    @classmethod
+    def validate_rule_type(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        valid_types = ["Selling", "Buying"]
+        match = next((t for t in valid_types if t.lower() == v.strip().lower()), None)
+        if not match:
+            raise ValueError(f"Invalid shipping_rule_type '{v}'. Supported values are: {', '.join(valid_types)}")
+        return match
+
+    @field_validator("calculate_based_on")
+    @classmethod
+    def validate_calc_based_on(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        valid_options = ["Fixed", "Net Total", "Net Weight"]
+        match = next((o for o in valid_options if o.lower() == v.strip().lower()), None)
+        if not match:
+            raise ValueError(f"Invalid calculate_based_on '{v}'. Supported values are: {', '.join(valid_options)}")
+        return match
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_aliases(cls, data: Any):
+        if isinstance(data, dict):
+            if "countries" not in data and "valid_for_countries" in data:
+                data["countries"] = data["valid_for_countries"]
+            if "conditions" not in data and "shipping_rule_conditions" in data:
+                data["conditions"] = data["shipping_rule_conditions"]
+        return data
+
+
+class ShippingRuleResponse(ShippingRuleBase):
+    id: str
+    company_name: Optional[str] = None
+    shipping_account_name: Optional[str] = None
+    cost_center_name: Optional[str] = None
+    project_name: Optional[str] = None
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    conditions: List[ShippingRuleConditionResponse] = Field(default_factory=list)
+    countries: List[ShippingRuleCountryResponse] = Field(default_factory=list)
+
+    # Aliases for response
+    valid_for_countries: Optional[List[ShippingRuleCountryResponse]] = None
+    shipping_rule_conditions: Optional[List[ShippingRuleConditionResponse]] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="after")
+    def sync_response_aliases(self):
+        if not self.valid_for_countries:
+            self.valid_for_countries = self.countries
+        if not self.shipping_rule_conditions:
+            self.shipping_rule_conditions = self.conditions
+        return self
+
+
+class ShippingRuleListResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    items: List[ShippingRuleResponse]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+
+# ==============================================================================
+# INCOTERM SCHEMAS
+# ==============================================================================
+
+class IncotermBase(BaseModel):
+    code: str
+    title: str
+    description: Optional[str] = None
+
+
+class IncotermCreate(IncotermBase):
+    @field_validator("code")
+    @classmethod
+    def validate_code(cls, v: str) -> str:
+        if v is None or not str(v).strip():
+            raise ValueError("Code is required and cannot be empty or whitespace only.")
+        return str(v).strip()
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str) -> str:
+        if v is None or not str(v).strip():
+            raise ValueError("Title is required and cannot be empty or whitespace only.")
+        return str(v).strip()
+
+
+class IncotermUpdate(BaseModel):
+    code: Optional[str] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+
+    @field_validator("code")
+    @classmethod
+    def validate_code(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            if not str(v).strip():
+                raise ValueError("Code cannot be empty or whitespace only.")
+            return str(v).strip()
+        return v
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            if not str(v).strip():
+                raise ValueError("Title cannot be empty or whitespace only.")
+            return str(v).strip()
+        return v
+
+
+class IncotermResponse(IncotermBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

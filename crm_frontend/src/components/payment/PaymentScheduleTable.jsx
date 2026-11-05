@@ -7,7 +7,8 @@ export default function PaymentScheduleTable({
   setPaymentSchedule,
   paymentTermsList,
   isReadOnly = false,
-  isHidden = false
+  isHidden = false,
+  baseDate = ""
 }) {
   const navigate = useNavigate();
   const { getFieldProperty } = useCustomFormLayout("Payment Schedule");
@@ -15,6 +16,45 @@ export default function PaymentScheduleTable({
   if (isHidden) {
     return null;
   }
+
+  // Calculate due date based on payment term credit days or term name
+  const calculateDueDateForTerm = (termValue) => {
+    let days = null;
+
+    if (paymentTermsList && paymentTermsList.length > 0) {
+      const matchedTerm = paymentTermsList.find(t =>
+        t.term_name === termValue ||
+        t.name === termValue ||
+        (t.id && String(t.id) === String(termValue))
+      );
+      if (matchedTerm) {
+        if (matchedTerm.credit_days !== undefined && matchedTerm.credit_days !== null && Number(matchedTerm.credit_days) > 0) {
+          days = Number(matchedTerm.credit_days);
+        } else if (matchedTerm.term_name || matchedTerm.name) {
+          const match = String(matchedTerm.term_name || matchedTerm.name).match(/(\d+)\s*(?:day|days|d)?/i);
+          if (match) days = parseInt(match[1], 10);
+        }
+      }
+    }
+
+    // Fallback: extract days number directly from term value (e.g. "net 30", "Net 45 Days", "30")
+    if (days === null && termValue) {
+      const match = String(termValue).match(/(\d+)\s*(?:day|days|d)?/i);
+      if (match) {
+        days = parseInt(match[1], 10);
+      }
+    }
+
+    if (days !== null && !isNaN(days)) {
+      const startDate = baseDate ? new Date(baseDate) : new Date();
+      if (!isNaN(startDate.getTime())) {
+        const targetDate = new Date(startDate.getTime());
+        targetDate.setDate(targetDate.getDate() + days);
+        return targetDate.toISOString().split('T')[0];
+      }
+    }
+    return "";
+  };
 
   const handleAddPaymentRow = () => {
     setPaymentSchedule([
@@ -35,7 +75,17 @@ export default function PaymentScheduleTable({
       return;
     }
     const newSchedule = [...payment_schedule];
-    newSchedule[index] = { ...newSchedule[index], [field]: value };
+    const updatedRow = { ...newSchedule[index], [field]: value };
+
+    // Auto-calculate Due Date if payment_term is selected or changed
+    if (field === "payment_term" && value) {
+      const calculatedDate = calculateDueDateForTerm(value);
+      if (calculatedDate) {
+        updatedRow.due_date = calculatedDate;
+      }
+    }
+
+    newSchedule[index] = updatedRow;
     setPaymentSchedule(newSchedule);
   };
 
@@ -98,7 +148,7 @@ export default function PaymentScheduleTable({
           color: var(--clp-text-primary, #F1F5F9) !important;
         }
         .pst-input {
-          height: 26px;
+          height: 28px;
           padding: 0 8px;
           border: 1px solid var(--clp-input-border, #cbd5e1);
           border-radius: 4px;
@@ -108,6 +158,14 @@ export default function PaymentScheduleTable({
           width: 100%;
           outline: none;
           box-sizing: border-box;
+        }
+        .pst-input[type="date"] {
+          cursor: pointer;
+        }
+        .pst-input[type="date"]::-webkit-calendar-picker-indicator {
+          cursor: pointer;
+          opacity: 0.85;
+          padding: 2px;
         }
         [data-theme="dark"] .pst-input,
         html[data-theme="dark"] .pst-input {
@@ -249,6 +307,7 @@ export default function PaymentScheduleTable({
                       className="pst-input"
                       value={row.due_date || ''}
                       onChange={e => handlePaymentRowChange(idx, "due_date", e.target.value)}
+                      onClick={(e) => e.target.showPicker && e.target.showPicker()}
                       min={new Date().toISOString().split('T')[0]}
                       disabled={isReadOnly || getFieldProperty('due_date').read_only}
                     />

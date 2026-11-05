@@ -41,7 +41,8 @@ import ShareModal from "../lead/ShareModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CustomerModal from "../customer/CustomerModal";
 import RecordSidebar from "../common/RecordSidebar";
-import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode, formatCurrency } from "../../hooks/useCompanyCurrency";
+import ClickToCopy from "../common/ClickToCopy";
+import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode, formatCurrency, getCurrencyDecimals, getCurrencyForCountry } from "../../hooks/useCompanyCurrency";
 
 
 const css = `
@@ -3779,7 +3780,8 @@ input:checked + .slider:before { transform: translateX(14px); }
     font-size: 11.5px;
   }
   .clp-review-label {
-    color: var(--clp-text-muted);
+    color: #475569;
+    font-weight: 500;
   }
   .clp-review-value {
     color: var(--clp-text-primary);
@@ -4033,7 +4035,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-summary-field-label {
-    color: var(--clp-text-muted);
+    color: #475569;
     font-weight: 500;
     white-space: nowrap;
     flex-shrink: 0;
@@ -8622,6 +8624,10 @@ export default function LeadScreen() {
   const [userAdvSearch, setUserAdvSearch] = useState("");
   const [showAssignColleagueModal, setShowAssignColleagueModal] = useState(false);
   const [colleagueSearch, setColleagueSearch] = useState("");
+  const [contactsList, setContactsList] = useState([]);
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [showAssignContactModal, setShowAssignContactModal] = useState(false);
+  const [contactSearch, setContactSearch] = useState("");
   const [showGenderAdvSearch, setShowGenderAdvSearch] = useState(false);
   const [genderAdvSearch, setGenderAdvSearch] = useState("");
   const [showSalutationAdvSearch, setShowSalutationAdvSearch] = useState(false);
@@ -8646,10 +8652,30 @@ export default function LeadScreen() {
   const fileInputRef = useRef(null);
   const [showActionDropdown, setShowActionDropdown] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const [allowManualStatusChange, setAllowManualStatusChange] = useState(true);
   const [isSmallScreen, setIsSmallScreen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 429 : false));
   const statusDropdownRef = useRef(null);
   const actionDropdownRef = useRef(null);
   const createDropdownRef = useRef(null);
+
+  // Fetch lead settings (e.g. manual status change control)
+  useEffect(() => {
+    const fetchLeadSettings = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const res = await fetch(`${API_BASE_URL}/lead-settings`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setAllowManualStatusChange(data.allow_manual_status_change !== false);
+        }
+      } catch (e) {
+        console.error("Failed to load lead settings:", e);
+      }
+    };
+    fetchLeadSettings();
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -8787,6 +8813,7 @@ export default function LeadScreen() {
   const [isActivitiesExpanded, setIsActivitiesExpanded] = useState(false);
   const [isNotesTagsExpanded, setIsNotesTagsExpanded] = useState(false);
   const [customerCount, setCustomerCount] = useState(0);
+  const [activityModeTab, setActivityModeTab] = useState('activities'); // 'activities', 'events'
   const [activityFilter, setActivityFilter] = useState('all'); // 'all', 'live_upcoming', 'past', 'tasks', 'events', 'emails'
   const [isLiveUpcomingExpanded, setIsLiveUpcomingExpanded] = useState(false);
   const [isPastExpanded, setIsPastExpanded] = useState(false);
@@ -8797,6 +8824,8 @@ export default function LeadScreen() {
   const [showAiSummaryModal, setShowAiSummaryModal] = useState(false);
   const [isAssignUserOpen, setIsAssignUserOpen] = useState(false);
   const [isAssignedPopoverOpen, setIsAssignedPopoverOpen] = useState(false);
+  const [isLeadIdCopied, setIsLeadIdCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState('');
   const assignedCardRef = useRef(null);
 
   useEffect(() => {
@@ -10411,6 +10440,25 @@ export default function LeadScreen() {
     }
   };
 
+  const fetchContacts = async () => {
+    setContactsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/contacts?skip=0&limit=100`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const result = await response.json();
+        const list = Array.isArray(result) ? result : (result.data || []);
+        setContactsList(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch contacts:", err);
+    } finally {
+      setContactsLoading(false);
+    }
+  };
+
   // Fetch dropdown options
   const fetchSalutationOptions = async () => {
     setSalutationsLoading(true);
@@ -10640,6 +10688,7 @@ export default function LeadScreen() {
       fetchGenderOptions();
       fetchSourceOptions();
       fetchUsers();
+    fetchContacts();
       fetchTerritoryOptions();
       fetchMarketSegmentOptions();
       fetchCountryOptions();
@@ -10713,6 +10762,7 @@ export default function LeadScreen() {
     fetchGenderOptions();
     fetchSourceOptions();
     fetchUsers();
+    fetchContacts();
     fetchTerritoryOptions();
     fetchMarketSegmentOptions();
     fetchCustomFields();
@@ -10865,7 +10915,15 @@ export default function LeadScreen() {
         unsubscribed: raw.unsubscribed || false,
         blogSubscriber: raw.blog_subscriber || false,
         custom_fields: raw.custom_fields || {},
-        estimatedValue: (raw.custom_fields && raw.custom_fields.estimated_value) || raw.estimated_value || "",
+        estimatedValue: (() => {
+          const val = (raw.custom_fields && raw.custom_fields.estimated_value) ?? raw.estimated_value ?? "";
+          if (val !== "" && val !== null && val !== undefined && !isNaN(Number(val))) {
+            const leadCurr = raw.currency || companyCurrency || "INR";
+            const decimals = getCurrencyDecimals(leadCurr);
+            return Number(val).toFixed(decimals);
+          }
+          return val;
+        })(),
         date: (raw.custom_fields && raw.custom_fields.date) || raw.date || "",
         mobileNo: mobParsed.number,
         countryCode: raw.country_code || mobParsed.code || "",
@@ -11669,15 +11727,18 @@ export default function LeadScreen() {
             <label className="clp-label">
               <span>{label}{required && <span className="clp-required-star">*</span>}</span>
             </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={form.series || ""}
-              onChange={e => handleChange('series', e.target.value)}
-              placeholder="Series"
-              disabled
-              style={{ backgroundColor: "#f1f5f9", cursor: "not-allowed" }}
-            />
+            <ClickToCopy text={form.series || ""} disabled={true}>
+              <input
+                type="text"
+                className="clp-input"
+                value={form.series || ""}
+                readOnly
+                placeholder="Series"
+                disabled
+                style={{ backgroundColor: "#f1f5f9", cursor: "pointer" }}
+                title="Click to copy Series"
+              />
+            </ClickToCopy>
           </div>
         );
       case 'salutation':
@@ -11813,6 +11874,13 @@ export default function LeadScreen() {
             <select
               className="clp-select"
               value={form.status}
+              disabled={!allowManualStatusChange}
+              title={!allowManualStatusChange ? "Lead status manual change is Inactive (Read-Only) in Lead Settings" : ""}
+              style={{
+                backgroundColor: !allowManualStatusChange ? 'var(--clp-bg-subtle, #f3f4f6)' : undefined,
+                cursor: !allowManualStatusChange ? 'not-allowed' : undefined,
+                opacity: !allowManualStatusChange ? 0.8 : 1
+              }}
               onChange={e => handleChange('status', e.target.value)}
             >
               {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
@@ -11910,8 +11978,10 @@ export default function LeadScreen() {
           </div>
         );
       case 'estimatedValue': {
-        const curr = form.currency || companyCurrency || "INR";
+        const curr = form.currency || (form.country ? getCurrencyForCountry(form.country) : null) || companyCurrency || "INR";
         const symbol = getCurrencySymbol(curr);
+        const decimals = getCurrencyDecimals(curr);
+        const placeholder = decimals === 0 ? "0" : `0.${"0".repeat(decimals)}`;
         return (
           <div className="clp-form-group clp-field-compact" key="estimatedValue">
             <label className="clp-label">
@@ -11922,12 +11992,23 @@ export default function LeadScreen() {
                 {symbol}
               </span>
               <input
-                type="number"
-                step="any"
+                type="text"
+                inputMode="decimal"
                 className="clp-currency-field-input"
                 value={form.estimatedValue || ""}
-                onChange={e => handleChange('estimatedValue', e.target.value)}
-                placeholder="0.00"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                    handleChange('estimatedValue', val);
+                  }
+                }}
+                onBlur={(e) => {
+                  const val = e.target.value.trim();
+                  if (val !== "" && !isNaN(Number(val))) {
+                    handleChange('estimatedValue', Number(val).toFixed(decimals));
+                  }
+                }}
+                placeholder={placeholder}
               />
             </div>
           </div>
@@ -12035,13 +12116,40 @@ export default function LeadScreen() {
             <label className="clp-label">
               <span>{label}{required && <span className="clp-required-star">*</span>}</span>
             </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={form.website || ""}
-              onChange={e => handleChange('website', e.target.value)}
-              placeholder="https://example.com"
-            />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                type="text"
+                className="clp-input"
+                style={{ paddingRight: form.website ? "36px" : "12px" }}
+                value={form.website || ""}
+                onChange={e => handleChange('website', e.target.value)}
+                placeholder="https://example.com"
+              />
+              {form.website && (
+                <a
+                  href={form.website.startsWith("http://") || form.website.startsWith("https://") ? form.website : `https://${form.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open link in new tab"
+                  style={{
+                    position: "absolute",
+                    right: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "var(--lp-accent-primary)",
+                    padding: "3px",
+                    borderRadius: "4px",
+                    transition: "opacity 0.15s"
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.opacity = "0.7"}
+                  onMouseLeave={e => e.currentTarget.style.opacity = "1"}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <ExternalLink size={15} />
+                </a>
+              )}
+            </div>
           </div>
         );
       case 'whatsapp':
@@ -12188,7 +12296,13 @@ export default function LeadScreen() {
             <AdvancedSearchableDropdown
               options={currencyOptions}
               value={form.currency}
-              onChange={(val) => handleChange("currency", val)}
+              onChange={(val) => {
+                handleChange("currency", val);
+                if (form.estimatedValue !== undefined && form.estimatedValue !== null && form.estimatedValue !== "" && !isNaN(Number(form.estimatedValue))) {
+                  const targetDec = getCurrencyDecimals(val);
+                  handleChange("estimatedValue", Number(form.estimatedValue).toFixed(targetDec));
+                }
+              }}
               placeholder="Select currency..."
               entityName="Currency"
               onAdvancedSearch={() => setActiveAdvSearch("currency")}
@@ -12932,35 +13046,79 @@ export default function LeadScreen() {
                     <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>The main contact person for this lead.</p>
                   </div>
                   <button
-                    onClick={() => alert('Contact creation coming soon')}
+                    onClick={() => { fetchContacts(); setShowAssignContactModal(true); }}
                     style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                     <Plus size={14} /> Add contact
                   </button>
                 </div>
 
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                  {form?.firstName ? (
-                    <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: 'min(280px, 100%)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '16px', background: 'var(--lp-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
-                          {form.firstName?.[0]}{form.lastName?.[0]}
+                  {(() => {
+                    const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
+                    const allCards = [];
+
+                    if (form?.firstName) {
+                      allCards.push({
+                        isPrimary: true,
+                        firstName: form.firstName,
+                        lastName: form.lastName,
+                        jobTitle: form.jobTitle,
+                        email: form.email,
+                        mobileNo: form.mobileNo
+                      });
+                    }
+
+                    assignedContacts.forEach((ac, idx) => {
+                      const isDupOfPrimary = form.firstName && form.email && 
+                        (ac.email && ac.email.toLowerCase() === form.email.toLowerCase()) &&
+                        (ac.firstName && ac.firstName.toLowerCase() === form.firstName.toLowerCase());
+                      if (!isDupOfPrimary) {
+                        allCards.push({
+                          isPrimary: false,
+                          index: idx,
+                          firstName: ac.firstName || (ac.name ? ac.name.split(' ')[0] : 'Contact'),
+                          lastName: ac.lastName || (ac.name ? ac.name.split(' ').slice(1).join(' ') : ''),
+                          jobTitle: ac.jobTitle || ac.designation,
+                          email: ac.email,
+                          mobileNo: ac.phone || ac.mobileNo
+                        });
+                      }
+                    });
+
+                    if (allCards.length === 0) {
+                      return (
+                        <div style={{ width: '100%', padding: '16px', color: 'var(--lp-text-secondary)', fontSize: '13px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)' }}>
+                          No contact details provided yet.
                         </div>
-                        <div>
-                          <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{form.firstName} {form.lastName}</div>
-                          {form.jobTitle && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: '2px' }}>{form.jobTitle}</div>}
-                          {form.email && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{form.email}</div>}
+                      );
+                    }
+
+                    return allCards.map((c, i) => (
+                      <div key={i} style={{ flex: '1 1 calc(50% - 8px)', minWidth: 'min(280px, 100%)', border: '1px solid var(--lp-border)', borderRadius: '12px', padding: '16px', background: 'var(--lp-bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                          <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                            {c.firstName?.[0]}{c.lastName?.[0]}
+                          </div>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{c.firstName} {c.lastName}</span>
+                              {c.isPrimary && (
+                                <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-accent-primary)', background: 'var(--lp-metric-icon-bg-green)', padding: '2px 6px', borderRadius: '4px' }}>
+                                  Primary
+                                </span>
+                              )}
+                            </div>
+                            {c.jobTitle && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', marginBottom: '2px' }}>{c.jobTitle}</div>}
+                            {c.email && <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)' }}>{c.email}</div>}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
+                          {c.email && <Mail size={16} cursor="pointer" onClick={() => window.open(`mailto:${c.email}`)} />}
+                          {c.mobileNo && <Phone size={16} cursor="pointer" onClick={() => window.open(`tel:${c.mobileNo}`)} />}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
-                        {form.email && <Mail size={16} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
-                        {form.mobileNo && <Phone size={16} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ width: '100%', padding: '16px', color: 'var(--lp-text-secondary)', fontSize: '13px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '12px', background: 'var(--lp-bg-card)' }}>
-                      No contact details provided yet.
-                    </div>
-                  )}
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -13716,16 +13874,28 @@ export default function LeadScreen() {
               <button
                 type="button"
                 className="clp-header-status-btn"
-                onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                disabled={!allowManualStatusChange}
+                onClick={() => {
+                  if (allowManualStatusChange) {
+                    setShowStatusDropdown(!showStatusDropdown);
+                  }
+                }}
+                title={!allowManualStatusChange ? "Lead status manual change is Inactive (Read-Only) in Lead Settings" : "Change Lead Status"}
                 style={{
                   height: '32px', minWidth: '92px', padding: '0 12px',
                   background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px',
-                  fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer',
+                  fontSize: '12px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)',
+                  cursor: allowManualStatusChange ? 'pointer' : 'default',
+                  opacity: allowManualStatusChange ? 1 : 0.85,
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px',
                   transition: 'all 0.15s'
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-hover)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'var(--lp-btn-secondary-bg)'}
+                onMouseEnter={e => {
+                  if (allowManualStatusChange) e.currentTarget.style.background = 'var(--lp-btn-secondary-hover)';
+                }}
+                onMouseLeave={e => {
+                  if (allowManualStatusChange) e.currentTarget.style.background = 'var(--lp-btn-secondary-bg)';
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <div style={{
@@ -13734,9 +13904,11 @@ export default function LeadScreen() {
                   }} />
                   <span className="clp-status-btn-text">{form.status || "Lead"}</span>
                 </div>
-                <ChevronDown size={13} color="var(--lp-text-secondary)" className="clp-status-btn-chevron" />
+                {allowManualStatusChange && (
+                  <ChevronDown size={13} color="var(--lp-text-secondary)" className="clp-status-btn-chevron" />
+                )}
               </button>
-              {showStatusDropdown && (
+              {allowManualStatusChange && showStatusDropdown && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 4px)', right: 0,
                   background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '10px',
@@ -13864,8 +14036,8 @@ export default function LeadScreen() {
                     <div className="button-inner">
                       <span>
                         <Plus size={13} strokeWidth={2.5} />
-                        {isSmallScreen ? "Save" : "Save Changes"}
-                        <ChevronDown size={13} className="clp-save-chevron" />
+                        Create
+                        <ChevronDown size={13} className="clp-save-chevron" style={{ transform: showCreateDropdown ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
                       </span>
                     </div>
                   </div>
@@ -13926,8 +14098,25 @@ export default function LeadScreen() {
             }}>
               <FileText size={17} />
             </div>
-            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-              <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>LEAD ID</div>
+            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+              <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>LEAD ID</span>
+                {isLeadIdCopied && (
+                  <span style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3px',
+                    textTransform: 'none',
+                    animation: 'fadeInOut 2s ease-in-out'
+                  }}>
+                    Copied!
+                  </span>
+                )}
+              </div>
               <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {form?.series || (id !== 'new' ? id : 'LD-NEW')}
@@ -13939,6 +14128,8 @@ export default function LeadScreen() {
                     const textToCopy = form?.series || (id !== 'new' ? id : '');
                     if (textToCopy) {
                       navigator.clipboard.writeText(textToCopy);
+                      setIsLeadIdCopied(true);
+                      setTimeout(() => setIsLeadIdCopied(false), 2000);
                     }
                   }}
                   title="Copy Lead ID"
@@ -13946,18 +14137,18 @@ export default function LeadScreen() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: 'var(--lp-text-muted)',
+                    color: isLeadIdCopied ? '#10b981' : 'var(--lp-text-muted)',
                     padding: '2px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: '4px',
-                    transition: 'color 0.15s'
+                    transition: 'all 0.15s'
                   }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--lp-accent-primary)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'}
+                  onMouseEnter={e => !isLeadIdCopied && (e.currentTarget.style.color = 'var(--lp-accent-primary)')}
+                  onMouseLeave={e => !isLeadIdCopied && (e.currentTarget.style.color = 'var(--lp-text-muted)')}
                 >
-                  <Copy size={13} />
+                  {isLeadIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                 </button>
               </div>
             </div>
@@ -13976,7 +14167,7 @@ export default function LeadScreen() {
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
               <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>ESTIMATED VALUE</div>
               <div className="clp-metric-value" style={{ fontSize: '13px', fontWeight: 700, color: form.estimatedValue ? 'var(--lp-accent-primary)' : 'var(--lp-text-muted)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {form.estimatedValue ? `${getCurrencySymbol(form.currency || companyCurrency || 'INR')} ${Number(form.estimatedValue).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '--'}
+                {form.estimatedValue ? formatCurrency(form.estimatedValue, form.currency || (form.country ? getCurrencyForCountry(form.country) : null) || companyCurrency || 'INR') : '--'}
               </div>
             </div>
           </div>
@@ -14005,8 +14196,14 @@ export default function LeadScreen() {
               <div
                 className="clp-metric-card"
                 ref={assignedCardRef}
-                style={{ position: 'relative', cursor: assignedList.length > 0 ? 'pointer' : 'default' }}
-                onClick={() => assignedList.length > 0 && setIsAssignedPopoverOpen(prev => !prev)}
+                style={{ position: 'relative', cursor: 'pointer' }}
+                onClick={() => {
+                  if (assignedList.length > 0) {
+                    setIsAssignedPopoverOpen(prev => !prev);
+                  } else {
+                    setShowAddToDoModal(true);
+                  }
+                }}
                 onMouseEnter={() => assignedList.length > 1 && setIsAssignedPopoverOpen(true)}
                 onMouseLeave={() => setIsAssignedPopoverOpen(false)}
               >
@@ -14114,7 +14311,7 @@ export default function LeadScreen() {
                       {checkLeadPerm('assigned_to').can_edit && (
                         <button
                           type="button"
-                          onClick={() => { setIsAssignedPopoverOpen(false); setIsAssignUserOpen(true); }}
+                          onClick={() => { setIsAssignedPopoverOpen(false); setShowAddToDoModal(true); }}
                           style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary, #4f46e5)', fontSize: '11px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
                         >
                           Manage
@@ -14559,254 +14756,380 @@ export default function LeadScreen() {
                   </div>
 
                   {isConnectionsExpanded && (
-                    <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px' }}>
-                      {/* Customer Connection Row */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                        gap: '12px'
+                      }}>
+                        {/* Customer Connection Card */}
                         <div
                           style={{
-                            flex: 1,
                             background: 'var(--lp-bg-card-secondary)',
                             border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '10px 14px',
-                            cursor: 'pointer',
+                            borderRadius: '10px',
+                            padding: '12px 14px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            transition: 'border-color 0.15s, background 0.15s'
+                            transition: 'all 0.15s ease',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                           }}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToLeadScreen', 'true');
-                            navigate(`/customers?search=${encodeURIComponent(form?.organizationName || fullName || form?.firstName || '')}`);
-                          }}
-                          title="View linked customers"
                         >
-                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</span>
-                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
-                            {customerCount}
-                          </span>
+                          <div
+                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                            onClick={() => {
+                              sessionStorage.setItem('returnToLeadScreen', 'true');
+                              navigate(`/customers?search=${encodeURIComponent(form?.organizationName || fullName || form?.firstName || '')}`);
+                            }}
+                            title="View linked customers"
+                          >
+                            <div style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '8px',
+                              background: 'rgba(139, 92, 246, 0.12)',
+                              color: '#8b5cf6',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}>
+                              <User size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</div>
+                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                {customerCount} {customerCount === 1 ? 'record' : 'records'}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: '#ffffff',
+                              background: '#8b5cf6',
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              minWidth: '20px',
+                              textAlign: 'center'
+                            }}>
+                              {customerCount}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowCreateCustomerModal(true);
+                              }}
+                              style={{
+                                background: 'var(--lp-btn-secondary-bg)',
+                                border: '1px solid var(--lp-btn-secondary-border)',
+                                borderRadius: '6px',
+                                width: '28px',
+                                height: '28px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                color: 'var(--lp-text-secondary)',
+                                transition: 'all 0.15s'
+                              }}
+                              title="Create Customer from Lead"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowCreateCustomerModal(true);
-                          }}
-                          style={{
-                            background: 'var(--lp-btn-secondary-bg)',
-                            border: '1px solid var(--lp-btn-secondary-border)',
-                            borderRadius: '8px',
-                            width: '38px',
-                            height: '38px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            color: 'var(--lp-text-secondary)',
-                            flexShrink: 0,
-                            transition: 'all 0.15s'
-                          }}
-                          title="Create Customer from Lead"
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
 
-                      {/* Quotation Connection Row */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {/* Quotation Connection Card */}
                         <div
                           style={{
-                            flex: 1,
                             background: 'var(--lp-bg-card-secondary)',
                             border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '10px 14px',
-                            cursor: 'pointer',
+                            borderRadius: '10px',
+                            padding: '12px 14px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            transition: 'border-color 0.15s, background 0.15s'
+                            transition: 'all 0.15s ease',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                           }}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToLeadScreen', 'true');
-                            navigate(`/quotations?lead_id=${id}`);
-                          }}
-                          title="View linked quotations"
                         >
-                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</span>
-                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
-                            {quotationCount}
-                          </span>
+                          <div
+                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                            onClick={() => {
+                              sessionStorage.setItem('returnToLeadScreen', 'true');
+                              navigate(`/quotations?lead_id=${id}`);
+                            }}
+                            title="View linked quotations"
+                          >
+                            <div style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '8px',
+                              background: 'rgba(37, 99, 235, 0.12)',
+                              color: '#2563eb',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}>
+                              <FileText size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</div>
+                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                {quotationCount} {quotationCount === 1 ? 'quote' : 'quotes'}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: '#ffffff',
+                              background: '#2563eb',
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              minWidth: '20px',
+                              textAlign: 'center'
+                            }}>
+                              {quotationCount}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const quotationData = {
+                                  lead_id: id,
+                                  party: fullName || form?.organizationName || form?.firstName,
+                                  customer_name: fullName || form?.organizationName || form?.firstName,
+                                  company: form?.organizationName || form?.company,
+                                  email: form?.email,
+                                  phone: form?.phone || form?.mobileNo,
+                                  mobile: form?.mobileNo,
+                                  address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
+                                  address_line_1: form?.addressLine1 || '',
+                                  address_line_2: form?.addressLine2 || '',
+                                  city: form?.city || '',
+                                  state: form?.stateProvince || '',
+                                  country: form?.country || '',
+                                  postal_code: form?.postalCode || '',
+                                  currency: form?.currency || companyCurrency || 'INR',
+                                  source: form?.source || '',
+                                  sales_person: form?.leadOwner || '',
+                                  territory: form?.territory || '',
+                                  industry: form?.industry || '',
+                                  website: form?.website || '',
+                                  notes: form?.notes || ''
+                                };
+                                sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                                saveCurrentState();
+                                navigate(`/quotations/new?lead_id=${id}`);
+                              }}
+                              style={{
+                                background: 'var(--lp-btn-secondary-bg)',
+                                border: '1px solid var(--lp-btn-secondary-border)',
+                                borderRadius: '6px',
+                                width: '28px',
+                                height: '28px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                color: 'var(--lp-text-secondary)',
+                                transition: 'all 0.15s'
+                              }}
+                              title="Create Quotation from Lead"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const quotationData = {
-                              lead_id: id,
-                              party: fullName || form?.organizationName || form?.firstName,
-                              customer_name: fullName || form?.organizationName || form?.firstName,
-                              company: form?.organizationName || form?.company,
-                              email: form?.email,
-                              phone: form?.phone || form?.mobileNo,
-                              mobile: form?.mobileNo,
-                              address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
-                              address_line_1: form?.addressLine1 || '',
-                              address_line_2: form?.addressLine2 || '',
-                              city: form?.city || '',
-                              state: form?.stateProvince || '',
-                              country: form?.country || '',
-                              postal_code: form?.postalCode || '',
-                              currency: form?.currency || companyCurrency || 'INR',
-                              source: form?.source || '',
-                              sales_person: form?.leadOwner || '',
-                              territory: form?.territory || '',
-                              industry: form?.industry || '',
-                              website: form?.website || '',
-                              notes: form?.notes || ''
-                            };
-                            sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                            saveCurrentState();
-                            navigate(`/quotations/new?lead_id=${id}`);
-                          }}
-                          style={{
-                            background: 'var(--lp-btn-secondary-bg)',
-                            border: '1px solid var(--lp-btn-secondary-border)',
-                            borderRadius: '8px',
-                            width: '38px',
-                            height: '38px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            color: 'var(--lp-text-secondary)',
-                            flexShrink: 0,
-                            transition: 'all 0.15s'
-                          }}
-                          title="Create Quotation from Lead"
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
 
-                      {/* Opportunity Connection Row */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {/* Opportunity Connection Card */}
                         <div
                           style={{
-                            flex: 1,
                             background: 'var(--lp-bg-card-secondary)',
                             border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '10px 14px',
-                            cursor: 'pointer',
+                            borderRadius: '10px',
+                            padding: '12px 14px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            transition: 'border-color 0.15s, background 0.15s'
+                            transition: 'all 0.15s ease',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                           }}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToLeadScreen', 'true');
-                            navigate(`/opportunity?lead_id=${id}`);
-                          }}
-                          title="View linked opportunities"
                         >
-                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Opportunity</span>
-                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
-                            {opportunityCount}
-                          </span>
+                          <div
+                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                            onClick={() => {
+                              sessionStorage.setItem('returnToLeadScreen', 'true');
+                              navigate(`/opportunity?lead_id=${id}`);
+                            }}
+                            title="View linked opportunities"
+                          >
+                            <div style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '8px',
+                              background: 'rgba(16, 185, 129, 0.12)',
+                              color: '#10b981',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}>
+                              <TrendingUp size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Opportunity</div>
+                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                {opportunityCount} {opportunityCount === 1 ? 'opp' : 'opps'}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: '#ffffff',
+                              background: '#10b981',
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              minWidth: '20px',
+                              textAlign: 'center'
+                            }}>
+                              {opportunityCount}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleConvertToOpportunity();
+                              }}
+                              style={{
+                                background: 'var(--lp-btn-secondary-bg)',
+                                border: '1px solid var(--lp-btn-secondary-border)',
+                                borderRadius: '6px',
+                                width: '28px',
+                                height: '28px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                color: 'var(--lp-text-secondary)',
+                                transition: 'all 0.15s'
+                              }}
+                              title="Create Opportunity from Lead"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleConvertToOpportunity();
-                          }}
-                          style={{
-                            background: 'var(--lp-btn-secondary-bg)',
-                            border: '1px solid var(--lp-btn-secondary-border)',
-                            borderRadius: '8px',
-                            width: '38px',
-                            height: '38px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            color: 'var(--lp-text-secondary)',
-                            flexShrink: 0,
-                            transition: 'all 0.15s'
-                          }}
-                          title="Create Opportunity from Lead"
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
 
-                      {/* Sales Order Connection Row */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {/* Sales Order Connection Card */}
                         <div
                           style={{
-                            flex: 1,
                             background: 'var(--lp-bg-card-secondary)',
                             border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '10px 14px',
-                            cursor: 'pointer',
+                            borderRadius: '10px',
+                            padding: '12px 14px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            transition: 'border-color 0.15s, background 0.15s'
+                            transition: 'all 0.15s ease',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                           }}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToLeadScreen', 'true');
-                            navigate(`/sales-orders?lead_id=${id}`);
-                          }}
-                          title="View linked sales orders"
                         >
-                          <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Sales Order</span>
-                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#ffffff', background: '#0284c7', padding: '2px 8px', borderRadius: '12px', minWidth: '22px', textAlign: 'center' }}>
-                            {salesOrderCount}
-                          </span>
+                          <div
+                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                            onClick={() => {
+                              sessionStorage.setItem('returnToLeadScreen', 'true');
+                              navigate(`/sales-orders?lead_id=${id}`);
+                            }}
+                            title="View linked sales orders"
+                          >
+                            <div style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '8px',
+                              background: 'rgba(245, 158, 11, 0.12)',
+                              color: '#f59e0b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0
+                            }}>
+                              <Briefcase size={16} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Sales Order</div>
+                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                {salesOrderCount} {salesOrderCount === 1 ? 'order' : 'orders'}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: '#ffffff',
+                              background: '#f59e0b',
+                              padding: '2px 8px',
+                              borderRadius: '10px',
+                              minWidth: '20px',
+                              textAlign: 'center'
+                            }}>
+                              {salesOrderCount}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const salesOrderData = {
+                                  lead_id: id,
+                                  customer_name: fullName || form?.organizationName || form?.firstName,
+                                  company: form?.organizationName || form?.company,
+                                  email: form?.email,
+                                  phone: form?.phone || form?.mobileNo,
+                                  mobile: form?.mobileNo,
+                                  address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
+                                  address_line_1: form?.addressLine1 || '',
+                                  address_line_2: form?.addressLine2 || '',
+                                  city: form?.city || '',
+                                  state: form?.stateProvince || '',
+                                  country: form?.country || '',
+                                  postal_code: form?.postalCode || '',
+                                  currency: form?.currency || companyCurrency || 'INR',
+                                  sales_person: form?.leadOwner || '',
+                                  territory: form?.territory || ''
+                                };
+                                sessionStorage.setItem('salesOrderPrefillData', JSON.stringify(salesOrderData));
+                                saveCurrentState();
+                                navigate(`/sales-orders/new?lead_id=${id}`);
+                              }}
+                              style={{
+                                background: 'var(--lp-btn-secondary-bg)',
+                                border: '1px solid var(--lp-btn-secondary-border)',
+                                borderRadius: '6px',
+                                width: '28px',
+                                height: '28px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                color: 'var(--lp-text-secondary)',
+                                transition: 'all 0.15s'
+                              }}
+                              title="Create Sales Order from Lead"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const salesOrderData = {
-                              lead_id: id,
-                              customer_name: fullName || form?.organizationName || form?.firstName,
-                              company: form?.organizationName || form?.company,
-                              email: form?.email,
-                              phone: form?.phone || form?.mobileNo,
-                              mobile: form?.mobileNo,
-                              address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
-                              address_line_1: form?.addressLine1 || '',
-                              address_line_2: form?.addressLine2 || '',
-                              city: form?.city || '',
-                              state: form?.stateProvince || '',
-                              country: form?.country || '',
-                              postal_code: form?.postalCode || '',
-                              currency: form?.currency || companyCurrency || 'INR',
-                              sales_person: form?.leadOwner || '',
-                              territory: form?.territory || ''
-                            };
-                            sessionStorage.setItem('salesOrderPrefillData', JSON.stringify(salesOrderData));
-                            saveCurrentState();
-                            navigate(`/sales-orders/new?lead_id=${id}`);
-                          }}
-                          style={{
-                            background: 'var(--lp-btn-secondary-bg)',
-                            border: '1px solid var(--lp-btn-secondary-border)',
-                            borderRadius: '8px',
-                            width: '38px',
-                            height: '38px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            color: 'var(--lp-text-secondary)',
-                            flexShrink: 0,
-                            transition: 'all 0.15s'
-                          }}
-                          title="Create Sales Order from Lead"
-                        >
-                          <Plus size={16} />
-                        </button>
                       </div>
                     </div>
                   )}
@@ -15199,6 +15522,12 @@ export default function LeadScreen() {
 
                     // Filter logic
                     const shouldShowItem = (item) => {
+                      if (activityModeTab === 'events') {
+                        if (item.itemType !== 'event') return false;
+                      } else {
+                        // 'activities' mode shows tasks, emails, and audit history
+                        if (item.itemType === 'event') return false;
+                      }
                       if (activityFilter === 'all') return true;
                       if (activityFilter === 'live_upcoming') return false; // Handled at section level
                       if (activityFilter === 'past') return false; // Handled at section level
@@ -15911,48 +16240,118 @@ export default function LeadScreen() {
                           </div>
                         </div>
 
-                        {/* ── 3. FILTER TABS (REFERENCE 1) ── */}
-                        <div className="act-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', padding: '2px 0' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', fontWeight: 600, marginRight: '2px', flexShrink: 0 }}>
-                            <Filter size={12} />
-                            <span>Filter:</span>
+                        {/* ── 3. MODE TABS & SUB-FILTER BAR ── */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', padding: '4px 0' }}>
+                          {/* Segmented Mode Toggle: Activities vs Events */}
+                          <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            background: 'var(--lp-bg-input)',
+                            padding: '3px',
+                            borderRadius: '10px',
+                            border: '1px solid var(--lp-border)'
+                          }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActivityModeTab('activities');
+                                if (activityFilter === 'events') setActivityFilter('all');
+                              }}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '5px 14px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                background: activityModeTab === 'activities' ? 'var(--lp-bg-card)' : 'transparent',
+                                color: activityModeTab === 'activities' ? 'var(--lp-accent-primary)' : 'var(--lp-text-secondary)',
+                                boxShadow: activityModeTab === 'activities' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              <CheckCircle2 size={13} />
+                              <span>Activities ({tasks.length + activities.length})</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActivityModeTab('events');
+                                if (activityFilter === 'tasks' || activityFilter === 'emails') setActivityFilter('all');
+                              }}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '5px 14px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                background: activityModeTab === 'events' ? 'var(--lp-bg-card)' : 'transparent',
+                                color: activityModeTab === 'events' ? '#8b5cf6' : 'var(--lp-text-secondary)',
+                                boxShadow: activityModeTab === 'events' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              <Calendar size={13} />
+                              <span>Events ({events.length})</span>
+                            </button>
                           </div>
 
-                          {[
-                            { id: 'all', label: 'All' },
-                            { id: 'live_upcoming', label: 'Live & Upcoming' },
-                            { id: 'past', label: 'Past' },
-                            { id: 'tasks', label: 'Tasks' },
-                            { id: 'events', label: 'Events' },
-                            { id: 'emails', label: 'Emails' }
-                          ].map(tab => {
-                            const active = activityFilter === tab.id;
-                            return (
-                              <button
-                                key={tab.id}
-                                onClick={() => setActivityFilter(tab.id)}
-                                className="act-filter-btn"
-                                style={{
-                                  padding: '3px 10px',
-                                  height: '24px',
-                                  borderRadius: '12px',
-                                  fontSize: '11px',
-                                  fontWeight: active ? 600 : 500,
-                                  border: active ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
-                                  background: active ? 'var(--lp-accent-primary)' : 'var(--lp-bg-input)',
-                                  color: active ? '#ffffff' : 'var(--lp-text-secondary)',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  lineHeight: 1,
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                {tab.label}
-                              </button>
-                            );
-                          })}
+                          {/* Sub-Filter Bar */}
+                          <div className="act-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--lp-text-secondary)', fontSize: '11px', fontWeight: 600, marginRight: '2px', flexShrink: 0 }}>
+                              <Filter size={11} />
+                              <span>Filter:</span>
+                            </div>
+
+                            {(activityModeTab === 'events'
+                              ? [
+                                  { id: 'all', label: 'All Events' },
+                                  { id: 'live_upcoming', label: 'Upcoming' },
+                                  { id: 'past', label: 'Past Events' }
+                                ]
+                              : [
+                                  { id: 'all', label: 'All' },
+                                  { id: 'live_upcoming', label: 'Upcoming Tasks' },
+                                  { id: 'past', label: 'Past & Audit' },
+                                  { id: 'tasks', label: 'Tasks' },
+                                  { id: 'emails', label: 'Emails' }
+                                ]
+                            ).map(tab => {
+                              const active = activityFilter === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  onClick={() => setActivityFilter(tab.id)}
+                                  className="act-filter-btn"
+                                  style={{
+                                    padding: '3px 10px',
+                                    height: '24px',
+                                    borderRadius: '12px',
+                                    fontSize: '11px',
+                                    fontWeight: active ? 600 : 500,
+                                    border: active ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
+                                    background: active ? 'var(--lp-accent-primary)' : 'var(--lp-bg-input)',
+                                    color: active ? '#ffffff' : 'var(--lp-text-secondary)',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    lineHeight: 1,
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                >
+                                  {tab.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         {/* ── 4. LIVE & UPCOMING SECTION (REFERENCE 2) ── */}
@@ -16361,35 +16760,79 @@ export default function LeadScreen() {
                                 <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>The main contact person for this lead.</p>
                               </div>
                               <button
-                                onClick={() => { setActiveStep('contact_info'); }}
+                                onClick={() => { fetchContacts(); setShowAssignContactModal(true); }}
                                 style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                                 <Plus size={13} /> Add contact
                               </button>
                             </div>
 
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                              {form?.firstName ? (
-                                <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '240px', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '6px 12px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                    <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
-                                      {form.firstName?.[0]}{form.lastName?.[0]}
+                              {(() => {
+                                const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
+                                const allCards = [];
+
+                                if (form?.firstName) {
+                                  allCards.push({
+                                    isPrimary: true,
+                                    firstName: form.firstName,
+                                    lastName: form.lastName,
+                                    jobTitle: form.jobTitle,
+                                    email: form.email,
+                                    mobileNo: form.mobileNo
+                                  });
+                                }
+
+                                assignedContacts.forEach((ac, idx) => {
+                                  const isDupOfPrimary = form.firstName && form.email &&
+                                    (ac.email && ac.email.toLowerCase() === form.email.toLowerCase()) &&
+                                    (ac.firstName && ac.firstName.toLowerCase() === form.firstName.toLowerCase());
+                                  if (!isDupOfPrimary) {
+                                    allCards.push({
+                                      isPrimary: false,
+                                      index: idx,
+                                      firstName: ac.firstName || (ac.name ? ac.name.split(' ')[0] : 'Contact'),
+                                      lastName: ac.lastName || (ac.name ? ac.name.split(' ').slice(1).join(' ') : ''),
+                                      jobTitle: ac.jobTitle || ac.designation,
+                                      email: ac.email,
+                                      mobileNo: ac.phone || ac.mobileNo
+                                    });
+                                  }
+                                });
+
+                                if (allCards.length === 0) {
+                                  return (
+                                    <div style={{ width: '100%', padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)' }}>
+                                      No contact details provided yet.
                                     </div>
-                                    <div>
-                                      <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{form.firstName} {form.lastName}</div>
-                                      {form.jobTitle && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{form.jobTitle}</div>}
-                                      {form.email && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{form.email}</div>}
+                                  );
+                                }
+
+                                return allCards.map((c, i) => (
+                                  <div key={i} style={{ flex: '1 1 calc(50% - 8px)', minWidth: '240px', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '6px 12px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                      <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
+                                        {c.firstName?.[0]}{c.lastName?.[0]}
+                                      </div>
+                                      <div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{c.firstName} {c.lastName}</span>
+                                          {c.isPrimary && (
+                                            <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--lp-accent-primary)', background: 'var(--lp-metric-icon-bg-green)', padding: '1px 5px', borderRadius: '3px' }}>
+                                              Primary
+                                            </span>
+                                          )}
+                                        </div>
+                                        {c.jobTitle && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.jobTitle}</div>}
+                                        {c.email && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.email}</div>}
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
+                                      {c.email && <Mail size={13} cursor="pointer" onClick={() => window.open(`mailto:${c.email}`)} />}
+                                      {c.mobileNo && <Phone size={13} cursor="pointer" onClick={() => window.open(`tel:${c.mobileNo}`)} />}
                                     </div>
                                   </div>
-                                  <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
-                                    {form.email && <Mail size={13} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
-                                    {form.mobileNo && <Phone size={13} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
-                                  </div>
-                                </div>
-                              ) : (
-                                <div style={{ width: '100%', padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)' }}>
-                                  No contact details provided yet.
-                                </div>
-                              )}
+                                ));
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -17166,9 +17609,9 @@ export default function LeadScreen() {
                           return (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                               {assignedList.length === 0 ? (
-                                <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)' }}>Unassigned</span>
+                                <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>Unassigned</span>
                               ) : assignedList.length === 1 ? (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
                                   <div style={{
                                     width: '18px', height: '18px', borderRadius: '50%',
                                     background: getAvatarColor(assignedList[0].name).bg,
@@ -17186,7 +17629,7 @@ export default function LeadScreen() {
                               ) : (
                                 <div
                                   style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
-                                  onClick={() => setIsAssignUserOpen(true)}
+                                  onClick={() => setShowAddToDoModal(true)}
                                   title={assignedList.map(u => u.name).join(', ')}
                                 >
                                   {assignedList.slice(0, 3).map((u, idx) => {
@@ -17232,7 +17675,7 @@ export default function LeadScreen() {
                                 <button
                                   type="button"
                                   className="clp-summary-util-btn"
-                                  onClick={() => setIsAssignUserOpen(true)}
+                                  onClick={() => setShowAddToDoModal(true)}
                                   title="Assign User"
                                 >
                                   <Plus size={13} />
@@ -17732,16 +18175,7 @@ export default function LeadScreen() {
 
 
 
-      {showAddToDoModal && (
-        <AddToDoModal
-          leadId={id}
-          onClose={() => setShowAddToDoModal(false)}
-          onSubmit={(data) => {
-            console.log("Add To Do submitted:", data);
-            setShowAddToDoModal(false);
-          }}
-        />
-      )}
+
 
       {showAssignColleagueModal && (
         <div
@@ -17813,6 +18247,186 @@ export default function LeadScreen() {
                   );
                 })
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SELECT CONTACT MODAL (MATCHING COLLEAGUE MODAL STYLE) ── */}
+      {showAssignContactModal && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setShowAssignContactModal(false); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, backdropFilter: 'blur(4px)' }}
+        >
+          <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '16px', width: '480px', maxWidth: '95vw', boxShadow: 'var(--lp-card-shadow)', display: 'flex', flexDirection: 'column', maxHeight: '80vh', overflow: 'hidden' }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid var(--lp-border)' }}>
+              <div>
+                <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Assign Contacts</span>
+                <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', marginTop: '2px' }}>
+                  Select one or more contacts to assign to this lead
+                </div>
+              </div>
+              <button onClick={() => setShowAssignContactModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-secondary)', fontSize: '20px', lineHeight: 1 }}>✕</button>
+            </div>
+            {/* Search */}
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--lp-border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 12px' }}>
+                <Search size={15} color="var(--lp-text-muted)" />
+                <input
+                  autoFocus
+                  type="text"
+                  placeholder="Search contact by name, email or company..."
+                  value={contactSearch}
+                  onChange={e => setContactSearch(e.target.value)}
+                  style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '14px', color: 'var(--lp-text-primary)', width: '100%' }}
+                />
+              </div>
+            </div>
+            {/* Contact List */}
+            <div style={{ overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {contactsLoading ? (
+                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--lp-text-muted)', fontSize: '14px' }}>Loading contacts...</div>
+              ) : contactsList.filter(c => {
+                const q = contactSearch.toLowerCase();
+                const fullName = `${c.first_name || ''} ${c.middle_name || ''} ${c.last_name || ''}`.toLowerCase();
+                const email = (c.email_address || c.email || '').toLowerCase();
+                const company = (c.company_name || '').toLowerCase();
+                return !q || fullName.includes(q) || email.includes(q) || company.includes(q);
+              }).length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--lp-text-muted)', fontSize: '14px' }}>No contacts found</div>
+              ) : (
+                contactsList.filter(c => {
+                  const q = contactSearch.toLowerCase();
+                  const fullName = `${c.first_name || ''} ${c.middle_name || ''} ${c.last_name || ''}`.toLowerCase();
+                  const email = (c.email_address || c.email || '').toLowerCase();
+                  const company = (c.company_name || '').toLowerCase();
+                  return !q || fullName.includes(q) || email.includes(q) || company.includes(q);
+                }).map(c => {
+                  const initials = `${c.first_name?.[0] || ''}${c.last_name?.[0] || ''}` || (c.email_address || c.email || 'C')?.[0]?.toUpperCase();
+                  const fullName = `${c.first_name || ''} ${c.middle_name || ''} ${c.last_name || ''}`.replace(/\s+/g, ' ').trim() || c.email_address || c.email;
+                  const contactEmail = c.email_address || c.email || '';
+                  const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
+                  const isPrimary = (form.email && form.email.toLowerCase() === contactEmail.toLowerCase()) ||
+                    (form.firstName && form.firstName.toLowerCase() === (c.first_name || '').toLowerCase() &&
+                     form.lastName && form.lastName.toLowerCase() === (c.last_name || '').toLowerCase());
+                  const isAssigned = isPrimary || assignedContacts.some(ac => 
+                    (ac.email && contactEmail && ac.email.toLowerCase() === contactEmail.toLowerCase()) ||
+                    (ac.id && c.id && ac.id === c.id) ||
+                    (ac.name && fullName && ac.name.toLowerCase() === fullName.toLowerCase())
+                  );
+                  
+                  return (
+                    <div
+                      key={c.id}
+                      onClick={() => {
+                        const phone = (c.phone_numbers && c.phone_numbers.length > 0) ? c.phone_numbers[0].phone_number : (c.phone || c.mobile_no || '');
+                        const newContactObj = {
+                          id: c.id,
+                          firstName: c.first_name,
+                          middleName: c.middle_name,
+                          lastName: c.last_name,
+                          name: fullName,
+                          email: contactEmail,
+                          jobTitle: c.designation || '',
+                          phone: phone,
+                          company: c.company_name || ''
+                        };
+
+                        if (isAssigned) {
+                          // Unselect: remove from assigned_contacts list
+                          const updatedList = assignedContacts.filter(ac => 
+                            (ac.email && contactEmail ? ac.email.toLowerCase() !== contactEmail.toLowerCase() : true) &&
+                            (ac.id && c.id ? ac.id !== c.id : true) &&
+                            (ac.name && fullName ? ac.name.toLowerCase() !== fullName.toLowerCase() : true)
+                          );
+                          const newCustomFields = { ...(form.custom_fields || {}), assigned_contacts: updatedList };
+                          
+                          // If unselecting the primary contact, shift primary to the next assigned contact if available
+                          if (isPrimary) {
+                            if (updatedList.length > 0) {
+                              const nextPrimary = updatedList[0];
+                              setForm(prev => ({
+                                ...prev,
+                                firstName: nextPrimary.firstName || prev.firstName,
+                                middleName: nextPrimary.middleName || prev.middleName,
+                                lastName: nextPrimary.lastName || prev.lastName,
+                                email: nextPrimary.email || prev.email,
+                                jobTitle: nextPrimary.jobTitle || prev.jobTitle,
+                                mobileNo: nextPrimary.phone || prev.mobileNo,
+                                custom_fields: newCustomFields
+                              }));
+                            } else {
+                              setForm(prev => ({ ...prev, custom_fields: newCustomFields }));
+                            }
+                          } else {
+                            setForm(prev => ({ ...prev, custom_fields: newCustomFields }));
+                          }
+                        } else {
+                          // Select: add to assigned_contacts list
+                          const updatedList = [...assignedContacts, newContactObj];
+                          const newCustomFields = { ...(form.custom_fields || {}), assigned_contacts: updatedList };
+                          
+                          // If lead doesn't have a primary contact yet, set this one as primary too
+                          if (!form.firstName && !form.email) {
+                            setForm(prev => ({
+                              ...prev,
+                              firstName: c.first_name || prev.firstName,
+                              middleName: c.middle_name || prev.middleName,
+                              lastName: c.last_name || prev.lastName,
+                              email: contactEmail || prev.email,
+                              jobTitle: c.designation || prev.jobTitle,
+                              mobileNo: phone || prev.mobileNo,
+                              gender: c.gender || prev.gender,
+                              organizationName: c.company_name || prev.organizationName,
+                              custom_fields: newCustomFields
+                            }));
+                          } else {
+                            setForm(prev => ({
+                              ...prev,
+                              custom_fields: newCustomFields
+                            }));
+                          }
+                        }
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isAssigned ? 'var(--lp-accent-soft)' : 'transparent', border: isAssigned ? '1px solid var(--lp-accent-primary)' : '1px solid transparent', transition: 'all 0.15s' }}
+                      onMouseEnter={e => { if (!isAssigned) e.currentTarget.style.background = 'var(--lp-bg-input)'; }}
+                      onMouseLeave={e => { if (!isAssigned) e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: isAssigned ? 'var(--lp-metric-icon-bg-green)' : 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
+                        {initials}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fullName}</span>
+                          {isPrimary && (
+                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-accent-primary)', background: 'var(--lp-metric-icon-bg-green)', padding: '2px 6px', borderRadius: '4px' }}>
+                              Primary
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {contactEmail}
+                          {c.company_name ? ` • ${c.company_name}` : ''}
+                          {c.designation ? ` (${c.designation})` : ''}
+                        </div>
+                      </div>
+                      {isAssigned && <CheckCircle size={16} color="var(--lp-accent-primary)" />}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer with Done button */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 20px', borderTop: '1px solid var(--lp-border)', background: 'var(--lp-bg-card)' }}>
+              <button
+                type="button"
+                onClick={() => setShowAssignContactModal(false)}
+                style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>
@@ -18115,9 +18729,21 @@ export default function LeadScreen() {
 
               if (response.ok) {
                 // Refresh tasks list
-                await fetchTasks();  // G—— ADD THIS LINE
+                await fetchTasks();
                 if (todoData.assignedTo) {
-                  handleChange('assigned_to', todoData.assignedTo);
+                  const currentAssigned = form?.assigned_to
+                    ? String(form.assigned_to).split(',').map(e => e.trim()).filter(Boolean)
+                    : [];
+                  const newAssignees = String(todoData.assignedTo)
+                    .split(',')
+                    .map(e => e.trim())
+                    .filter(Boolean);
+                  newAssignees.forEach(na => {
+                    if (!currentAssigned.includes(na)) {
+                      currentAssigned.push(na);
+                    }
+                  });
+                  handleChange('assigned_to', currentAssigned.join(', '));
                 }
                 setShowAddToDoModal(false);
               } else {

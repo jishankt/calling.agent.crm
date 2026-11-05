@@ -317,6 +317,14 @@ import DetailsLandedCostVoucher from '../components/LandedCostVoucher/DetailsLan
 import BOMList from '../components/BOM/BOMList'
 import CreateBOM from '../components/BOM/CreateBOM'
 import BOMDetail from '../components/BOM/BOMDetail'
+import UniversalCustomizeColumns from '../components/common/UniversalCustomizeColumns'
+import { UniversalNotificationsPage } from '../components/notifications/UniversalNotificationCenter'
+import ShippingRuleList from '../components/ShippingRule/ShippingRuleList'
+import CreateShippingRule from '../components/ShippingRule/CreateShippingRule'
+import ShippingRuleDetail from '../components/ShippingRule/ShippingRuleDetail'
+import IncotermList from '../components/Incoterm/IncotermList'
+import CreateIncoterm from '../components/Incoterm/CreateIncoterm'
+import IncotermDetail from '../components/Incoterm/IncotermDetail'
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
@@ -365,6 +373,7 @@ function CrmLayout() {
             <Sidebar />
             <div className="crm-layout-content" style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
               <Outlet />
+              <UniversalCustomizeColumns />
             </div>
           </div>
         </div>
@@ -394,12 +403,12 @@ function CrmLayout() {
 
 const resolveReturnDestination = (location, defaultPath = null) => {
   return location.state?.returnTo ||
-         location.state?.returnUrl ||
-         location.state?.itemReturnUrl ||
-         sessionStorage.getItem('itemModalReturnPath') ||
-         sessionStorage.getItem('itemReturnUrl') ||
-         (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null) ||
-         defaultPath;
+    location.state?.returnUrl ||
+    location.state?.itemReturnUrl ||
+    sessionStorage.getItem('itemModalReturnPath') ||
+    sessionStorage.getItem('itemReturnUrl') ||
+    (sessionStorage.getItem('navigatingFromItemModal') === 'true' ? '/items' : null) ||
+    defaultPath;
 };
 
 function PriceListRouteWrapper() {
@@ -649,6 +658,24 @@ function UserRouter() {
       {/* PROTECTED CRM ROUTES (All share the Navbar automatically) */}
       {/* ========================================================= */}
       <Route element={<CrmLayout />}>
+        {/* Shipping Rule Routes */}
+        <Route path="/shipping-rules" element={<ShippingRuleList />} />
+        <Route path="/shipping-rules/new" element={<CreateShippingRule />} />
+        <Route path="/shipping-rules/edit/:id" element={<CreateShippingRule />} />
+        <Route path="/shipping-rules/:id" element={<ShippingRuleDetail />} />
+        <Route path="/shipping_rules" element={<ShippingRuleList />} />
+        <Route path="/shipping_rules/new" element={<CreateShippingRule />} />
+        <Route path="/shipping_rules/edit/:id" element={<CreateShippingRule />} />
+        <Route path="/shipping_rules/:id" element={<ShippingRuleDetail />} />
+
+        {/* Incoterm Routes */}
+        <Route path="/incoterms" element={<IncotermList />} />
+        <Route path="/incoterms/new" element={<CreateIncoterm />} />
+        <Route path="/incoterms/edit/:id" element={<CreateIncoterm />} />
+        <Route path="/incoterms/:id" element={<IncotermDetail />} />
+
+        <Route path='/notifications' element={<UniversalNotificationsPage />} />
+        <Route path='/reminders' element={<UniversalNotificationsPage defaultTab="reminders" />} />
         <Route path='/dashboard' element={<DashboardPage />} />
         <Route path='/docs' element={<UserDocumentation />} />
         <Route path='/calendar' element={<CalendarPage />} />
@@ -1000,7 +1027,7 @@ function UserRouter() {
         <Route path="/stock-reconciliation/new" element={<CreateStockReconciliation />} />
         <Route path="/stock-reconciliation/edit/:id" element={<CreateStockReconciliation />} />
         <Route path="/stock-reconciliation/:id" element={<StockReconciliationDetails />} />
-        
+
         {/* Coupon Routes */}
         <Route path="/coupons" element={<CouponList />} />
         <Route path="/coupons/new" element={<CouponModal />} />

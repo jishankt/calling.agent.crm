@@ -66,11 +66,28 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
     try:
         order_data = order.dict()
         
+        if not order_data.get('sales_taxes_template') or not str(order_data.get('sales_taxes_template')).strip():
+            raise HTTPException(status_code=400, detail="Sales Taxes Template is required.")
+        
         from app.models import Customer
         customer_record = db.query(Customer).filter(
             (Customer.customer_name == order_data.get('customer')) | 
-            (Customer.id == order_data.get('customer'))
+            (Customer.id == order_data.get('customer')) |
+            (Customer.customer_code == order_data.get('customer'))
         ).first()
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Order. Customer '{customer_record.customer_name}' is disabled."
+                )
+            if getattr(customer_record, "is_frozen", False):
+                reason = customer_record.freeze_reason or "Account is frozen"
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Order. Customer '{customer_record.customer_name}' is frozen ({reason})."
+                )
 
         if order_data.get('doc_status') == "Submitted":
             validate_order_submission(db, order_data, customer_record)
@@ -240,6 +257,30 @@ def get_sales_orders(lead_id: Optional[str] = None, db: Session = Depends(get_db
         if lead_id:
             query = query.filter(models.SalesOrder.lead_id == lead_id)
         orders = query.order_by(models.SalesOrder.id.desc()).all()
+        
+        # Batch check linked Delivery Notes and Sales Invoices
+        all_order_ids = [str(o.id) for o in orders]
+        all_order_series = [o.series for o in orders if o.series]
+        target_keys = set(all_order_ids + all_order_series)
+
+        dn_linked_keys = set()
+        if target_keys:
+            dn_records = db.query(models.DeliveryNote.sales_order).filter(models.DeliveryNote.sales_order.in_(target_keys)).all()
+            dn_linked_keys = {r[0] for r in dn_records if r[0]}
+
+        si_linked_keys = set()
+        if target_keys:
+            si_records = db.query(models.SalesInvoice.sales_order).filter(models.SalesInvoice.sales_order.in_(target_keys)).all()
+            si_linked_keys = {r[0] for r in si_records if r[0]}
+
+        for o in orders:
+            o.has_delivery_note = bool(
+                str(o.id) in dn_linked_keys or (o.series and o.series in dn_linked_keys)
+            )
+            o.has_sales_invoice = bool(
+                str(o.id) in si_linked_keys or (o.series and o.series in si_linked_keys)
+            )
+
         return orders
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching sales orders: {str(e)}")
@@ -248,10 +289,24 @@ def get_sales_orders(lead_id: Optional[str] = None, db: Session = Depends(get_db
 # GET A SPECIFIC ORDER
 
 @router.get("/api/sales-orders/{order_id}", response_model=schemas.SalesOrder)
-def get_sales_order(order_id: int, db: Session = Depends(get_db)):
-    order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
+def get_sales_order(order_id: str, db: Session = Depends(get_db)):
+    if order_id.isdigit():
+        order = db.query(models.SalesOrder).filter(models.SalesOrder.id == int(order_id)).first()
+    else:
+        order = db.query(models.SalesOrder).filter(models.SalesOrder.series == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Sales Order not found")
+
+    target_keys = [str(order.id)]
+    if order.series:
+        target_keys.append(order.series)
+
+    has_dn = db.query(models.DeliveryNote.id).filter(models.DeliveryNote.sales_order.in_(target_keys)).first() is not None
+    has_si = db.query(models.SalesInvoice.id).filter(models.SalesInvoice.sales_order.in_(target_keys)).first() is not None
+
+    order.has_delivery_note = has_dn
+    order.has_sales_invoice = has_si
+
     return order
 
 
@@ -262,15 +317,32 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         if not db_order:
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
+        if not order.sales_taxes_template or not str(order.sales_taxes_template).strip():
+            raise HTTPException(status_code=400, detail="Sales Taxes Template is required.")
+
         is_submitting = order.doc_status == "Submitted" and db_order.doc_status == "Draft"
         
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == order.customer) | 
+            (Customer.id == order.customer) |
+            (Customer.customer_code == order.customer)
+        ).first()
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Order. Customer '{customer_record.customer_name}' is disabled."
+                )
+            if getattr(customer_record, "is_frozen", False):
+                reason = customer_record.freeze_reason or "Account is frozen"
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Order. Customer '{customer_record.customer_name}' is frozen ({reason})."
+                )
+
         if is_submitting:
-            from app.models import Customer
-            customer_record = db.query(Customer).filter(
-                (Customer.customer_name == order.customer) | 
-                (Customer.id == order.customer)
-            ).first()
-            
             # The validation expects a dictionary for order_data
             order_data_dict = order.dict()
             order_data_dict['grand_total'] = order.grand_total if order.grand_total is not None else db_order.grand_total

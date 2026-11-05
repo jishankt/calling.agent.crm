@@ -3733,6 +3733,13 @@ class UserAreaMapping(Base):
     territories = Column(JSON, default=list)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+class LeadSettings(Base):
+    __tablename__ = 'lead_settings'
+    id = Column(Integer, primary_key=True, index=True, default=1)
+    allow_manual_status_change = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
 # ---------------------------------------------------------
 # PURCHASE RECEIPT MODELS
 # ---------------------------------------------------------
@@ -5378,3 +5385,194 @@ class BOMScrapItem(Base):
     @qty.setter
     def qty(self, value):
         self.quantity = value
+
+
+# ==============================================================================
+# UNIVERSAL NOTIFICATIONS & REMINDERS MODULE
+# ==============================================================================
+
+class UniversalNotificationReminder(Base):
+    __tablename__ = "universal_notifications_reminders"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_email = Column(String, nullable=False, index=True)
+    created_by_email = Column(String, nullable=True)
+
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    type = Column(String, default="info")  # 'info', 'success', 'warning', 'error'
+    priority = Column(String, default="medium")  # 'low', 'medium', 'high', 'urgent'
+    status = Column(String, default="unread", index=True)  # 'unread', 'read', 'archived'
+
+    # Unified Reminder Extensions
+    is_reminder = Column(Boolean, default=False, index=True)
+    reminder_at = Column(DateTime(timezone=True), nullable=True, index=True)
+    is_completed = Column(Boolean, default=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    snooze_until = Column(DateTime(timezone=True), nullable=True)
+    snooze_count = Column(Integer, default=0)
+    repeat_interval = Column(String, default="none")  # 'none', 'daily', 'weekly', 'monthly'
+    triggered_at = Column(DateTime(timezone=True), nullable=True)
+
+    # CRM DocType Association
+    doctype = Column(String, nullable=True, index=True)
+    record_id = Column(String, nullable=True)
+    record_title = Column(String, nullable=True)
+    link = Column(String, nullable=True)
+    meta_data = Column("meta_data", JSON, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class UniversalNotificationPreference(Base):
+    __tablename__ = "universal_notification_preferences"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_email = Column(String, unique=True, nullable=False, index=True)
+
+    popup_position = Column(String, default="top-right")  # 'top-right','top-left','bottom-right','bottom-left','top-center','bottom-center'
+    popup_duration = Column(Integer, default=6)  # seconds (0 for stay until dismissed)
+    auto_dismiss = Column(Boolean, default=True)
+    sound_enabled = Column(Boolean, default=True)
+    desktop_notifications_enabled = Column(Boolean, default=False)
+
+    notify_on_assignment = Column(Boolean, default=True)
+    notify_on_status_change = Column(Boolean, default=True)
+    notify_on_mentions = Column(Boolean, default=True)
+    email_digest_enabled = Column(Boolean, default=False)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+
+# ==============================================================================
+# SHIPPING RULE MODULE MODELS
+# ==============================================================================
+
+class ShippingRule(Base):
+    __tablename__ = "shipping_rules"
+    __table_args__ = (
+        UniqueConstraint("shipping_rule_label", "company_id", name="uq_shipping_rule_label_company"),
+    )
+
+    # Primary Key
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+
+    # Basic Information
+    shipping_rule_label = Column(String(255), nullable=False, index=True)
+    shipping_rule_type = Column(String(50), nullable=False, default="Selling")  # Selling, Buying
+    disabled = Column(Boolean, default=False, nullable=False)
+
+    # Accounting
+    company_id = Column(String, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False, index=True)
+    shipping_account_id = Column(String, ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False, index=True)
+
+    # Accounting Dimensions
+    cost_center_id = Column(Integer, ForeignKey("cost_centers_new.id", ondelete="RESTRICT"), nullable=False, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    # Shipping Calculation
+    calculate_based_on = Column(String(50), nullable=False, default="Fixed")  # Fixed, Net Total, Net Weight
+    shipping_amount = Column(Numeric(15, 4), default=0.0, nullable=False)
+
+    # Audit fields
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    # Relationships
+    company = relationship("Company", foreign_keys=[company_id])
+    shipping_account = relationship("Account", foreign_keys=[shipping_account_id])
+    cost_center = relationship("CostCenter", foreign_keys=[cost_center_id])
+    project = relationship("DBProject", foreign_keys=[project_id])
+
+    conditions = relationship(
+        "ShippingRuleCondition",
+        back_populates="shipping_rule",
+        cascade="all, delete-orphan",
+        order_by="ShippingRuleCondition.row_order"
+    )
+    countries = relationship(
+        "ShippingRuleCountry",
+        back_populates="shipping_rule",
+        cascade="all, delete-orphan",
+        order_by="ShippingRuleCountry.row_order"
+    )
+
+    @property
+    def valid_for_countries(self):
+        return self.countries
+
+    @property
+    def shipping_rule_conditions(self):
+        return self.conditions
+
+
+class ShippingRuleCondition(Base):
+    __tablename__ = "shipping_rule_conditions"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    shipping_rule_id = Column(
+        String,
+        ForeignKey("shipping_rules.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    from_value = Column(Numeric(15, 4), nullable=False, default=0.0)
+    to_value = Column(Numeric(15, 4), nullable=True)
+    shipping_amount = Column(Numeric(15, 4), nullable=False, default=0.0)
+    row_order = Column(Integer, default=1, nullable=False)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    shipping_rule = relationship("ShippingRule", back_populates="conditions")
+
+
+class ShippingRuleCountry(Base):
+    __tablename__ = "shipping_rule_countries"
+    __table_args__ = (
+        UniqueConstraint("shipping_rule_id", "country_id", name="uq_shipping_rule_country_id"),
+    )
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    shipping_rule_id = Column(
+        String,
+        ForeignKey("shipping_rules.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    country_id = Column(
+        Integer,
+        ForeignKey("public.country_master.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True
+    )
+    country_name = Column(String(100), nullable=True)
+    row_order = Column(Integer, default=1, nullable=False)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    shipping_rule = relationship("ShippingRule", back_populates="countries")
+    country = relationship("CountryMaster", foreign_keys=[country_id])
+
+
+
+
+
+# ==============================================================================
+# INCOTERM MODULE MODELS
+# ==============================================================================
+
+class Incoterm(Base):
+    __tablename__ = "incoterms"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    code = Column(String, unique=True, index=True, nullable=False)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

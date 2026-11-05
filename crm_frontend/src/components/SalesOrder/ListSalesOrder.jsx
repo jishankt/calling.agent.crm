@@ -872,23 +872,128 @@ const ListSalesOrder = () => {
       color: #0f172a;
     }
 
-    /* Status Badges */
-    .status-badge {
+    /* Chevron / Segmented Interlocking Pipeline Status Badges */
+    .status-pipeline-track {
+      display: inline-flex;
+      align-items: center;
+      width: 320px;
+      max-width: 100%;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
+    }
+
+    .pipeline-step {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 9999px;
+      height: 24px;
+      padding: 0 10px 0 16px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+      clip-path: polygon(
+        0% 0%, 
+        calc(100% - 8px) 0%, 
+        100% 50%, 
+        calc(100% - 8px) 100%, 
+        0% 100%, 
+        8px 50%
+      );
+      margin-left: -5px;
+      transition: all 0.2s ease;
+      cursor: default;
+      box-sizing: border-box;
+      text-align: center;
     }
 
-    .status-completed { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .status-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-    .status-draft { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+    /* Specific step flex basis to keep text balanced and identical lengths */
+    .pipeline-step.first-step {
+      flex: 0 0 95px;
+      margin-left: 0;
+      padding-left: 10px;
+      padding-right: 12px;
+      clip-path: polygon(
+        0% 0%, 
+        calc(100% - 8px) 0%, 
+        100% 50%, 
+        calc(100% - 8px) 100%, 
+        0% 100%
+      );
+      border-top-left-radius: 12px;
+      border-bottom-left-radius: 12px;
+    }
+
+    .pipeline-step.middle-step {
+      flex: 0 0 115px;
+    }
+
+    /* Last segment: rounded right end */
+    .pipeline-step.last-step {
+      flex: 0 0 115px;
+      padding-left: 16px;
+      padding-right: 10px;
+      clip-path: polygon(
+        0% 0%, 
+        100% 0%, 
+        100% 100%, 
+        0% 100%, 
+        8px 50%
+      );
+      border-top-right-radius: 12px;
+      border-bottom-right-radius: 12px;
+    }
+
+    /* Single segment fallback (if only one) */
+    .pipeline-step.first-step.last-step {
+      clip-path: none;
+      border-radius: 12px;
+      padding: 0 12px;
+    }
+
+    /* Color Variants: Success (Green) */
+    .pipeline-step.step-success {
+      background: #10b981;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Color Variants: Warning / Amber (Pending or In-progress) */
+    .pipeline-step.step-warning {
+      background: #f59e0b;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Color Variants: Danger / Red (Not existing / cancelled) */
+    .pipeline-step.step-danger {
+      background: #ef4444;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Color Variants: Neutral / Gray (Draft) */
+    .pipeline-step.step-draft {
+      background: #64748b;
+      color: #ffffff;
+    }
+
+    /* Dark Mode fine-tuning */
+    html[data-theme="dark"] .pipeline-step.step-success,
+    [data-theme="dark"] .pipeline-step.step-success {
+      background: #059669;
+    }
+    html[data-theme="dark"] .pipeline-step.step-danger,
+    [data-theme="dark"] .pipeline-step.step-danger {
+      background: #dc2626;
+    }
+    html[data-theme="dark"] .pipeline-step.step-draft,
+    [data-theme="dark"] .pipeline-step.step-draft {
+      background: #475569;
+    }
 
     .trash-btn {
       background: transparent;
@@ -1664,7 +1769,7 @@ const ListSalesOrder = () => {
                             <th>Customer</th>
                             <th>Date</th>
                             <th>Order Type</th>
-                            <th>Status</th>
+                            <th style={{ textAlign: "center" }}>Status</th>
                             <th style={{ textAlign: "right" }}>Grand Total</th>
                             <th>Actions</th>
                           </tr>
@@ -1695,10 +1800,32 @@ const ListSalesOrder = () => {
                                   </td>
                                   <td style={{ color: "#94a3b8" }}>{order.current_date || "N/A"}</td>
                                   <td style={{ color: "#94a3b8" }}>{order.order_type || "N/A"}</td>
-                                  <td>
-                                    <span className={`status-badge ${getStatusColorClass(order.doc_status)}`}>
-                                      {order.doc_status || 'Draft'}
-                                    </span>
+                                  <td style={{ textAlign: "center" }}>
+                                    <div className="status-pipeline-track">
+                                      {/* Segment 1: Sales Order Status */}
+                                      <span
+                                        className={`pipeline-step first-step ${(order.doc_status || "Draft").toLowerCase() === "submitted" ? "step-success" : (order.doc_status || "Draft").toLowerCase() === "cancelled" ? "step-danger" : "step-draft"}`}
+                                        title={`Sales Order: ${order.doc_status || 'Draft'}`}
+                                      >
+                                        {order.doc_status || 'Draft'}
+                                      </span>
+
+                                      {/* Segment 2: Delivery Note Status */}
+                                      <span
+                                        className={`pipeline-step middle-step ${order.has_delivery_note ? "step-success" : "step-danger"}`}
+                                        title={order.has_delivery_note ? "Delivery Note Exists" : "No Delivery Note"}
+                                      >
+                                        {order.has_delivery_note ? "Delivery Note" : "No Delivery Note"}
+                                      </span>
+
+                                      {/* Segment 3: Sales Invoice Status */}
+                                      <span
+                                        className={`pipeline-step last-step ${order.has_sales_invoice ? "step-success" : "step-danger"}`}
+                                        title={order.has_sales_invoice ? "Sales Invoice Exists" : "No Sales Invoice"}
+                                      >
+                                        {order.has_sales_invoice ? "Sales Invoice" : "No Sales Invoice"}
+                                      </span>
+                                    </div>
                                   </td>
                                   <td style={{ textAlign: "right", fontWeight: 600 }}>
                                     {order.currency} {Number(order.grand_total || 0).toFixed(2)}
@@ -1764,7 +1891,23 @@ const ListSalesOrder = () => {
                                 <div className="order-card-id">{order.series || `SO-${order.id}`}</div>
                                 <div className="order-card-customer">{order.customer || "N/A"}</div>
                               </div>
-                              <span className={`status-badge ${getStatusColorClass(order.doc_status)}`}>{order.doc_status || 'Draft'}</span>
+                              <div className="status-pipeline-track">
+                                <span
+                                  className={`pipeline-step first-step ${(order.doc_status || "Draft").toLowerCase() === "submitted" ? "step-success" : (order.doc_status || "Draft").toLowerCase() === "cancelled" ? "step-danger" : "step-draft"}`}
+                                >
+                                  {order.doc_status || 'Draft'}
+                                </span>
+                                <span
+                                  className={`pipeline-step middle-step ${order.has_delivery_note ? "step-success" : "step-danger"}`}
+                                >
+                                  {order.has_delivery_note ? "Delivery Note" : "No Delivery Note"}
+                                </span>
+                                <span
+                                  className={`pipeline-step last-step ${order.has_sales_invoice ? "step-success" : "step-danger"}`}
+                                >
+                                  {order.has_sales_invoice ? "Sales Invoice" : "No Sales Invoice"}
+                                </span>
+                              </div>
                             </div>
                             <div className="order-card-detail">
                               <span>Date:</span>

@@ -31,6 +31,7 @@ const DetailsSalesInvoice = () => {
     const [isSaved, setIsSaved] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [docStatus, setDocStatus] = useState("Draft");
+    const [isInvoiceIdCopied, setIsInvoiceIdCopied] = useState(false);
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
 
     const [expandedBoxes, setExpandedBoxes] = useState({
@@ -647,15 +648,44 @@ const DetailsSalesInvoice = () => {
     const applyPaymentTermsTemplate = (templateName, templateList) => {
         const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName || String(t.id) === String(templateName));
         if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+            const grandTotal = parseFloat(formData.grand_total) || 0;
             const newSchedules = ptFull.rows.map(row => {
                 const portion = parseFloat(row.invoice_portion) || 0;
                 const termData = row.payment_term || {};
-                const grandTotal = parseFloat(formData.grand_total) || 0;
+                const termName = termData.term_name || termData.name || termData.id || row.payment_term_id || '';
+
+                // Auto calculate due date based on term credit days or name
+                let days = null;
+                if (termData && termData.credit_days !== undefined && termData.credit_days !== null && Number(termData.credit_days) > 0) {
+                    days = Number(termData.credit_days);
+                } else if (paymentTermsList && paymentTermsList.length > 0) {
+                    const matched = paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)));
+                    if (matched && matched.credit_days && Number(matched.credit_days) > 0) {
+                        days = Number(matched.credit_days);
+                    }
+                }
+                if (days === null) {
+                    const match = String(termName || row.description || "").match(/(\d+)\s*(?:day|days|d)?/i);
+                    if (match) days = parseInt(match[1], 10);
+                }
+
+                let calculatedDueDate = "";
+                if (days !== null && !isNaN(days)) {
+                    const base = formData.date ? new Date(formData.date) : new Date();
+                    if (!isNaN(base.getTime())) {
+                        const target = new Date(base.getTime());
+                        target.setDate(target.getDate() + days);
+                        calculatedDueDate = target.toISOString().split('T')[0];
+                    }
+                } else if (row.due_date) {
+                    calculatedDueDate = row.due_date;
+                }
+
                 return {
                     id: Date.now() + Math.random(),
-                    payment_term: termData.term_name || termData.name || termData.id || row.payment_term_id || '',
+                    payment_term: termName,
                     description: termData.description || row.description || '',
-                    due_date: row.due_date || null,
+                    due_date: calculatedDueDate,
                     invoice_portion: String(portion),
                     payment_amount: (grandTotal * (portion / 100)).toFixed(2)
                 };
@@ -1776,8 +1806,25 @@ const DetailsSalesInvoice = () => {
                         }}>
                             <FileText size={17} />
                         </div>
-                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-                            <div className="clp-metric-label">INVOICE ID</div>
+                        <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+                            <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>INVOICE ID</span>
+                                {isInvoiceIdCopied && (
+                                    <span style={{
+                                        background: '#10b981',
+                                        color: '#ffffff',
+                                        padding: '1px 6px',
+                                        borderRadius: '4px',
+                                        fontSize: '10px',
+                                        fontWeight: 700,
+                                        letterSpacing: '0.3px',
+                                        textTransform: 'none',
+                                        animation: 'fadeInOut 2s ease-in-out'
+                                    }}>
+                                        Copied!
+                                    </span>
+                                )}
+                            </div>
                             <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span title={displayInvoiceId} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {displayInvoiceId}
@@ -1786,16 +1833,24 @@ const DetailsSalesInvoice = () => {
                                     type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        if (displayInvoiceId) navigator.clipboard.writeText(displayInvoiceId);
+                                        if (displayInvoiceId) {
+                                            navigator.clipboard.writeText(displayInvoiceId);
+                                            setIsInvoiceIdCopied(true);
+                                            setTimeout(() => setIsInvoiceIdCopied(false), 2000);
+                                        }
                                     }}
                                     title="Copy Invoice ID"
                                     style={{
-                                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)',
+                                        background: 'none', border: 'none', cursor: 'pointer',
+                                        color: isInvoiceIdCopied ? '#10b981' : 'var(--clp-text-muted)',
                                         padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                        borderRadius: '4px', flexShrink: 0
+                                        borderRadius: '4px', flexShrink: 0,
+                                        transition: 'all 0.15s'
                                     }}
+                                    onMouseEnter={e => !isInvoiceIdCopied && (e.currentTarget.style.color = '#10b981')}
+                                    onMouseLeave={e => !isInvoiceIdCopied && (e.currentTarget.style.color = 'var(--clp-text-muted)')}
                                 >
-                                    <Copy size={13} />
+                                    {isInvoiceIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                                 </button>
                             </div>
                         </div>
@@ -1917,14 +1972,18 @@ const DetailsSalesInvoice = () => {
                                                     <div className="clp-grid-2">
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Series <span className="clp-required-star">*</span></label>
-                                                            <input
-                                                                className="clp-input"
-                                                                type="text"
-                                                                name="series"
-                                                                value={displayInvoiceId || formData.series || ""}
-                                                                readOnly
-                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                            />
+                                                            <ClickToCopy text={displayInvoiceId || formData.series || ""} disabled={true}>
+                                                                <input
+                                                                    className="clp-input"
+                                                                    type="text"
+                                                                    name="series"
+                                                                    value={displayInvoiceId || formData.series || ""}
+                                                                    readOnly
+                                                                    disabled
+                                                                    style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
+                                                                    title="Click to copy Series"
+                                                                />
+                                                            </ClickToCopy>
                                                         </div>
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Date <span className="clp-required-star">*</span></label>
@@ -2517,6 +2576,7 @@ const DetailsSalesInvoice = () => {
                                                             payment_schedule={payment_schedule}
                                                             setPaymentSchedule={setPaymentSchedule}
                                                             paymentTermsList={paymentTermsList}
+                                                            baseDate={formData.date}
                                                             isReadOnly={false}
                                                         />
                                                     </div>

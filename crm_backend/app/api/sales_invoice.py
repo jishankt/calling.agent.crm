@@ -196,9 +196,23 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
         from app.models import Customer
         customer_record = db.query(Customer).filter(
             (Customer.customer_name == invoice_data.get('customer')) | 
-            (Customer.id == invoice_data.get('customer'))
+            (Customer.id == invoice_data.get('customer')) |
+            (Customer.customer_code == invoice_data.get('customer'))
         ).first()
-        
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Invoice. Customer '{customer_record.customer_name}' is disabled."
+                )
+            if getattr(customer_record, "is_frozen", False):
+                reason = customer_record.freeze_reason or "Account is frozen"
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Invoice. Customer '{customer_record.customer_name}' is frozen ({reason})."
+                )
+
         # Only run validations if the invoice is being submitted directly
         if invoice_data.get('doc_status') == "Submitted":
             validate_invoice_submission(db, invoice_data, customer_record)
@@ -429,12 +443,27 @@ def update_sales_invoice(
                 changes.append(f"{key.replace('_', ' ').title()} from '{old_str}' to '{new_str}'")
             setattr(db_invoice, key, value)
             
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == db_invoice.customer) | 
+            (Customer.id == db_invoice.customer) |
+            (Customer.customer_code == db_invoice.customer)
+        ).first()
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Invoice. Customer '{customer_record.customer_name}' is disabled."
+                )
+            if getattr(customer_record, "is_frozen", False):
+                reason = customer_record.freeze_reason or "Account is frozen"
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Sales Invoice. Customer '{customer_record.customer_name}' is frozen ({reason})."
+                )
+
         if is_submitting:
-            from app.models import Customer
-            customer_record = db.query(Customer).filter(
-                (Customer.customer_name == db_invoice.customer) | 
-                (Customer.id == db_invoice.customer)
-            ).first()
             validate_invoice_submission(db, {**invoice_data, "grand_total": db_invoice.grand_total, "date": db_invoice.date}, customer_record)
             
         if is_submitting and getattr(db_invoice, "amended_from", None):

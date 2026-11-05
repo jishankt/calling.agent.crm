@@ -15,6 +15,29 @@ from app.models import Customer, CustomerAddress, CustomerContact, CustomerDocum
 from app.schemas import (
     CustomerCreate, CustomerUpdate, CustomerResponse,CustomerAddressResponse,CustomerContactResponse,
 )
+import re
+from app.tax_rules_data import COMPREHENSIVE_TAX_RULES
+
+def validate_tax_registration(tax_no: Optional[str], country: Optional[str]):
+    if not tax_no or not tax_no.strip():
+        return
+    cleaned = tax_no.strip()
+    c_key = (country or "India").strip().lower()
+    rule = COMPREHENSIVE_TAX_RULES.get(c_key)
+    if rule:
+        if not re.match(rule["pattern"], cleaned, re.IGNORECASE):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid {rule['label']} for {country or 'India'}. Expected {rule['digits_label']} ({rule['description']})."
+            )
+    else:
+        # Standard international default format for other countries
+        if len(cleaned) < 3 or len(cleaned) > 30:
+            raise HTTPException(
+                status_code=400, 
+                detail="Tax registration number must be between 3 and 30 characters."
+            )
+
 
 router = APIRouter()
 DOCTYPES = [
@@ -236,6 +259,7 @@ def create_customer(
             raise HTTPException(400, f"Customer with email '{customer_data.email_id}' already exists")
     
     if customer_data.tax_registration_no:
+        validate_tax_registration(customer_data.tax_registration_no, customer_data.country)
         existing = db.query(Customer).filter(Customer.tax_registration_no == customer_data.tax_registration_no).first()
         if existing:
             raise HTTPException(400, f"Customer with TRN '{customer_data.tax_registration_no}' already exists")
@@ -322,6 +346,7 @@ def create_customer(
         "customer_type": customer_dict.get('customer_type'),
         "customer_group": customer_dict.get('customer_group'),
         "territory": customer_dict.get('territory'),
+        "country": customer_dict.get('country', 'India'),
         "salutation": customer_dict.get('salutation'),
         "gender": customer_dict.get('gender'),
         "customer_since": customer_dict.get('customer_since'),
@@ -398,6 +423,10 @@ def update_customer(
         if existing_customer:
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
+    if customer_data.tax_registration_no:
+        effective_country = customer_data.country or customer.country
+        validate_tax_registration(customer_data.tax_registration_no, effective_country)
+
     # Update main customer fields
     update_data = customer_data.dict(exclude_unset=True, exclude={
         'addresses', 'contacts', 'documents', 'bank_accounts'

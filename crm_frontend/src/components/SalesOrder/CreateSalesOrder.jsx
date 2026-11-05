@@ -859,11 +859,38 @@ const CreateSalesOrder = () => {
           const netTotal = newData.grand_total || newData.net_total || 0;
           const newSchedule = foundTemplate.rows.map(row => {
             const portion = parseFloat(row.invoice_portion) || 0;
+            const termName = row.payment_term?.term_name || row.payment_term?.name || "";
+            
+            // Auto calculate due date based on term credit days or name
+            let days = null;
+            if (row.payment_term && row.payment_term.credit_days !== undefined && row.payment_term.credit_days !== null && Number(row.payment_term.credit_days) > 0) {
+              days = Number(row.payment_term.credit_days);
+            } else if (paymentTermsList && paymentTermsList.length > 0) {
+              const matched = paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)));
+              if (matched && matched.credit_days && Number(matched.credit_days) > 0) {
+                days = Number(matched.credit_days);
+              }
+            }
+            if (days === null) {
+              const match = String(termName || row.description || "").match(/(\d+)\s*(?:day|days|d)?/i);
+              if (match) days = parseInt(match[1], 10);
+            }
+
+            let calculatedDueDate = "";
+            if (days !== null && !isNaN(days)) {
+              const base = newData.current_date ? new Date(newData.current_date) : new Date();
+              if (!isNaN(base.getTime())) {
+                const target = new Date(base.getTime());
+                target.setDate(target.getDate() + days);
+                calculatedDueDate = target.toISOString().split('T')[0];
+              }
+            }
+
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
+              payment_term: termName,
               description: row.description || row.payment_term?.description || "",
-              due_date: "",
+              due_date: calculatedDueDate,
               invoice_portion: portion,
               payment_amount: (netTotal * portion) / 100
             };
@@ -881,6 +908,11 @@ const CreateSalesOrder = () => {
 
     if (name === "customer" && value) {
       const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+      if (foundCustomer && (foundCustomer.disabled || String(foundCustomer.status).toLowerCase() === 'disabled')) {
+        alert(`Customer "${foundCustomer.customer_name || value}" is disabled and cannot be selected for a Sales Order.`);
+        setFormData(prev => ({ ...prev, customer: "" }));
+        return;
+      }
       const custCurrency = foundCustomer?.currency || foundCustomer?.default_currency;
       if (custCurrency) {
         fetchExchangeRate(custCurrency);
@@ -1090,7 +1122,8 @@ const CreateSalesOrder = () => {
 
     const requiredFields = [
       { field: 'customer', name: 'Customer' },
-      { field: 'delivery_date', name: 'Delivery Date' }
+      { field: 'delivery_date', name: 'Delivery Date' },
+      { field: 'sales_taxes_template', name: 'Sales Taxes Template' }
     ];
 
     for (const req of requiredFields) {
@@ -1098,6 +1131,17 @@ const CreateSalesOrder = () => {
         alert(`Please fill in the required field: ${req.name}`);
         return;
       }
+    }
+
+    // Check if selected customer is disabled
+    const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+    if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+      alert(`Cannot save Sales Order. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+      return;
+    }
+    if (selectedCust && selectedCust.is_frozen) {
+      alert(`Customer "${selectedCust.customer_name || formData.customer}" is frozen (${selectedCust.freeze_reason || 'Account frozen'}). Cannot create sales order.`);
+      return;
     }
 
     // Determine address logic Dynamically
@@ -2200,7 +2244,9 @@ const CreateSalesOrder = () => {
 
                                 {/* --- Sales Taxes Template Dropdown --- */}
                                 <div className="clp-form-group">
-                                  <label className="clp-label">Sales Taxes Template</label>
+                                  <label className="clp-label">
+                                    Sales Taxes Template <span style={{ color: "#ef4444" }}>*</span>
+                                  </label>
                                   <SearchableSelect
                                     value={formData.sales_taxes_template}
                                     onChange={(val) => {
@@ -2405,6 +2451,7 @@ const CreateSalesOrder = () => {
                                   payment_schedule={payment_schedule}
                                   setPaymentSchedule={setPaymentSchedule}
                                   paymentTermsList={paymentTermsList}
+                                  baseDate={formData.current_date}
                                   isReadOnly={isReadOnly}
                                 />
                               </div>

@@ -1730,6 +1730,15 @@ const CreateQuotation = () => {
       return;
     }
 
+    const currentParty = partyList.find(p => String(p.id) === String(selectedParty) || (p.customer_name || p.full_name || p.lead_name || p.name) === selectedParty);
+    if (currentParty) {
+      if (currentParty.disabled || String(currentParty.status).toLowerCase() === 'disabled' || String(currentParty.status).toLowerCase() === 'blacklisted') {
+        const partyDisplayName = currentParty.customer_name || currentParty.full_name || currentParty.lead_name || currentParty.name || quotationTo;
+        alert(`Cannot save quotation: ${quotationTo} "${partyDisplayName}" is disabled.`);
+        return;
+      }
+    }
+
     if (cleanedItems.length === 0) {
       alert("Please add at least one valid item before saving.");
       return;

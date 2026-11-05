@@ -307,12 +307,7 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [savedSuppliers, setSavedSuppliers] = useState([]);
   const [savedCompanies, setSavedCompanies] = useState([]);
-  const [genderOptions, setGenderOptions] = useState([
-    'Male',
-    'Female',
-    'Other',
-    'Prefer not to say'
-  ]);
+  const [genderOptions, setGenderOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedAddressPreview, setSelectedAddressPreview] = useState('');
 
@@ -453,8 +448,8 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
         const genResult = await genRes.json();
         const list = Array.isArray(genResult) ? genResult : (genResult.data || []);
         if (list.length > 0) {
-          const names = list.map(g => (typeof g === 'string' ? g : g.name)).filter(Boolean);
-          setGenderOptions(prev => Array.from(new Set([...prev, ...names])));
+          const names = list.map(g => (typeof g === 'string' ? g : g.name || g.gender_name || g.gender)).filter(Boolean);
+          setGenderOptions(Array.from(new Set(names)));
         }
       }
     } catch (err) {

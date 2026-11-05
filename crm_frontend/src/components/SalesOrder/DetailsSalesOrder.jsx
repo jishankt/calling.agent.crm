@@ -2,7 +2,7 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Barcode } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Barcode } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -106,6 +106,7 @@ const DetailsSalesOrder = () => {
   const justSaved = useRef(false);
 
   const [docStatus, setDocStatus] = useState(0);
+  const [isOrderIdCopied, setIsOrderIdCopied] = useState(false);
   const isReadOnly = String(docStatus) === "Submitted" || String(docStatus) === "Cancelled";
 
 
@@ -835,11 +836,38 @@ const DetailsSalesOrder = () => {
           const netTotal = newData.grand_total || newData.net_total || 0;
           const newSchedule = foundTemplate.rows.map(row => {
             const portion = parseFloat(row.invoice_portion) || 0;
+            const termName = row.payment_term?.term_name || row.payment_term?.name || row.payment_term_id || row.payment_term?.id || "";
+
+            // Auto calculate due date based on term credit days or name
+            let days = null;
+            if (row.payment_term && row.payment_term.credit_days !== undefined && row.payment_term.credit_days !== null && Number(row.payment_term.credit_days) > 0) {
+              days = Number(row.payment_term.credit_days);
+            } else if (paymentTermsList && paymentTermsList.length > 0) {
+              const matched = paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)));
+              if (matched && matched.credit_days && Number(matched.credit_days) > 0) {
+                days = Number(matched.credit_days);
+              }
+            }
+            if (days === null) {
+              const match = String(termName || row.description || "").match(/(\d+)\s*(?:day|days|d)?/i);
+              if (match) days = parseInt(match[1], 10);
+            }
+
+            let calculatedDueDate = "";
+            if (days !== null && !isNaN(days)) {
+              const base = newData.current_date ? new Date(newData.current_date) : new Date();
+              if (!isNaN(base.getTime())) {
+                const target = new Date(base.getTime());
+                target.setDate(target.getDate() + days);
+                calculatedDueDate = target.toISOString().split('T')[0];
+              }
+            }
+
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term?.term_name || row.payment_term?.name || row.payment_term_id || row.payment_term?.id || "",
+              payment_term: termName,
               description: row.description || row.payment_term?.description || "",
-              due_date: "",
+              due_date: calculatedDueDate,
               invoice_portion: portion,
               payment_amount: (netTotal * portion) / 100
             };
@@ -1054,6 +1082,22 @@ const DetailsSalesOrder = () => {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
+
+    if (!formData.sales_taxes_template) {
+      alert("Please select a Sales Taxes Template before saving.");
+      return;
+    }
+
+    // Validate customer active status
+    const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+    if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+      alert(`Cannot save Sales Order. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+      return;
+    }
+    if (selectedCust && selectedCust.is_frozen) {
+      alert(`Customer "${selectedCust.customer_name || formData.customer}" is frozen (${selectedCust.freeze_reason || 'Account frozen'}). Cannot save sales order.`);
+      return;
+    }
 
     // Determine address logic Dynamically from the addresses state
     const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
@@ -2039,8 +2083,25 @@ const DetailsSalesOrder = () => {
             }}>
               <FileText size={17} />
             </div>
-            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-              <div className="clp-metric-label">SALES ORDER ID</div>
+            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+              <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>SALES ORDER ID</span>
+                {isOrderIdCopied && (
+                  <span style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3px',
+                    textTransform: 'none',
+                    animation: 'fadeInOut 2s ease-in-out'
+                  }}>
+                    Copied!
+                  </span>
+                )}
+              </div>
               <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span title={formData.series || `SO-${id}`} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {formData.series || `SO-${id}`}
@@ -2049,16 +2110,30 @@ const DetailsSalesOrder = () => {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (formData.series || id) navigator.clipboard.writeText(formData.series || `SO-${id}`);
+                    if (formData.series || id) {
+                      navigator.clipboard.writeText(formData.series || `SO-${id}`);
+                      setIsOrderIdCopied(true);
+                      setTimeout(() => setIsOrderIdCopied(false), 2000);
+                    }
                   }}
                   title="Copy Sales Order ID"
                   style={{
-                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-muted)',
-                    padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    borderRadius: '4px', flexShrink: 0
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: isOrderIdCopied ? '#10b981' : 'var(--clp-text-muted)',
+                    padding: '2px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '4px',
+                    flexShrink: 0,
+                    transition: 'all 0.15s'
                   }}
+                  onMouseEnter={e => !isOrderIdCopied && (e.currentTarget.style.color = 'var(--clp-primary, #2563eb)')}
+                  onMouseLeave={e => !isOrderIdCopied && (e.currentTarget.style.color = 'var(--clp-text-muted)')}
                 >
-                  <Copy size={13} />
+                  {isOrderIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                 </button>
               </div>
             </div>
@@ -2229,18 +2304,16 @@ const DetailsSalesOrder = () => {
                                   </div>
                                   <div className="clp-form-group">
                                     <label className="clp-label">Series</label>
-                                    <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                                      {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
-                                        <input className="clp-input" value={formData.series || ""} disabled />
-                                      ) : (
-                                        <SearchableSelect
-                                          value={formData.series || ""}
-                                          onChange={(val) => setFormData(prev => ({ ...prev, series: val }))}
-                                          options={(Array.isArray(seriesOptions) ? seriesOptions : []).map(opt => ({ value: opt, label: opt }))}
-                                          placeholder="Select Series"
-                                          isReadOnly={false}
-                                        />
-                                      )}
+                                    <ClickToCopy text={formData.series} disabled={true}>
+                                      <input
+                                        type="text"
+                                        className="clp-input"
+                                        value={formData.series || ""}
+                                        readOnly
+                                        disabled
+                                        style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
+                                        title="Click to copy Series"
+                                      />
                                     </ClickToCopy>
                                   </div>
                                   <div className="clp-form-group">
@@ -2547,6 +2620,7 @@ const DetailsSalesOrder = () => {
                                   payment_schedule={payment_schedule}
                                   setPaymentSchedule={setPaymentSchedule}
                                   paymentTermsList={paymentTermsList}
+                                  baseDate={formData.current_date}
                                   isReadOnly={isReadOnly}
                                 />
                               </div>

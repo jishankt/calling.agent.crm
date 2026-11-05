@@ -148,6 +148,18 @@ def create_lead_task(
     )
     
     db.add(new_task)
+
+    # In-app notification for assigned user
+    if task_data.assigned_to and task_data.assigned_to != current_user.get("email"):
+        lead_obj = db.query(Lead).filter(Lead.id == lead_id).first()
+        lead_display = getattr(lead_obj, "series", None) or getattr(lead_obj, "full_name", getattr(lead_obj, "id", "Unknown"))
+        notification = models.Notification(
+            user_email=task_data.assigned_to,
+            message=f"You have been assigned a task '{task_data.title}' on Lead: {lead_display}",
+            link=f"/leads/{lead_id}"
+        )
+        db.add(notification)
+
     db.commit()
     db.refresh(new_task)
     

@@ -329,28 +329,6 @@ const CreateExchangeRate = () => {
               <h3 className="section-title"> {getDoctypeAlias('Exchange Rate')} Details </h3>
             </div>
             <div className="two-column-grid">
-              <div className="form-group">
-                <label>Date <span className="required-star">*</span></label>
-                <input 
-                  type="date" 
-                  name="rate_date"
-                  value={form.rate_date}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Exchange Rate <span className="required-star">*</span></label>
-                <input 
-                  type="number" 
-                  step="0.000000001"
-                  name="rate"
-                  value={form.rate}
-                  onChange={handleChange}
-                  placeholder="0.000000000"
-                />
-              </div>
-
               <div style={{ position: "relative" }}>
                 <label>From Currency <span className="required-star">*</span></label>
                 <SearchableSelect
@@ -369,6 +347,31 @@ const CreateExchangeRate = () => {
                   options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id }))}
                   placeholder="Search To Currency..."
                 />
+              </div>
+
+              <div className="form-group">
+                <label>Date <span className="required-star">*</span></label>
+                <input
+                  type="date"
+                  name="rate_date"
+                  value={form.rate_date}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Exchange Rate <span className="required-star">*</span></label>
+                <input
+                  type="number"
+                  step="0.000000001"
+                  name="rate"
+                  value={form.rate}
+                  onChange={handleChange}
+                  placeholder="0.000000000"
+                />
+                <div style={{ fontSize: '13px', color: '#64748b', marginTop: '4px', fontWeight: '500' }}>
+                  1 {form.from_currency || '[?]'} = {form.rate || 0} {form.to_currency || ''}
+                </div>
               </div>
             </div>
           </div>

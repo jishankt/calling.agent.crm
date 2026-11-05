@@ -80,14 +80,89 @@ export const getCleanCurrencyCode = (curr) => {
 };
 
 /**
- * Format an amount with currency symbol
+ * Standard ISO 4217 Decimal Precision Map
+ * Defines standard minor units (decimal places) for world currencies.
  */
-export const formatCurrency = (amount, curr) => {
+export const ISO_CURRENCY_DECIMALS = {
+  // 0 Decimals (Zero minor unit currencies)
+  JPY: 0, KRW: 0, BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, PYG: 0, RWF: 0,
+  UGX: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0, IDR: 0,
+
+  // 3 Decimals
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+
+  // 4 Decimals
+  CLF: 4, UYW: 4,
+  
+  // All other ISO 4217 currencies (INR, USD, EUR, GBP, AED, SAR, CAD, AUD, etc.) default to 2
+};
+
+/**
+ * Country to ISO 4217 Currency mapping (for automatic currency resolution by country)
+ */
+export const COUNTRY_TO_CURRENCY = {
+  "India": "INR",
+  "United States": "USD",
+  "United Kingdom": "GBP",
+  "United Arab Emirates": "AED",
+  "Saudi Arabia": "SAR",
+  "Kuwait": "KWD",
+  "Bahrain": "BHD",
+  "Oman": "OMR",
+  "Qatar": "QAR",
+  "Japan": "JPY",
+  "South Korea": "KRW",
+  "Germany": "EUR",
+  "France": "EUR",
+  "Italy": "EUR",
+  "Spain": "EUR",
+  "Australia": "AUD",
+  "Canada": "CAD",
+  "Singapore": "SGD",
+  "China": "CNY",
+  "Vietnam": "VND",
+  "Indonesia": "IDR",
+  "Jordan": "JOD",
+  "Iraq": "IQD",
+  "Libya": "LYD",
+  "Tunisia": "TND"
+};
+
+/**
+ * Returns decimal places for a currency code (or currency string)
+ */
+export const getCurrencyDecimals = (curr, currencyMasterList = []) => {
+  const code = getCleanCurrencyCode(curr);
+  if (Array.isArray(currencyMasterList) && currencyMasterList.length > 0) {
+    const match = currencyMasterList.find(c => {
+      const cName = c.currency_name || c.name || c.currency;
+      return getCleanCurrencyCode(cName) === code;
+    });
+    if (match && typeof match.decimal_places === 'number') {
+      return match.decimal_places;
+    }
+  }
+  return ISO_CURRENCY_DECIMALS[code] !== undefined ? ISO_CURRENCY_DECIMALS[code] : 2;
+};
+
+/**
+ * Resolves currency code from country name if available
+ */
+export const getCurrencyForCountry = (countryName) => {
+  if (!countryName) return null;
+  return COUNTRY_TO_CURRENCY[countryName.trim()] || null;
+};
+
+/**
+ * Format an amount with currency symbol and ISO decimal precision
+ */
+export const formatCurrency = (amount, curr, currencyMasterList = []) => {
   if (amount === undefined || amount === null || amount === '') return '--';
   const num = parseFloat(amount);
   if (isNaN(num)) return '--';
   const symbol = getCurrencySymbol(curr);
-  return `${symbol} ${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const decimals = getCurrencyDecimals(curr, currencyMasterList);
+  return `${symbol} ${num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 };
 
 export const useCompanyCurrency = () => {

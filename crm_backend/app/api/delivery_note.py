@@ -152,6 +152,20 @@ def _delete_children(db: Session, note_id: int):
 @router.post("/api/delivery-notes/", response_model=dict, status_code=201)
 def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends(get_db)):
     try:
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == note.customer) | 
+            (Customer.id == note.customer) |
+            (Customer.customer_code == note.customer)
+        ).first()
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Delivery Note. Customer '{customer_record.customer_name}' is disabled."
+                )
+
         if note.series and '#' in note.series:
             note.series = make_autoname(note.series, db)
             
@@ -240,8 +254,11 @@ def count_delivery_notes_by_sales_invoice(sales_invoice_id: str, request: Reques
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/api/delivery-notes/{note_id}", response_model=schemas.DeliveryNote)
-def get_delivery_note(note_id: int, db: Session = Depends(get_db)):
-    note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
+def get_delivery_note(note_id: str, db: Session = Depends(get_db)):
+    if note_id.isdigit():
+        note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == int(note_id)).first()
+    else:
+        note = db.query(models.DeliveryNote).filter(models.DeliveryNote.series == note_id).first()
     if not note:
         raise HTTPException(status_code=404, detail="Delivery Note not found")
     return note
@@ -257,6 +274,20 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
         if not db_note:
             raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == note.customer) | 
+            (Customer.id == note.customer) |
+            (Customer.customer_code == note.customer)
+        ).first()
+
+        if customer_record:
+            if customer_record.disabled or str(customer_record.status).lower() == "disabled":
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot save Delivery Note. Customer '{customer_record.customer_name}' is disabled."
+                )
 
         is_submitting = note.doc_status == "Submitted" and db_note.doc_status != "Submitted"
         is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"

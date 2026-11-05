@@ -175,6 +175,7 @@ const DetailsDeliveryNote = () => {
     const justSaved = useRef(false);
 
     const [docStatus, setDocStatus] = useState("Draft");
+    const [isDeliveryNoteIdCopied, setIsDeliveryNoteIdCopied] = useState(false);
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -682,6 +683,10 @@ const DetailsDeliveryNote = () => {
             const newData = { ...prev, [name]: type === 'checkbox' ? checked : value };
             if (name === "customer" && value) {
                 const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && (foundCustomer.disabled || String(foundCustomer.status).toLowerCase() === 'disabled')) {
+                    alert(`Customer "${foundCustomer.customer_name || value}" is disabled and cannot be selected for a Delivery Note.`);
+                    return { ...prev, customer: "" };
+                }
                 if (foundCustomer && foundCustomer.price_list) {
                     newData.price_list = foundCustomer.price_list;
                 }
@@ -813,6 +818,13 @@ const DetailsDeliveryNote = () => {
             }
         }
 
+        // Check if selected customer is disabled
+        const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+        if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+            alert(`Cannot save Delivery Note. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+            return;
+        }
+
         for (let i = 0; i < items.length; i++) {
             if (items[i].item_code) {
                 const qty = Number(items[i].qty);
@@ -884,6 +896,13 @@ const DetailsDeliveryNote = () => {
                 alert(`Please fill in the required field: ${req.name}`);
                 return;
             }
+        }
+
+        // Check if selected customer is disabled
+        const selectedCust = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer || c.id === formData.customer);
+        if (selectedCust && (selectedCust.disabled || String(selectedCust.status).toLowerCase() === 'disabled')) {
+            alert(`Cannot save Delivery Note. Customer "${selectedCust.customer_name || formData.customer}" is disabled.`);
+            return;
         }
 
         for (let i = 0; i < items.length; i++) {
@@ -2085,8 +2104,25 @@ const DetailsDeliveryNote = () => {
                         }}>
                             <FileText size={17} />
                         </div>
-                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
-                            <div className="clp-metric-label">DELIVERY NOTE ID</div>
+                        <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+                            <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>DELIVERY NOTE ID</span>
+                                {isDeliveryNoteIdCopied && (
+                                    <span style={{
+                                        background: '#10b981',
+                                        color: '#ffffff',
+                                        padding: '1px 6px',
+                                        borderRadius: '4px',
+                                        fontSize: '10px',
+                                        fontWeight: 700,
+                                        letterSpacing: '0.3px',
+                                        textTransform: 'none',
+                                        animation: 'fadeInOut 2s ease-in-out'
+                                    }}>
+                                        Copied!
+                                    </span>
+                                )}
+                            </div>
                             <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span title={formData.series || id} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {formData.series || id}
@@ -2095,16 +2131,24 @@ const DetailsDeliveryNote = () => {
                                     type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        if (formData.series || id) navigator.clipboard.writeText(formData.series || id);
+                                        if (formData.series || id) {
+                                            navigator.clipboard.writeText(formData.series || id);
+                                            setIsDeliveryNoteIdCopied(true);
+                                            setTimeout(() => setIsDeliveryNoteIdCopied(false), 2000);
+                                        }
                                     }}
                                     title="Copy Delivery Note ID"
                                     style={{
-                                        background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)',
+                                        background: 'none', border: 'none', cursor: 'pointer',
+                                        color: isDeliveryNoteIdCopied ? '#10b981' : 'var(--lp-text-muted)',
                                         padding: '2px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                        borderRadius: '4px', flexShrink: 0
+                                        borderRadius: '4px', flexShrink: 0,
+                                        transition: 'all 0.15s'
                                     }}
+                                    onMouseEnter={e => !isDeliveryNoteIdCopied && (e.currentTarget.style.color = '#2563eb')}
+                                    onMouseLeave={e => !isDeliveryNoteIdCopied && (e.currentTarget.style.color = 'var(--lp-text-muted)')}
                                 >
-                                    <Copy size={13} />
+                                    {isDeliveryNoteIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
                                 </button>
                             </div>
                         </div>
@@ -2229,15 +2273,16 @@ const DetailsDeliveryNote = () => {
                                                     <div className="clp-grid-2">
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Series <span className="clp-required-star">*</span></label>
-                                                            <ClickToCopy text={formData.series} disabled={isReadOnly}>
-                                                                <select className="clp-select" name="series" value={formData.series || ""} onChange={handleChange} disabled={isReadOnly}>
-                                                                    {formData.series && !seriesOptions.includes(formData.series) && (
-                                                                        <option value={formData.series}>{formData.series}</option>
-                                                                    )}
-                                                                    {(Array.isArray(seriesOptions) ? seriesOptions : []).map((s, idx) => (
-                                                                        <option key={idx} value={s}>{s}</option>
-                                                                    ))}
-                                                                </select>
+                                                            <ClickToCopy text={formData.series} disabled={true}>
+                                                                <input
+                                                                    type="text"
+                                                                    className="clp-input"
+                                                                    value={formData.series || ""}
+                                                                    readOnly
+                                                                    disabled
+                                                                    style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
+                                                                    title="Click to copy Series"
+                                                                />
                                                             </ClickToCopy>
                                                         </div>
 
